@@ -93,7 +93,7 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
 
   constructor() {
     effect(() => {
-      this.sourceBooks.selected(); this.sourceBooks.hideReprinted();
+      this.sourceBooks.selected(); this.sourceBooks.hideReprinted(); this.sourceBooks.hideReskinned();
       untracked(() => { if (this.revision()) this.rebuild(); });
     });
   }

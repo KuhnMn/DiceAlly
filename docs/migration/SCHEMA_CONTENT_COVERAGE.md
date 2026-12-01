@@ -21,8 +21,23 @@ one externally referenced Plutonium schema, independently pinned in the manifest
 preserve recursive references, unions, requiredness, and schema-permitted open maps.
 Runtime validators enforce constraints TypeScript cannot express.
 
-The snapshot was refreshed to `5etools-utils` 0.17.34, commit
-`64e8ab38231972d8cc1572520978ccea92f17ecb`. A shared compiler policy accepts
+The snapshot was refreshed to `5etools-utils` 0.17.42, commit
+`2991f00c82911505b5e71b700b082a16eb1934e7`. The existing class `reskinOf`
+field remains unchanged: It uses the shared `reprintedAs` contract, a nonempty,
+unique array of UID strings or objects with `uid` and at least one of `tag` or
+`edition`. There is no separate `reskin` field or inline tag defined by these
+schemas. This refresh adds schema support for legendary-action lair conditions,
+food/drink item tags and expanded spell-use counts;
+it also updates recursive entry references and Foundry metadata. Generated types
+and validators follow the refreshed snapshot.
+
+The shared Source Books panel now provides **Hide Reskinned Content** alongside
+**Hide Reprinted Content**. Its independent device preference hides records with
+explicit `reskinOf` references from creator catalogs, wizard choices and compendium
+results before paging and facet calculation. Existing character entries and
+currently selected wizard choices stay available.
+
+A shared compiler policy accepts
 prerequisite `campaign` and `membership` items as raw strings, including future
 names. It applies to site/brew imports, generated types and canonical option
 validation. Values survive storage, export and display unchanged; array shape,

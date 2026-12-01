@@ -97,15 +97,15 @@ export class CompendiumComponent implements OnInit, OnDestroy {
   count(type: ContentType) { return type.id === 'class' ? this.counts()['class'] ?? 0 : type.kinds.reduce((sum, kind) => sum + (this.counts()[kind] ?? 0), 0); }
 
   constructor() {
-    let observed = this.sourceDefaults.hideReprinted();
+    let observed = [this.sourceDefaults.hideReprinted(), this.sourceDefaults.hideReskinned()];
     effect(() => {
-      const hidden = this.sourceDefaults.hideReprinted();
-      if (hidden === observed) return;
+      const hidden = [this.sourceDefaults.hideReprinted(), this.sourceDefaults.hideReskinned()];
+      if (hidden.every((value, index) => value === observed[index])) return;
       observed = hidden;
-      untracked(() => void this.refreshReprintFilter());
+      untracked(() => void this.refreshVisibilityFilter());
     });
   }
-  private async refreshReprintFilter() {
+  private async refreshVisibilityFilter() {
     const type = this.type(), revision = this.revision();
     if (!type || !revision || this.destroyed) return;
     clearTimeout(this.timer); this.offset = 0; this.closeDetails();
@@ -120,6 +120,7 @@ export class CompendiumComponent implements OnInit, OnDestroy {
   private async readFacets(type: ContentType, revisionId: string, current: () => boolean) {
     const options = new Map<Facet, Set<string>>();
     const hidden = this.sourceDefaults.hideReprinted();
+    const reskinsHidden = this.sourceDefaults.hideReskinned();
     const summary = await readBrowseSummary(this.cache, revisionId);
     const addOptions = (fields: Filters) => {
       for (const [key, values] of Object.entries(fields) as [Facet, string[]][]) {
@@ -127,9 +128,9 @@ export class CompendiumComponent implements OnInit, OnDestroy {
         values.forEach(value => options.get(key)!.add(value));
       }
     };
-    if (summary && !hidden) for (const kind of type.kinds) addOptions(summary.facets[kind] ?? {});
+    if (summary && !hidden && !reskinsHidden) for (const kind of type.kinds) addOptions(summary.facets[kind] ?? {});
     else await this.cache.searchCategory(revisionId, type.kinds, '', 0, 0, record => {
-      if (this.sourceDefaults.isVisible(record, hidden)) addOptions(recordFacets(record));
+      if (this.sourceDefaults.isVisible(record, hidden, reskinsHidden)) addOptions(recordFacets(record));
       return false;
     });
     if (!current()) return;

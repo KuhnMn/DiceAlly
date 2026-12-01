@@ -1,18 +1,20 @@
 import { Injectable, signal } from '@angular/core';
 import type { ContentRecord } from '../content/content.model';
-import { isReprinted } from '../content/content-visibility';
+import { isReprinted, isReskinned } from '../content/content-visibility';
 
 const STORAGE_KEY = 'ally-creator-source-books';
 const REPRINT_STORAGE_KEY = 'ally-hide-reprinted-content';
+const RESKIN_STORAGE_KEY = 'ally-hide-reskinned-content';
 
 /** A browsing preference shared by creator catalogs and compendium defaults, independent of the sheet. */
 @Injectable({ providedIn: 'root' })
 export class SourceBookFilterService {
   readonly selected = signal<string[]>(this.readSelection());
   readonly hideReprinted = signal(this.readHideReprinted());
+  readonly hideReskinned = signal(this.readHideReskinned());
 
-  isVisible(record: ContentRecord, hideReprinted = this.hideReprinted()) {
-    return !hideReprinted || !isReprinted(record);
+  isVisible(record: ContentRecord, hideReprinted = this.hideReprinted(), hideReskinned = this.hideReskinned()) {
+    return (!hideReprinted || !isReprinted(record)) && (!hideReskinned || !isReskinned(record));
   }
 
   allowsRecord(record: ContentRecord, selection: readonly string[] = this.selected()) {
@@ -22,6 +24,11 @@ export class SourceBookFilterService {
   setHideReprinted(hidden: boolean) {
     this.hideReprinted.set(hidden);
     try { localStorage.setItem(REPRINT_STORAGE_KEY, JSON.stringify(hidden)); } catch { /* Memory-only when storage is unavailable. */ }
+  }
+
+  setHideReskinned(hidden: boolean) {
+    this.hideReskinned.set(hidden);
+    try { localStorage.setItem(RESKIN_STORAGE_KEY, JSON.stringify(hidden)); } catch { /* Memory-only when storage is unavailable. */ }
   }
 
   allows(book: string, selection: readonly string[] = this.selected()) {
@@ -48,5 +55,9 @@ export class SourceBookFilterService {
 
   private readHideReprinted(): boolean {
     try { return localStorage.getItem(REPRINT_STORAGE_KEY) === 'true'; } catch { return false; }
+  }
+
+  private readHideReskinned(): boolean {
+    try { return localStorage.getItem(RESKIN_STORAGE_KEY) === 'true'; } catch { return false; }
   }
 }

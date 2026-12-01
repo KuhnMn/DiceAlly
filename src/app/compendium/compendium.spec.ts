@@ -88,6 +88,7 @@ describe('Compendium screen', () => {
   beforeEach(async () => {
     localStorage.removeItem('ally-creator-source-books');
     localStorage.removeItem('ally-hide-reprinted-content');
+    localStorage.removeItem('ally-hide-reskinned-content');
     localStorage.removeItem('ally-compendium-filters-v1');
     params = new BehaviorSubject(convertToParamMap({}));
     breakpoint.next({ matches: false, breakpoints: {} });
@@ -116,8 +117,8 @@ describe('Compendium screen', () => {
     return { fixture, screen: fixture.componentInstance };
   }
 
-  it('filters reprints before paging and facet counts while preserving the category query and local filters', async () => {
-    for (const record of data) if (record.publication === 'PHB') record.data['reprintedAs'] = [`${record.name}|XPHB`];
+  it.each(['reprintedAs', 'reskinOf'] as const)('filters %s before paging and facet counts while preserving the category query and local filters', async field => {
+    for (const record of data) if (record.publication === 'PHB') record.data[field] = [`${record.name}|XPHB`];
     await cache.put(revision.id, data);
     await ensureBrowseSummary(cache, revision.id);
     const { fixture, screen } = await setup();
@@ -125,13 +126,14 @@ describe('Compendium screen', () => {
     screen.query = 'Spell 0'; screen.filters.school = ['A']; await screen.search();
     expect(screen.total()).toBeGreaterThan(0);
     const preferences = TestBed.inject(SourceBookFilterService);
-    preferences.setHideReprinted(true); fixture.detectChanges();
+    const setHidden = (hidden: boolean) => field === 'reskinOf' ? preferences.setHideReskinned(hidden) : preferences.setHideReprinted(hidden);
+    setHidden(true); fixture.detectChanges();
     await vi.waitFor(() => expect(screen.total()).toBe(0));
     expect(screen.query).toBe('Spell 0'); expect(screen.filters.school).toEqual(['A']);
     expect(screen.facets().find(facet => facet.key === 'source')!.values).toEqual(['XPHB']);
     screen.query = ''; screen.filters = {}; await screen.search();
     expect(screen.total()).toBe(16); expect(screen.results()).toHaveLength(16);
-    preferences.setHideReprinted(false); fixture.detectChanges();
+    setHidden(false); fixture.detectChanges();
     await vi.waitFor(() => expect(screen.total()).toBe(32));
     expect(screen.facets().find(facet => facet.key === 'source')!.values).toEqual(['PHB', 'XPHB']);
     fixture.destroy();

@@ -16,6 +16,7 @@ describe('Shared creator Source Books filter', () => {
   beforeEach(() => {
     localStorage.removeItem('ally-creator-source-books');
     localStorage.removeItem('ally-hide-reprinted-content');
+    localStorage.removeItem('ally-hide-reskinned-content');
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
   });
 
@@ -71,6 +72,36 @@ describe('Shared creator Source Books filter', () => {
     preferences.setHideReprinted(false); await features.whenStable(); await features.componentInstance.refreshContent();
     expect(features.componentInstance.total()).toBe(2);
     panel.destroy(); features.destroy(); spells.destroy();
+  });
+
+  it('persists the Reskin switch and hides wizard choices while retaining selected classes', async () => {
+    const records = mapContent({ class: [
+      { name: 'Fighter', source: 'XPHB', classFeatures: [] },
+      { name: 'Reskinned Fighter', source: 'TEST', classFeatures: [], reskinOf: ['Fighter|XPHB'] },
+    ] }, 'reskins.json').records;
+    const preferences = TestBed.inject(SourceBookFilterService);
+    const wizardFixture = TestBed.createComponent(ClassWizardComponent), wizard = wizardFixture.componentInstance;
+    wizardFixture.componentRef.setInput('sheet', emptyBasicCharacter());
+    const reskin = records.find(record => record.name === 'Reskinned Fighter')!;
+    const panel = TestBed.createComponent(SourceBookFilterComponent); await panel.whenStable();
+    await wizardFixture.whenStable();
+    records.forEach(record => wizard.records.set(record.key, record));
+    const checkbox = panel.nativeElement.querySelectorAll('input[type="checkbox"]')[1] as HTMLInputElement;
+    expect(checkbox.checked).toBe(false);
+    expect(wizard.classes).toHaveLength(2);
+    checkbox.click(); await panel.whenStable();
+    expect(wizard.classes.map(record => record.name)).toEqual(['Fighter']);
+    expect(wizard.classOptions({ selectionId: 'fighter', classKey: reskin.key, level: 1 }).map(record => record.key)).toContain(reskin.key);
+    expect(new SourceBookFilterService().hideReskinned()).toBe(true);
+    expect(preferences.hideReprinted()).toBe(false);
+    preferences.setSelection(['XPHB']); preferences.setSelection([]);
+    expect(preferences.hideReskinned()).toBe(true);
+    preferences.setHideReprinted(true);
+    expect(preferences.isVisible({ ...reskin, data: { reprintedAs: ['Fighter|XPHB'] } })).toBe(false);
+    preferences.setHideReskinned(false);
+    expect(preferences.hideReprinted()).toBe(true);
+    expect(wizard.classes).toHaveLength(2);
+    panel.destroy(); wizardFixture.destroy();
   });
 
   it('hides deprecated wizard choices while retaining the currently selected class and subclass', () => {

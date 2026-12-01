@@ -1,5 +1,5 @@
 import type { ContentRecord } from './content.model';
-import { isReprinted } from './content-visibility';
+import { isReprinted, isReskinned } from './content-visibility';
 
 const record = (data: ContentRecord['data']): ContentRecord => ({ key: 'test', kind: 'class', name: 'Test', publication: 'TEST', file: 'test.json', data, links: [] });
 
@@ -21,6 +21,25 @@ describe('Reprint metadata visibility', () => {
     for (const data of [{}, { isReprinted: false }, { isReprinted: 'true' }, { reprinted: 1 }, { legacy: true },
       { reprintedAs: [] }, { reprintedAs: ['  '] }, { reprintedAs: 'Druid|XPHB' }, { reprintedAs: [{ uid: 1 }, null, {}] }]) {
       expect(isReprinted(record(data))).toBe(false);
+    }
+  });
+});
+
+describe('Reskin metadata visibility', () => {
+  it('recognizes string and structured reskin references independently of reprints', () => {
+    for (const reskinOf of [['Fighter|XPHB'], [{ uid: 'Fighter|XPHB', tag: 'class' }]]) {
+      const reskin = record({ reskinOf });
+      expect(isReskinned(reskin)).toBe(true);
+      expect(isReprinted(reskin)).toBe(false);
+    }
+    const canonical = { ...record({}), referenceDefinition: { reskinOf: ['Fighter|XPHB'] } } as unknown as ContentRecord;
+    expect(isReskinned(canonical)).toBe(true);
+    expect(isReskinned(record({ reprintedAs: ['Fighter|XPHB'] }))).toBe(false);
+  });
+
+  it('ignores absent, empty and malformed references instead of inferring reskins', () => {
+    for (const reskinOf of [undefined, true, 'Fighter|XPHB', [], ['  '], [{ uid: 1 }, null, {}]]) {
+      expect(isReskinned(record({ reskinOf }))).toBe(false);
     }
   });
 });

@@ -74,7 +74,7 @@ export class BackgroundEditorComponent implements OnDestroy {
   catalogOpen = false;
   get summary() { return characterDescription(this.sheet(), true); }
   constructor() {
-    effect(() => { this.books.selected(); this.books.hideReprinted(); untracked(() => { if (this.catalogOpen) this.searchChanged(); }); });
+    effect(() => { this.books.selected(); this.books.hideReprinted(); this.books.hideReskinned(); untracked(() => { if (this.catalogOpen) this.searchChanged(); }); });
   }
   query() {
     const books = this.books.selected();

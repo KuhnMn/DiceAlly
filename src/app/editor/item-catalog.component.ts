@@ -61,7 +61,7 @@ export class ItemCatalogComponent implements OnInit, OnDestroy, DoCheck {
   constructor() {
     let initial = true;
     effect(() => {
-      this.books.selected(); this.books.hideReprinted();
+      this.books.selected(); this.books.hideReprinted(); this.books.hideReskinned();
       if (this.customType && !this.filteredItemTypes.some(type => type.key === this.customType)) this.customType = '';
       if (initial) { initial = false; return; }
       untracked(() => this.searchChanged());

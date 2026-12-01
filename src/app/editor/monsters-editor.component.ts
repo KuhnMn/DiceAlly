@@ -73,7 +73,7 @@ export class MonstersEditorComponent implements OnInit, OnDestroy, DoCheck {
   constructor() {
     let initial = true;
     effect(() => {
-      this.books.selected(); this.books.hideReprinted();
+      this.books.selected(); this.books.hideReprinted(); this.books.hideReskinned();
       if (initial) { initial = false; return; }
       untracked(() => this.searchChanged());
     });

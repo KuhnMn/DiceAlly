@@ -70,7 +70,7 @@ export class CompendiumSearchComponent implements OnDestroy {
   constructor() {
     effect(() => {
       this.revision(); this.sources(); const query = this.query().trim();
-      this.sourceDefaults.hideReprinted();
+      this.sourceDefaults.hideReprinted(); this.sourceDefaults.hideReskinned();
       clearTimeout(this.timer); ++this.version; this.offset = 0;
       this.results.set([]); this.total.set(0); this.error.set('');
       this.loading.set(!!query && !!this.revision());

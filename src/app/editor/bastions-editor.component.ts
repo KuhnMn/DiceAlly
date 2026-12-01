@@ -65,7 +65,7 @@ export class BastionsEditorComponent implements OnInit, OnDestroy {
   constructor() {
     let initial = true;
     effect(() => {
-      this.sourceBooks.selected(); this.sourceBooks.hideReprinted();
+      this.sourceBooks.selected(); this.sourceBooks.hideReprinted(); this.sourceBooks.hideReskinned();
       if (initial) { initial = false; return; }
       untracked(() => { void this.refreshContent(); });
     });

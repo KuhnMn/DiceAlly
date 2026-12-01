@@ -102,7 +102,7 @@ export class FeaturesEditorComponent implements OnInit, OnDestroy, DoCheck {
   constructor() {
     let initial = true;
     effect(() => {
-      this.sourceBooks.selected(); this.sourceBooks.hideReprinted();
+      this.sourceBooks.selected(); this.sourceBooks.hideReprinted(); this.sourceBooks.hideReskinned();
       if (initial) { initial = false; return; }
       untracked(() => { void this.refreshContent(); });
     });

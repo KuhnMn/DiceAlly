@@ -14,6 +14,7 @@ describe('Compendium-wide search', () => {
   let cache: IndexedDbContentCache, revision: ImportRevision;
   beforeEach(async () => {
     localStorage.removeItem('ally-hide-reprinted-content');
+    localStorage.removeItem('ally-hide-reskinned-content');
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const source = { ...DEFAULT_CONTENT_SOURCE, owner: crypto.randomUUID() };
     revision = { id: crypto.randomUUID(), namespace: 'development-local', source, sourceIdentity: sourceIdentity(source), commit: 'a'.repeat(40), adapterVersion: ADAPTER_VERSION, status: 'staging', createdAt: new Date().toISOString(), files: [], diagnostics: [], metrics: { bytes: 0, records: 0, mappedBytes: 0, elapsedMs: 0 } };
@@ -27,16 +28,18 @@ describe('Compendium-wide search', () => {
     return { fixture, search: fixture.componentInstance };
   }
 
-  it('applies the global reprint switch before paginating search results', async () => {
+  it.each(['reprintedAs', 'reskinOf'] as const)('applies the global %s switch before paginating search results', async field => {
     const old = record('class', 'Druid old', 'PHB'), current = record('class', 'Druid current', 'XPHB');
-    old.data['reprintedAs'] = [{ uid: 'Druid|XPHB', edition: 'one' }];
+    old.data[field] = [{ uid: 'Druid|XPHB', edition: 'one' }];
     await cache.put(revision.id, [old, current]);
     const { fixture, search } = setup(); search.setQuery('Druid'); fixture.detectChanges(); await search.search();
     expect(search.total()).toBe(2);
-    const preferences = TestBed.inject(SourceBookFilterService); preferences.setHideReprinted(true);
+    const preferences = TestBed.inject(SourceBookFilterService);
+    const setHidden = (hidden: boolean) => field === 'reskinOf' ? preferences.setHideReskinned(hidden) : preferences.setHideReprinted(hidden);
+    setHidden(true);
     fixture.detectChanges(); await search.search();
     expect(search.total()).toBe(1); expect(search.results().map(record => record.key)).toEqual([current.key]);
-    preferences.setHideReprinted(false); fixture.detectChanges(); await search.search();
+    setHidden(false); fixture.detectChanges(); await search.search();
     expect(search.total()).toBe(2); fixture.destroy();
   });
 

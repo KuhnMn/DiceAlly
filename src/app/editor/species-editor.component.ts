@@ -50,7 +50,7 @@ export class SpeciesEditorComponent implements OnDestroy {
   pendingChange?: { name: string; action: string; apply: () => void };
   constructor() {
     effect(() => {
-      this.books.selected(); this.books.hideReprinted();
+      this.books.selected(); this.books.hideReprinted(); this.books.hideReskinned();
       untracked(() => { if (this.catalogOpen) this.searchChanged(); });
     });
   }

@@ -1,7 +1,7 @@
 {
   "repository": "git+https://github.com/TheGiddyLimit/5etools-utils.git",
-  "commit": "64e8ab38231972d8cc1572520978ccea92f17ecb",
-  "packageVersion": "0.17.34",
+  "commit": "2991f00c82911505b5e71b700b082a16eb1934e7",
+  "packageVersion": "0.17.42",
   "license": "MIT",
   "profiles": {
     "site": {
@@ -18,12 +18,12 @@
         "sha256": "18e40e53ee604211ca79b6d8b6dd209ee26fe899742ae1b1dc15c8a8de0abb3e"
       },
       "bestiary/bestiary.json": {
-        "version": "1.21.67",
-        "sha256": "315abf3309150e20a0c5a2128e56ad921f668c94b19f0f0453eb511a69e4ebd3"
+        "version": "1.21.68",
+        "sha256": "1da1d5037408594592f0dd469ebdfd611dff6c7cfa0cbef27ac7e5c8f07d8982"
       },
       "bestiary/index.json": {
         "version": "1.0.0",
-        "sha256": "db4d251e087e43ca0717d8c93d241c3dd9b7c8809551003c34029cb2fe0ecc9e"
+        "sha256": "95a5c1d7313e19b227b0a35a0ac06319592bf6e4848aae9d47198e3f5c431d5a"
       },
       "bestiary/legendarygroups.json": {
         "version": "1.2.4",
@@ -43,7 +43,7 @@
       },
       "class/index.json": {
         "version": "1.0.0",
-        "sha256": "db4d251e087e43ca0717d8c93d241c3dd9b7c8809551003c34029cb2fe0ecc9e"
+        "sha256": "95a5c1d7313e19b227b0a35a0ac06319592bf6e4848aae9d47198e3f5c431d5a"
       },
       "conditionsdiseases.json": {
         "version": "1.2.13",
@@ -58,8 +58,8 @@
         "sha256": "7c9667e36f251103e93e4e1ddd87011d22a75d5ef937841ce722abe0b24088b4"
       },
       "entry.json": {
-        "version": "1.12.0",
-        "sha256": "3b8a4f6339236322c64fdf930ba82833d4c8d841ae26d120b6a78aa76094eceb"
+        "version": "1.12.2",
+        "sha256": "c790b66849819c6240adad0482fe7bafc3163bd1f27494667ce0a5ae1661a1b8"
       },
       "feats.json": {
         "version": "1.7.15",
@@ -71,7 +71,7 @@
       },
       "items-shared.json": {
         "version": "1.2.2",
-        "sha256": "3e0ca290b3e61e1b0541e51d380a1414f84931ea01ba2d0d2c729c929b35968d"
+        "sha256": "3bfb135eb9c9ed805c68b6330ea1b4bd57e1092055dd6bd0b477f31659ef5334"
       },
       "items.json": {
         "version": "1.14.30",
@@ -123,7 +123,7 @@
       },
       "spells/index.json": {
         "version": "1.0.0",
-        "sha256": "db4d251e087e43ca0717d8c93d241c3dd9b7c8809551003c34029cb2fe0ecc9e"
+        "sha256": "95a5c1d7313e19b227b0a35a0ac06319592bf6e4848aae9d47198e3f5c431d5a"
       },
       "spells/sources.json": {
         "version": "1.0.2",
@@ -142,20 +142,20 @@
         "sha256": "f96a8f986c85b35cb2257eec7d686ef34a22090f09c116a45ba3386156f7fa6c"
       },
       "util-additionalspells.json": {
-        "version": "1.0.5",
-        "sha256": "544368b5de21781e42a338f7436c927df8d2fb32e4d4a4a42cc08f485f2acef6"
+        "version": "1.0.6",
+        "sha256": "afbd01c93cc5c619819aa323201f434416e0c1ad56ce12e928f02cffd5f13d58"
       },
       "util-copy.json": {
-        "version": "1.1.4",
-        "sha256": "6b144c669a438739818c578dacfe41e87ef7493c33e72c628c22dd06b9b5dd19"
+        "version": "1.1.5",
+        "sha256": "8348d9b0c2b84216a0e95e36d428888b3d6b92037bf782e16ce17f6293a7c92f"
       },
       "util-edition.json": {
         "version": "1.0.1",
         "sha256": "81f3bb1baa20e0ae44f47e15f849ee99e059719bd50623a76a3f0facc3607763"
       },
       "util-foundry.json": {
-        "version": "1.3.1",
-        "sha256": "7520e274eed1a516ab4f76c8b8081673b725ab66fd766c695dab20eee0613640"
+        "version": "1.3.2",
+        "sha256": "ba72b65d72767edda82716087ba66a7e18a47f7c51a020610590d04e500760ce"
       },
       "util-meta.json": {
         "version": "1.0.0",
@@ -179,7 +179,7 @@
       },
       "vehicles.json": {
         "version": "1.10.2",
-        "sha256": "385aa147cd2b452494728a79586482ad8ecec0d17e813410f70195df2d6313db"
+        "sha256": "80cfa2260693329fe7ca50f9d9b9b81c6116e23a17990de7f5ff9cd883941b27"
       }
     },
     "brew": {
@@ -200,8 +200,8 @@
         "sha256": "2d9d18728404b90877e1f7a417da38856cff06a811100596b21d764bfe883e0a"
       },
       "bestiary/bestiary.json": {
-        "version": "1.21.67",
-        "sha256": "0bbe3dcab008316418b399945950c764e175fa1d3282cd001152788519870611"
+        "version": "1.21.68",
+        "sha256": "6fe8a03894282600ef8e917129a1b0cc3d788d379c54d9186e7bbadf40d7bf5c"
       },
       "bestiary/fluff-bestiary.json": {
         "version": "2.0.0",
@@ -213,7 +213,7 @@
       },
       "bestiary/index.json": {
         "version": "1.0.0",
-        "sha256": "db4d251e087e43ca0717d8c93d241c3dd9b7c8809551003c34029cb2fe0ecc9e"
+        "sha256": "95a5c1d7313e19b227b0a35a0ac06319592bf6e4848aae9d47198e3f5c431d5a"
       },
       "bestiary/legendarygroups.json": {
         "version": "1.2.4",
@@ -249,7 +249,7 @@
       },
       "class/index.json": {
         "version": "1.0.0",
-        "sha256": "db4d251e087e43ca0717d8c93d241c3dd9b7c8809551003c34029cb2fe0ecc9e"
+        "sha256": "95a5c1d7313e19b227b0a35a0ac06319592bf6e4848aae9d47198e3f5c431d5a"
       },
       "conditionsdiseases.json": {
         "version": "1.2.13",
@@ -280,8 +280,8 @@
         "sha256": "d24c2fb13b0650676854f3e97f5b488a666b51f0001ea4b9d81c3db6451c716a"
       },
       "entry.json": {
-        "version": "1.12.0",
-        "sha256": "01d069f49cfde767b0cb4d6001ab26ee84efa2607940d09b92ded2e731b13f8b"
+        "version": "1.12.2",
+        "sha256": "37069c18f2c649edaee299634a7045c11d2498a506b86bef15d14002599fcfdb"
       },
       "feats.json": {
         "version": "1.7.15",
@@ -385,7 +385,7 @@
       },
       "homebrew.json": {
         "version": "1.15.1",
-        "sha256": "d0637347c4e28e0fc66cc8675768fa3f35316a0b71963a790f2496c1c2f92d9c"
+        "sha256": "9300e936581417605bf923af63bb2462098f6a26db03b45abd67a8fd50872a23"
       },
       "homecrafts.json": {
         "version": "1.0.0",
@@ -404,7 +404,7 @@
       },
       "items-shared.json": {
         "version": "1.2.2",
-        "sha256": "02f869a89a401187a34b5822c900990882af6361098d1f424b3e13de7d685162"
+        "sha256": "9e549824b3eb96698879f06da75ad422e79d6581f2cd5e6c49290eef85474d21"
       },
       "items.json": {
         "version": "1.14.30",
@@ -488,7 +488,7 @@
       },
       "spells/index.json": {
         "version": "1.0.0",
-        "sha256": "db4d251e087e43ca0717d8c93d241c3dd9b7c8809551003c34029cb2fe0ecc9e"
+        "sha256": "95a5c1d7313e19b227b0a35a0ac06319592bf6e4848aae9d47198e3f5c431d5a"
       },
       "spells/roll20.json": {
         "version": "1.0.4",
@@ -511,20 +511,20 @@
         "sha256": "5fd6e1bd43401a91c4657ed3094c59561f68d798f0a66c30d18c42d8f46f86ed"
       },
       "util-additionalspells.json": {
-        "version": "1.0.5",
-        "sha256": "544368b5de21781e42a338f7436c927df8d2fb32e4d4a4a42cc08f485f2acef6"
+        "version": "1.0.6",
+        "sha256": "afbd01c93cc5c619819aa323201f434416e0c1ad56ce12e928f02cffd5f13d58"
       },
       "util-copy.json": {
-        "version": "1.1.4",
-        "sha256": "6b144c669a438739818c578dacfe41e87ef7493c33e72c628c22dd06b9b5dd19"
+        "version": "1.1.5",
+        "sha256": "8348d9b0c2b84216a0e95e36d428888b3d6b92037bf782e16ce17f6293a7c92f"
       },
       "util-edition.json": {
         "version": "1.0.1",
         "sha256": "81f3bb1baa20e0ae44f47e15f849ee99e059719bd50623a76a3f0facc3607763"
       },
       "util-foundry.json": {
-        "version": "1.3.1",
-        "sha256": "25befc8e6b3a14446279109e9b62486b58e6e0e3dc7fc72ed9fea4855ae9afd9"
+        "version": "1.3.2",
+        "sha256": "6d701790a44ef0e4d84f198d0eeec1fc5d905e8961da0c4e3e3f4d065a2ed1c5"
       },
       "util-meta.json": {
         "version": "1.0.0",
@@ -548,7 +548,7 @@
       },
       "vehicles.json": {
         "version": "1.10.2",
-        "sha256": "4f9e003485e9e5476982b385b0e186a64519c5b9ec953d56be7f43bb36376c1b"
+        "sha256": "f663046773b146f5cb82587f4ea24b94b3cf625c106407f2596a444f6546c9ba"
       }
     },
     "ua": {
@@ -569,8 +569,8 @@
         "sha256": "c09cea5b9a4e1fc911bf8b3b556a6e2b7da91664ba810e29d2b8411ff202916d"
       },
       "bestiary/bestiary.json": {
-        "version": "1.21.67",
-        "sha256": "dd2e39ccb852624d858ae6fddabc5d1c50a89ed8167eab8ed1d0ca71a70d71be"
+        "version": "1.21.68",
+        "sha256": "ca66977b8c41db0e432e428545538105d9acbb47ddcd3d1968873953e50983f6"
       },
       "bestiary/fluff-bestiary.json": {
         "version": "2.0.0",
@@ -582,7 +582,7 @@
       },
       "bestiary/index.json": {
         "version": "1.0.0",
-        "sha256": "db4d251e087e43ca0717d8c93d241c3dd9b7c8809551003c34029cb2fe0ecc9e"
+        "sha256": "95a5c1d7313e19b227b0a35a0ac06319592bf6e4848aae9d47198e3f5c431d5a"
       },
       "bestiary/legendarygroups.json": {
         "version": "1.2.4",
@@ -618,7 +618,7 @@
       },
       "class/index.json": {
         "version": "1.0.0",
-        "sha256": "db4d251e087e43ca0717d8c93d241c3dd9b7c8809551003c34029cb2fe0ecc9e"
+        "sha256": "95a5c1d7313e19b227b0a35a0ac06319592bf6e4848aae9d47198e3f5c431d5a"
       },
       "conditionsdiseases.json": {
         "version": "1.2.13",
@@ -649,8 +649,8 @@
         "sha256": "d24c2fb13b0650676854f3e97f5b488a666b51f0001ea4b9d81c3db6451c716a"
       },
       "entry.json": {
-        "version": "1.12.0",
-        "sha256": "c98df05fb0dbdd34c905a37d843eae551b2459abbbc79d214cc4402ebc5356b4"
+        "version": "1.12.2",
+        "sha256": "5375faeedd298356d719286e138b3dec2fd145c388c743f9a6c0df93d42cc8b3"
       },
       "feats.json": {
         "version": "1.7.15",
@@ -754,7 +754,7 @@
       },
       "homebrew.json": {
         "version": "1.15.1",
-        "sha256": "d0637347c4e28e0fc66cc8675768fa3f35316a0b71963a790f2496c1c2f92d9c"
+        "sha256": "9300e936581417605bf923af63bb2462098f6a26db03b45abd67a8fd50872a23"
       },
       "homecrafts.json": {
         "version": "1.0.0",
@@ -766,7 +766,7 @@
       },
       "items-shared.json": {
         "version": "1.2.2",
-        "sha256": "be187ce1bf1e3341b50ef2e3c8d7a8b269bbc4fa180115fba4f4a94f28015804"
+        "sha256": "1055cc970f003a39c0d9048864fa383cab4ae9d1a504f582c266716eb0400ccd"
       },
       "items.json": {
         "version": "1.14.30",
@@ -850,7 +850,7 @@
       },
       "spells/index.json": {
         "version": "1.0.0",
-        "sha256": "db4d251e087e43ca0717d8c93d241c3dd9b7c8809551003c34029cb2fe0ecc9e"
+        "sha256": "95a5c1d7313e19b227b0a35a0ac06319592bf6e4848aae9d47198e3f5c431d5a"
       },
       "spells/roll20.json": {
         "version": "1.0.4",
@@ -873,20 +873,20 @@
         "sha256": "71d7b779ad3a2ea922cf6f7865ebd42c5792f08efe23081445fb4e7571898caa"
       },
       "util-additionalspells.json": {
-        "version": "1.0.5",
-        "sha256": "544368b5de21781e42a338f7436c927df8d2fb32e4d4a4a42cc08f485f2acef6"
+        "version": "1.0.6",
+        "sha256": "afbd01c93cc5c619819aa323201f434416e0c1ad56ce12e928f02cffd5f13d58"
       },
       "util-copy.json": {
-        "version": "1.1.4",
-        "sha256": "6b144c669a438739818c578dacfe41e87ef7493c33e72c628c22dd06b9b5dd19"
+        "version": "1.1.5",
+        "sha256": "8348d9b0c2b84216a0e95e36d428888b3d6b92037bf782e16ce17f6293a7c92f"
       },
       "util-edition.json": {
         "version": "1.0.1",
         "sha256": "81f3bb1baa20e0ae44f47e15f849ee99e059719bd50623a76a3f0facc3607763"
       },
       "util-foundry.json": {
-        "version": "1.3.1",
-        "sha256": "7520e274eed1a516ab4f76c8b8081673b725ab66fd766c695dab20eee0613640"
+        "version": "1.3.2",
+        "sha256": "ba72b65d72767edda82716087ba66a7e18a47f7c51a020610590d04e500760ce"
       },
       "util-meta.json": {
         "version": "1.0.0",
@@ -910,7 +910,7 @@
       },
       "vehicles.json": {
         "version": "1.10.2",
-        "sha256": "bdbca73a86816c95afcbefe578ae4cb60bfafb8fc49ef878694d8f7af0ea6626"
+        "sha256": "699fc926efc4988fb0118f334caec056d9cd238e26e72780d798b1ade4b6073c"
       }
     }
   }
