@@ -214,26 +214,6 @@ type SpellLevelFilter = 'ALL' | number;
       <app-spell-casting-time-filter [selected]="spellCastingTimes()" (selectedChange)="spellCastingTimes.set($event)" />
       <app-spell-school-filter [selected]="spellSchools()" (selectedChange)="spellSchools.set($event)" />
       <app-spell-effect-filter [selected]="spellEffects()" (selectedChange)="spellEffects.set($event)" />
-      <div appHorizontalRow class="mb-2 flex flex-wrap items-center gap-2">
-        <span class="text-sm font-semibold text-on-surface">Rituals:</span>
-        <button
-          type="button"
-          [attr.aria-label]="'Ritual filter: ' + spellRitualFilterLabel()"
-          class="min-h-11 px-3 py-1 text-sm border rounded-full transition-colors"
-          [class.bg-green-container]="spellRitualFilter() === 'RITUAL'"
-          [class.text-on-green-container]="spellRitualFilter() === 'RITUAL'"
-          [class.border-green]="spellRitualFilter() === 'RITUAL'"
-          [class.bg-surface-container]="spellRitualFilter() === 'ALL'"
-          [class.text-on-surface]="spellRitualFilter() === 'ALL'"
-          [class.border-outline-variant]="spellRitualFilter() === 'ALL'"
-          [class.bg-rose-container]="spellRitualFilter() === 'NON_RITUAL'"
-          [class.text-on-rose-container]="spellRitualFilter() === 'NON_RITUAL'"
-          [class.border-rose]="spellRitualFilter() === 'NON_RITUAL'"
-          (click)="cycleSpellRitualFilter()"
-        >
-          {{ spellRitualFilterLabel() }}
-        </button>
-      </div>
       </app-list-controls>
       <div class="preparation-groups space-y-4 sm:space-y-6">
         @if (spellsByLevel().length > 0) {
@@ -375,7 +355,7 @@ export class SpellsPageComponent {
   readonly spellListLabel = spellListLabel;
   spellCastingSourceFilter = signal<string>('ALL');
   expandedItems = signal<Set<string>>(new Set());
-  readonly activeFilterCount = computed(() => spellEffectFilterCount(this.spellEffects()) + this.spellSchools().length + this.spellCastingTimes().length + this.spellLevelFilters().length + Number(this.spellRitualFilter() !== 'ALL'));
+  readonly activeFilterCount = computed(() => spellEffectFilterCount(this.spellEffects()) + this.spellSchools().length + this.spellCastingTimes().length + this.spellLevelFilters().length);
 
   clearFilters() {
     this.searchQuery.set('');
@@ -383,7 +363,6 @@ export class SpellsPageComponent {
     this.spellCastingTimes.set([]);
     this.spellSchools.set([]);
     this.spellEffects.set({});
-    this.spellRitualFilter.set('ALL');
   }
 
 

@@ -129,7 +129,7 @@ describe('Spell preparation views and casting times', () => {
     expect(JSON.stringify(data)).toBe(before);
   });
 
-  it.each(['PREPARED', 'KNOWN', 'SPELLBOOK'] as const)('filters rituals from the %s toolbar and keeps the source chips and advanced filters in sync', view => {
+  it.each(['PREPARED', 'KNOWN', 'SPELLBOOK'] as const)('filters rituals only from the %s toolbar independently of advanced filters and reset', view => {
     const fixture = TestBed.createComponent(SpellsPageComponent), data = sheet();
     data.spells!.filter(spell => spell.name === 'Action spell').forEach(spell => spell.entity!.meta = { ritual: true });
     const before = JSON.stringify(data);
@@ -137,31 +137,40 @@ describe('Spell preparation views and casting times', () => {
     const page = fixture.componentInstance;
     page.spellView.set(view); fixture.detectChanges();
     const ritual = () => fixture.nativeElement.querySelector('button[aria-label^="Ritual filter:"]') as HTMLButtonElement;
+    const clear = () => fixture.nativeElement.querySelector('button[aria-label="Clear filters and search"]') as HTMLButtonElement | null;
     expect(ritual().closest('app-list-controls')).not.toBeNull();
+    expect(fixture.nativeElement.querySelectorAll('button[aria-label^="Ritual filter:"]')).toHaveLength(1);
     ritual().click(); fixture.detectChanges();
     expect(page.spells().map(spell => spell.name)).toEqual(['Action spell']);
-    expect(page.activeFilterCount()).toBe(1);
+    expect(page.activeFilterCount()).toBe(0);
+    expect(clear()).toBeNull();
     expect(ritual().getAttribute('aria-pressed')).toBe('true');
     const sources = fixture.nativeElement.querySelector('app-feature-source-picker');
     (Array.from(sources.querySelectorAll('button')) as HTMLButtonElement[]).find(button => button.querySelector('.font-semibold')?.textContent?.trim() === 'Wizard')!.click(); fixture.detectChanges();
-    expect(page.spellCastingSourceFilter()).toBe('Wizard'); expect(page.activeFilterCount()).toBe(1);
-    page.clearFilters(); fixture.detectChanges();
-    expect(ritual().getAttribute('aria-pressed')).toBe('false'); expect(page.spells()).toHaveLength(4);
-    ritual().click(); fixture.detectChanges();
+    expect(page.spellCastingSourceFilter()).toBe('Wizard'); expect(page.activeFilterCount()).toBe(0);
+    page.spellSchools.set(['A']); page.searchQuery.set('Action'); fixture.detectChanges();
+    expect(page.activeFilterCount()).toBe(1);
+    expect(clear()).not.toBeNull();
+    clear()!.click(); fixture.detectChanges();
+    expect(page.spellSchools()).toEqual([]); expect(page.searchQuery()).toBe('');
+    expect(page.spellRitualFilter()).toBe('RITUAL');
+    expect(page.spellCastingSourceFilter()).toBe('Wizard');
+    expect(page.spells().map(spell => spell.name)).toEqual(['Action spell']);
+    expect(clear()).toBeNull();
     ritual().click(); fixture.detectChanges();
     expect(page.spellRitualFilter()).toBe('NON_RITUAL');
     expect(page.spells()).toHaveLength(3);
     expect(page.spells().some(spell => spell.name === 'Action spell')).toBe(false);
-    expect(page.activeFilterCount()).toBe(1);
+    expect(page.activeFilterCount()).toBe(0);
+    expect(clear()).toBeNull();
     expect(ritual().textContent).toContain('No rituals');
     expect(ritual().classList.contains('bg-rose-container')).toBe(true);
     expect(ritual().getAttribute('aria-pressed')).toBe('true');
-    const advancedRitual = () => fixture.nativeElement.querySelector('button.rounded-full[aria-label^="Ritual filter:"]') as HTMLButtonElement;
-    advancedRitual().click(); fixture.detectChanges();
+    ritual().click(); fixture.detectChanges();
     expect(page.spellRitualFilter()).toBe('ALL');
     expect(ritual().getAttribute('aria-pressed')).toBe('false');
     expect(page.spells()).toHaveLength(4);
-    advancedRitual().click(); fixture.detectChanges();
+    ritual().click(); fixture.detectChanges();
     expect(ritual().textContent).toContain('Only rituals');
     expect(page.spells().map(spell => spell.name)).toEqual(['Action spell']);
     ritual().click(); fixture.detectChanges();

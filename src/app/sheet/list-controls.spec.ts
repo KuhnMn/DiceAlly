@@ -96,10 +96,10 @@ describe('Shared viewer list controls', () => {
     page.spellRitualFilter.set('RITUAL'); page.spellCastingSourceFilter.set('Wizard');
     fixture.detectChanges();
     const toggle = fixture.nativeElement.querySelector('app-list-controls button[aria-expanded]');
-    expect(toggle.textContent).toContain('(2)'); expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.textContent).toContain('(1)'); expect(toggle.getAttribute('aria-expanded')).toBe('false');
     fixture.nativeElement.querySelector('[aria-label="Clear filters and search"]').click(); fixture.detectChanges();
     expect(page.activeFilterCount()).toBe(0); expect(page.searchQuery()).toBe('');
-    expect(page.spellLevelFilters()).toEqual([]); expect(page.spellRitualFilter()).toBe('ALL');
+    expect(page.spellLevelFilters()).toEqual([]); expect(page.spellRitualFilter()).toBe('RITUAL');
     expect(page.spellCastingSourceFilter()).toBe('Wizard');
   });
 
