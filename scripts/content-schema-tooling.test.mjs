@@ -131,12 +131,13 @@ const extra: Source['sample'] = { value: 1, invented: true };
 });
 
 test('generated-table contract accepts producer metadata and rejects unknown fields', () => {
-  const table = { name: 'Synthetic', source: 'TEST', rows: [['row']], reprintedAs: ['Synthetic|OTHER'],
+  const table = { name: 'Synthetic', source: 'TEST', id: '42b', rows: [['row']], reprintedAs: ['Synthetic|OTHER'],
     basicRules: false, srd: false, parentEntity: { prop: 'item', uid: 'Synthetic|TEST' },
     chapter: { name: 'Appendix', ordinal: { type: 'appendix' }, index: 0 } };
   const document = { table: [table], tableGroup: [] };
   assert.equal(site.generated_tables(document), true, JSON.stringify(site.generated_tables.errors));
   assert.equal(site.generated_tables({ ...document, table: [{ ...table, invented: true }] }), false);
+  assert.equal(site.generated_tables({ ...document, table: [{ ...table, id: 42 }] }), false);
   assert.equal(site.tables(document), false, 'the generated-file exception must not widen the ordinary table schema');
 });
 

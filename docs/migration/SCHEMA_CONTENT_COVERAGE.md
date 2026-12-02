@@ -58,6 +58,13 @@ were checked against `5etools-src` commit
 `90d343cde64cf8dce1083ea0525a6b0b9e545f2e` and its table generator; they do not widen
 the ordinary table schema. Generated variant rules pass the ordinary rule schema.
 
+Generated table records also preserve optional string `id` anchors using the pinned
+`entry.json#/$defs/entryTable/properties/id` contract. This fixes rejection of
+`Mutalos Habitats` (`id: "42b"`) and `Uncanny Phenomena` (`id: "50b"`). The complete
+generated document at content commit `59e39dfbedd660ddaa044eed05972fe52c1b1f0c`
+passes unchanged: 2,450 tables and 22 groups. Non-string IDs and unknown fields
+remain invalid; the ordinary table schema is unchanged.
+
 | Content family | Source validation / storage | Remaining canonical and consumer work |
 | --- | --- | --- |
 | Classes, subclasses, class/subclass features | Full site/brew contracts | Typed feature references, ownership, level/casting/proficiency models, class wizard and snapshots |

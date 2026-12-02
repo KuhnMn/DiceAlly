@@ -32,6 +32,9 @@
             "name": {
               "$ref": "tables.json#/$defs/table/anyOf/0/properties/name"
             },
+            "id": {
+              "$ref": "entry.json#/$defs/entryTable/properties/id"
+            },
             "source": {
               "$ref": "tables.json#/$defs/table/anyOf/0/properties/source"
             },

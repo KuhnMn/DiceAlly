@@ -1,5 +1,5 @@
 {
-  "site-validators.mjs": "5be1268e4bee2a7b4c121b9a693ab18615602b56b9835b09b1e0b0f25447a516",
+  "site-validators.mjs": "e2659fbd991fbc132d1466aca3e98017ac13e7a0f76670a5643e011cafdeef89",
   "site-validators.d.mts": "ed681023ba542856d2d03099864b4551f062cf99f44eeefccf019f8e6619af90",
   "site-source.d.ts": "64552fc15700eddada52571599910630cf7a9aa9acf2e6cfbf434fd8b33326da",
   "brew-validators.mjs": "391adeaf59ebf975814690916142bf8910ed4eeaba18efc3cc3843ae30490d60",
@@ -24,7 +24,7 @@
   "attached-spells-validators.d.mts": "4f8a70a5221866fc720c52bfb9d4ed224b48592a42e1708661fb8d70a8412a18",
   "monster-validators.mjs": "41436bcf78e2be181ad0494712572a85519a7c51f4c09de6f862745ef36c4872",
   "monster-validators.d.mts": "0b409987b8bad1d7d174889b9061c6f4f24b60e0c17d2e3daee9561668877041",
-  "schema-version.ts": "674ce633ca2e06dfd974f03d75c74b077b1e111aeca2e6369a05ba14600a2130",
+  "schema-version.ts": "d9f03ad2aa6fe43bfdb59ee72a9a1a3ded34a6bb2091d59c412f89517ce449dc",
   "schema-registry.ts": "29122f128b76aaec79e1962ebb06967800da09466ec3c50db40b3e8eb2341e3b",
   "reference-registry.ts": "dc3e60e22dfb509e8646fef98263dfdb46bb2e7c680c0179d716b713b72fb7cd"
 }

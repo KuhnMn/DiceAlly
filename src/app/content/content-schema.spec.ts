@@ -15,6 +15,18 @@ describe('Pinned source schema boundary', () => {
     expect(() => coreSchemaName('other/spells.json')).toThrow('No pinned content schema');
   });
 
+  it('accepts generated table IDs without changing the payload or weakening other fields', async () => {
+    const table = { name: 'Synthetic habitats', source: 'TEST', id: '42b', rows: [['1', 'Arctic']] };
+    const document = { table: [table], tableGroup: [] };
+    const before = structuredClone(document);
+    await expect(validateCoreDocument(document, 'generated/gendata-tables.json')).resolves.toEqual([]);
+    expect(document).toEqual(before);
+    for (const invalid of [{ ...table, id: 42 }, { ...table, invented: true }]) {
+      await expect(validateCoreDocument({ ...document, table: [invalid] }, 'generated/gendata-tables.json'))
+        .rejects.toThrow('Content validation failed');
+    }
+  });
+
   it('accepts future campaign and membership strings unchanged in both profiles', async () => {
     for (const file of ['feats.json', 'backgrounds.json', 'optionalfeatures.json']) {
       const value = coreDocumentFixture(file);

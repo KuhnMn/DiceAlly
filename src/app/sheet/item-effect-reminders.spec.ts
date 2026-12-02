@@ -137,18 +137,21 @@ describe('Active item effect reminders', () => {
     const reminder = fixture.nativeElement.querySelector('app-item-effect-reminders') as HTMLElement;
     reminder.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]')!.click(); fixture.detectChanges();
     const dialog = reminder.querySelector('dialog')!;
-    const equipped = dialog.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+    const equipped = dialog.querySelector<HTMLButtonElement>('button[aria-label="Unequip Protective Ring"]')!;
+    expect(equipped.getAttribute('aria-pressed')).toBe('true');
 
     equipped.click(); fixture.detectChanges();
     expect(store.characterData()!.inventory![0].isEquipped).toBe(false);
     expect(reminder.querySelector('button[aria-haspopup="dialog"]')).toBeNull();
     expect(reminder.querySelector('dialog')).toBe(dialog);
-    expect(equipped.checked).toBe(false);
+    expect(equipped.getAttribute('aria-pressed')).toBe('false');
+    expect(equipped.getAttribute('aria-label')).toBe('Equip Protective Ring');
 
     equipped.click(); fixture.detectChanges();
     expect(store.characterData()!.inventory![0].isEquipped).toBe(true);
     expect(reminder.querySelector('dialog')).toBe(dialog);
-    expect(equipped.checked).toBe(true);
+    expect(equipped.getAttribute('aria-pressed')).toBe('true');
+    expect(equipped.getAttribute('aria-label')).toBe('Unequip Protective Ring');
     expect(reminder.querySelector('button[aria-haspopup="dialog"]')).not.toBeNull();
     dialog.dispatchEvent(new Event('close')); fixture.detectChanges();
     expect(reminder.querySelector('dialog')).toBeNull();
