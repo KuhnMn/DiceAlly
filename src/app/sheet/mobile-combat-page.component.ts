@@ -62,7 +62,7 @@ import { ViewerVisibilityToggleComponent } from './viewer-visibility-toggle.comp
                       </h4>
                       <div class="space-y-1">
                         @if (groupedBasicActions()[actionType]?.length) {
-                          <app-basic-combat-actions [actions]="groupedBasicActions()[actionType]" />
+                          <app-basic-combat-actions [actions]="groupedBasicActions()[actionType]" [maxColumns]="listLayout.displayColumns() === 1 ? 4 : 2" />
                         }
                         @for (action of groupedCombatActions()[actionType]; track action.editorId ?? $index) {
                           <app-combat-action [action]="action" [sheet]="characterData()!" [linkType]="getCombatActionLinkType(action)" [navigable]="isActionClickable(action)" (navigated)="navigateToCombatAction(action)" />
