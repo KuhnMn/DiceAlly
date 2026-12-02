@@ -20,7 +20,7 @@ import { RuleReferenceComponent } from './rule-reference.component';
       <div class="basic-action-grid mt-1">
         @for (action of actions(); track action.name) {
           <app-rule-reference appearance="combat" [reference]="action">
-            <span class="min-w-0 flex-1 text-xs font-semibold leading-4 [overflow-wrap:anywhere]">{{ action.name }}</span>
+            <span class="min-w-0 flex-1 text-sm font-semibold leading-5 [overflow-wrap:anywhere]">{{ action.name }}</span>
           </app-rule-reference>
         }
       </div>
