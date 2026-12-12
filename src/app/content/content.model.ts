@@ -55,7 +55,8 @@ export interface ImportProgress {
     | 'inherit' | 'materialize' | 'link' | 'finalize' | 'complete';
   completed: number;
   total: number;
-  unit?: 'files' | 'entries';
+  unit?: 'files' | 'entries' | 'steps';
+  step?: string;
   file?: string;
   bytes: number;
   records: number;

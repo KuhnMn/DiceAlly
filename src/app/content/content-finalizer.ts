@@ -6,7 +6,7 @@ import { canonicalCharacterOption, characterOptionSourceData, isCharacterOptionK
 import { ContentCache } from './content-cache';
 import { inheritCopy } from './content-adapter';
 import { ContentRecord, entityKey, ImportDiagnostic, ImportProgress, ImportRevision, object } from './content.model';
-import { materializeContent } from './content-materializer';
+import { materializeContent, MATERIALIZATION_STEPS } from './content-materializer';
 import { buildReferenceIndex, linkContent } from './content-linker';
 import { canonicalSpellRecord, spellSourceData } from './spell-adapter';
 import { canonicalClassRecord, classSourceData, isClassKind } from './class-adapter';
@@ -91,19 +91,27 @@ export async function finalizeContentImport(cache: ContentCache, revision: Impor
     }
     if (++inheritedCount % 128 === 0) report('inherit', inheritedCount, revision.metrics.records, record.file);
   });
-  report('materialize');
+  const reportBuilding = (completed: number, added = 0, file?: string) =>
+    options.progress?.({ phase: 'materialize', completed, total: MATERIALIZATION_STEPS.length, unit: 'steps',
+      step: MATERIALIZATION_STEPS[completed], file: file ? displayFile(file) : undefined, bytes,
+      records: revision.metrics.records + added });
   const materialized = await materializeContent(cache, revision.id, diagnostics, signal,
-    (completed, added, file) => options.progress?.({ phase: 'materialize', completed, total: 0, file: displayFile(file), bytes, records: revision.metrics.records + added }), shouldProcess);
+    reportBuilding, shouldProcess);
   revision.metrics.records += materialized.added;
+  const definitionStep = MATERIALIZATION_STEPS.length - 1;
+  reportBuilding(definitionStep);
   // Application definitions are built after copies/materialization and before reference linking.
+  let definitions = 0;
   await cache.visit(revision.id, async record => {
     signal?.throwIfAborted();
     if (!shouldProcess(record)) return;
     if (!isClassKind(record.kind) && !isCharacterOptionKind(record.kind) && record.kind !== 'item' && record.kind !== 'monster' && !isReferenceKind(record.kind)) return;
     try { await queue(isReferenceKind(record.kind) ? await canonicalReferenceRecord(record) : isClassKind(record.kind) ? canonicalClassRecord(record) : record.kind === 'item' ? canonicalItemRecord(record) : record.kind === 'monster' ? canonicalMonsterRecord(record) : canonicalCharacterOption(record)); }
     catch (error) { diagnostics.push({ severity: 'error', phase: 'materialize', file: record.file, record: record.key, entryName: record.name, message: String(error) }); }
+    if (++definitions % 128 === 0) reportBuilding(definitionStep, 0, record.file);
   });
   await flush();
+  reportBuilding(MATERIALIZATION_STEPS.length);
   report('link');
   let linked = 0;
   const referenceIndex = await buildReferenceIndex(cache, revision.id, signal);

@@ -6,6 +6,7 @@
         @if (state.importing() && state.progress(); as p) {
           <p class="text-xs text-on-surface-variant mt-1"><span role="status">{{ state.phaseLabel(p.phase) }}</span>
             @if (p.total > 0) { &middot; {{ p.completed }} / {{ p.total }} {{ p.unit ?? 'entries' }} processed }
+            @if (p.step) { &middot; {{ p.step }} }
           </p>
           @if (p.file) { <p class="text-xs text-on-surface-variant break-words mt-1">{{ p.file }}</p> }
         }

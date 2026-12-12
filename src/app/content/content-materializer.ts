@@ -206,8 +206,11 @@ export function generateVariant(base: ContentRecord, variant: ContentRecord, war
   return generated;
 }
 
+export const MATERIALIZATION_STEPS = ['Indexing Item Definitions', 'Building Species and Base Items',
+  'Generating Magic Item Variants', 'Resolving Item Properties', 'Preparing App Definitions'] as const;
+
 export async function materializeContent(cache: ContentCache, revisionId: string, diagnostics: ImportDiagnostic[], signal?: AbortSignal,
-  progress?: (processed: number, added: number, file: string) => void,
+  progress?: (step: number, added: number, file?: string) => void,
   shouldProcess: (record: ContentRecord) => boolean = () => true): Promise<{ added: number }> {
   let added = 0, processed = 0;
   const bases: ContentRecord[] = [];
@@ -219,12 +222,14 @@ export async function materializeContent(cache: ContentCache, revisionId: string
     if (await cache.get(revisionId, record.key)) throw new Error(`Generated identity collision: ${record.name}`);
     await cache.put(revisionId, [record]); added++;
   };
+  progress?.(0, added);
   // Small reusable metadata/base-item indexes only; the monster/spell corpus stays in IndexedDB.
   await cache.visit(revisionId, async record => {
     signal?.throwIfAborted();
     if (record.kind === 'baseitem') bases.push(record);
     if (['itemType', 'itemProperty', 'itemMastery', 'itemEntry'].includes(record.kind)) metadata.set(record.key, record);
   });
+  progress?.(1, added);
   await cache.visit(revisionId, async record => {
     signal?.throwIfAborted();
     if (!shouldProcess(record)) return;
@@ -248,8 +253,9 @@ export async function materializeContent(cache: ContentCache, revisionId: string
         }
       }
     } catch (error) { reportError(record, error); }
-    if (++processed % 128 === 0) progress?.(processed, added, record.file);
+    if (++processed % 128 === 0) progress?.(1, added, record.file);
   });
+  progress?.(2, added);
   let generated = 0;
   const changedBases = bases.filter(shouldProcess);
   await cache.visit(revisionId, async record => {
@@ -277,8 +283,9 @@ export async function materializeContent(cache: ContentCache, revisionId: string
       }
       added += batch.length;
     } catch (error) { reportError(record, error); }
-    progress?.(++processed, added, record.file);
+    progress?.(2, added, record.file);
   });
+  progress?.(3, added);
   const lookup = (kind: string, value: unknown, defaultSource: string): ContentRecord => {
     return resolveItemMetadata(metadata, kind, value, defaultSource);
   };
@@ -316,7 +323,7 @@ export async function materializeContent(cache: ContentCache, revisionId: string
       links.push(...properties.map(p => ({ role: 'item-property', target: p.key })), ...masteries.map(p => ({ role: 'item-mastery', target: p.key })));
       await cache.put(revisionId, [{ ...record, data, links }]);
     } catch (error) { reportError(record, error); }
-    if (++processed % 128 === 0) progress?.(processed, added, record.file);
+    if (++processed % 128 === 0) progress?.(3, added, record.file);
   });
   return { added };
 }

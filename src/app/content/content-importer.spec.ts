@@ -2,7 +2,7 @@ import { readHomebrewFile } from './homebrew-package';
 import { ContentCache } from './content-cache';
 import { featureReference, mapContent } from './content-adapter';
 import { importContent } from './content-importer';
-import { ContentRecord, DEFAULT_CONTENT_SOURCE, entityKey, ImportRevision } from './content.model';
+import { ContentRecord, DEFAULT_CONTENT_SOURCE, entityKey, ImportProgress, ImportRevision } from './content.model';
 import { FetchContent } from './github-source';
 import { discoverFiles, ROOT_FILES } from './content-discovery';
 import { spellRecordClasses } from './spell-adapter';
@@ -63,7 +63,12 @@ describe('Content importer', () => {
   });
   it('persists the agreed reference categories and reports excluded roots', async () => {
     const cache = new MemoryCache();
-    const revision = await importContent(cache, { namespace: 'reference-content', source: DEFAULT_CONTENT_SOURCE }, fixture());
+    const progress: ImportProgress[] = [];
+    const revision = await importContent(cache, { namespace: 'reference-content', source: DEFAULT_CONTENT_SOURCE,
+      progress: value => progress.push(value) }, fixture());
+    const build = progress.filter(value => value.phase === 'materialize');
+    expect([...new Set(build.map(value => value.completed))]).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(build.every(value => value.total === 5 && value.unit === 'steps')).toBe(true);
     for (const [kind, file, name] of [
       ['condition', 'conditionsdiseases.json', 'conditionsdiseases.json'],
       ['status', 'conditionsdiseases.json', 'Fixture Status'],

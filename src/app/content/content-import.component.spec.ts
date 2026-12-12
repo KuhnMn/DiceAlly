@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, vi } from 'vitest';
 import { ContentImportComponent } from './content-import.component';
+import { ContentImportStatusComponent } from './content-import-status.component';
 import { IndexedDbContentCache, RevisionRemovalProgress } from './content-cache';
 
 describe('Inactive revision cleanup feedback', () => {
@@ -131,6 +132,14 @@ describe('Inactive revision cleanup feedback', () => {
     } });
     fixture.detectChanges();
     expect(component.progress()?.file).toBe('playtest.json');
+    FakeWorker.instances.at(-1)!.receive({ type: 'progress', progress: {
+      phase: 'materialize', completed: 2, total: 5, unit: 'steps', step: 'Generating Magic Item Variants', records: 10, bytes: 2,
+    } });
+    const status = TestBed.createComponent(ContentImportStatusComponent);
+    status.detectChanges();
+    const bar = status.nativeElement.querySelector('progress[aria-label="Building Content"]') as HTMLProgressElement;
+    expect([bar.value, bar.max]).toEqual([2, 5]);
+    expect(status.nativeElement.textContent).toContain('Generating Magic Item Variants');
     FakeWorker.instances.at(-1)!.receive({ type: 'complete', revision: base });
     component.supplementInputs.ua.url = 'https://example.org/playtest.json';
     await component.startHomebrew('url', 'ua');
