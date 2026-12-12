@@ -21,6 +21,7 @@ async function fixture() {
     id: crypto.randomUUID(), namespace: 'homebrew-tests', source, sourceIdentity: sourceIdentity(source),
     commit: 'a'.repeat(40), adapterVersion: ADAPTER_VERSION, createdAt: new Date().toISOString(),
     schemaSnapshot: CONTENT_SCHEMA_ID,
+    publicationMetadata: { phb: { title: 'Core Book', category: 'core' } },
     status: 'staging', files: ['core.json'], diagnostics: [],
     metrics: { bytes: 0, records: 0, mappedBytes: 0, elapsedMs: 0 },
   };
@@ -60,6 +61,7 @@ describe('Explicit single-file homebrew imports', () => {
     expect((await f.cache.category(replay.id, 'race')).some(record => record.name === 'Playtest Species')).toBe(true);
     const removed = await importHomebrew(f.cache, { ...f, base: replay, removeFileId: prerelease.id, bytes: 0 });
     expect(removed.homebrewFiles?.map(file => file.id)).toEqual([brew.id]);
+    expect(removed.publicationMetadata).toEqual(f.base.publicationMetadata);
     expect((await f.cache.category(removed.id, 'race')).map(record => record.name)).toEqual(expect.arrayContaining(['Core Human', 'Homebrew Species']));
     expect((await f.cache.category(removed.id, 'race')).some(record => record.name === 'Playtest Species')).toBe(false);
   });
@@ -225,6 +227,10 @@ describe('Explicit single-file homebrew imports', () => {
     const variable = items.find(item => item.name === 'Vicious Incomplete Gun')!;
     expect(variable.data['entries']).toEqual(["Deals damage of the weapon's normal type."]);
     expect(variable.itemDefinition?.dmgType).toBeUndefined();
+    const removed = await importHomebrew(f.cache, { ...f, base: updated, bytes: 0, removeFileId: file.id });
+    const remaining = await f.cache.category(removed.id, 'item');
+    expect(remaining.find(item => item.name === 'Vicious Core Sword')?.itemDefinition).toBeDefined();
+    expect(remaining.some(item => item.name === 'Vicious Homebrew Gun')).toBe(false);
   }, 30000);
   it('retains explicitly selected files through a core-library reimport', async () => {
     const f = await fixture();

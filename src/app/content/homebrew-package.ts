@@ -73,12 +73,22 @@ export async function stageHomebrewFiles(cache: ContentCache, revision: ImportRe
     for (const record of mapped.records) {
       groups.set(record.key, [...groups.get(record.key) ?? [], record]);
     }
+    const keys = [...groups.keys()];
+    const checkIdentity = (key: string) => {
+      const record = groups.get(key)![0];
+      throw new Error(`${file.name}: duplicate content identity for ${record.name} (${record.publication}).`);
+    };
+    if (cache.firstExistingKey) {
+      for (let start = 0; start < keys.length; start += 128) {
+        signal?.throwIfAborted();
+        const duplicate = await cache.firstExistingKey(revision.id, keys.slice(start, start + 128));
+        if (duplicate !== undefined) checkIdentity(duplicate);
+      }
+    }
     const records: ContentRecord[] = [];
     for (const [key, group] of groups) {
-      if (await cache.get(revision.id, key)) {
-        const record = group[0];
-        throw new Error(`${file.name}: duplicate content identity for ${record.name} (${record.publication}).`);
-      }
+      signal?.throwIfAborted();
+      if (!cache.firstExistingKey && await cache.get(revision.id, key)) checkIdentity(key);
       let merged = group[0];
       try {
         for (const other of group.slice(1)) merged = {

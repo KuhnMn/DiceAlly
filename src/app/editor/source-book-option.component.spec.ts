@@ -41,6 +41,9 @@ describe('Source book titles', () => {
     expect(names.releaseDate('XUATEST')).toBe('2021-06-02');
     expect(names.fullName('XMM')).toBe('Monster Manual (2025)');
     expect(names.fullName('TftYP')).toBe('Tales from the Yawning Portal');
+    expect(names.fullName('WoW')).toBe('D&D: World of Warcraft');
+    expect(names.category('WoW')).toBe('setting');
+    expect(names.releaseDate('WoW')).toBe('2026-11-17');
     const fixture = TestBed.createComponent(SourceBookOptionComponent);
     fixture.componentRef.setInput('book', 'UNKNOWN'); fixture.detectChanges();
     expect(fixture.nativeElement.textContent.trim()).toBe('UNKNOWN');
@@ -89,5 +92,12 @@ describe('Source book titles', () => {
     fixture.detectChanges();
     expect(dialog.open).toBe(false);
     expect(document.activeElement).toBe(trigger);
+  });
+  it('prefers publication metadata saved with the active import', () => {
+    const names = TestBed.inject(SourceBookNamesService);
+    names.setRevision({ publicationMetadata: { phb: { title: 'Imported Player Handbook', category: 'supplement', date: '2026-03-24' } } });
+    expect(names.fullName('PHB')).toBe('Imported Player Handbook');
+    expect(names.category('PHB')).toBe('supplement');
+    expect(names.releaseDate('PHB')).toBe('2026-03-24');
   });
 });

@@ -251,12 +251,13 @@ export async function materializeContent(cache: ContentCache, revisionId: string
     if (++processed % 128 === 0) progress?.(processed, added, record.file);
   });
   let generated = 0;
+  const changedBases = bases.filter(shouldProcess);
   await cache.visit(revisionId, async record => {
     signal?.throwIfAborted();
     if (record.kind !== 'magicvariant') return;
     try {
       const batch: ContentRecord[] = [];
-      for (const base of bases) {
+      for (const base of shouldProcess(record) ? bases : changedBases) {
         signal?.throwIfAborted();
         if (!variantMatches(base.data, record.data)) continue;
         if (++generated > MAX_GENERATED_VARIANTS) throw new Error('Magic variant expansion exceeds the 50,000-record limit.');

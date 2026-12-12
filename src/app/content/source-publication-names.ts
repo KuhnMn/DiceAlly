@@ -181,6 +181,8 @@ export const SOURCE_PUBLICATION_NAMES: Readonly<Record<string, string>> = {
   "wbtw": "The Wild Beyond the Witchlight",
   "wdh": "Waterdeep: Dragon Heist",
   "wdmm": "Waterdeep: Dungeon of the Mad Mage",
+  // js/parser.js at 5etools-src 01b77a4f43acd1de2822250d1046f1a4d83334ec.
+  "wow": "D&D: World of Warcraft",
   "wtthc": "Stranger Things: Welcome to the Hellfire Club",
   "xdmg": "Dungeon Master's Guide (2024)",
   "xge": "Xanathar's Guide to Everything",

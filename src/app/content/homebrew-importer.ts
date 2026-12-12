@@ -1,5 +1,5 @@
 import { ContentCache } from './content-cache';
-import { ADAPTER_VERSION, ContentSource, HomebrewFile, ImportProgress, ImportRevision, sourceIdentity, validateSource } from './content.model';
+import { ADAPTER_VERSION, ContentSource, ContentRecord, HomebrewFile, ImportProgress, ImportRevision, sourceIdentity, validateSource } from './content.model';
 import { finalizeContentImport, isHomebrew } from './content-finalizer';
 import { stageHomebrewFiles } from './homebrew-package';
 import { CONTENT_SCHEMA_ID } from './generated/schema-version';
@@ -46,6 +46,7 @@ export async function importHomebrew(cache: ContentCache, options: HomebrewImpor
     sourceIdentity: sourceIdentity(source), commit: base?.commit ?? file!.digest.slice(0, 40),
     adapterVersion: ADAPTER_VERSION, createdAt: new Date().toISOString(), status: 'staging',
     schemaSnapshot: CONTENT_SCHEMA_ID,
+    publicationMetadata: base?.publicationMetadata,
     files: (base?.files ?? []).filter(path => !path.startsWith('homebrew/')), diagnostics: [],
     metrics: { bytes: 0, records: 0, elapsedMs: 0, mappedBytes: 0 },
   };
@@ -56,17 +57,24 @@ export async function importHomebrew(cache: ContentCache, options: HomebrewImpor
     // a file removes obsolete entries and newly installed dependencies can resolve old links.
     if (base) {
       let completed = 0;
+      let batch: ContentRecord[] = [];
+      const flush = async () => {
+        if (!batch.length) return;
+        await cache.put(revision.id, batch);
+        revision.metrics.records += batch.length;
+        batch = [];
+      };
       const report = () => options.progress?.({ phase: 'copy-library', completed, total: base.metrics.records,
         unit: 'entries', bytes: options.bytes, records: revision.metrics.records });
       report();
       await cache.visit(base.id, async record => {
         signal?.throwIfAborted();
-        if (!isHomebrew(record)) {
-          await cache.put(revision.id, [record]);
-          revision.metrics.records++;
-        }
-        if (++completed % 128 === 0) report();
+        if (!isHomebrew(record)) batch.push(record);
+        if (++completed % 128 === 0) { await flush(); report(); }
       });
+      signal?.throwIfAborted();
+      await flush();
+      report();
     }
     await stageHomebrewFiles(cache, revision, files, signal, options.progress, options.bytes);
     return await finalizeContentImport(cache, revision, {

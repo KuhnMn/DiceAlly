@@ -74,6 +74,8 @@ export interface ImportRevision {
   files: string[];
   diagnostics: ImportDiagnostic[];
   metrics: { bytes: number; records: number; elapsedMs: number; mappedBytes: number };
+  /** Publication index entries from this exact core commit, keyed by lowercase source ID. */
+  publicationMetadata?: Record<string, import('./source-publication-import').PublicationMetadata>;
   /** Only explicitly selected files; raw definitions are retained for safe reimport/materialization. */
   homebrewFiles?: HomebrewFile[];
 }

@@ -7,6 +7,7 @@ export interface ContentCache {
   stage(revision: ImportRevision): Promise<void>;
   put(revisionId: string, records: ContentRecord[]): Promise<void>;
   get(revisionId: string, key: string): Promise<ContentRecord | undefined>;
+  firstExistingKey?(revisionId: string, keys: readonly string[]): Promise<string | undefined>;
   visit(revisionId: string, visitor: (record: ContentRecord) => Promise<void>): Promise<void>;
   activate(revision: ImportRevision, signal?: AbortSignal, selectSource?: boolean): Promise<void>;
   discard(revisionId: string): Promise<void>;
@@ -120,6 +121,11 @@ export class IndexedDbContentCache implements ContentCache {
   async get(revisionId: string, key: string): Promise<ContentRecord | undefined> {
     const tx = (await this.db()).transaction('records');
     return request(tx.objectStore('records').get([revisionId, key]));
+  }
+  async firstExistingKey(revisionId: string, keys: readonly string[]): Promise<string | undefined> {
+    const records = (await this.db()).transaction('records').objectStore('records');
+    const found = await Promise.all(keys.map(key => request(records.getKey([revisionId, key]))));
+    return keys.find((_, index) => found[index] !== undefined);
   }
   async visit(revisionId: string, visitor: (record: ContentRecord) => Promise<void>): Promise<void> {
     // Page by primary key. Do not hold an IndexedDB cursor transaction open across async linking.

@@ -32,6 +32,19 @@ export async function finalizeContentImport(cache: ContentCache, revision: Impor
   const diagnostics = revision.diagnostics;
   const bytes = options.bytes;
   const shouldProcess = options.shouldProcess ?? (() => true);
+  const encoder = new TextEncoder();
+  // A bounded write buffer works with both cursor-backed and in-memory caches.
+  let batch: ContentRecord[] = [];
+  const flush = async () => {
+    if (!batch.length) return;
+    signal?.throwIfAborted();
+    await cache.put(revision.id, batch);
+    batch = [];
+  };
+  const queue = async (record: ContentRecord) => {
+    batch.push(record);
+    if (batch.length >= 128) await flush();
+  };
   const supplementNames = new Map((revision.homebrewFiles ?? []).map(file =>
     [`homebrew/${file.profile === 'ua' ? 'ua/' : ''}${file.id}.json`, file.name]));
   const displayFile = (file: string) => supplementNames.get(file) ?? file;
@@ -85,10 +98,12 @@ export async function finalizeContentImport(cache: ContentCache, revision: Impor
   // Application definitions are built after copies/materialization and before reference linking.
   await cache.visit(revision.id, async record => {
     signal?.throwIfAborted();
+    if (!shouldProcess(record)) return;
     if (!isClassKind(record.kind) && !isCharacterOptionKind(record.kind) && record.kind !== 'item' && record.kind !== 'monster' && !isReferenceKind(record.kind)) return;
-    try { await cache.put(revision.id, [isReferenceKind(record.kind) ? await canonicalReferenceRecord(record) : isClassKind(record.kind) ? canonicalClassRecord(record) : record.kind === 'item' ? canonicalItemRecord(record) : record.kind === 'monster' ? canonicalMonsterRecord(record) : canonicalCharacterOption(record)]); }
+    try { await queue(isReferenceKind(record.kind) ? await canonicalReferenceRecord(record) : isClassKind(record.kind) ? canonicalClassRecord(record) : record.kind === 'item' ? canonicalItemRecord(record) : record.kind === 'monster' ? canonicalMonsterRecord(record) : canonicalCharacterOption(record)); }
     catch (error) { diagnostics.push({ severity: 'error', phase: 'materialize', file: record.file, record: record.key, entryName: record.name, message: String(error) }); }
   });
+  await flush();
   report('link');
   let linked = 0;
   const referenceIndex = await buildReferenceIndex(cache, revision.id, signal);
@@ -98,23 +113,25 @@ export async function finalizeContentImport(cache: ContentCache, revision: Impor
       const { links, diagnostics: issues } = linkContent(record, referenceIndex);
       diagnostics.push(...issues.map(issue => isHomebrew(record) && issue.message.startsWith('missing ')
         ? { ...issue, severity: 'warning' as const } : issue));
-      await cache.put(revision.id, [{ ...record, links }]);
+      if (shouldProcess(record) || JSON.stringify(links) !== JSON.stringify(record.links)) await queue({ ...record, links });
     } catch (error) { diagnostics.push({ severity: 'error', phase: 'link', file: record.file, record: record.key, entryName: record.name, message: String(error) }); }
     if (++linked % 128 === 0) report('link', linked, revision.metrics.records, record.file);
   });
+  await flush();
   // Android secondary spell-source file: publication -> spell name -> class membership data.
   const sources = object(options.overlay ?? {});
   if (!sources) throw new Error('Invalid spells/sources.json overlay.');
   report('finalize');
   await cache.visit(revision.id, async record => {
     signal?.throwIfAborted();
-    if (record.kind === 'spell') {
+    if (record.kind === 'spell' && shouldProcess(record)) {
       const publication = object(sources[record.publication]);
       const memberships = object(publication?.[record.name]);
-      try { await cache.put(revision.id, [canonicalSpellRecord(record, memberships)]); }
+      try { await queue(canonicalSpellRecord(record, memberships)); }
       catch (error) { diagnostics.push({ severity: 'error', phase: 'finalize', file: record.file, record: record.key, entryName: record.name, message: String(error) }); }
     }
   });
+  await flush();
 
   // Missing external item/species definitions remain visible diagnostics, never trigger downloads.
   for (const issue of diagnostics) {
@@ -137,7 +154,7 @@ export async function finalizeContentImport(cache: ContentCache, revision: Impor
       diagnostics.push({ severity: 'warning', file: record.file, message: `Browsing metadata could not be prepared: ${String(error)}` });
     }
     count++;
-    mappedBytes += new TextEncoder().encode(JSON.stringify(record)).byteLength;
+    mappedBytes += encoder.encode(JSON.stringify(record)).byteLength;
   });
   revision.metrics = { bytes, records: count, elapsedMs: Math.round(performance.now() - options.started), mappedBytes };
   for (const issue of diagnostics) {

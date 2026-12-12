@@ -7,6 +7,7 @@ import { finalizeContentImport } from './content-finalizer';
 import { stageHomebrewFiles } from './homebrew-package';
 import { validateCoreDocument } from './content-schema';
 import { CONTENT_SCHEMA_ID } from './generated/schema-version';
+import { importPublicationMetadata } from './source-publication-import';
 export { ContentImportError } from './content-finalizer';
 
 export interface ImportOptions {
@@ -28,13 +29,18 @@ export async function importContent(cache: ContentCache, options: ImportOptions,
   report('resolve');
   const commit = await resolveCommit(source, fetcher, signal);
   report('discover');
-  const discovery = await discoverFiles(source, commit, fetcher, signal);
-  bytes += discovery.bytes;
+  const [discovery, publications] = await Promise.all([
+    discoverFiles(source, commit, fetcher, signal),
+    importPublicationMetadata(source, commit, fetcher, signal),
+  ]);
+  bytes += discovery.bytes + publications.bytes;
+  diagnostics.push(...publications.diagnostics);
   const revision: ImportRevision = {
     id: crypto.randomUUID(), namespace: options.namespace, source, sourceIdentity: sourceIdentity(source), commit,
     adapterVersion: ADAPTER_VERSION, createdAt: new Date().toISOString(), status: 'staging',
     schemaSnapshot: CONTENT_SCHEMA_ID,
-    files: discovery.files, diagnostics, metrics: { bytes: 0, records: 0, elapsedMs: 0, mappedBytes: 0 },
+    files: [...discovery.files, ...publications.files], diagnostics, publicationMetadata: publications.metadata,
+    metrics: { bytes: 0, records: 0, elapsedMs: 0, mappedBytes: 0 },
   };
   await cache.stage(revision);
   try {

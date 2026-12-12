@@ -5,17 +5,12 @@ import { SOURCE_PUBLICATION_NAMES } from '../content/source-publication-names';
 import { SOURCE_PUBLICATION_DATES } from '../content/source-publications';
 import { SOURCE_PUBLICATION_CATEGORIES, SourceBookCategory } from '../content/source-publication-categories';
 import { activeContentRevision } from './active-content-revision';
-
-interface SourceBookMetadata {
-  title?: string;
-  date?: string;
-  category: SourceBookCategory;
-}
+import type { PublicationMetadata } from '../content/source-publication-import';
 
 /** Publication metadata describes source IDs without changing how selection works. */
 @Injectable({ providedIn: 'root' })
 export class SourceBookNamesService {
-  private readonly imported = signal<ReadonlyMap<string, SourceBookMetadata>>(new Map());
+  private readonly imported = signal<ReadonlyMap<string, PublicationMetadata>>(new Map());
   private refreshTask?: Promise<void>;
 
   fullName(source: string): string {
@@ -43,12 +38,13 @@ export class SourceBookNamesService {
     });
   }
 
-  setRevision(revision: Pick<ImportRevision, 'homebrewFiles'> | undefined): void {
-    const metadata = new Map<string, SourceBookMetadata>();
+  setRevision(revision: Pick<ImportRevision, 'homebrewFiles' | 'publicationMetadata'> | undefined): void {
+    const metadata = new Map(Object.entries(revision?.publicationMetadata ?? {}));
     for (const file of revision?.homebrewFiles ?? []) {
       const category = file.profile === 'ua' ? 'prerelease' : 'homebrew';
       for (const id of file.sources) {
-        metadata.set(id.trim().toLowerCase(), { category });
+        const key = id.trim().toLowerCase();
+        metadata.set(key, { ...metadata.get(key), category });
       }
       const sources = object(file.document['_meta'])?.['sources'];
       if (!Array.isArray(sources)) continue;
@@ -58,7 +54,9 @@ export class SourceBookNamesService {
         if (!id) continue;
         const title = string(source?.['full']).trim() || undefined;
         const date = string(source?.['dateReleased']);
-        metadata.set(id, { category, title, date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined });
+        const inherited = metadata.get(id);
+        metadata.set(id, { category, title: title ?? inherited?.title,
+          date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : inherited?.date });
       }
     }
     this.imported.set(metadata);

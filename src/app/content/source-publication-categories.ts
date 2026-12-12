@@ -29,6 +29,8 @@ export const SOURCE_PUBLICATION_CATEGORIES: Readonly<Partial<Record<string, Sour
   "mpp": 'setting', "nf": 'setting', "psa": 'setting', "psd": 'setting', "psi": 'setting',
   "psk": 'setting', "psx": 'setting', "psz": 'setting', "rhw": 'setting', "sato": 'setting',
   "scag": 'setting', "scc": 'setting', "vrgr": 'setting',
+  // data/books.json at 5etools-src 01b77a4f43acd1de2822250d1046f1a4d83334ec.
+  "wow": 'setting',
   "aitfr-avt": 'adventure', "aitfr-dn": 'adventure', "aitfr-fcd": 'adventure', "aitfr-isf": 'adventure', "aitfr-thp": 'adventure',
   "aud": 'adventure', "azfyt": 'adventure', "bgdia": 'adventure', "bqdd": 'adventure', "bqgt": 'adventure',
   "cm": 'adventure', "coa": 'adventure', "cos": 'adventure', "crcotn": 'adventure', "dc": 'adventure',

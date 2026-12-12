@@ -47,6 +47,20 @@ describe('Content importer', () => {
     const spell = await cache.get(revision.id, entityKey('spell', {name: 'Fixture Spell', source: 'TEST'}));
     expect(spell?.data['miscTags']).toEqual(['HL', 'FUTURE_TAG']);
   });
+  it('uses publication metadata from the content commit and keeps valid entries when an index row is incomplete', async () => {
+    const cache = new MemoryCache(), urls: string[] = [];
+    const revision = await importContent(cache, { namespace: 'publications', source: DEFAULT_CONTENT_SOURCE }, fixture({
+      'books.json': { book: [{ id: 'alternate-book-id', source: 'NewBook', name: 'New Setting', published: '2026-11-17', group: 'setting' }, {}] },
+      'adventures.json': { adventure: [{ id: 'NewAdventure', name: 'New Adventure' }, { id: 'NewBook', name: 'Shared Adventure' }] },
+    }, urls));
+    expect(revision.publicationMetadata).toEqual({
+      newbook: { title: 'New Setting', category: 'setting', date: '2026-11-17' },
+      newadventure: { title: 'New Adventure', category: 'adventure', date: undefined },
+    });
+    expect(revision.diagnostics).toContainEqual(expect.objectContaining({ file: 'books.json', severity: 'warning' }));
+    expect(urls.filter(url => /\/(books|adventures)\.json$/.test(url)).every(url => url.includes(`/${commit}/data/`))).toBe(true);
+    expect(cache.active).toBe(revision.id);
+  });
   it('persists the agreed reference categories and reports excluded roots', async () => {
     const cache = new MemoryCache();
     const revision = await importContent(cache, { namespace: 'reference-content', source: DEFAULT_CONTENT_SOURCE }, fixture());

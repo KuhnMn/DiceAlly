@@ -160,6 +160,8 @@ export const SOURCE_PUBLICATION_DATES: Readonly<Record<string, string>> = {
   "wbtw": "2021-09-21",
   "wdh": "2018-09-18",
   "wdmm": "2018-11-13",
+  // data/books.json at 5etools-src 01b77a4f43acd1de2822250d1046f1a4d83334ec.
+  "wow": "2026-11-17",
   "wtthc": "2025-10-07",
   "xdmg": "2024-11-12",
   "xge": "2017-11-21",
