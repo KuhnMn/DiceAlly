@@ -21,9 +21,13 @@ one externally referenced Plutonium schema, independently pinned in the manifest
 preserve recursive references, unions, requiredness, and schema-permitted open maps.
 Runtime validators enforce constraints TypeScript cannot express.
 
-The snapshot was refreshed to `5etools-utils` 0.17.42, commit
-`2991f00c82911505b5e71b700b082a16eb1934e7`. The existing class `reskinOf`
-field remains unchanged: It uses the shared `reprintedAs` contract, a nonempty,
+The current snapshot uses `5etools-utils` 0.17.46, commit
+`37cda1159466a1beccca3e46504f9f573ae2b9a2`. It includes upstream support
+for integer `cr.xpMythic` in structured monster challenge ratings.
+
+The earlier refresh to `5etools-utils` 0.17.42, commit
+`2991f00c82911505b5e71b700b082a16eb1934e7`, preserved the existing class `reskinOf`
+field. It uses the shared `reprintedAs` contract, a nonempty,
 unique array of UID strings or objects with `uid` and at least one of `tag` or
 `edition`. There is no separate `reskin` field or inline tag defined by these
 schemas. This refresh adds schema support for legendary-action lair conditions,

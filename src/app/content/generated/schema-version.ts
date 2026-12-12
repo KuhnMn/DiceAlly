@@ -1,4 +1,4 @@
 // Generated from the pinned schema manifest.
-export const CONTENT_SCHEMA_COMMIT = '2991f00c82911505b5e71b700b082a16eb1934e7';
-export const CONTENT_SCHEMA_PACKAGE_VERSION = '0.17.42';
-export const CONTENT_SCHEMA_ID = 'aa9d69c1d7db5b1af632d8ba5bcc171ffc120536a6a2aea9170df57acfee1377';
+export const CONTENT_SCHEMA_COMMIT = '37cda1159466a1beccca3e46504f9f573ae2b9a2';
+export const CONTENT_SCHEMA_PACKAGE_VERSION = '0.17.46';
+export const CONTENT_SCHEMA_ID = '89eacc6b0ef329268f5700e4b129b07087502ec2609995dae357a570616e6c94';

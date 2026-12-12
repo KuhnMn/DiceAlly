@@ -1,7 +1,7 @@
 {
   "repository": "git+https://github.com/TheGiddyLimit/5etools-utils.git",
-  "commit": "2991f00c82911505b5e71b700b082a16eb1934e7",
-  "packageVersion": "0.17.42",
+  "commit": "37cda1159466a1beccca3e46504f9f573ae2b9a2",
+  "packageVersion": "0.17.46",
   "license": "MIT",
   "profiles": {
     "site": {
@@ -18,8 +18,8 @@
         "sha256": "18e40e53ee604211ca79b6d8b6dd209ee26fe899742ae1b1dc15c8a8de0abb3e"
       },
       "bestiary/bestiary.json": {
-        "version": "1.21.68",
-        "sha256": "1da1d5037408594592f0dd469ebdfd611dff6c7cfa0cbef27ac7e5c8f07d8982"
+        "version": "1.21.69",
+        "sha256": "81bc4919e4316a22833f47a47f1b4ef9e581f25bd3162ebd1b23275bac4f8883"
       },
       "bestiary/index.json": {
         "version": "1.0.0",
@@ -58,8 +58,8 @@
         "sha256": "7c9667e36f251103e93e4e1ddd87011d22a75d5ef937841ce722abe0b24088b4"
       },
       "entry.json": {
-        "version": "1.12.2",
-        "sha256": "c790b66849819c6240adad0482fe7bafc3163bd1f27494667ce0a5ae1661a1b8"
+        "version": "1.12.3",
+        "sha256": "1e58634498c2d832de08e76378990cae7cdf571d7552931e24e5eb4c961d864d"
       },
       "feats.json": {
         "version": "1.7.15",
@@ -154,8 +154,8 @@
         "sha256": "81f3bb1baa20e0ae44f47e15f849ee99e059719bd50623a76a3f0facc3607763"
       },
       "util-foundry.json": {
-        "version": "1.3.2",
-        "sha256": "ba72b65d72767edda82716087ba66a7e18a47f7c51a020610590d04e500760ce"
+        "version": "1.3.3",
+        "sha256": "24a859f9894b12efc80c136d9e1ee86ca62c257e4fdbd8c73a240f8b8db253da"
       },
       "util-meta.json": {
         "version": "1.0.0",
@@ -179,7 +179,7 @@
       },
       "vehicles.json": {
         "version": "1.10.2",
-        "sha256": "80cfa2260693329fe7ca50f9d9b9b81c6116e23a17990de7f5ff9cd883941b27"
+        "sha256": "7b1ecdfee6929d2203c194c23fcc96cc4a619ef1375aea59fa10cad3ce41b5cb"
       }
     },
     "brew": {
@@ -200,8 +200,8 @@
         "sha256": "2d9d18728404b90877e1f7a417da38856cff06a811100596b21d764bfe883e0a"
       },
       "bestiary/bestiary.json": {
-        "version": "1.21.68",
-        "sha256": "6fe8a03894282600ef8e917129a1b0cc3d788d379c54d9186e7bbadf40d7bf5c"
+        "version": "1.21.69",
+        "sha256": "cb621566eb5dab4f035edeadf0caa9f273ea959135e8953e5acdc5e31d2ed9bc"
       },
       "bestiary/fluff-bestiary.json": {
         "version": "2.0.0",
@@ -280,8 +280,8 @@
         "sha256": "d24c2fb13b0650676854f3e97f5b488a666b51f0001ea4b9d81c3db6451c716a"
       },
       "entry.json": {
-        "version": "1.12.2",
-        "sha256": "37069c18f2c649edaee299634a7045c11d2498a506b86bef15d14002599fcfdb"
+        "version": "1.12.3",
+        "sha256": "2e84c7f67c0a0afbe26a5e8f69dc4fb34986c1934b40c5c2eb1b5626f5f682f3"
       },
       "feats.json": {
         "version": "1.7.15",
@@ -523,8 +523,8 @@
         "sha256": "81f3bb1baa20e0ae44f47e15f849ee99e059719bd50623a76a3f0facc3607763"
       },
       "util-foundry.json": {
-        "version": "1.3.2",
-        "sha256": "6d701790a44ef0e4d84f198d0eeec1fc5d905e8961da0c4e3e3f4d065a2ed1c5"
+        "version": "1.3.3",
+        "sha256": "5878681382439c3c67690991969e146fc5b557cd4e6bbe7edcbbd0d7da1898eb"
       },
       "util-meta.json": {
         "version": "1.0.0",
@@ -548,7 +548,7 @@
       },
       "vehicles.json": {
         "version": "1.10.2",
-        "sha256": "f663046773b146f5cb82587f4ea24b94b3cf625c106407f2596a444f6546c9ba"
+        "sha256": "9b7c3ba4f2b7df75c4d5fa5269ba9e0457c4e541f521d6ac0a28af2a3e794650"
       }
     },
     "ua": {
@@ -569,8 +569,8 @@
         "sha256": "c09cea5b9a4e1fc911bf8b3b556a6e2b7da91664ba810e29d2b8411ff202916d"
       },
       "bestiary/bestiary.json": {
-        "version": "1.21.68",
-        "sha256": "ca66977b8c41db0e432e428545538105d9acbb47ddcd3d1968873953e50983f6"
+        "version": "1.21.69",
+        "sha256": "f22b7c55644dc01ac94eba15d758eeefa558a6e5af16371849d7161fe751736e"
       },
       "bestiary/fluff-bestiary.json": {
         "version": "2.0.0",
@@ -649,8 +649,8 @@
         "sha256": "d24c2fb13b0650676854f3e97f5b488a666b51f0001ea4b9d81c3db6451c716a"
       },
       "entry.json": {
-        "version": "1.12.2",
-        "sha256": "5375faeedd298356d719286e138b3dec2fd145c388c743f9a6c0df93d42cc8b3"
+        "version": "1.12.3",
+        "sha256": "8e01905d0bd9c3172ea9a66079a1565f4f710b2095683f05c5a6639173d61630"
       },
       "feats.json": {
         "version": "1.7.15",
@@ -885,8 +885,8 @@
         "sha256": "81f3bb1baa20e0ae44f47e15f849ee99e059719bd50623a76a3f0facc3607763"
       },
       "util-foundry.json": {
-        "version": "1.3.2",
-        "sha256": "ba72b65d72767edda82716087ba66a7e18a47f7c51a020610590d04e500760ce"
+        "version": "1.3.3",
+        "sha256": "24a859f9894b12efc80c136d9e1ee86ca62c257e4fdbd8c73a240f8b8db253da"
       },
       "util-meta.json": {
         "version": "1.0.0",
@@ -910,7 +910,7 @@
       },
       "vehicles.json": {
         "version": "1.10.2",
-        "sha256": "699fc926efc4988fb0118f334caec056d9cd238e26e72780d798b1ade4b6073c"
+        "sha256": "55f86c6ec1d4f65ed2e30703acbc994e1a7978a9eab42a4ffac1b1b4665ba0be"
       }
     }
   }

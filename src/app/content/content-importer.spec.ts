@@ -224,6 +224,21 @@ describe('Content importer', () => {
     expect(cache.active).toBe('old-revision');
     expect(cache.revisions.size).toBe(0);
   });
+  it('imports structured mythic XP without changing the challenge rating or losing the award', async () => {
+    const cache = new MemoryCache();
+    const cr = { cr: '8', xpMythic: 11700 };
+    const monster = { name: "Aku'mai", source: 'WoW', size: ['L'], type: 'monstrosity', cr };
+    const revision = await importContent(cache, { namespace: 'one', source: DEFAULT_CONTENT_SOURCE }, fixture({
+      'bestiary/bestiary-test.json': { monster: [monster] },
+    }));
+    const stored = await cache.get(revision.id, entityKey('monster', monster));
+    expect(stored?.monsterDefinition?.cr).toEqual(cr);
+    await expect(importContent(new MemoryCache(), { namespace: 'one', source: DEFAULT_CONTENT_SOURCE }, fixture({
+      'bestiary/bestiary-test.json': { monster: [{ ...monster, cr: { ...cr, xpMythic: '11700' } }] },
+    }))).rejects.toMatchObject({ diagnostics: expect.arrayContaining([
+      expect.objectContaining({ severity: 'error', path: '/monster/0/cr/xpMythic' }),
+    ]) });
+  });
   it('discovers core templates required only by retained homebrew during a full reimport', async () => {
     const cache = new MemoryCache(); const urls: string[] = [];
     const file = await readHomebrewFile(homebrewDocumentFixture({ monster: [{
