@@ -9,7 +9,7 @@ import { HorizontalRowDirective } from './sheet/horizontal-row.directive';
   host: { class: 'mb-2 block min-w-0' },
   template: `
     <div appHorizontalRow role="group" aria-label="Spell school filters" class="flex flex-wrap items-center gap-2">
-      <span class="text-sm font-semibold">School:</span>
+      @if (showLabel()) { <span class="text-sm font-semibold">School:</span> }
       <button type="button" [disabled]="disabled()" (click)="selected.set([])" [attr.aria-pressed]="!selected().length"
         [class.bg-purple]="!selected().length" [class.text-on-purple]="!selected().length"
         class="min-h-11 rounded-full border border-outline-variant px-3 py-1 text-sm disabled:opacity-60">All</button>
@@ -24,6 +24,7 @@ import { HorizontalRowDirective } from './sheet/horizontal-row.directive';
 export class SpellSchoolFilterComponent {
   readonly selected = model<SpellSchool[]>([]);
   readonly disabled = input(false);
+  readonly showLabel = input(true);
   readonly availableSchools = input<readonly typeof SPELL_SCHOOLS[number][]>(SPELL_SCHOOLS);
   toggle(school: SpellSchool) {
     this.selected.update(selected => selected.includes(school) ? selected.filter(value => value !== school) : [...selected, school]);

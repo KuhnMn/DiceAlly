@@ -16,25 +16,20 @@
     (selected)="setSource($event)" (manageSources)="openSources.emit()" />
 
   <app-list-controls label="Search spells" searchName="selected-spell-search" [(query)]="listSearch"
-    [filterCount]="displayedMemberships.length + displayedSchools.length + displayedCastingTimes.length + displayedLevels.length + effectFilterCount(displayedEffects)" (cleared)="displayedMemberships = []; displayedSchools = []; displayedEffects = {}; displayedCastingTimes = []; displayedLevels = []">
-  <div appHorizontalRow role="group" aria-label="Spell membership filters" aria-description="Select Prepared, Spellbook, or both. Selecting both shows spells in either list." class="mb-2 flex flex-wrap items-center gap-2">
-    <span class="text-sm font-semibold">Show:</span>
-    <button type="button" class="min-h-11 rounded-full border border-outline-variant px-3 py-1 text-sm" [class.bg-purple-container]="!displayedMemberships.length" [attr.aria-pressed]="!displayedMemberships.length" (click)="displayedMemberships = []">All</button>
-    <button type="button" class="inline-flex min-h-11 items-center gap-1 rounded-full border border-outline-variant px-3 py-1 text-sm" [class.bg-blue-container]="displayedMemberships.includes('PREPARED')" [attr.aria-pressed]="displayedMemberships.includes('PREPARED')" (click)="toggleMembershipFilter('PREPARED')"><app-ui-icon name="clipboard-check" /> Prepared</button>
-    @if (showSpellbook) {
-      <button type="button" class="inline-flex min-h-11 items-center gap-1 rounded-full border border-outline-variant px-3 py-1 text-sm" [class.bg-purple-container]="displayedMemberships.includes('SPELLBOOK')" [attr.aria-pressed]="displayedMemberships.includes('SPELLBOOK')" (click)="toggleMembershipFilter('SPELLBOOK')"><app-ui-icon name="book" /> Spellbook</button>
-    }
-  </div>
-  <nav appHorizontalRow class="flex flex-wrap items-center gap-1 mb-3" aria-label="Selected spell levels">
-    <span class="text-xs text-on-surface-variant mr-1">Levels</span>
-    <button type="button" class="spell-filter-chip" [class.spell-filter-active]="!displayedLevels.length" [attr.aria-pressed]="!displayedLevels.length" (click)="displayedLevels = []">All</button>
-    @for (level of levels; track level) {
-      <button type="button" class="spell-filter-chip" [class.spell-filter-active]="displayedLevels.includes(level)" [attr.aria-pressed]="displayedLevels.includes(level)" (click)="toggleDisplayedLevel(level)">{{ level === 0 ? 'Cantrips' : level }}</button>
-    }
-  </nav>
-  <app-spell-casting-time-filter [(selected)]="displayedCastingTimes" />
-  <app-spell-school-filter [(selected)]="displayedSchools" />
-  <app-spell-effect-filter [(selected)]="displayedEffects" />
+    [filterCount]="displayedFilterCount" (cleared)="clearDisplayedFilters()">
+    <app-spell-filters [availableLevels]="levels" [availablePublications]="displayedPublicationOptions"
+      [(levels)]="displayedLevels" [(schools)]="displayedSchools" [(castingTimes)]="displayedCastingTimes"
+      [(publications)]="displayedPublications" [(effects)]="displayedEffects">
+      <app-spell-filter-section label="Spell Lists" [count]="displayedMemberships.length">
+        <div role="group" aria-label="Spell membership filters" class="flex flex-wrap gap-1">
+          <button type="button" class="spell-filter-chip" [class.spell-filter-active]="!displayedMemberships.length" [attr.aria-pressed]="!displayedMemberships.length" (click)="displayedMemberships = []">All</button>
+          <button type="button" class="spell-filter-chip" [class.spell-filter-active]="displayedMemberships.includes('PREPARED')" [attr.aria-pressed]="displayedMemberships.includes('PREPARED')" (click)="toggleMembershipFilter('PREPARED')">Prepared</button>
+          @if (showSpellbook) {
+            <button type="button" class="spell-filter-chip" [class.spell-filter-active]="displayedMemberships.includes('SPELLBOOK')" [attr.aria-pressed]="displayedMemberships.includes('SPELLBOOK')" (click)="toggleMembershipFilter('SPELLBOOK')">Spellbook</button>
+          }
+        </div>
+      </app-spell-filter-section>
+    </app-spell-filters>
   </app-list-controls>
   <div class="rounded-lg bg-surface-container">
     @for (spell of selected; track spell.editorId ?? $index) {
@@ -105,31 +100,23 @@
       }
       <details class="rounded-lg bg-surface-container-high px-3 py-2 mb-3"><summary class="cursor-pointer text-sm font-semibold text-primary py-1">Add Custom Spell</summary><div class="mt-2 space-y-2"><div class="flex gap-2"><label class="flex-1"><span class="field-label">Name</span><input class="editor-input" name="custom-spell-name" [(ngModel)]="customName" /></label><label class="w-24"><span class="field-label">Level</span><select class="editor-input" name="custom-spell-level" [(ngModel)]="customLevel">@for (level of levels; track level) { <option [ngValue]="level">{{ level }}</option> }</select></label></div><label><span class="field-label">Description</span><textarea class="editor-input" name="custom-spell-description" rows="2" [(ngModel)]="customDescription"></textarea></label><button type="button" class="action-button" [disabled]="!targetSource || !customName.trim()" (click)="addCustom()">Add to Spelllist</button></div></details>
       <app-list-controls label="Search spells" searchName="spell-search" [query]="filter.search" (queryChange)="filter.search = $event; filterChanged()"
-        [disabled]="adding()" [filterCount]="filter.classes.length + filter.levels.length + (filter.schools?.length ?? 0) + effectFilterCount(filter.effects)" (cleared)="clearCatalogFilters()">
+        [disabled]="adding()" [filterCount]="catalogFilterCount" (cleared)="clearCatalogFilters()">
       <button list-toolbar-action type="button" class="flex h-11 w-8 shrink-0 items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-high" aria-label="Refresh spell catalog" title="Refresh spell catalog" [disabled]="loading() || adding()" (click)="refreshContent()"><app-ui-icon name="reset" /></button>
-      <div class="grid min-w-0 grid-cols-1 sm:grid-cols-2 gap-2">
-        <div class="min-w-0 rounded border border-outline-variant p-2">
-          <span class="text-sm font-semibold">Class spell lists</span>
-          <div appHorizontalRow class="flex flex-wrap gap-1 mt-2" role="group" aria-label="Catalog spell classes">
-            <button type="button" class="spell-filter-chip" [class.spell-filter-active]="!filter.classes.length" [attr.aria-pressed]="!filter.classes.length" [disabled]="adding()" (click)="filter.classes = []; filterChanged()">All</button>
-            @for (name of classNames(); track name) {
-              <button type="button" class="spell-filter-chip" [class.spell-filter-active]="filter.classes.includes(name)" [attr.aria-pressed]="filter.classes.includes(name)" [disabled]="adding()" (click)="toggleClass(name)">{{ name }}</button>
-            }
-          </div>
-        </div>
-        <div class="min-w-0 rounded border border-outline-variant p-2">
-          <span class="text-sm font-semibold">Spell levels</span>
-          <div appHorizontalRow class="flex flex-wrap gap-1 mt-2" role="group" aria-label="Catalog spell levels">
-            <button type="button" class="spell-filter-chip" [class.spell-filter-active]="!filter.levels.length" [attr.aria-pressed]="!filter.levels.length" [disabled]="adding()" (click)="filter.levels = []; filterChanged()">All</button>
-            @for (level of catalogLevels(); track level) {
-              <button type="button" class="spell-filter-chip" [class.spell-filter-active]="filter.levels.includes(level)" [attr.aria-pressed]="filter.levels.includes(level)" [disabled]="adding()" (click)="toggleCatalogLevel(level)">{{ level === 0 ? 'Cantrips' : level }}</button>
-            }
-          </div>
-        </div>
-      </div>
-      <app-spell-school-filter class="mt-2" [availableSchools]="catalogSchools()" [selected]="filter.schools ?? []" (selectedChange)="filter.schools = $event; filterChanged()" [disabled]="adding()" />
-      <app-spell-effect-filter [selected]="filter.effects ?? {}" (selectedChange)="filter.effects = $event; filterChanged()" [disabled]="adding()" />
-      <p class="text-xs text-on-surface-variant">Matches any selection within each group. All includes every option.</p>
+        <app-spell-filters [disabled]="adding()" [availableLevels]="catalogLevels()" [availableSchools]="catalogSchools()"
+          [availablePublications]="catalogPublications()" [levels]="filter.levels" (levelsChange)="filter.levels = $event; filterChanged()"
+          [schools]="filter.schools ?? []" (schoolsChange)="filter.schools = $event; filterChanged()"
+          [castingTimes]="filter.castingTimes ?? []" (castingTimesChange)="filter.castingTimes = $event; filterChanged()"
+          [publications]="filter.publications ?? []" (publicationsChange)="filter.publications = $event; filterChanged()"
+          [effects]="filter.effects ?? {}" (effectsChange)="filter.effects = $event; filterChanged()">
+          <app-spell-filter-section label="Class Spell Lists" [count]="filter.classes.length">
+            <div class="flex flex-wrap gap-1" role="group" aria-label="Catalog spell classes">
+              <button type="button" class="spell-filter-chip" [class.spell-filter-active]="!filter.classes.length" [attr.aria-pressed]="!filter.classes.length" [disabled]="adding()" (click)="filter.classes = []; filterChanged()">All</button>
+              @for (name of classNames(); track name) {
+                <button type="button" class="spell-filter-chip" [class.spell-filter-active]="filter.classes.includes(name)" [attr.aria-pressed]="filter.classes.includes(name)" [disabled]="adding()" (click)="toggleClass(name)">{{ name }}</button>
+              }
+            </div>
+          </app-spell-filter-section>
+        </app-spell-filters>
       </app-list-controls>
       <div class="flex flex-wrap items-center justify-between gap-2"><span class="text-xs text-on-surface-variant">{{ total() }} matching spells · bulk additions include every page</span><button type="button" class="action-button !py-1.5 !text-sm" [disabled]="!targetSource || loading() || adding() || !revision() || !total()" (click)="addMatching()">{{ adding() ? 'Adding…' : 'Add All Matching to Spelllist' }}</button></div>
       @if (message()) { <p role="status" class="text-sm text-on-surface-variant">{{ message() }} @if (!revision()) { <a routerLink="/content" class="text-primary underline">Content imports</a> }</p> }

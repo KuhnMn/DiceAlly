@@ -1,0 +1,40 @@
+<div class="grid min-w-0 items-start gap-2 sm:grid-cols-2">
+  <ng-content />
+  <app-spell-filter-section label="Spell Level" [count]="levels().length">
+    <div role="group" aria-label="Spell levels" class="flex flex-wrap gap-1">
+      <button type="button" class="min-h-9 rounded-full border border-outline-variant px-3 text-sm" [class.bg-purple-container]="!levels().length" [class.text-on-purple-container]="!levels().length"
+        [attr.aria-pressed]="!levels().length" [disabled]="disabled()" (click)="levels.set([])">All</button>
+      @for (level of availableLevels(); track level) {
+        <button type="button" class="min-h-9 rounded-full border border-outline-variant px-3 text-sm" [class.bg-purple-container]="levels().includes(level)" [class.text-on-purple-container]="levels().includes(level)"
+          [attr.aria-pressed]="levels().includes(level)" [disabled]="disabled()" (click)="levels.set(toggle(levels(), level))">{{ level === 0 ? 'Cantrips' : 'Level ' + level }}</button>
+      }
+    </div>
+  </app-spell-filter-section>
+  <app-spell-filter-section label="School" [count]="schools().length">
+    <app-spell-school-filter [showLabel]="false" [availableSchools]="availableSchools()" [(selected)]="schools" [disabled]="disabled()" />
+  </app-spell-filter-section>
+  <app-spell-filter-section label="Casting Time" [count]="castingTimes().length">
+    <app-spell-casting-time-filter [showLabel]="false" [(selected)]="castingTimes" [disabled]="disabled()" />
+  </app-spell-filter-section>
+  @if (availablePublications().length || publications().length) {
+    <app-spell-filter-section label="Source Books" [count]="publications().length">
+      @if (publications().length) {
+        <button type="button" class="min-h-9 px-1 text-sm text-primary underline" [disabled]="disabled()" (click)="publications.set([])">All Books</button>
+      }
+      <div role="group" aria-label="Spell source books" class="max-h-52 space-y-0.5 overflow-auto">
+        @for (book of availablePublications(); track book) {
+          <label class="flex min-h-9 cursor-pointer items-center gap-2 rounded px-1 text-sm hover:bg-surface-container-high">
+            <input type="checkbox" class="shrink-0 accent-purple" [checked]="publications().includes(book)" [disabled]="disabled()"
+              (change)="publications.set(toggle(publications(), book))" />
+            <span class="min-w-0 break-words">{{ names.fullName(book) || book }}
+              @if (names.fullName(book) && names.fullName(book) !== book) { <small class="text-on-surface-variant">· {{ book }}</small> }
+            </span>
+          </label>
+        }
+      </div>
+    </app-spell-filter-section>
+  }
+  <app-spell-filter-section label="Spell Effects" [count]="effectCount(effects())" class="sm:col-span-2">
+    <app-spell-effect-filter [(selected)]="effects" [disabled]="disabled()" />
+  </app-spell-filter-section>
+</div>

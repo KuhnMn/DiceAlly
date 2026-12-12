@@ -3,7 +3,8 @@ import { ContentRecord } from '../content/content.model';
 import { newEditorId } from './editor-identity';
 import { FeatureSource, SpellEntryFull, SpellEntity } from '../models/character.model';
 import { SpellEffectFilter, matchesSpellEffects, spellEffectsFromRecord } from '../content/spell-effects';
-import { matchesSpellSchool, SpellSchool } from '../models/spell-metadata';
+import { matchesCastingTime, matchesSpellSchool, SpellCastingTime, SpellSchool } from '../models/spell-metadata';
+import { matchesSourceBooks } from '../content/source-book-selection';
 
 export type SpellList = 'KNOWN' | 'SPELLBOOK' | 'PREPARED';
 
@@ -20,6 +21,8 @@ export interface SpellCatalogFilter {
   classes: string[];
   levels: number[];
   schools?: SpellSchool[];
+  castingTimes?: SpellCastingTime[];
+  publications?: string[];
   effects?: SpellEffectFilter;
 }
 
@@ -29,6 +32,8 @@ export function matchesSpell(record: ContentRecord, filter: SpellCatalogFilter):
   const level = definition.level;
   if (filter.levels.length && !filter.levels.includes(level)) return false;
   if (!matchesSpellSchool(definition.school, filter.schools ?? [])) return false;
+  if (!matchesCastingTime(definition.time, filter.castingTimes ?? [])) return false;
+  if (!matchesSourceBooks(record.publication || 'Unknown', filter.publications ?? [])) return false;
   if (filter.effects && !matchesSpellEffects(spellEffectsFromRecord(record, definition), filter.effects)) return false;
   const classes = filter.classes.map(name => name.toLowerCase());
   if (classes.length && !spellRecordClasses(record).some(entry => classes.includes(entry.name.toLowerCase()))) return false;
@@ -39,6 +44,9 @@ export function matchesSpell(record: ContentRecord, filter: SpellCatalogFilter):
 /** List membership is scoped to a casting source, never just to the spell's name. */
 export function spellIdentity(spell: SpellEntryFull): string {
   return JSON.stringify([spell.name, spell.source ?? '', spell.castingSourceName ?? '']);
+}
+export function spellPublication(spell: SpellEntryFull): string {
+  return spell.source?.trim() || spell.entity?.source?.trim() || 'Unknown';
 }
 
 /** Membership totals for source cards, independent of search, filters and the selected view. */

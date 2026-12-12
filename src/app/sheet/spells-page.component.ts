@@ -6,14 +6,13 @@ import { SpellCastControlComponent } from './spell-cast-control.component';
 import { higherLevelEntries } from '../entries/entry-compatibility';
 import { compareSearchMatches } from '../search-ranking';
 import { SpellViewSwitcherComponent } from '../spell-view-switcher.component';
-import { SpellSchoolFilterComponent } from '../spell-school-filter.component';
-import { spellSourceCounts, spellListLabel, copySpellToList, preparationLocked, spellIdentity } from '../editor/spell-selection';
+import { SpellFiltersComponent } from '../spell-filters.component';
+import { individualSourceBooks, matchesSourceBooks } from '../content/source-book-selection';
+import { spellSourceCounts, spellListLabel, copySpellToList, preparationLocked, spellIdentity, spellPublication } from '../editor/spell-selection';
 import { SpellSchool, matchesSpellSchool, shortSpellSchoolLabel, SpellCastingTime, matchesCastingTime } from '../models/spell-metadata';
-import { SpellCastingTimeFilterComponent } from '../spell-casting-time-filter.component';
 import { ListControlsComponent } from '../list-controls.component';
 import { SheetListLayoutComponent } from './sheet-list-layout.component';
 import { SpellDetailsComponent } from './spell-details.component';
-import { SpellEffectFilterComponent } from '../spell-effect-filter.component';
 import { SpellEffectFilter, matchesSpellEffects, spellEffectFilterCount } from '../content/spell-effects';
 import { spellCastingStats } from '../editor/spell-source-stats';
 import { SheetDetailDialogComponent } from './sheet-detail-dialog.component';
@@ -32,12 +31,11 @@ import { CharacterStore } from '../stores/character.store';
 import { AppDialogService } from '../services/app-dialog.service';
 
 type SpellRitualFilter = 'ALL' | 'RITUAL' | 'NON_RITUAL';
-type SpellLevelFilter = 'ALL' | number;
 
 @Component({
   selector: 'app-spells-page',
   host: { class: 'block w-full min-w-0 max-w-full' },
-  imports: [ResourceLinkTagsComponent,SourceResourcesComponent,ItemEffectRemindersComponent, SpellCastControlComponent,SpellEffectFilterComponent, SpellSchoolFilterComponent, SpellViewSwitcherComponent, SpellCastingTimeFilterComponent, ListControlsComponent, SheetListLayoutComponent, SpellDetailsComponent, SheetDetailDialogComponent, UiIconComponent, SheetSourcePickerComponent, HorizontalRowDirective, SpellSummaryComponent, CommonModule, EntryRendererComponent, FeatureUsesComponent, FeatureNotesComponent],
+  imports: [ResourceLinkTagsComponent,SourceResourcesComponent,ItemEffectRemindersComponent, SpellCastControlComponent,SpellFiltersComponent, SpellViewSwitcherComponent, ListControlsComponent, SheetListLayoutComponent, SpellDetailsComponent, SheetDetailDialogComponent, UiIconComponent, SheetSourcePickerComponent, HorizontalRowDirective, SpellSummaryComponent, CommonModule, EntryRendererComponent, FeatureUsesComponent, FeatureNotesComponent],
   styles: [`
     .spell-page-header app-spell-view-switcher { margin-bottom: 0; }
     .spell-page.spell-preparation-view { padding: .75rem; }
@@ -192,28 +190,9 @@ type SpellLevelFilter = 'ALL' | number;
             <app-ui-icon name="candle" /><span>{{ spellRitualFilter() === 'ALL' ? 'Ritual' : spellRitualFilterLabel() }}</span>
           </button>
       </ng-container>
-      <div appHorizontalRow class="mb-2 flex flex-wrap items-center gap-2">
-        <span class="text-sm font-semibold text-on-surface">Spell Level:</span>
-        @for (levelFilter of spellLevelFilterOptions(); track levelFilter.value) {
-          <button
-            type="button"
-            class="min-h-11 px-3 py-1 text-sm border rounded-full"
-            [class.bg-purple]="isSpellLevelSelected(levelFilter.value)"
-            [attr.aria-pressed]="isSpellLevelSelected(levelFilter.value)"
-            [class.text-on-purple]="isSpellLevelSelected(levelFilter.value)"
-            [class.border-purple]="isSpellLevelSelected(levelFilter.value)"
-            [class.border-outline-variant]="!isSpellLevelSelected(levelFilter.value)"
-            [class.bg-surface-container]="!isSpellLevelSelected(levelFilter.value)"
-            [class.text-on-surface]="!isSpellLevelSelected(levelFilter.value)"
-            (click)="toggleSpellLevel(levelFilter.value)"
-          >
-            {{ levelFilter.label }}
-          </button>
-        }
-      </div>
-      <app-spell-casting-time-filter [selected]="spellCastingTimes()" (selectedChange)="spellCastingTimes.set($event)" />
-      <app-spell-school-filter [selected]="spellSchools()" (selectedChange)="spellSchools.set($event)" />
-      <app-spell-effect-filter [selected]="spellEffects()" (selectedChange)="spellEffects.set($event)" />
+      <app-spell-filters [availableLevels]="spellLevelFilterOptions()" [availablePublications]="publicationOptions()"
+        [(levels)]="spellLevelFilters" [(castingTimes)]="spellCastingTimes" [(schools)]="spellSchools"
+        [(publications)]="spellPublications" [(effects)]="spellEffects" />
       </app-list-controls>
       <div class="preparation-groups space-y-4 sm:space-y-6">
         @if (spellsByLevel().length > 0) {
@@ -349,19 +328,21 @@ export class SpellsPageComponent {
   spellRitualFilter = signal<SpellRitualFilter>('ALL');
   readonly spellLevelFilters = signal<number[]>([]);
   readonly spellCastingTimes = signal<SpellCastingTime[]>([]);
+  readonly spellPublications = signal<string[]>([]);
   readonly spellSchools = signal<SpellSchool[]>([]);
   readonly spellEffects = signal<SpellEffectFilter>({});
   castingStats(sourceName?: string) { return spellCastingStats(this.characterData(), sourceName, this.helpers); }
   readonly spellListLabel = spellListLabel;
   spellCastingSourceFilter = signal<string>('ALL');
   expandedItems = signal<Set<string>>(new Set());
-  readonly activeFilterCount = computed(() => spellEffectFilterCount(this.spellEffects()) + this.spellSchools().length + this.spellCastingTimes().length + this.spellLevelFilters().length);
+  readonly activeFilterCount = computed(() => spellEffectFilterCount(this.spellEffects()) + this.spellSchools().length + this.spellCastingTimes().length + this.spellLevelFilters().length + this.spellPublications().length);
 
   clearFilters() {
     this.searchQuery.set('');
     this.spellLevelFilters.set([]);
     this.spellCastingTimes.set([]);
     this.spellSchools.set([]);
+    this.spellPublications.set([]);
     this.spellEffects.set({});
   }
 
@@ -389,29 +370,13 @@ export class SpellsPageComponent {
     }
   });
 
-  isSpellLevelSelected(level: SpellLevelFilter): boolean {
-    const selected = this.spellLevelFilters();
-    return level === 'ALL' ? selected.length === 0 : selected.includes(level);
-  }
-
-  toggleSpellLevel(level: SpellLevelFilter): void {
-    if (level === 'ALL') { this.spellLevelFilters.set([]); return; }
-    this.spellLevelFilters.update(selected => selected.includes(level)
-      ? selected.filter(value => value !== level) : [...selected, level]);
-  }
-
-  spellLevelFilterOptions = computed(() => {
-    const levels = new Set((this.characterData()?.spells ?? []).map((spell) => spell.entity?.level ?? 0));
-    const sortedLevels = Array.from(levels).sort((a, b) => a - b);
-
-    return [
-      { value: 'ALL' as const, label: 'All' },
-      ...sortedLevels.map((level) => ({
-        value: level,
-        label: this.spellLevelHeader(level),
-      })),
-    ];
-  });
+  readonly spellLevelFilterOptions = computed(() => [...new Set(
+    (this.characterData()?.spells ?? []).map(spell => spell.entity?.level ?? 0),
+  )].sort((a, b) => a - b));
+  readonly publicationOptions = computed(() => individualSourceBooks([
+    ...(this.characterData()?.spells ?? []).filter(spell => this.showHidden() || visibleInViewer(spell)).map(spellPublication),
+    ...this.spellPublications(),
+  ]).sort());
 
   spellSlotGroups = computed(() => {
     const spellSlots = this.character()?.spellSlots ?? {};
@@ -438,6 +403,7 @@ export class SpellsPageComponent {
     const castingTimes = this.spellCastingTimes();
     const schools = this.spellSchools();
     const effects = this.spellEffects();
+    const publications = this.spellPublications();
     const filtered = spells.filter(entry => this.showHidden() || visibleInViewer(entry)).filter((spell) => {
       const matchesListType = spell.listType === listTypeFilter;
       const isRitual = spell.entity?.meta?.ritual ?? false;
@@ -447,7 +413,9 @@ export class SpellsPageComponent {
       const spellLevel = spell.entity?.level ?? 0;
       const matchesLevel = !levelFilters.length || levelFilters.includes(spellLevel);
       const matchesSource = sourceFilter === 'ALL' || spell.castingSourceName === sourceFilter;
-      return matchesListType && matchesRitual && matchesLevel && matchesSource && matchesCastingTime(spell.entity?.time, castingTimes) && matchesSpellSchool(spell.entity?.school, schools) && matchesSpellEffects(spell.entity, effects);
+      return matchesListType && matchesRitual && matchesLevel && matchesSource
+        && matchesSourceBooks(spellPublication(spell), publications) && matchesCastingTime(spell.entity?.time, castingTimes)
+        && matchesSpellSchool(spell.entity?.school, schools) && matchesSpellEffects(spell.entity, effects);
     });
     return [...filtered].sort((a, b) => {
       const relevance = compareSearchMatches(a.name, b.name, this.searchQuery());
@@ -507,6 +475,7 @@ export class SpellsPageComponent {
         this.spellLevelFilters.set([]);
         this.spellCastingTimes.set([]);
         this.spellSchools.set([]);
+        this.spellPublications.set([]);
         this.spellEffects.set({});
         this.spellRitualFilter.set('ALL');
         this.expandedItems.set(new Set([this.spellExpansionId(destination)]));

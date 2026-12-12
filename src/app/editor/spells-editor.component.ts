@@ -6,15 +6,15 @@ import { EditorCombatIndex } from './editor-combat-index';
 import { compareSearchMatches } from '../search-ranking';
 import { EditorEntryRowComponent } from './editor-entry-row.component';
 import { CatalogResultRowComponent } from './catalog-result-row.component';
-import { SpellSchoolFilterComponent } from '../spell-school-filter.component';
+import { SpellFilterSectionComponent } from '../spell-filter-section.component';
+import { SpellFiltersComponent } from '../spell-filters.component';
+import { individualSourceBooks, matchesSourceBooks } from '../content/source-book-selection';
 import { SPELL_SCHOOLS, SpellSchool, matchesSpellSchool, shortSpellSchoolLabel, SpellCastingTime, matchesCastingTime } from '../models/spell-metadata';
-import { spellSourceCounts, spellListLabel, copySpellToList, SpellCatalogFilter, SpellList, matchesSpell, spellIdentity, spellSnapshot } from './spell-selection';
-import { SpellCastingTimeFilterComponent } from '../spell-casting-time-filter.component';
+import { spellSourceCounts, spellListLabel, copySpellToList, SpellCatalogFilter, SpellList, matchesSpell, spellIdentity, spellPublication, spellSnapshot } from './spell-selection';
 import { ListControlsComponent } from '../list-controls.component';
 import { EditorListHeaderComponent } from './editor-list-header.component';
 import { DescriptionDialogComponent } from './description-dialog.component';
 import { CombatBookmarkComponent } from './combat-bookmark.component';
-import { HorizontalRowDirective } from '../sheet/horizontal-row.directive';
 import { UiIconComponent } from '../ui-icon.component';
 import { newEditorId } from './editor-identity';
 import { ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, effect, inject, input, output, signal, untracked } from '@angular/core';
@@ -33,7 +33,6 @@ import { CatalogDialogComponent } from './catalog-dialog.component';
 import { RemoveEntryDialogComponent } from './remove-entry-dialog.component';
 import { CatalogQuery, EditorCatalog } from './editor-catalog';
 import { contentReference } from './editor-content-helpers';
-import { SpellEffectFilterComponent } from '../spell-effect-filter.component';
 import { SpellEffectSummaryComponent } from '../sheet/spell-effect-summary.component';
 import { SpellEffectFilter, matchesSpellEffects, spellEffectFilterCount, spellEffectsFromRecord } from '../content/spell-effects';
 import { spellCastingStats } from './spell-source-stats';
@@ -41,7 +40,7 @@ import { spellCastingStats } from './spell-source-stats';
 @Component({
   providers: [EditorCombatIndex],
   selector: 'app-editor-spells',
-  imports: [ResourceLinksEditorComponent,SpellEffectFilterComponent, SpellEffectSummaryComponent, EditorEntryRowComponent, CatalogResultRowComponent, SpellSchoolFilterComponent, SpellCastingTimeFilterComponent, ListControlsComponent, EditorListHeaderComponent, DescriptionDialogComponent, CombatBookmarkComponent, HorizontalRowDirective, UiIconComponent, FormsModule, RouterLink, EntryRendererComponent, EntryAnnotationsComponent, CatalogDialogComponent, SourceBookFilterComponent, RemoveEntryDialogComponent, FeatureSourcePickerComponent],
+  imports: [ResourceLinksEditorComponent, SpellFilterSectionComponent, SpellFiltersComponent, SpellEffectSummaryComponent, EditorEntryRowComponent, CatalogResultRowComponent, ListControlsComponent, EditorListHeaderComponent, DescriptionDialogComponent, CombatBookmarkComponent, UiIconComponent, FormsModule, RouterLink, EntryRendererComponent, EntryAnnotationsComponent, CatalogDialogComponent, SourceBookFilterComponent, RemoveEntryDialogComponent, FeatureSourcePickerComponent],
   templateUrl: './spells-editor.component.html',
   styleUrls: ['./editor.css', './editor-feature-fields.css', './editor-spell-filters.css'],
 })
@@ -71,6 +70,7 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
   readonly classNames = signal<string[]>([]);
   readonly catalogLevels = signal<number[]>([]);
   readonly catalogSchools = signal<readonly typeof SPELL_SCHOOLS[number][]>([]);
+  readonly catalogPublications = signal<string[]>([]);
   readonly levels = Array.from({ length: 10 }, (_, level) => level);
   readonly expanded = new Set<SpellEntryFull>();
   readonly sourceBooks = inject(SourceBookFilterService);
@@ -83,8 +83,8 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
   displayedLevels: number[] = [];
   displayedCastingTimes: SpellCastingTime[] = [];
   displayedSchools: SpellSchool[] = [];
+  displayedPublications: string[] = [];
   displayedEffects: SpellEffectFilter = {};
-  readonly effectFilterCount = spellEffectFilterCount;
   readonly catalogEffects = spellEffectsFromRecord;
   castingStats(sourceName?: string) { return spellCastingStats(this.sheet(), sourceName, this.helpers); }
   readonly shortSchoolLabel = shortSpellSchoolLabel;
@@ -152,12 +152,32 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
   get managedSpells() {
     return this.spellIndex.managed;
   }
+  get displayedPublicationOptions() {
+    return individualSourceBooks([...this.managedSpells.map(spellPublication), ...this.displayedPublications]).sort();
+  }
+  get displayedFilterCount() {
+    return this.displayedMemberships.length + this.displayedSchools.length + this.displayedCastingTimes.length
+      + this.displayedLevels.length + this.displayedPublications.length + spellEffectFilterCount(this.displayedEffects);
+  }
+  get catalogFilterCount() {
+    return this.filter.classes.length + this.filter.levels.length + (this.filter.schools?.length ?? 0)
+      + (this.filter.castingTimes?.length ?? 0) + (this.filter.publications?.length ?? 0) + spellEffectFilterCount(this.filter.effects);
+  }
+  clearDisplayedFilters() {
+    this.displayedMemberships = [];
+    this.displayedLevels = [];
+    this.displayedCastingTimes = [];
+    this.displayedSchools = [];
+    this.displayedPublications = [];
+    this.displayedEffects = {};
+  }
   get selected() {
     return this.managedSpells.filter(spell => (this.sourceFilter === 'ALL' || (spell.castingSourceName ?? '') === this.sourceFilter)
       && (!this.displayedMemberships.length || this.displayedMemberships.some(list => this.hasList(spell, list)))
       && (!this.displayedLevels.length || this.displayedLevels.includes(spell.entity?.level ?? 0))
       && matchesCastingTime(spell.entity?.time, this.displayedCastingTimes)
       && matchesSpellSchool(spell.entity?.school, this.displayedSchools)
+      && matchesSourceBooks(spellPublication(spell), this.displayedPublications)
       && matchesSpellEffects(spell.entity, this.displayedEffects)
       && spell.name.toLowerCase().includes(this.listSearch.trim().toLowerCase()))
       .sort((a, b) => compareSearchMatches(a.name, b.name, this.listSearch)
@@ -173,18 +193,9 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
       ? this.filter.classes.filter(value => value !== name) : [...this.filter.classes, name];
     this.filterChanged();
   }
-  toggleCatalogLevel(level: number) {
-    this.filter.levels = this.filter.levels.includes(level)
-      ? this.filter.levels.filter(value => value !== level) : [...this.filter.levels, level];
-    this.filterChanged();
-  }
   clearCatalogFilters() {
     this.filter = { search: '', classes: [], levels: [], schools: [] };
     this.filterChanged();
-  }
-  toggleDisplayedLevel(level: number) {
-    this.displayedLevels = this.displayedLevels.includes(level)
-      ? this.displayedLevels.filter(value => value !== level) : [...this.displayedLevels, level];
   }
   count(list: SpellList) { return this.spells.filter(spell => spell.listType === list && (this.sourceFilter === 'ALL' || (spell.castingSourceName ?? '') === this.sourceFilter)).length; }
   setSource(name: string) {
@@ -282,16 +293,17 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
   private refreshTask?: Promise<void>;
   refreshContent() {
     this.classNames.set([]);
-    this.catalogLevels.set([]); this.catalogSchools.set([]);
+    this.catalogLevels.set([]); this.catalogSchools.set([]); this.catalogPublications.set([]);
     const books = this.sourceBooks.selected();
     return this.refreshTask = this.catalog.refresh(
       'Import content to browse spells. Saved spells remain available without the catalog.',
       () => this.catalogQuery(),
       async (revision, isCurrent) => {
-        const classes = new Set<string>(), levels = new Set<number>(), schools = new Set<SpellSchool>();
+        const classes = new Set<string>(), levels = new Set<number>(), schools = new Set<SpellSchool>(), publications = new Set<string>();
         // Collect filter options without retaining the entire spell catalog.
         await this.cache.searchCategory(revision.id, ['spell'], '', 0, 0, record => {
           if (!this.sourceBooks.allowsRecord(record, books)) return false;
+          publications.add(record.publication || 'Unknown');
           spellRecordClasses(record).filter(entry => this.sourceBooks.allows(entry.source ?? record.publication, books)).forEach(entry => classes.add(entry.name));
           if (record.kind === 'spell') levels.add(spellDefinition(record).level);
           SPELL_SCHOOLS.filter(school => matchesSpellSchool(spellDefinition(record).school, [school.value])).forEach(school => schools.add(school.value));
@@ -305,6 +317,7 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
           this.filter.schools?.forEach(school => schools.add(school));
           this.classNames.set([...classes].sort()); this.catalogLevels.set([...levels].sort((a, b) => a - b));
           this.catalogSchools.set(SPELL_SCHOOLS.filter(school => schools.has(school.value)));
+          this.catalogPublications.set(individualSourceBooks([...publications, ...(this.filter.publications ?? [])]).sort());
         }
       },
     );

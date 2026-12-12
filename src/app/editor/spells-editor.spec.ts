@@ -204,16 +204,41 @@ describe('Spell creator and playing sheet', () => {
     const editor = fixture.componentInstance; await editor.refreshContent();
     editor.filter.search = 'Multi';
     editor.toggleClass('Wizard'); editor.toggleClass('Artificer');
-    editor.toggleCatalogLevel(0); editor.toggleCatalogLevel(1); editor.toggleCatalogLevel(9);
+    editor.filter.levels = [0, 1, 9];
     await editor.searchContent();
     expect(editor.total()).toBe(3);
     await editor.addMatching();
     expect(sheet.spells!.map(spell => spell.name).sort()).toEqual(['Multi Artificer', 'Multi Cantrip', 'Multi Shared']);
     expect(sheet.spells!.filter(spell => spell.name === 'Multi Shared')).toHaveLength(1);
-    editor.toggleDisplayedLevel(0); editor.toggleDisplayedLevel(9);
+    editor.displayedLevels = [0, 9];
     expect(editor.selected.map(spell => spell.entity!.level)).toEqual([0, 9]);
     editor.filter.classes = []; await editor.searchContent(); expect(editor.total()).toBe(4);
     editor.filter.levels = []; await editor.searchContent(); expect(editor.total()).toBe(5);
+  });
+
+  it('finds and removes a saved spell from a book excluded by creator defaults', async () => {
+    const fixture = TestBed.createComponent(SpellsEditorComponent);
+    const sheet = emptyBasicCharacter();
+    sheet.character!.featureSources = [{ name: 'Wizard', isSpellcastingSource: true }];
+    const modern: SpellEntryFull = { editorId: 'modern', name: 'Shield', source: 'XPHB', castingSourceName: 'Wizard', listType: 'KNOWN' };
+    const legacy: SpellEntryFull = { ...modern, editorId: 'legacy', source: 'PHB' };
+    sheet.spells = [modern, legacy];
+    TestBed.inject(SourceBookFilterService).setSelection(['XPHB']);
+    fixture.componentRef.setInput('sheet', sheet); fixture.detectChanges(); await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    root.querySelector<HTMLButtonElement>('app-list-controls button[aria-expanded]')!.click();
+    fixture.detectChanges();
+    const books = root.querySelector('[aria-label="Spell source books"]')!;
+    const section = books.closest('details')!;
+    section.open = true;
+    const legacyOption = [...books.querySelectorAll('label')].find(label => label.textContent?.includes('2014'))!;
+    legacyOption.querySelector('input')!.click(); fixture.detectChanges();
+    expect(fixture.componentInstance.selected).toEqual([legacy]);
+    expect(fixture.componentInstance.displayedFilterCount).toBe(1);
+    root.querySelector<HTMLButtonElement>('[aria-label="Remove Shield"]')!.click(); fixture.detectChanges();
+    expect(sheet.spells).toEqual([modern]);
+    root.querySelector<HTMLButtonElement>('[aria-label="Clear filters and search"]')!.click(); fixture.detectChanges();
+    expect(fixture.componentInstance.selected).toEqual([modern]);
   });
 
   it('bulk adds every matching page to Known, with class, maximum level and publication filters', async () => {
@@ -225,7 +250,8 @@ describe('Spell creator and playing sheet', () => {
     const editor = fixture.componentInstance;
     await editor.refreshContent();
     editor.filter = { search: '', classes: ['Wizard'], levels: [0, 1, 2, 3] };
-    const books = TestBed.inject(SourceBookFilterService); books.setSelection(['TEST']); await fixture.whenStable();
+    editor.filter.publications = ['TEST'];
+    const books = TestBed.inject(SourceBookFilterService);
     await editor.searchContent();
     expect(editor.classNames()).toEqual(['Bard', 'Wizard']);
     expect(editor.total()).toBe(40); expect(editor.results()).toHaveLength(30);
@@ -235,7 +261,8 @@ describe('Spell creator and playing sheet', () => {
     expect(sheet.spells!.every(spell => spell.listType === 'KNOWN' && spell.castingSourceName === 'Wizard' && spell.entity!.level <= 3)).toBe(true);
     expect(sheet.spells![0].entity?.classes).toEqual([{ name: 'Wizard', source: 'TEST' }]);
     expect(sheet.spells![0].contentReference?.commit).toBe('b'.repeat(40));
-    books.setSelection(['OTHER']); await editor.addMatching(); expect(sheet.spells).toHaveLength(41);
+    books.setSelection(['OTHER']); await editor.addMatching(); expect(sheet.spells).toHaveLength(40);
+    editor.filter.publications = ['OTHER']; await editor.addMatching(); expect(sheet.spells).toHaveLength(41);
     editor.selectedSource = 'Bard'; await editor.addMatching(); expect(sheet.spells).toHaveLength(42);
     const before = structuredClone(sheet.spells);
     vi.spyOn(IndexedDbContentCache.prototype, 'searchCategory').mockRejectedValueOnce(new Error('Read failed'));
