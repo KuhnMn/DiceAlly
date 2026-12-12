@@ -1,19 +1,16 @@
 import { ensureBrowseSummary } from '../content/content-browse-summary';
-import { rankSearchResults } from '../search-ranking';
-import { UiIconComponent } from '../ui-icon.component';
-import { Component, OnInit, inject, input, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { IndexedDbContentCache } from '../content/content-cache';
 import { SourceBookFilterService } from './source-book-filter.service';
 import { activeContentRevision } from './active-content-revision';
 import { SourceBookNamesService } from './source-book-names.service';
-import { SourceBookOptionComponent } from './source-book-option.component';
+import { SourceBookPickerComponent } from './source-book-picker.component';
 
 @Component({
   selector: 'app-source-book-filter',
-  imports: [UiIconComponent, FormsModule, SourceBookOptionComponent],
+  imports: [SourceBookPickerComponent],
   templateUrl: './source-book-filter.component.html',
-  styleUrls: ['./editor.css', './editor-selectors.css'],
+  styleUrl: './editor.css',
 })
 export class SourceBookFilterComponent implements OnInit {
   readonly heading = input('Source Books');
@@ -21,16 +18,13 @@ export class SourceBookFilterComponent implements OnInit {
   readonly filter = inject(SourceBookFilterService);
   readonly names = inject(SourceBookNamesService);
   readonly books = signal<string[]>([]);
+  readonly allBooks = computed(() => [...new Set([...this.books(), ...this.filter.selected()])].sort());
   readonly loading = signal(false);
   readonly error = signal('');
   private readonly cache = new IndexedDbContentCache();
   private refreshTask?: Promise<void>;
-  search = '';
-  get visibleBooks() {
-    const query = this.search.trim().toLowerCase();
-    return rankSearchResults([...new Set([...this.books(), ...this.filter.selected()])].sort()
-      .filter(book => this.names.searchText(book).toLowerCase().includes(query)), query, book => this.names.searchText(book));
-  }
+  readonly search = signal('');
+  readonly visibleBooks = computed(() => this.names.matchingBooks(this.allBooks(), this.search()));
   async ngOnInit() { await this.refresh(); }
   refresh(): Promise<void> {
     return this.refreshTask ??= this.loadBooks().finally(() => { this.refreshTask = undefined; });

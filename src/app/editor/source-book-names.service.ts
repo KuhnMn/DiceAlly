@@ -2,34 +2,66 @@ import { Injectable, signal } from '@angular/core';
 import { ImportRevision, object, string } from '../content/content.model';
 import { IndexedDbContentCache } from '../content/content-cache';
 import { SOURCE_PUBLICATION_NAMES } from '../content/source-publication-names';
+import { SOURCE_PUBLICATION_DATES } from '../content/source-publications';
+import { SOURCE_PUBLICATION_CATEGORIES, SourceBookCategory } from '../content/source-publication-categories';
 import { activeContentRevision } from './active-content-revision';
 
-/** Publication titles are presentation metadata; selection continues to use source IDs. */
+interface SourceBookMetadata {
+  title?: string;
+  date?: string;
+  category: SourceBookCategory;
+}
+
+/** Publication metadata describes source IDs without changing how selection works. */
 @Injectable({ providedIn: 'root' })
 export class SourceBookNamesService {
-  private readonly importedNames = signal<Readonly<Record<string, string>>>({});
+  private readonly imported = signal<ReadonlyMap<string, SourceBookMetadata>>(new Map());
   private refreshTask?: Promise<void>;
 
   fullName(source: string): string {
     const key = source.trim().toLowerCase();
-    return this.importedNames()[key] ?? SOURCE_PUBLICATION_NAMES[key] ?? '';
+    return this.imported().get(key)?.title ?? SOURCE_PUBLICATION_NAMES[key] ?? '';
   }
 
-  searchText(source: string): string { return `${source} ${this.fullName(source)}`; }
+  category(source: string): SourceBookCategory {
+    const key = source.trim().toLowerCase();
+    return this.imported().get(key)?.category ?? SOURCE_PUBLICATION_CATEGORIES[key] ?? 'unknown';
+  }
+
+  releaseDate(source: string): string | undefined {
+    const key = source.trim().toLowerCase();
+    return this.imported().get(key)?.date ?? SOURCE_PUBLICATION_DATES[key];
+  }
+
+  matchingBooks(books: readonly string[], query: string): readonly string[] {
+    const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    if (!terms.length) return books;
+    return books.filter(book => {
+      const year = this.releaseDate(book)?.slice(0, 4) ?? '';
+      const text = `${book} ${this.fullName(book)} ${year}`.toLowerCase();
+      return terms.every(term => text.includes(term));
+    });
+  }
 
   setRevision(revision: Pick<ImportRevision, 'homebrewFiles'> | undefined): void {
-    const names: Record<string, string> = {};
+    const metadata = new Map<string, SourceBookMetadata>();
     for (const file of revision?.homebrewFiles ?? []) {
+      const category = file.profile === 'ua' ? 'prerelease' : 'homebrew';
+      for (const id of file.sources) {
+        metadata.set(id.trim().toLowerCase(), { category });
+      }
       const sources = object(file.document['_meta'])?.['sources'];
       if (!Array.isArray(sources)) continue;
       for (const value of sources) {
         const source = object(value);
         const id = string(source?.['json']).trim().toLowerCase();
-        const full = string(source?.['full']).trim();
-        if (id && full) names[id] = full;
+        if (!id) continue;
+        const title = string(source?.['full']).trim() || undefined;
+        const date = string(source?.['dateReleased']);
+        metadata.set(id, { category, title, date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined });
       }
     }
-    this.importedNames.set(names);
+    this.imported.set(metadata);
   }
 
   refresh(): Promise<void> {

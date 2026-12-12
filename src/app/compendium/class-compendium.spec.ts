@@ -180,9 +180,15 @@ describe('Class compendium progression', () => {
     fixture.detectChanges();
     let control = fixture.debugElement.query(By.directive(CompendiumSourceFilterComponent)).componentInstance as CompendiumSourceFilterComponent;
     expect(control.visibleBooks()).toEqual(['PHB', 'XPHB']);
-    const modernBook = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLLabelElement>('app-compendium-source-filter label')]
-      .find(label => label.textContent.trim() === 'XPHB')!;
-    (modernBook.querySelector('input') as HTMLInputElement).click(); fixture.detectChanges();
+    const sourceFilter = (fixture.nativeElement as HTMLElement).querySelector('app-compendium-source-filter')!;
+    const dialog = sourceFilter.querySelector('dialog')!;
+    dialog.showModal = () => { dialog.open = true; };
+    dialog.close = () => { dialog.open = false; };
+    sourceFilter.querySelector<HTMLButtonElement>('[aria-haspopup="dialog"]')!.click(); fixture.detectChanges();
+    const modernBook = [...dialog.querySelectorAll('app-source-book-option')]
+      .find(option => option.querySelector('small')?.textContent?.trim().startsWith('XPHB'))!;
+    modernBook.querySelector('input')!.click(); fixture.detectChanges();
+    dialog.querySelector<HTMLButtonElement>('[aria-label="Close source filters"]')!.click();
     expect(screen.visibleClasses().map(record => record.key)).toEqual([f.find('class', 'Mage', 'XPHB').key]);
     expect(fixture.nativeElement.querySelectorAll('[aria-label="Classes"] > button')).toHaveLength(1);
     control.toggle('PHB'); fixture.detectChanges();

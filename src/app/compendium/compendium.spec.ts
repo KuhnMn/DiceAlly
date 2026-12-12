@@ -355,7 +355,7 @@ describe('Compendium screen', () => {
     const { fixture, screen } = await setup(); await screen.chooseType('spell'); fixture.detectChanges();
     const control = fixture.debugElement.query(By.directive(CompendiumSourceFilterComponent)).componentInstance as CompendiumSourceFilterComponent;
     expect(control.selectedBooks()).toEqual(['PHB', 'XPHB']); expect(screen.filterCount).toBe(2);
-    expect(fixture.nativeElement.querySelector('app-compendium-source-filter summary').textContent).toContain('2 selected');
+    expect(fixture.nativeElement.querySelector('app-compendium-source-filter [aria-haspopup="dialog"]').textContent).toContain('2 selected');
     expect(fixture.nativeElement.querySelector('[aria-label="Remove Source Book filter"]').textContent).toContain('PHB, XPHB');
     control.query.set('XPHB'); expect(control.visibleBooks()).toEqual(['XPHB']); expect(control.selectedBooks()).toHaveLength(2);
     control.toggle('PHB'); await screen.search(); fixture.detectChanges();

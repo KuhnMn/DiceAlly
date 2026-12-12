@@ -13,6 +13,15 @@ import { emptyBasicCharacter } from './basic-info';
 import { ClassWizardComponent } from './class-wizard.component';
 
 describe('Shared creator Source Books filter', () => {
+  function openSources(panel: ReturnType<typeof TestBed.createComponent<SourceBookFilterComponent>>) {
+    panel.detectChanges();
+    const root = panel.nativeElement as HTMLElement;
+    const dialog = root.querySelector('dialog')!;
+    dialog.showModal = () => { dialog.open = true; };
+    root.querySelector<HTMLButtonElement>('[aria-haspopup="dialog"]')!.click();
+    panel.detectChanges();
+  }
+
   beforeEach(() => {
     localStorage.removeItem('ally-creator-source-books');
     localStorage.removeItem('ally-hide-reprinted-content');
@@ -20,22 +29,22 @@ describe('Shared creator Source Books filter', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
   });
 
-  it('finds full publication titles and expands them without changing the shared book selection', async () => {
+  it('opens the source dialog and searches full titles without changing the shared book selection', async () => {
     const fixture = TestBed.createComponent(SourceBookFilterComponent);
     await fixture.whenStable(); await fixture.componentInstance.refresh();
     const component = fixture.componentInstance;
     component.books.set(['XPHB', 'TCE']);
     component.filter.setSelection(['XPHB']);
-    component.search = 'handbook'; fixture.detectChanges();
-    expect(component.visibleBooks).toEqual(['XPHB']);
+    openSources(fixture);
+    component.search.set('handbook'); fixture.detectChanges();
+    expect(component.visibleBooks()).toEqual(['XPHB']);
     const option = fixture.nativeElement.querySelector('app-source-book-option') as HTMLElement;
-    option.querySelector('button')!.click(); fixture.detectChanges();
     expect(option.textContent).toContain("Player's Handbook (2024)");
     expect(component.filter.selected()).toEqual(['XPHB']);
     const search = fixture.nativeElement.querySelector('input[placeholder]') as HTMLInputElement;
     search.value = 'tce'; search.dispatchEvent(new Event('input'));
     await fixture.whenStable(); fixture.detectChanges();
-    expect(component.visibleBooks).toEqual(['TCE']);
+    expect(component.visibleBooks()).toEqual(['TCE']);
     fixture.destroy();
   });
 
@@ -57,6 +66,7 @@ describe('Shared creator Source Books filter', () => {
     await features.componentInstance.refreshContent(); await spells.componentInstance.refreshContent();
     expect(features.componentInstance.total()).toBe(2); expect(spells.componentInstance.total()).toBe(2);
     const panel = TestBed.createComponent(SourceBookFilterComponent); await panel.whenStable();
+    openSources(panel);
     const checkbox = panel.nativeElement.querySelector('input[type="checkbox"]') as HTMLInputElement;
     checkbox.click(); await panel.whenStable(); await features.whenStable(); await spells.whenStable();
     await features.componentInstance.searchContent(); await spells.componentInstance.searchContent();
@@ -84,6 +94,7 @@ describe('Shared creator Source Books filter', () => {
     wizardFixture.componentRef.setInput('sheet', emptyBasicCharacter());
     const reskin = records.find(record => record.name === 'Reskinned Fighter')!;
     const panel = TestBed.createComponent(SourceBookFilterComponent); await panel.whenStable();
+    openSources(panel);
     await wizardFixture.whenStable();
     records.forEach(record => wizard.records.set(record.key, record));
     const checkbox = panel.nativeElement.querySelectorAll('input[type="checkbox"]')[1] as HTMLInputElement;

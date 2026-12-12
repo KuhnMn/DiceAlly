@@ -1,0 +1,64 @@
+<button #trigger type="button" class="source-trigger" aria-haspopup="dialog" [attr.aria-expanded]="opened()" (click)="open(dialog)">
+  <span>{{ heading() }}</span>
+  <span class="source-summary">{{ summary() }} <app-ui-icon name="chevron-down" /></span>
+</button>
+
+<dialog #dialog class="source-dialog" [attr.aria-label]="heading()"
+  (click)="dismissBackdrop($event, dialog, trigger)"
+  (keydown)="keydown($event, dialog, trigger)"
+  (cancel)="$event.preventDefault(); close(dialog, trigger)">
+  <header class="source-header">
+    <h2>{{ heading() }}</h2>
+    <button type="button" class="secondary-button close-sources" aria-label="Close source filters" autofocus (click)="close(dialog, trigger)">
+      <app-ui-icon name="close" />
+    </button>
+  </header>
+
+  <div class="source-toolbar">
+    <label class="source-search">
+      <span class="sr-only">Search source books</span>
+      <input type="search" class="editor-input" placeholder="Search title, code or year…" [value]="query()"
+        (input)="queryChange.emit($any($event.target).value)" />
+    </label>
+    <label>
+      <span class="sr-only">Source category</span>
+      <select class="editor-input" [value]="activeCategory()" (change)="category.set($any($event.target).value)">
+        <option value="">All Categories</option>
+        @for (entry of categories(); track entry[0]) {
+          <option [value]="entry[0]">{{ entry[1] }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      <span class="sr-only">Sort sources within categories</span>
+      <select class="editor-input" [value]="order()" (change)="order.set($any($event.target).value)">
+        <option value="title">Title A–Z</option>
+        <option value="newest">Newest First</option>
+        <option value="oldest">Oldest First</option>
+      </select>
+    </label>
+  </div>
+
+  <div class="source-body">
+    <p class="source-description">{{ description() }}</p>
+    <ng-content select="[source-settings]" />
+    @for (group of groups(); track group.id) {
+      <section class="source-group" [attr.aria-label]="group.label">
+        <h3>{{ group.label }} <span>{{ group.books.length }}</span></h3>
+        <div class="source-grid">
+          @for (book of group.books; track book) {
+            <app-source-book-option [book]="book" [selected]="selected().includes(book)" (selectedChange)="bookToggled.emit(book)" />
+          }
+        </div>
+      </section>
+    } @empty {
+      <p class="source-description" role="status">{{ emptyText() }}</p>
+    }
+  </div>
+
+  <footer class="source-footer">
+    <button type="button" class="secondary-button" [disabled]="!selected().length" (click)="allBooks.emit()">All Books</button>
+    <ng-content select="[source-actions]" />
+    <button type="button" class="action-button done-sources" (click)="close(dialog, trigger)">Done</button>
+  </footer>
+</dialog>
