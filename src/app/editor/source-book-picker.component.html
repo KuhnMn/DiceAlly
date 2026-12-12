@@ -40,7 +40,7 @@
   </div>
 
   <div class="source-body">
-    <p class="source-description">{{ description() }}</p>
+    <p class="source-description">{{ description() }} Entries from multiple books require all of those books when a filter is active.</p>
     <ng-content select="[source-settings]" />
     @for (group of groups(); track group.id) {
       <section class="source-group" [attr.aria-label]="group.label">

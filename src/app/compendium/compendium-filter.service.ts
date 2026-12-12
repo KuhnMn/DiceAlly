@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { SPELL_EFFECT_FILTER_GROUPS, SpellEffectFilter } from '../content/spell-effects';
 import { CONTENT_TYPES, ContentType, FACET_LABELS, Filters } from './compendium-catalog';
+import { individualSourceBooks } from '../content/source-book-selection';
 
 const STORAGE_KEY = 'ally-compendium-filters-v1';
 type FilterScope = ContentType['id'] | `class:${string}`;
@@ -37,7 +38,9 @@ export class CompendiumFilterService {
   }
 
   save(scope: FilterScope, selection: CompendiumFilters) {
-    this.saved[scope] = structuredClone(selection);
+    const saved = structuredClone(selection);
+    if (saved.filters.source) saved.filters.source = individualSourceBooks(saved.filters.source);
+    this.saved[scope] = saved;
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(this.saved)); } catch { /* Memory-only when storage is unavailable. */ }
   }
 
@@ -51,7 +54,10 @@ export class CompendiumFilterService {
         if (!isObject(value)) continue;
         const filters = readSelections(value['filters'], Object.keys(FACET_LABELS) as (keyof Filters)[]);
         const effects = readSelections(value['effects'], SPELL_EFFECT_FILTER_GROUPS.map(group => group.key));
-        if (filters && effects) saved[scope as FilterScope] = { filters, effects };
+        if (filters && effects) {
+          if (filters.source) filters.source = individualSourceBooks(filters.source);
+          saved[scope as FilterScope] = { filters, effects };
+        }
       }
     } catch { /* Invalid or inaccessible storage starts with the shared defaults. */ }
     return saved;

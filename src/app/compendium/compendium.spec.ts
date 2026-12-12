@@ -117,6 +117,28 @@ describe('Compendium screen', () => {
     return { fixture, screen: fixture.componentInstance };
   }
 
+  it('lists only individual sources for equipment and requires all parts of a composite publication', async () => {
+    const variant = { key: 'variant-item', kind: 'item', publication: 'XDMG:XPHB:TCE', name: 'Magic Rope',
+      file: 'items.json', data: {}, links: [] } satisfies ContentRecord;
+    await cache.put(revision.id, [variant]);
+    await ensureBrowseSummary(cache, revision.id);
+    localStorage.setItem('ally-compendium-filters-v1', JSON.stringify({
+      item: { filters: { source: [variant.publication] }, effects: {} },
+    }));
+    const { fixture, screen } = await setup();
+    await screen.chooseType('item');
+    expect(screen.facets().find(facet => facet.key === 'source')?.values).toEqual(['TCE', 'XDMG', 'XPHB']);
+    expect(screen.filters.source).toEqual(['XDMG', 'XPHB', 'TCE']);
+    expect(screen.results().map(record => record.key)).toEqual([variant.key]);
+    screen.setSources(['XDMG', 'XPHB']); await screen.search();
+    expect(screen.total()).toBe(0);
+    screen.setSources(['XPHB', 'TCE']); await screen.search();
+    expect(screen.total()).toBe(0);
+    screen.setSources([]); await screen.search();
+    expect(screen.total()).toBe(1);
+    fixture.destroy();
+  });
+
   it.each(['reprintedAs', 'reskinOf'] as const)('filters %s before paging and facet counts while preserving the category query and local filters', async field => {
     for (const record of data) if (record.publication === 'PHB') record.data[field] = [`${record.name}|XPHB`];
     await cache.put(revision.id, data);

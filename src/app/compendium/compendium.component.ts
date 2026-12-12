@@ -1,4 +1,5 @@
 import { ensureBrowseSummary, readBrowseSummary } from '../content/content-browse-summary';
+import { individualSourceBooks } from '../content/source-book-selection';
 import { ScrollToTopComponent } from '../scroll-to-top.component';
 import { loadRelatedEntries } from './related-entries';
 import { EntryHistory } from './entry-history';
@@ -135,7 +136,9 @@ export class CompendiumComponent implements OnInit, OnDestroy {
     });
     if (!current()) return;
     this.facets.set((Object.keys(FACET_LABELS) as Facet[]).flatMap(key => {
-      const values = [...options.get(key) ?? []].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      const entries = [...options.get(key) ?? []];
+      const values = (key === 'source' ? individualSourceBooks(entries) : entries)
+        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
       return values.length ? [{ key, label: FACET_LABELS[key], values }] : [];
     }));
     return options;
@@ -198,7 +201,8 @@ export class CompendiumComponent implements OnInit, OnDestroy {
     const explicitFilters = requestedBooks !== null || requested?.has('source') || requested?.has('q') || requested?.has('entry');
     const saved = type && !explicitFilters ? this.filterPreferences.load(type.id) : undefined;
     this.filterCategory = type?.id ?? null;
-    this.filters = saved?.filters ?? { source: requestedBooks ?? (requested?.get('source') ? [requested.get('source')!] : [...this.sourceDefaults.selected()]) };
+    const requestedSource = requested?.get('source');
+    this.filters = saved?.filters ?? { source: requestedBooks ?? (requestedSource ? individualSourceBooks([requestedSource]) : [...this.sourceDefaults.selected()]) };
     this.effects = saved?.effects ?? {}; this.sort = 'name'; this.offset = 0;
     this.closeDetails(); this.results.set([]); this.total.set(0); this.facets.set([]);
     const revision = this.revision();
@@ -207,8 +211,10 @@ export class CompendiumComponent implements OnInit, OnDestroy {
     try {
       const options = await this.readFacets(type, revision.id, () => version === this.version && !this.destroyed);
       if (!options) return;
-      const requestedSource = requested?.get('source');
-      if (requestedSource && requestedBooks === null) this.filters.source = [[...options.get('source') ?? []].find(source => source.toLowerCase() === requestedSource.toLowerCase()) ?? requestedSource];
+      if (requestedSource && requestedBooks === null) {
+        this.filters.source = (this.filters.source ?? []).map(book =>
+          this.sourceBooks.find(source => source.toLowerCase() === book.toLowerCase()) ?? book);
+      }
       await this.search();
       const entry = requested?.get('entry');
       if (entry && navigation === this.navigationVersion && !this.destroyed) {
@@ -237,7 +243,7 @@ export class CompendiumComponent implements OnInit, OnDestroy {
     this.filters = { ...this.filters, [key]: values.includes(value) ? values.filter(entry => entry !== value) : [...values, value] };
     this.scheduleSearch();
   }
-  setSources(sources: string[]) { this.filters = { ...this.filters, source: [...sources] }; this.closeDetails(); this.scheduleSearch(); }
+  setSources(sources: string[]) { this.filters = { ...this.filters, source: individualSourceBooks(sources) }; this.closeDetails(); this.scheduleSearch(); }
   clearFilters() { this.query = ''; this.filters = {}; this.effects = {}; this.scheduleSearch(); }
   removeQuery() { this.query = ''; this.scheduleSearch(); }
   async search() {

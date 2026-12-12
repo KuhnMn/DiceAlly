@@ -82,6 +82,18 @@ describe('Compendium-wide search', () => {
     fixture.destroy();
   });
 
+  it('matches composite publications in global search and restores older book links', async () => {
+    const variant = record('item', 'Magic Rope', 'XDMG:XPHB');
+    await cache.put(revision.id, [variant]);
+    const { fixture, search } = setup(['XDMG']);
+    search.setQuery('Magic Rope'); fixture.detectChanges(); await search.search();
+    expect(search.total()).toBe(0);
+    fixture.componentRef.setInput('sources', ['XDMG', 'XPHB']); fixture.detectChanges(); await search.search();
+    expect(search.results().map(entry => entry.key)).toEqual([variant.key]);
+    expect(requestedSourceBooks(convertToParamMap({ books: '["XDMG:XPHB"]' }))).toEqual(['XDMG', 'XPHB']);
+    fixture.destroy();
+  });
+
   it('filters before paging and starts at the first page after source changes', async () => {
     await cache.put(revision.id, [
       ...Array.from({ length: 25 }, (_, index) => record('spell', 'Paged ' + index.toString().padStart(2, '0'), 'XPHB')),

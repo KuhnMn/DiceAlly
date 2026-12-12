@@ -1,4 +1,5 @@
 import { subclassChoices, subclassChoiceKey } from '../content/class-compatibility';
+import { individualSourceBooks } from '../content/source-book-selection';
 import { ScrollToTopComponent } from '../scroll-to-top.component';
 import { loadRelatedEntries } from './related-entries';
 import { EntryHistory } from './entry-history';
@@ -64,13 +65,15 @@ export class ClassCompendiumComponent implements OnInit, OnDestroy {
   readonly query = signal('');
   readonly selectedSources = signal(this.filterPreferences.load('class')?.filters.source ?? [...this.sourceDefaults.selected()]);
   readonly subclassSources = signal([...this.selectedSources()]);
-  readonly subclassBooks = computed(() => [...new Set(this.subclasses().filter(record => this.sourceDefaults.isVisible(record)).map(record => record.publication))].sort());
+  readonly subclassBooks = computed(() => individualSourceBooks(this.subclasses()
+    .filter(record => this.sourceDefaults.isVisible(record)).map(record => record.publication)).sort());
   readonly visibleSubclasses = computed(() => {
     const owner = this.selectedClass();
     return owner ? subclassChoices(this.subclasses().filter(record => this.sourceDefaults.allowsRecord(record, this.subclassSources())), owner) : [];
   });
   readonly featureQuery = signal('');
-  readonly sources = computed(() => [...new Set(this.classes().filter(record => this.sourceDefaults.isVisible(record)).map(record => record.publication))].sort());
+  readonly sources = computed(() => individualSourceBooks(this.classes()
+    .filter(record => this.sourceDefaults.isVisible(record)).map(record => record.publication)).sort());
   readonly sourceCount = computed(() => sourceFilterCount(this.selectedSources(), this.sources()));
   readonly sourceChips = computed(() => sourceChipValues(this.selectedSources(), this.sources()));
   readonly subclassSourceChips = computed(() => sourceChipValues(this.subclassSources(), this.subclassBooks()));
@@ -141,15 +144,17 @@ export class ClassCompendiumComponent implements OnInit, OnDestroy {
   }
   showAllClasses() { ++this.version; this.resetClass(); }
   setSources(sources: string[]) {
-    this.selectedSources.set([...sources]);
-    this.filterPreferences.save('class', { filters: { source: [...sources] }, effects: {} });
+    const selection = individualSourceBooks(sources);
+    this.selectedSources.set(selection);
+    this.filterPreferences.save('class', { filters: { source: selection }, effects: {} });
   }
   setSubclassSources(sources: string[]) {
-    this.subclassSources.set([...sources]);
+    const selection = individualSourceBooks(sources);
+    this.subclassSources.set(selection);
     const owner = this.selectedClass();
-    if (owner) this.filterPreferences.save(`class:${owner.key}`, { filters: { source: [...sources] }, effects: {} });
+    if (owner) this.filterPreferences.save(`class:${owner.key}`, { filters: { source: selection }, effects: {} });
     const selected = this.selectedSubclass();
-    if (selected && !this.sourceDefaults.allowsRecord(selected, sources)) {
+    if (selected && !this.sourceDefaults.allowsRecord(selected, selection)) {
       this.closeDetails();
       void this.chooseSubclass(null);
     }

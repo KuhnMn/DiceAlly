@@ -1,6 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 import type { ContentRecord } from '../content/content.model';
 import { isReprinted, isReskinned } from '../content/content-visibility';
+import { individualSourceBooks, matchesSourceBooks } from '../content/source-book-selection';
 
 const STORAGE_KEY = 'ally-creator-source-books';
 const REPRINT_STORAGE_KEY = 'ally-hide-reprinted-content';
@@ -32,11 +33,11 @@ export class SourceBookFilterService {
   }
 
   allows(book: string, selection: readonly string[] = this.selected()) {
-    return !selection.length || selection.includes(book);
+    return matchesSourceBooks(book, selection);
   }
 
   setSelection(books: string[]) {
-    const selection = [...new Set(books)].sort();
+    const selection = individualSourceBooks(books).sort();
     this.selected.set(selection);
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(selection)); } catch { /* Memory-only when storage is unavailable. */ }
   }
@@ -49,7 +50,7 @@ export class SourceBookFilterService {
   private readSelection(): string[] {
     try {
       const value: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]');
-      return Array.isArray(value) && value.every(book => typeof book === 'string') ? value : [];
+      return Array.isArray(value) && value.every(book => typeof book === 'string') ? individualSourceBooks(value).sort() : [];
     } catch { return []; }
   }
 

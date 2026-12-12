@@ -1,4 +1,5 @@
 import { WizardResourceColumn, wizardResourceColumns, wizardResourceValues } from './wizard-resources';
+import { matchesSourceBooks } from '../content/source-book-selection';
 import { additionalSpells, SPELL_GRANT_LISTS } from '../content/additional-spells';
 import { spellDefinition, spellRecordClasses } from '../content/spell-adapter';
 import { characterOption, characterOptionSourceData } from '../content/character-option-adapter';
@@ -160,7 +161,7 @@ export function previewClassWizard(sheet: ExportedCharacter, state: WizardState,
       addOwner(selection.selectionId, owner, selection.level, sourceNames.get(`${selection.selectionId}:${owner.key}`)!, castingAbility, maxSpellLevel);
     }
     if (selection.spellList && classInput.caster !== 'none') for (const record of records.values()) {
-      if (record.kind !== 'spell' || (sourceBooks.length && !sourceBooks.includes(record.publication))
+      if (record.kind !== 'spell' || !matchesSourceBooks(record.publication, sourceBooks)
         || spellDefinition(record).level > maxSpellLevel) continue;
       if (!catalogVisible(record) && !sheet.spells?.some(spell => spell.castingSourceName === castingSource
         && (spell.contentReference?.key === record.key || !spell.contentReference && spell.name === record.name && spell.source === record.publication))) continue;
@@ -209,7 +210,7 @@ export function previewClassWizard(sheet: ExportedCharacter, state: WizardState,
     const owner = records.get(slot.ownerKey)!;
     const candidates = [...records.values()].filter(record => record.kind === 'optionalfeature'
       && characterOption(record).featureTypes.some(type => slot.featureTypes.includes(type))
-      && (!sourceBooks.length || sourceBooks.includes(record.publication))
+      && matchesSourceBooks(record.publication, sourceBooks)
       && (catalogVisible(record) || slot.selectedKeys.includes(record.key)));
     choices.push({ scope: 'features', ownerKey: owner.key, id: slot.id, label: `${owner.name}: optional features`, count: slot.count,
       candidates: candidates.map(record => ({ value: record.key, label: `${record.name} (${record.publication})` })) });
@@ -268,7 +269,7 @@ export function previewClassWizard(sheet: ExportedCharacter, state: WizardState,
     const name = source(wizardEditorId('background-source', revision.sourceIdentity, background?.key ?? normalize(backgroundName)), backgroundName, { isGeneralFeatureSource: true }, 'features');
     if (background?.kind === 'background') {
       const result = wizardBackgroundFeats(background, records, state.answers,
-        record => (!sourceBooks.length || sourceBooks.includes(record.publication)) && catalogVisible(record));
+        record => matchesSourceBooks(record.publication, sourceBooks) && catalogVisible(record));
       choices.push(...result.choices);
       if (state.options['features'] !== false) warnings.push(...result.warnings);
       for (const record of result.feats) {

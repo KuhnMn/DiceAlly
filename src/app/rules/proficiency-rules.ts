@@ -1,4 +1,5 @@
 import { sourceProficiencyGrants, ProficiencyPackages, ProficiencyPackage, ExplicitProficiencyChoice } from '../content/proficiency-grants';
+import { matchesSourceBooks } from '../content/source-book-selection';
 import { itemTypeCode } from '../content/item.model';
 import { weaponProficiencyFilterLabel } from '../models/proficiency-labels';
 import { characterOption } from '../content/character-option-adapter';
@@ -39,8 +40,8 @@ export function deriveProficiencyGrants(selections: ContentClassSelection[], ind
     }
     const already = new Set(generated.filter(c => c.kind === kind && c.origin === origin).map(c => c.target));
     const candidates = [...new Set(from)].filter(target => !already.has(target)
-      && (kind !== 'tool' || !sourceBooks.length || !index.records.has(target)
-        || sourceBooks.includes(index.records.get(target)!.publication))) as string[];
+      && (kind !== 'tool' || !index.records.has(target)
+        || matchesSourceBooks(index.records.get(target)!.publication, sourceBooks))) as string[];
     if (Number(count) > candidates.length) { diagnostics.push(`Insufficient proficiency candidates: ${path}`); }
     const id = JSON.stringify(['proficiency-choice', origin, path]); choices.push({ id, count: Number(count), candidates, kind, ownerKey: ownerKeys.get(origin)! });
     const answer = Object.hasOwn(answers, id) ? answers[id] : [];

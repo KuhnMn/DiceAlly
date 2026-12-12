@@ -5,6 +5,7 @@ import { SourceBookFilterService } from './source-book-filter.service';
 import { activeContentRevision } from './active-content-revision';
 import { SourceBookNamesService } from './source-book-names.service';
 import { SourceBookPickerComponent } from './source-book-picker.component';
+import { individualSourceBooks } from '../content/source-book-selection';
 
 @Component({
   selector: 'app-source-book-filter',
@@ -18,7 +19,7 @@ export class SourceBookFilterComponent implements OnInit {
   readonly filter = inject(SourceBookFilterService);
   readonly names = inject(SourceBookNamesService);
   readonly books = signal<string[]>([]);
-  readonly allBooks = computed(() => [...new Set([...this.books(), ...this.filter.selected()])].sort());
+  readonly allBooks = computed(() => individualSourceBooks([...this.books(), ...this.filter.selected()]).sort());
   readonly loading = signal(false);
   readonly error = signal('');
   private readonly cache = new IndexedDbContentCache();

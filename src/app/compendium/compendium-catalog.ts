@@ -2,6 +2,7 @@ import { ContentRecord, JsonObject, object } from '../content/content.model';
 import { SPELL_SCHOOLS } from '../models/spell-metadata';
 import { featureCategoryLabel, featureFilterValues } from '../editor/feature-selection';
 import { facilityOrderLabel } from '../models/bastion';
+import { matchesSourceBooks } from '../content/source-book-selection';
 
 export const CONTENT_TYPES = [
   { id: 'class', label: 'Classes', icon: 'book', kinds: ['class', 'subclass'] },
@@ -117,7 +118,8 @@ export function facetLabel(facet: Facet, value: string): string {
 export function matchesFilters(record: ContentRecord, filters: Filters): boolean {
   const values = recordFacets(record);
   return (Object.entries(filters) as [Facet, string[]][]).every(([facet, selected]) =>
-    !selected.length || selected.some(value => values[facet]?.includes(value)));
+    facet === 'source' ? matchesSourceBooks(record.publication || 'Unknown', selected)
+      : !selected.length || selected.some(value => values[facet]?.includes(value)));
 }
 export function summary(record: ContentRecord): string {
   const values = recordFacets(record);

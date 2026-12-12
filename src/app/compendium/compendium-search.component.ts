@@ -92,7 +92,7 @@ export class CompendiumSearchComponent implements OnDestroy {
     this.loading.set(true); this.error.set(''); this.results.set([]);
     try {
       const page = await this.cache.searchCategory(revision.id, COMPENDIUM_SEARCH_KINDS, query, this.offset, this.pageSize,
-        record => this.sourceDefaults.isVisible(record) && (!sources.length || sources.includes(record.publication)));
+        record => this.sourceDefaults.allowsRecord(record, sources));
       if (version !== this.version || this.destroyed) return;
       this.results.set(page.records); this.total.set(page.total);
     } catch { if (version === this.version && !this.destroyed) this.error.set('Could not search the content library.'); }

@@ -29,6 +29,22 @@ describe('Shared creator Source Books filter', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
   });
 
+  it('offers the individual books from cached composite IDs and restores older selections', () => {
+    localStorage.setItem('ally-creator-source-books', JSON.stringify(['XDMG:XPHB', 'XDMG']));
+    const fixture = TestBed.createComponent(SourceBookFilterComponent);
+    const component = fixture.componentInstance;
+    component.books.set(['XDMG:XPHB', 'TCE:XPHB']);
+    openSources(fixture);
+    expect(component.visibleBooks()).toEqual(['TCE', 'XDMG', 'XPHB']);
+    expect(component.filter.selected()).toEqual(['XDMG', 'XPHB']);
+    expect(component.filter.allows('XDMG:XPHB')).toBe(true);
+    expect(component.filter.allows('TCE:XPHB')).toBe(false);
+    component.filter.toggle('XPHB');
+    expect(component.filter.allows('XDMG:XPHB')).toBe(false);
+    expect(component.filter.allows('XDMG:XDMG')).toBe(true);
+    fixture.destroy();
+  });
+
   it('opens the source dialog and searches full titles without changing the shared book selection', async () => {
     const fixture = TestBed.createComponent(SourceBookFilterComponent);
     await fixture.whenStable(); await fixture.componentInstance.refresh();
