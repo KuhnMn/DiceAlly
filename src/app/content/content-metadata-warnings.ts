@@ -1,47 +1,61 @@
-import type { ErrorObject } from 'ajv';
 import { ImportDiagnostic, object } from './content.model';
 
-/** Reviewed descriptive indexes only. Rules, identifiers and rendering structures stay strict.
- * These optional arrays have string items, no maximum length, and no cross-field conditions.
- * Spell tag arrays additionally require unique values; monster indexes allow duplicates.
- */
-const METADATA: Readonly<Record<string, Readonly<Record<string, { unique: boolean }>>>> = {
-  spell: { miscTags: { unique: true }, areaTags: { unique: true } },
-  monster: { environment: { unique: false }, traitTags: { unique: false }, actionTags: { unique: false },
-    languageTags: { unique: false }, senseTags: { unique: false }, spellcastingTags: { unique: false }, damageTags: { unique: false } },
-};
+interface TagPolicy {
+  mode: 'unknown-tags' | 'unused-tags';
+  allowed: readonly string[] | null;
+  minimum: number;
+  unique: boolean;
+}
 
-/** Validate a temporary projection; original metadata is retained for storage and future clients. */
-export function metadataWarningCandidate(value: unknown, errors: readonly ErrorObject[], file: string): { value: unknown; diagnostics: ImportDiagnostic[] } | null {
-  const root = object(value); if (!root) return null;
-  for (const error of errors) {
-    if (error.keyword !== 'enum') continue;
-    const match = /^\/([^/]+)\/\d+\/([^/]+)\/\d+$/.exec(error.instancePath);
-    if (!match) continue;
-    const [, kind, field] = match, policy = METADATA[kind]?.[field];
-    const allowed: unknown = error.params['allowedValues'];
+export type MetadataPolicy = Readonly<Record<string, Readonly<Record<string, TagPolicy>>>>;
+
+/** Prepare one temporary projection. The original source is still used for mapping and storage. */
+export function metadataWarningCandidate(value: unknown, file: string, policy: MetadataPolicy) {
+  const root = object(value);
+  if (!root) return null;
+  const diagnostics: ImportDiagnostic[] = [];
+  const projection = { ...root };
+
+  for (const [kind, fields] of Object.entries(policy)) {
     const records = root[kind];
-    if (!policy || !Array.isArray(records) || !Array.isArray(allowed) || !allowed.every(item => typeof item === 'string')) continue;
-    const known = new Set(allowed);
-    const changes: { index: number; retained: string[] }[] = [], diagnostics: ImportDiagnostic[] = [];
-    records.forEach((value, index) => {
-      const record = object(value), tags = record?.[field];
-      // Never hide malformed arrays or uniqueness errors behind a metadata warning.
-      if (!Array.isArray(tags) || !tags.every((tag): tag is string => typeof tag === 'string') || (policy.unique && new Set(tags).size !== tags.length)) return;
-      const unknown = [...new Set(tags.filter(tag => !known.has(tag)))];
-      if (!unknown.length) return;
-      changes.push({ index, retained: tags.filter(tag => known.has(tag)) });
-      diagnostics.push({ severity: 'warning', code: 'schema-metadata', phase: 'validate', file,
-        path: `/${kind}/${index}/${field}`, schemaPath: error.schemaPath,
-        message: `${typeof record?.['name'] === 'string' ? record['name'] + ': ' : ''}Unknown optional ${field}: ${unknown.slice(0, 5).map(tag => JSON.stringify(tag)).join(', ')}${unknown.length > 5 ? ` (+${unknown.length - 5} more)` : ''}. Stored unchanged; unrecognized tags are not interpreted.` });
+    if (!Array.isArray(records)) continue;
+    const rules = Object.entries(fields).map(([field, rule]) => ({
+      field, rule, allowed: rule.allowed && new Set(rule.allowed),
+    }));
+    projection[kind] = records.map((value, index) => {
+      const record = object(value);
+      if (!record) return value;
+      let projected: typeof record | undefined;
+
+      for (const { field, rule, allowed } of rules) {
+        if (!Object.hasOwn(record, field)) continue;
+        const tags: unknown = record[field];
+        let retained: string[] | undefined;
+        let message: string;
+        if (!Array.isArray(tags) || !tags.every((tag): tag is string => typeof tag === 'string')) {
+          if (rule.mode !== 'unused-tags') continue;
+          message = `Invalid optional ${field}. Expected a list of text tags. The original value is kept but not used by Dice Ally.`;
+        } else {
+          if (!allowed || tags.length < rule.minimum || (rule.unique && new Set(tags).size !== tags.length)) continue;
+          const unknown = [...new Set(tags.filter(tag => !allowed.has(tag)))];
+          if (!unknown.length) continue;
+          retained = tags.filter(tag => allowed.has(tag));
+          const sample = unknown.slice(0, 5).map(tag => JSON.stringify(tag)).join(', ');
+          const extra = unknown.length > 5 ? ` (+${unknown.length - 5} more)` : '';
+          message = `Unknown optional ${field}: ${sample}${extra}. Stored unchanged; unrecognized tags are not interpreted.`;
+        }
+        projected ??= { ...record };
+        if (retained && retained.length >= rule.minimum) projected[field] = retained;
+        else delete projected[field];
+        diagnostics.push({
+          severity: 'warning', code: 'schema-metadata', phase: 'validate', file,
+          path: `/${kind}/${index}/${field}`,
+          entryName: typeof record['name'] === 'string' ? record['name'] : undefined,
+          message,
+        });
+      }
+      return projected ?? value;
     });
-    if (!changes.length) continue;
-    const copy = structuredClone(root), copied = copy[kind] as Record<string, unknown>[];
-    for (const { index, retained } of changes) {
-      if (retained.length) copied[index][field] = retained;
-      else delete copied[index][field];
-    }
-    return { value: copy, diagnostics };
   }
-  return null;
+  return diagnostics.length ? { value: projection, diagnostics } : null;
 }

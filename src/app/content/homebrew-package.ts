@@ -1,7 +1,7 @@
 import { ContentCache } from './content-cache';
 import { mapContent } from './content-adapter';
-import { ContentRecord, HomebrewFile, ImportRevision, JsonObject, SupplementProfile, object, string } from './content.model';
-import { validateHomebrewDocument, validatePrereleaseDocument } from './content-schema';
+import { ContentRecord, HomebrewFile, ImportProgress, ImportRevision, JsonObject, SupplementProfile, object, string } from './content.model';
+import { ContentSchemaError, validateHomebrewDocument, validatePrereleaseDocument } from './content-schema';
 
 export const MAX_HOMEBREW_BYTES = 32 * 1024 * 1024;
 
@@ -48,15 +48,27 @@ function mergeCompatibleDefinitions(first: unknown, second: unknown, path = 'def
 }
 
 /** Replay only explicitly installed files, using the same adapters as the core library. */
-export async function stageHomebrewFiles(cache: ContentCache, revision: ImportRevision, files: HomebrewFile[], signal?: AbortSignal) {
+export async function stageHomebrewFiles(cache: ContentCache, revision: ImportRevision, files: HomebrewFile[], signal?: AbortSignal,
+  progress?: (progress: ImportProgress) => void, bytes = 0) {
   revision.homebrewFiles = structuredClone(files);
-  for (const file of files) {
+  for (const [index, file] of files.entries()) {
     signal?.throwIfAborted();
     const path = `homebrew/${file.profile === 'ua' ? 'ua/' : ''}${file.id}.json`;
-    revision.diagnostics.push(...await validateSupplementDocument(file.document, file.name, file.profile));
+    const report = (phase: 'validate' | 'map', completed = index) =>
+      progress?.({ phase, file: file.name, completed, total: files.length, unit: 'files', bytes, records: revision.metrics.records });
+    report('validate');
+    try {
+      const warnings = await validateSupplementDocument(file.document, path, file.profile);
+      revision.diagnostics.push(...warnings.map(issue => ({ ...issue, fileName: file.name })));
+    } catch (error) {
+      if (!(error instanceof ContentSchemaError)) throw error;
+      throw new ContentSchemaError(error.diagnostics.map(issue => ({ ...issue, fileName: file.name })));
+    }
+    report('validate', index + 1);
+    report('map');
     const mapped = mapContent(file.document, path);
     if (!mapped.records.length) throw new Error(`${file.name}: no supported content found.`);
-    revision.diagnostics.push(...mapped.diagnostics);
+    revision.diagnostics.push(...mapped.diagnostics.map(issue => ({ ...issue, fileName: file.name })));
     const groups = new Map<string, ContentRecord[]>();
     for (const record of mapped.records) {
       groups.set(record.key, [...groups.get(record.key) ?? [], record]);
@@ -73,11 +85,11 @@ export async function stageHomebrewFiles(cache: ContentCache, revision: ImportRe
           ...merged, data: mergeCompatibleDefinitions(merged.data, other.data, merged.name) as JsonObject,
         };
         records.push(merged);
-        if (group.length > 1) revision.diagnostics.push({ severity: 'warning', file: file.name, record: key,
+        if (group.length > 1) revision.diagnostics.push({ severity: 'warning', file: path, fileName: file.name, record: key,
           message: `Merged compatible duplicate definition: ${merged.name} (${merged.publication}).` });
       } catch (error) {
         if (!(error instanceof Error) || !error.message.startsWith('Conflicting duplicate homebrew')) throw error;
-        revision.diagnostics.push({ severity: 'warning', file: file.name, record: key,
+        revision.diagnostics.push({ severity: 'warning', file: path, fileName: file.name, record: key,
           message: `${error.message} Retained ${group.length} labeled alternatives; references to the unqualified definition require manual selection.` });
         records.push(...group.map((record, index) => ({
           ...record, key: JSON.stringify(['homebrew-variant', file.id, key, index + 1]),
@@ -93,8 +105,9 @@ export async function stageHomebrewFiles(cache: ContentCache, revision: ImportRe
     revision.files.push(path);
     const dependencies = object(object(file.document['_meta'])?.['dependencies']);
     for (const [kind, sources] of Object.entries(dependencies ?? {})) {
-      revision.diagnostics.push({ severity: 'warning', file: file.name,
+      revision.diagnostics.push({ severity: 'warning', file: path, fileName: file.name,
         message: `Declared ${kind} dependencies: ${JSON.stringify(sources)}. External files are not downloaded automatically.` });
     }
+    report('map', index + 1);
   }
 }

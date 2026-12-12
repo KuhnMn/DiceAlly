@@ -23,7 +23,7 @@ export async function importContent(cache: ContentCache, options: ImportOptions,
   let bytes = 0, count = 0;
   const diagnostics: ImportDiagnostic[] = [];
   const report = (phase: ImportProgress['phase'], completed = 0, total = 0, file?: string) =>
-    options.progress?.({ phase, completed, total, file, bytes, records: count });
+    options.progress?.({ phase, completed, total, file, bytes, records: count, unit: 'files' });
   signal?.throwIfAborted();
   report('resolve');
   const commit = await resolveCommit(source, fetcher, signal);
@@ -45,6 +45,7 @@ export async function importContent(cache: ContentCache, options: ImportOptions,
       report('download', index, discovery.files.length, file);
       const result = await fetcher(rawUrl(source, commit, file), signal);
       bytes += result.bytes;
+      report('validate', index, discovery.files.length, file);
       diagnostics.push(...await validateCoreDocument(result.value, file));
       if (file === 'spells/sources.json') { overlay = result.value; continue; }
       const mapped = mapContent(result.value, file);
@@ -66,7 +67,7 @@ export async function importContent(cache: ContentCache, options: ImportOptions,
     }
     revision.metrics.records = count;
     if (!object(overlay)) throw new Error('Invalid spells/sources.json overlay.');
-    await stageHomebrewFiles(cache, revision, options.homebrewFiles ?? [], signal);
+    await stageHomebrewFiles(cache, revision, options.homebrewFiles ?? [], signal, options.progress, bytes);
     let needsTemplates = false;
     await cache.visit(revision.id, async record => {
       if (object(record.data['_copy'])?.['_templates'] !== undefined) needsTemplates = true;
@@ -76,6 +77,7 @@ export async function importContent(cache: ContentCache, options: ImportOptions,
       report('download', discovery.files.length, discovery.files.length + 1, file);
       const result = await fetcher(rawUrl(source, commit, file), signal);
       bytes += result.bytes;
+      report('validate', discovery.files.length, discovery.files.length + 1, file);
       diagnostics.push(...await validateCoreDocument(result.value, file));
       const mapped = mapContent(result.value, file);
       diagnostics.push(...mapped.diagnostics);

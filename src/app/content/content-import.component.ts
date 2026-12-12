@@ -35,7 +35,8 @@ export class ContentImportComponent implements OnInit, OnDestroy {
   readonly revision = this.imports.revision;
   readonly diagnostics = this.imports.diagnostics;
   readonly hasImportErrors = this.imports.hasImportErrors;
-  readonly visibleDiagnostics = this.imports.visibleDiagnostics;
+  readonly diagnosticGroups = this.imports.diagnosticGroups;
+  readonly phaseLabel = this.imports.phaseLabel.bind(this.imports);
   readonly cachedRevisions = this.imports.cachedRevisions;
   readonly storage = this.imports.storage;
   readonly removal = this.imports.removal;

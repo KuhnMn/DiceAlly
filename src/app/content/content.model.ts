@@ -40,18 +40,22 @@ export interface ContentRecord {
 export interface ImportDiagnostic {
   severity: 'error' | 'warning';
   code?: 'schema-invalid' | 'schema-metadata' | 'unsupported-category';
-  phase?: 'validate' | 'map';
+  phase?: Exclude<ImportProgress['phase'], 'complete'>;
   /** JSON Pointer into the source document, distinct from a record's identity. */
   path?: string;
   schemaPath?: string;
   file: string;
+  fileName?: string;
   record?: string;
+  entryName?: string;
   message: string;
 }
 export interface ImportProgress {
-  phase: 'resolve' | 'discover' | 'download' | 'link' | 'materialize' | 'complete';
+  phase: 'resolve' | 'discover' | 'download' | 'read' | 'validate' | 'map' | 'copy-library'
+    | 'inherit' | 'materialize' | 'link' | 'finalize' | 'complete';
   completed: number;
   total: number;
+  unit?: 'files' | 'entries';
   file?: string;
   bytes: number;
   records: number;

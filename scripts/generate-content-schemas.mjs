@@ -6,6 +6,7 @@ import { build } from 'esbuild';
 import { createSchemaValidator, validationSchema, compatibleSourceSchema, RAW_PREREQUISITE_FIELDS } from './content-schema-validator.mjs';
 import { generateSourceTypes } from './content-schema-types.mjs';
 import { schemaFiles, kindSchemas, referenceSchemas, snapshotDirectory, generatedDirectory } from './content-schema-config.mjs';
+import { compileImportMetadataPolicy } from './content-schema-policy.mjs';
 
 const check = process.argv.includes('--check');
 const manifest = JSON.parse(await readFile(path.join(snapshotDirectory, 'manifest.json'), 'utf8'));
@@ -17,6 +18,7 @@ const spellContract = JSON.parse(await readFile('schemas/content/spell.json', 'u
 const itemContract = JSON.parse(await readFile('schemas/content/item.json', 'utf8'));
 const monsterContract = JSON.parse(await readFile('schemas/content/monster.json', 'utf8'));
 const artifactHashes = {};
+const importMetadataPolicy = {};
 const reviewedHashes = check ? JSON.parse(await readFile(path.join(generatedDirectory, 'artifact-hashes.json'), 'utf8')) : undefined;
 await mkdir(generatedDirectory, { recursive: true });
 const emit = async (name, contents) => {
@@ -43,6 +45,7 @@ for (const profile of ['site', 'brew', 'ua']) {
     ajv.addSchema(validationSchema(schema, info.uri ?? file), info.uri ?? file);
   }
   const roots = [...schemaFiles, ...(profile !== 'site' ? ['homebrew.json'] : [])];
+  importMetadataPolicy[profile] = compileImportMetadataPolicy(schemas, kindSchemas, profile);
   const validators = Object.fromEntries(roots.map(file => [file.replace(/\.json$/, '').replaceAll(/[-/]/g, '_'), file]));
   for (const [kind, schema] of Object.entries(referenceSchemas)) validators[`reference_${kind}`] = schema;
   if (profile === 'site') {
@@ -60,6 +63,7 @@ for (const profile of ['site', 'brew', 'ua']) {
   await emit(`${profile}-source.d.ts`, types);
   console.log(`${profile}: ${Object.keys(validators).length} validators; ${bundled.outputFiles[0].contents.length} validator bytes; ${types.length} type characters`);
 }
+await emit('import-metadata-policy.ts', `// Generated from the pinned schemas and scripts/content-schema-policy.mjs. Do not edit.\nexport const IMPORT_METADATA_POLICY = ${JSON.stringify(importMetadataPolicy, null, 2)} as const;\n`);
 const speciesAjv = createSchemaValidator();
 const speciesCode = standaloneCode(speciesAjv, speciesAjv.compile(speciesContract));
 const speciesBundle = await build({ stdin: { contents: speciesCode, resolveDir: process.cwd() }, bundle: true,

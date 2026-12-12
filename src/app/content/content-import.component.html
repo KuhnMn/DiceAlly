@@ -110,10 +110,28 @@
   @if (diagnostics().length) {
     <details class="editor-card mb-4" [open]="hasImportErrors()">
       <summary class="text-sm font-semibold cursor-pointer">Import Diagnostics ({{ diagnostics().length }}) · {{ hasImportErrors() ? 'Errors' : 'Warnings' }}</summary>
-      <p class="text-xs text-on-surface-variant mt-3">Showing the first 100. A failed import leaves the installed library unchanged.</p>
+      <p class="text-xs text-on-surface-variant mt-3">{{ hasImportErrors() ? 'The import stopped. The previous revision was kept.' : 'The import completed with warnings.' }}</p>
       <div class="content-records mt-2">
-        @for (d of visibleDiagnostics(); track $index) {
-          <p class="text-xs py-2 border-b border-outline-variant [overflow-wrap:anywhere]" [class.text-error]="d.severity === 'error'">{{ d.severity }} · {{ d.file }}@if (d.path) { · {{ d.path }} } · {{ d.message }}</p>
+        @for (group of diagnosticGroups(); track group.key) {
+          <details class="py-2 border-b border-outline-variant" [open]="group.errors > 0">
+            <summary class="cursor-pointer min-w-0 [overflow-wrap:anywhere]">
+              <span class="font-medium">{{ group.file }}</span>
+              @if (group.packageLabel) { <span class="ml-2 text-xs text-on-surface-variant">{{ group.packageLabel }}</span> }
+              @if (group.errors) { <span class="ml-2 text-xs text-error">{{ group.errors }} {{ group.errors === 1 ? 'error' : 'errors' }}</span> }
+              @if (group.warnings) { <span class="ml-2 text-xs text-on-surface-variant">{{ group.warnings }} {{ group.warnings === 1 ? 'warning' : 'warnings' }}</span> }
+            </summary>
+            @for (d of group.issues; track $index) {
+              <div class="ml-3 py-2 text-xs [overflow-wrap:anywhere]">
+                <p class="font-medium" [class.text-error]="d.severity === 'error'">
+                  {{ d.severity === 'error' ? 'Error' : 'Warning' }}
+                  @if (d.phase) { · {{ phaseLabel(d.phase) }} }
+                  @if (d.entryName || d.record) { · {{ d.entryName || d.record }} }
+                </p>
+                <p>{{ d.message }}</p>
+                @if (d.path) { <code class="text-on-surface-variant">{{ d.path }}</code> }
+              </div>
+            }
+          </details>
         }
       </div>
     </details>

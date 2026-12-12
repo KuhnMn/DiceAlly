@@ -217,6 +217,7 @@ export function linkContent(record: ContentRecord, index: ContentReferenceIndex)
     if (link.status === 'resolved' || link.status === 'deferred') continue;
     diagnostics.push({
       severity: link.required ? 'error' : 'warning', file: record.file, record: record.key,
+      phase: 'link', entryName: record.name, path: link.path,
       message: `${link.status} ${link.role} at ${link.path ?? 'root'}: ${link.reference ?? link.target}`
     });
   }

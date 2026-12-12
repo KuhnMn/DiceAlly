@@ -8,7 +8,7 @@ export interface ContentCache {
   put(revisionId: string, records: ContentRecord[]): Promise<void>;
   get(revisionId: string, key: string): Promise<ContentRecord | undefined>;
   visit(revisionId: string, visitor: (record: ContentRecord) => Promise<void>): Promise<void>;
-  activate(revision: ImportRevision, signal?: AbortSignal): Promise<void>;
+  activate(revision: ImportRevision, signal?: AbortSignal, selectSource?: boolean): Promise<void>;
   discard(revisionId: string): Promise<void>;
   getBrowseSummary?(revisionId: string): Promise<ContentBrowseSummary | undefined>;
   saveBrowseSummary?(revisionId: string, summary: ContentBrowseSummary): Promise<void>;
@@ -133,15 +133,16 @@ export class IndexedDbContentCache implements ContentCache {
       after = page[page.length - 1].key;
     }
   }
-  async activate(revision: ImportRevision, signal?: AbortSignal): Promise<void> {
+  async activate(revision: ImportRevision, signal?: AbortSignal, selectSource = false): Promise<void> {
     const db = await this.db();
     signal?.throwIfAborted();
-    const tx = db.transaction(['revisions', 'active'], 'readwrite');
+    const tx = db.transaction(selectSource ? ['revisions', 'active', 'settings'] : ['revisions', 'active'], 'readwrite');
     const done = complete(tx);
     const abort = () => tx.abort();
     signal?.addEventListener('abort', abort, { once: true });
     tx.objectStore('revisions').put({ ...revision, status: 'ready' });
     tx.objectStore('active').put({ key: this.activeKey(revision.namespace, revision.source), revisionId: revision.id });
+    if (selectSource) tx.objectStore('settings').put({ namespace: revision.namespace, source: revision.source });
     try { await done; } finally { signal?.removeEventListener('abort', abort); }
   }
   private activeKey(namespace: string, source: ContentSource): string {

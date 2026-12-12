@@ -90,12 +90,13 @@ describe('App', () => {
       expect(fixture.nativeElement.querySelectorAll('[aria-label="Import status"]')).toHaveLength(1);
       for (const route of ['/compendium', '/characters/hero', '/content']) {
         await router.navigateByUrl(route);
-        worker.receive({ type: 'progress', progress: { phase: 'download', completed: 3, total: 10, records: 42, bytes: 1048576, file: 'spells/test.json' } });
+        worker.receive({ type: 'progress', progress: { phase: 'download', completed: 3, total: 10, unit: 'files', records: 42, bytes: 1048576, file: 'spells/test.json' } });
         fixture.detectChanges();
         const header = fixture.nativeElement.querySelector('.global-import-status');
         expect(header.textContent).toContain('Downloading Files');
-        expect(header.textContent).toContain('3 / 10');
-        expect(header.textContent).toContain('42 records');
+        expect(header.textContent).toContain('3 / 10 files processed');
+        expect(header.textContent).toContain('spells/test.json');
+        expect(header.querySelector('progress').getAttribute('aria-label')).toBe('Downloading Files');
         expect(header.querySelector('progress').value).toBe(3);
         expect(worker.terminate).not.toHaveBeenCalled();
         expect(worker.postMessage).toHaveBeenCalledTimes(1);

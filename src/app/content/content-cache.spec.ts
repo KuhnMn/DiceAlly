@@ -176,12 +176,18 @@ describe('IndexedDB content cache', () => {
   });
   it('does not change the active pointer when activation is cancelled', async () => {
     const cache = new IndexedDbContentCache(); const old = revision('cancel');
-    await cache.stage(old); await cache.activate(old);
-    const staging = revision('cancel'); await cache.stage(staging);
+    await cache.stage(old); await cache.activate(old, undefined, true);
+    const source = { ...old.source, branch: 'new-source' };
+    const staging = { ...revision('cancel'), source, sourceIdentity: sourceIdentity(source) };
+    await cache.stage(staging);
     const controller = new AbortController(); controller.abort();
-    await expect(cache.activate(staging, controller.signal)).rejects.toThrow();
-    await cache.discard(staging.id);
+    await expect(cache.activate(staging, controller.signal, true)).rejects.toThrow();
+    expect(await cache.savedSource('cancel')).toEqual(old.source);
+    expect(await cache.active('cancel', source)).toBeUndefined();
     expect((await cache.active('cancel', DEFAULT_CONTENT_SOURCE))?.id).toBe(old.id);
+    await cache.activate(staging, undefined, true);
+    expect(await cache.savedSource('cancel')).toEqual(source);
+    expect((await cache.active('cancel', source))?.id).toBe(staging.id);
   });
   it('isolates source preferences and active revisions by namespace', async () => {
     const cache = new IndexedDbContentCache(); const one = revision('alice'); const two = revision('bob');

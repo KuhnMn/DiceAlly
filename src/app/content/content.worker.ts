@@ -12,10 +12,14 @@ addEventListener('message', async ({ data }: MessageEvent<ContentImportRequest>)
   if (data.action === 'cancel') { controller?.abort(); return; }
   if (controller) return;
   controller = new AbortController();
+  let latest: ImportProgress | undefined;
   try {
     const cache = new IndexedDbContentCache();
     const signal = controller.signal;
-    const progress = (progress: ImportProgress) => postMessage({ type: 'progress', progress });
+    const progress = (progress: ImportProgress) => {
+      latest = progress;
+      postMessage({ type: 'progress', progress });
+    };
     if (data.action === 'check-homebrew') {
       const base = await cache.active(data.namespace, data.source);
       const result = await downloadHomebrewUpdate(base, data.fileId, signal);
@@ -31,28 +35,34 @@ addEventListener('message', async ({ data }: MessageEvent<ContentImportRequest>)
         namespace: data.namespace, source: data.source, base, removeFileId: data.fileId, bytes: 0, signal, progress,
       });
       if (data.action === 'update-homebrew') {
-        const { file, bytes } = await downloadHomebrewUpdate(base, data.fileId, signal);
+        const { file, bytes } = await downloadHomebrewUpdate(base, data.fileId, signal, undefined, progress);
         return importHomebrew(cache, { namespace: data.namespace, source: data.source, base, file, bytes, signal, progress });
       }
       let value: unknown;
       let bytes: number;
       let name: string;
       if (data.file) {
-        if (data.file.size > MAX_HOMEBREW_BYTES) throw new Error('Homebrew files must be 32 MB or smaller.');
         name = data.file.name;
+        progress({ phase: 'read', file: name, completed: 0, total: 0, bytes: 0, records: 0 });
+        if (data.file.size > MAX_HOMEBREW_BYTES) throw new Error('JSON files must be 32 MB or smaller.');
         const text = await data.file.text();
         signal.throwIfAborted();
         value = JSON.parse(text); bytes = data.file.size;
       } else {
-        const { file, bytes } = await downloadHomebrewUrl(data.url ?? '', signal, undefined, data.profile);
+        const { file, bytes } = await downloadHomebrewUrl(data.url ?? '', signal, undefined, data.profile, progress);
         return importHomebrew(cache, { namespace: data.namespace, source: data.source, base, file, bytes, signal, progress });
       }
+      progress({ phase: 'validate', file: name, completed: 0, total: 0, bytes, records: 0 });
       const file = await readHomebrewFile(value, name, undefined, data.profile);
       return importHomebrew(cache, { namespace: data.namespace, source: data.source, base, file, bytes, signal, progress });
     });
     postMessage({ type: 'complete', revision });
   } catch (error) {
-    postMessage({ type: 'error', message: controller.signal.aborted ? (data.action === 'check-homebrew' ? 'Update check cancelled. Installed content retained.' : 'Import cancelled. Previous content retained.') : String(error),
-      diagnostics: error instanceof ContentImportError || error instanceof ContentSchemaError ? error.diagnostics : [] });
+    const cancelled = controller.signal.aborted;
+    const message = error instanceof Error ? error.message : String(error);
+    const diagnostics = cancelled ? [] : error instanceof ContentImportError || error instanceof ContentSchemaError ? error.diagnostics
+      : [{ severity: 'error', file: latest?.file ?? '', phase: latest?.phase === 'complete' ? undefined : latest?.phase, message }];
+    postMessage({ type: 'error', message: cancelled ? (data.action === 'check-homebrew' ? 'Update check cancelled. Installed content retained.' : 'Import cancelled. Previous content retained.') : message,
+      diagnostics });
   } finally { controller = undefined; }
 });

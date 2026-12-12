@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto';
 import { IndexedDbContentCache } from './content-cache';
 import { mapContent } from './content-adapter';
-import { ADAPTER_VERSION, DEFAULT_CONTENT_SOURCE, ImportRevision, sourceIdentity } from './content.model';
+import { ADAPTER_VERSION, DEFAULT_CONTENT_SOURCE, ImportProgress, ImportRevision, sourceIdentity } from './content.model';
 import { importHomebrew } from './homebrew-importer';
 import { readHomebrewFile as parseHomebrewFile } from './homebrew-package';
 import { finalizeContentImport } from './content-finalizer';
@@ -66,8 +66,15 @@ describe('Explicit single-file homebrew imports', () => {
   it('installs future spell metadata with visible warnings and preserves it when replaying homebrew', async () => {
     const f = await fixture();
     const file = await readHomebrewFile({spell: [{name: 'Future Spell', source: 'TESTBREW', miscTags: ['HL', 'FUTURE_TAG']}]}, 'future-tags.json');
-    const revision = await importHomebrew(f.cache, {...f, file, bytes: 1});
-    expect(revision.diagnostics).toContainEqual(expect.objectContaining({severity: 'warning', code: 'schema-metadata', file: 'future-tags.json'}));
+    const progress: ImportProgress[] = [];
+    const revision = await importHomebrew(f.cache, {...f, file, bytes: 1, progress: value => progress.push(value)});
+    expect(revision.diagnostics).toContainEqual(expect.objectContaining({
+      severity: 'warning', code: 'schema-metadata', file: `homebrew/${file.id}.json`, fileName: 'future-tags.json',
+    }));
+    expect(progress.filter(value => value.file === 'future-tags.json' && value.unit === 'files')
+      .map(value => [value.phase, value.completed, value.total])).toEqual([
+      ['validate', 0, 1], ['validate', 1, 1], ['map', 0, 1], ['map', 1, 1],
+    ]);
     const entries = await f.cache.searchCategory(revision.id, ['spell'], 'Future Spell');
     expect(entries.records[0].data['miscTags']).toEqual(['HL', 'FUTURE_TAG']);
     expect(file.document['spell']).toMatchObject([{miscTags: ['HL', 'FUTURE_TAG']}]);
@@ -206,7 +213,10 @@ describe('Explicit single-file homebrew imports', () => {
     });
     expect(updated.status).toBe('ready');
     expect(updated.diagnostics.some(issue => issue.severity === 'error')).toBe(false);
-    expect(updated.diagnostics.some(issue => issue.message.includes('GC:VSS-F|ValdaGunslinger') && issue.file.startsWith('homebrew/'))).toBe(true);
+    expect(updated.diagnostics).toContainEqual(expect.objectContaining({
+      message: expect.stringContaining('GC:VSS-F|ValdaGunslinger'), file: expect.stringMatching(/^homebrew\//),
+      fileName: expect.stringMatching(/\.json$/),
+    }));
     expect(updated.diagnostics.some(issue => issue.message.includes('Unresolved variant entry property: dmgType'))).toBe(false);
     const items = await f.cache.category(updated.id, 'item');
     expect(items.some(item => item.name === 'Vicious Core Sword')).toBe(true);
@@ -311,7 +321,7 @@ describe('Explicit single-file homebrew imports', () => {
 
   it('preserves the active library on malformed data, collisions and cancellation', async () => {
     const f = await fixture();
-    await expect(readHomebrewFile({ spell: 'invalid' }, 'invalid.json')).rejects.toThrow('must be array');
+    await expect(readHomebrewFile({ spell: 'invalid' }, 'invalid.json')).rejects.toThrow('Expected array. Found string.');
     const collision = await readHomebrewFile({ spell: [{ name: 'Core Spell', source: 'PHB', level: 1 }] }, 'collision.json');
     await expect(importHomebrew(f.cache, { ...f, file: collision, bytes: 1 })).rejects.toThrow('duplicate content identity');
     const controller = new AbortController();

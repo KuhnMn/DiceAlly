@@ -8,6 +8,7 @@ import standaloneCode from 'ajv/dist/standalone/index.js';
 import { createSchemaValidator, validationSchema, compatibleSourceSchema } from './content-schema-validator.mjs';
 import { generateSourceTypes } from './content-schema-types.mjs';
 import { schemaFiles } from './content-schema-config.mjs';
+import { compileImportMetadataPolicy } from './content-schema-policy.mjs';
 import * as site from '../src/app/content/generated/site-validators.mjs';
 import * as brew from '../src/app/content/generated/brew-validators.mjs';
 import * as ua from '../src/app/content/generated/ua-validators.mjs';
@@ -43,6 +44,29 @@ test('descriptive prerequisite compatibility preserves snapshots and unrelated e
   assert.deepEqual(properties.proficiency, source.$defs.prerequisite.items.properties.proficiency);
   assert.deepEqual(source, before);
   assert.equal(compatibleSourceSchema(source, 'other.json'), source);
+});
+
+test('import compatibility derives tag rules and rejects incompatible schema changes', () => {
+  const file = 'fixture.json';
+  const fields = { type: 'array', uniqueItems: true, minItems: 1, items: { $ref: '#/$defs/tag' } };
+  const record = { type: 'object', properties: { tags: fields }, required: [] };
+  const root = {
+    properties: { example: { type: 'array', items: { $ref: '#/$defs/record' } } },
+    $defs: { record: { anyOf: [record, structuredClone(record)] }, tag: { type: 'string', enum: ['a', 'b'] } },
+  };
+  const policy = { example: [{ fields: ['tags'], mode: 'unknown-tags', reason: 'Descriptive only.' }] };
+  const compile = () => compileImportMetadataPolicy(new Map([[file, root]]), { example: file }, 'site', policy);
+  assert.deepEqual(compile().example.tags, { mode: 'unknown-tags', unique: true, minimum: 1, allowed: ['a', 'b'] });
+  root.$defs.tag.enum.push('c');
+  assert.deepEqual(compile().example.tags.allowed, ['a', 'b', 'c']);
+  const otherBranch = root.$defs.record.anyOf[1];
+  otherBranch.required = ['tags'];
+  assert.throws(compile, /requires an optional field/);
+  otherBranch.required = [];
+  delete otherBranch.properties.tags;
+  assert.throws(compile, /requires a simple optional tag list/);
+  otherBranch.properties.tags = { ...fields, minItems: 0 };
+  assert.throws(compile, /matching field constraints/);
 });
 
 test('synthetic pipeline fixtures satisfy each full source schema', () => {

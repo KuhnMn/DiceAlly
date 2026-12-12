@@ -23,9 +23,13 @@ export class ContentImportService implements OnDestroy {
   set homebrewFile(value: File | undefined) { this.supplementInputs.brew.file = value; }
   readonly busy = signal(false);
   readonly importing = signal(false);
+  readonly importTitle = signal('Importing Game Data');
   phaseLabel(phase: ImportProgress['phase']): string {
     return { resolve: 'Resolving Revision', discover: 'Finding Files', download: 'Downloading Files',
-      link: 'Resolving References', materialize: 'Building Content', complete: 'Complete' }[phase];
+      read: 'Reading JSON File', validate: 'Checking File Schema', map: 'Preparing File Entries',
+      'copy-library': 'Copying Installed Rules', inherit: 'Resolving Inherited Entries',
+      link: 'Checking References', materialize: 'Building Content', finalize: 'Preparing Library for Installation',
+      complete: 'Complete' }[phase];
   }
   readonly message = signal('');
   readonly updateMessage = signal('');
@@ -36,8 +40,36 @@ export class ContentImportService implements OnDestroy {
   readonly revision = signal<ImportRevision | undefined>(undefined);
   readonly diagnostics = signal<ImportDiagnostic[]>([]);
   readonly hasImportErrors = computed(() => this.diagnostics().some(issue => issue.severity === 'error'));
-  readonly visibleDiagnostics = computed(() => [...this.diagnostics()]
-    .sort((a, b) => Number(b.severity === 'error') - Number(a.severity === 'error')).slice(0, 100));
+  readonly diagnosticGroups = computed(() => {
+    const packages = new Map((this.revision()?.homebrewFiles ?? []).map(file =>
+      [`homebrew/${file.profile === 'ua' ? 'ua/' : ''}${file.id}.json`, file]));
+    const groups = new Map<string, { key: string; file: string; packageLabel?: string; errors: number; warnings: number; issues: ImportDiagnostic[] }>();
+    for (const issue of this.diagnostics()) {
+      const key = issue.file || 'Import';
+      const file = issue.fileName || issue.file || 'Import';
+      let group = groups.get(key);
+      if (!group) {
+        const packageLabel = key.startsWith('homebrew/ua/') ? 'Prerelease' : key.startsWith('homebrew/') ? 'Homebrew' : undefined;
+        group = { key, file, packageLabel, errors: 0, warnings: 0, issues: [] };
+        groups.set(key, group);
+      }
+      if (issue.severity === 'error') group.errors++;
+      else group.warnings++;
+      group.issues.push(issue);
+    }
+    const labels = new Map<string, number>();
+    for (const group of groups.values()) {
+      const label = JSON.stringify([group.file, group.packageLabel]);
+      labels.set(label, (labels.get(label) ?? 0) + 1);
+    }
+    return [...groups.values()].sort((a, b) => b.errors - a.errors).map(group => ({
+      ...group,
+      packageLabel: group.packageLabel && (labels.get(JSON.stringify([group.file, group.packageLabel])) ?? 0) > 1
+        ? `${group.packageLabel} · ${packages.get(group.key)?.url || group.key.split('/').at(-1)?.slice(0, 12)}`
+        : group.packageLabel,
+      issues: group.issues.sort((a, b) => Number(b.severity === 'error') - Number(a.severity === 'error')),
+    }));
+  });
   readonly cachedRevisions = signal<Awaited<ReturnType<IndexedDbContentCache['revisions']>>>([]);
   readonly storage = signal<StorageEstimate | undefined>(undefined);
   readonly removal = signal<(RevisionRemovalProgress & { revisionId: string }) | null>(null);
@@ -93,7 +125,6 @@ export class ContentImportService implements OnDestroy {
     this.busy.set(true);
     try {
       const source = validateSource(this.source);
-      await this.cache.saveSource(this.namespace, source);
       await this.runImport({ action: 'import', namespace: this.namespace, source });
     } catch (error) { this.busy.set(false); this.message.set(String(error)); }
   }
@@ -104,7 +135,7 @@ export class ContentImportService implements OnDestroy {
     if (this.busy()) return;
     this.busy.set(true);
     try {
-      const source = validateSource(await this.cache.savedSource(this.namespace) ?? this.source);
+      const source = validateSource(this.revision()?.source ?? await this.cache.savedSource(this.namespace) ?? this.source);
       await this.runImport({ action: 'remove-homebrew', namespace: this.namespace, source, fileId });
     } catch (error) { this.busy.set(false); this.message.set(String(error)); }
   }
@@ -174,8 +205,7 @@ export class ContentImportService implements OnDestroy {
     this.busy.set(true);
     try {
       // Add to the installed source rather than any unsaved edits to the repository form.
-      const source = validateSource(await this.cache.savedSource(this.namespace) ?? this.source);
-      await this.cache.saveSource(this.namespace, source);
+      const source = validateSource(await this.cache.savedSource(this.namespace) ?? this.revision()?.source ?? this.source);
       await this.runImport({ action: 'homebrew', namespace: this.namespace, source, profile,
         ...(from === 'url' ? { url: input.url.trim() } : { file: input.file }) });
     } catch (error) { this.busy.set(false); this.message.set(String(error)); }
@@ -187,7 +217,13 @@ export class ContentImportService implements OnDestroy {
     if (request.action === 'update-homebrew') this.homebrewMessages.update(messages => ({ ...messages, [request.fileId]: 'Updating…' }));
     this.diagnostics.set([]);
     this.progress.set(null);
-    this.revision.set(await this.cache.active(this.namespace, request.source));
+    const installedFile = 'fileId' in request ? this.revision()?.homebrewFiles?.find(file => file.id === request.fileId) : undefined;
+    const profile = request.action === 'homebrew' ? request.profile : installedFile?.profile;
+    const sourceLabel = profile === 'ua' ? 'Prerelease' : 'Homebrew';
+    const operation = request.action === 'update-homebrew' ? 'Updating'
+      : request.action === 'remove-homebrew' ? 'Removing' : 'Importing';
+    this.importTitle.set(request.action === 'import' ? 'Importing Rules Library'
+      : [operation + ' ' + sourceLabel, installedFile?.name ?? (request.action === 'homebrew' ? request.file?.name : undefined)].filter(Boolean).join(' · '));
     const estimate = await navigator.storage?.estimate();
     this.message.set(estimate?.quota ? `Available browser storage: ${this.mb(estimate.quota - (estimate.usage ?? 0))} MB. Importing…` : 'Importing…');
     await navigator.storage?.persist?.();
@@ -246,7 +282,8 @@ export class ContentImportService implements OnDestroy {
     this.removal.set({ revisionId: id, phase: 'checking', records: 0 });
     try {
       await this.cache.deleteRevision(this.namespace, id, progress => this.removal.set({ ...progress, revisionId: id }));
-      this.revision.set(await this.cache.active(this.namespace, this.source));
+      const selectedSource = await this.cache.savedSource(this.namespace) ?? this.revision()?.source ?? this.source;
+      this.revision.set(await this.cache.active(this.namespace, selectedSource));
       this.message.set('Inactive revision removed. Installed content and character snapshots retained.');
       await this.refreshStorage();
     } catch (error) { this.message.set(String(error)); }

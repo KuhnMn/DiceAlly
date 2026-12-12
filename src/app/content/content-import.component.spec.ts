@@ -87,6 +87,33 @@ describe('Inactive revision cleanup feedback', () => {
     result.fixture.detectChanges();
     return { ...result, base, file };
   }
+  it('keeps the previous library selected when importing a different source fails', async () => {
+    const { component, base } = await installedHomebrew();
+    const target = { ...base.source, branch: 'alternative' };
+    const save = vi.spyOn(IndexedDbContentCache.prototype, 'saveSource').mockResolvedValue();
+    vi.mocked(IndexedDbContentCache.prototype.active).mockImplementation(async (_namespace, source) =>
+      source.branch === base.source.branch ? base : undefined);
+    component.source = target;
+    await component.start();
+    expect(FakeWorker.instances[0].postMessage).toHaveBeenCalledWith(expect.objectContaining({ action: 'import', source: target }));
+    expect(component.revision()).toBe(base);
+    FakeWorker.instances[0].receive({ type: 'error', message: 'Import failed' });
+    expect(component.revision()).toBe(base);
+    expect(save).not.toHaveBeenCalled();
+  });
+  it('shows separate diagnostic groups for same-name Homebrew and Prerelease packages', async () => {
+    const { fixture, component } = await setup();
+    component.diagnostics.set([
+      { file: 'homebrew/a.json', fileName: 'options.json', severity: 'warning', message: 'Homebrew issue' },
+      { file: 'homebrew/ua/b.json', fileName: 'options.json', severity: 'error', message: 'Playtest issue' },
+    ]);
+    fixture.detectChanges();
+    const groups = fixture.nativeElement.querySelectorAll('.content-records details');
+    expect(groups).toHaveLength(2);
+    expect(groups[0].textContent).toContain('Prerelease');
+    expect(groups[0].textContent).not.toContain('Homebrew issue');
+    expect(groups[1].textContent).toContain('Homebrew issue');
+  });
   it('routes prerelease uploads and URLs with their profile and groups installed files separately', async () => {
     const { fixture, component, base, file } = await installedHomebrew();
     vi.spyOn(IndexedDbContentCache.prototype, 'saveSource').mockResolvedValue(undefined);
@@ -99,6 +126,11 @@ describe('Inactive revision cleanup feedback', () => {
     expect(component.homebrewFile).toBeUndefined();
     await component.startHomebrew('file', 'ua');
     expect(FakeWorker.instances.at(-1)?.postMessage).toHaveBeenCalledWith(expect.objectContaining({ action: 'homebrew', profile: 'ua', file: upload }));
+    FakeWorker.instances.at(-1)!.receive({ type: 'progress', progress: {
+      phase: 'validate', file: 'playtest.json', completed: 0, total: 0, records: 0, bytes: 2,
+    } });
+    fixture.detectChanges();
+    expect(component.progress()?.file).toBe('playtest.json');
     FakeWorker.instances.at(-1)!.receive({ type: 'complete', revision: base });
     component.supplementInputs.ua.url = 'https://example.org/playtest.json';
     await component.startHomebrew('url', 'ua');

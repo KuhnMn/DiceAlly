@@ -54,14 +54,21 @@ export async function importHomebrew(cache: ContentCache, options: HomebrewImpor
   try {
     // Keep installed materialized core records. Replay homebrew raw definitions so updating
     // a file removes obsolete entries and newly installed dependencies can resolve old links.
-    if (base) await cache.visit(base.id, async record => {
-      signal?.throwIfAborted();
-      if (!isHomebrew(record)) {
-        await cache.put(revision.id, [record]);
-        revision.metrics.records++;
-      }
-    });
-    await stageHomebrewFiles(cache, revision, files, signal);
+    if (base) {
+      let completed = 0;
+      const report = () => options.progress?.({ phase: 'copy-library', completed, total: base.metrics.records,
+        unit: 'entries', bytes: options.bytes, records: revision.metrics.records });
+      report();
+      await cache.visit(base.id, async record => {
+        signal?.throwIfAborted();
+        if (!isHomebrew(record)) {
+          await cache.put(revision.id, [record]);
+          revision.metrics.records++;
+        }
+        if (++completed % 128 === 0) report();
+      });
+    }
+    await stageHomebrewFiles(cache, revision, files, signal, options.progress, options.bytes);
     return await finalizeContentImport(cache, revision, {
       signal, progress: options.progress, bytes: options.bytes, started, shouldProcess: isHomebrew,
     });

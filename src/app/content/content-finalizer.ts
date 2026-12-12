@@ -32,10 +32,13 @@ export async function finalizeContentImport(cache: ContentCache, revision: Impor
   const diagnostics = revision.diagnostics;
   const bytes = options.bytes;
   const shouldProcess = options.shouldProcess ?? (() => true);
-  const report = (phase: ImportProgress['phase'], completed = 0, total = 0, file?: string) =>
-    options.progress?.({ phase, completed, total, file, bytes, records: revision.metrics.records });
-  report('link');
-  let linked = 0;
+  const supplementNames = new Map((revision.homebrewFiles ?? []).map(file =>
+    [`homebrew/${file.profile === 'ua' ? 'ua/' : ''}${file.id}.json`, file.name]));
+  const displayFile = (file: string) => supplementNames.get(file) ?? file;
+  const report = (phase: ImportProgress['phase'], completed = 0, total = 0, file?: string, unit: ImportProgress['unit'] = 'entries') =>
+    options.progress?.({ phase, completed, total, file: file ? displayFile(file) : undefined, bytes, records: revision.metrics.records, unit });
+  report('inherit');
+  let inheritedCount = 0;
   const resolve = async (record: ContentRecord, ancestors = new Set<string>()): Promise<ContentRecord> => {
     signal?.throwIfAborted();
     if (!shouldProcess(record)) return record;
@@ -71,22 +74,23 @@ export async function finalizeContentImport(cache: ContentCache, revision: Impor
     try { await resolve(record); }
     catch (error) {
       signal?.throwIfAborted();
-      diagnostics.push({ severity: 'error', file: record.file, record: record.key, message: String(error) });
+      diagnostics.push({ severity: 'error', phase: 'inherit', file: record.file, record: record.key, entryName: record.name, message: String(error) });
     }
-    if (++linked % 128 === 0) report('link', linked, revision.metrics.records * 3, record.file);
+    if (++inheritedCount % 128 === 0) report('inherit', inheritedCount, revision.metrics.records, record.file);
   });
   report('materialize');
   const materialized = await materializeContent(cache, revision.id, diagnostics, signal,
-    (completed, added, file) => options.progress?.({ phase: 'materialize', completed, total: 0, file, bytes, records: revision.metrics.records + added }), shouldProcess);
+    (completed, added, file) => options.progress?.({ phase: 'materialize', completed, total: 0, file: displayFile(file), bytes, records: revision.metrics.records + added }), shouldProcess);
   revision.metrics.records += materialized.added;
   // Application definitions are built after copies/materialization and before reference linking.
   await cache.visit(revision.id, async record => {
     signal?.throwIfAborted();
     if (!isClassKind(record.kind) && !isCharacterOptionKind(record.kind) && record.kind !== 'item' && record.kind !== 'monster' && !isReferenceKind(record.kind)) return;
     try { await cache.put(revision.id, [isReferenceKind(record.kind) ? await canonicalReferenceRecord(record) : isClassKind(record.kind) ? canonicalClassRecord(record) : record.kind === 'item' ? canonicalItemRecord(record) : record.kind === 'monster' ? canonicalMonsterRecord(record) : canonicalCharacterOption(record)]); }
-    catch (error) { diagnostics.push({ severity: 'error', file: record.file, record: record.key, message: String(error) }); }
+    catch (error) { diagnostics.push({ severity: 'error', phase: 'materialize', file: record.file, record: record.key, entryName: record.name, message: String(error) }); }
   });
   report('link');
+  let linked = 0;
   const referenceIndex = await buildReferenceIndex(cache, revision.id, signal);
   await cache.visit(revision.id, async record => {
     signal?.throwIfAborted();
@@ -95,21 +99,21 @@ export async function finalizeContentImport(cache: ContentCache, revision: Impor
       diagnostics.push(...issues.map(issue => isHomebrew(record) && issue.message.startsWith('missing ')
         ? { ...issue, severity: 'warning' as const } : issue));
       await cache.put(revision.id, [{ ...record, links }]);
-    } catch (error) { diagnostics.push({ severity: 'error', file: record.file, record: record.key, message: String(error) }); }
-    if (++linked % 128 === 0) report('link', linked, revision.metrics.records * 3, record.file);
+    } catch (error) { diagnostics.push({ severity: 'error', phase: 'link', file: record.file, record: record.key, entryName: record.name, message: String(error) }); }
+    if (++linked % 128 === 0) report('link', linked, revision.metrics.records, record.file);
   });
   // Android secondary spell-source file: publication -> spell name -> class membership data.
   const sources = object(options.overlay ?? {});
   if (!sources) throw new Error('Invalid spells/sources.json overlay.');
+  report('finalize');
   await cache.visit(revision.id, async record => {
     signal?.throwIfAborted();
     if (record.kind === 'spell') {
       const publication = object(sources[record.publication]);
       const memberships = object(publication?.[record.name]);
       try { await cache.put(revision.id, [canonicalSpellRecord(record, memberships)]); }
-      catch (error) { diagnostics.push({ severity: 'error', file: record.file, record: record.key, message: String(error) }); }
+      catch (error) { diagnostics.push({ severity: 'error', phase: 'finalize', file: record.file, record: record.key, entryName: record.name, message: String(error) }); }
     }
-    if (++linked % 128 === 0) report('link', linked, revision.metrics.records * 3, record.file);
   });
 
   // Missing external item/species definitions remain visible diagnostics, never trigger downloads.
@@ -136,6 +140,10 @@ export async function finalizeContentImport(cache: ContentCache, revision: Impor
     mappedBytes += new TextEncoder().encode(JSON.stringify(record)).byteLength;
   });
   revision.metrics = { bytes, records: count, elapsedMs: Math.round(performance.now() - options.started), mappedBytes };
+  for (const issue of diagnostics) {
+    const name = supplementNames.get(issue.file);
+    if (name) issue.fileName = name;
+  }
   if (diagnostics.some(issue => issue.severity === 'error')) {
     throw new ContentImportError('Content validation failed. The previous cache is still active.', diagnostics, revision);
   }
@@ -146,7 +154,7 @@ export async function finalizeContentImport(cache: ContentCache, revision: Impor
   }
   signal?.throwIfAborted();
   revision.status = 'ready';
-  await cache.activate(revision, signal);
-  report('complete', revision.files.length, revision.files.length);
+  await cache.activate(revision, signal, true);
+  report('complete', revision.files.length, revision.files.length, undefined, 'files');
   return revision;
 }

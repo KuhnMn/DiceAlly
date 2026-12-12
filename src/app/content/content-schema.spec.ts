@@ -1,4 +1,4 @@
-import { coreSchemaName, validateCoreDocument, validateHomebrewDocument } from './content-schema';
+import { coreSchemaName, validateCoreDocument, validateHomebrewDocument, validatePrereleaseDocument } from './content-schema';
 import { coreDocumentFixture, homebrewDocumentFixture } from './content-fixtures.testing';
 
 describe('Pinned source schema boundary', () => {
@@ -102,6 +102,78 @@ describe('Pinned source schema boundary', () => {
     ]) });
     const school = coreDocumentFixture('spells/future.json', { spell: [{ name: 'Invalid School', source: 'TEST', school: 'FUTURE_SCHOOL', miscTags: ['FUTURE'] }] });
     await expect(validateCoreDocument(school, 'spells/future.json')).rejects.toThrow('Content validation failed');
+  });
+
+  it('accepts malformed unused monster tags across profiles but still identifies a blocking rules field', async () => {
+    const value = coreDocumentFixture('bestiary/test.json', { monster: [
+      { name: 'Future Monster', source: 'TEST', traitTags: 'Amphibious', miscTags: ['AOE', 42] },
+    ] });
+    const before = structuredClone(value);
+    for (const [validate, input, file] of [
+      [validateCoreDocument, value, 'bestiary/test.json'],
+      [validateHomebrewDocument, homebrewDocumentFixture(value), 'brew.json'],
+      [validatePrereleaseDocument, homebrewDocumentFixture({ ...value, _meta: { sources: [{ json: 'XUATESTPlaytest' }] },
+        monster: [{ ...(value['monster'] as Record<string, unknown>[])[0], source: 'XUATESTPlaytest' }] }), 'playtest.json'],
+    ] as const) {
+      const warnings = await validate(input, file);
+      expect(warnings).toHaveLength(2);
+      expect(warnings).toContainEqual(expect.objectContaining({
+        path: '/monster/0/traitTags', severity: 'warning', entryName: 'Future Monster', file,
+      }));
+    }
+    expect(value).toEqual(before);
+    const invalid = coreDocumentFixture('spells/test.json', { spell: [{ name: 'Broken Spell', source: 'TEST', level: 'two' }] });
+    await expect(validateCoreDocument(invalid, 'spells/test.json')).rejects.toMatchObject({
+      diagnostics: expect.arrayContaining([expect.objectContaining({
+        path: '/spell/0/level', entryName: 'Broken Spell', severity: 'error', message: 'Expected integer. Found string.',
+      })]),
+    });
+  });
+
+  it('reports all tolerated metadata alongside errors and checks the remaining fields', async () => {
+    const value = coreDocumentFixture('bestiary/test.json', { monster: [
+      { name: 'First', source: 'TEST', traitTags: 'Amphibious' },
+      { name: 'Second', source: 'TEST', languageTags: [42], traitTags: ['Amphibious'], size: ['INVALID_SIZE'] },
+    ] });
+    const before = structuredClone(value);
+    await expect(validateCoreDocument(value, 'bestiary/test.json')).rejects.toMatchObject({
+      diagnostics: expect.arrayContaining([
+        expect.objectContaining({ severity: 'warning', path: '/monster/0/traitTags' }),
+        expect.objectContaining({ severity: 'warning', path: '/monster/1/languageTags' }),
+        expect.objectContaining({ severity: 'error', path: '/monster/1/size/0' }),
+      ]),
+    });
+    expect(value).toEqual(before);
+  });
+
+  it('accepts new descriptive item and monster tags across profiles without relaxing item rules', async () => {
+    const make = (source: string) => ({
+      item: [{ name: 'Test Item', source, rarity: 'common', miscTags: ['CNS', 'FUTURE_ITEM_TAG'] }],
+      monster: [{ name: 'Test Monster', source, size: ['M'], type: 'humanoid',
+        damageTagsSpell: ['FUTURE_DAMAGE'], conditionInflictLegendary: [42],
+        savingThrowForcedSpell: 'invalid index' }],
+    });
+    const core = make('TEST');
+    const brew = homebrewDocumentFixture(make('TESTBREW'));
+    const ua = homebrewDocumentFixture({ ...make('XUATESTPlaytest'), _meta: { sources: [{ json: 'XUATESTPlaytest' }] } });
+    for (const [validate, input, file, expectedPaths] of [
+      [validateCoreDocument, { item: core.item }, 'items.json', ['/item/0/miscTags']],
+      [validateCoreDocument, { monster: core.monster }, 'bestiary/test.json',
+        ['/monster/0/conditionInflictLegendary', '/monster/0/damageTagsSpell', '/monster/0/savingThrowForcedSpell']],
+      [validateHomebrewDocument, brew, 'brew.json', null],
+      [validatePrereleaseDocument, ua, 'playtest.json', null],
+    ] as const) {
+      const before = structuredClone(input);
+      const warnings = await validate(input, file);
+      expect(warnings.map(issue => issue.path).sort()).toEqual(expectedPaths ?? [
+        '/item/0/miscTags', '/monster/0/conditionInflictLegendary', '/monster/0/damageTagsSpell', '/monster/0/savingThrowForcedSpell',
+      ]);
+      expect(input).toEqual(before);
+    }
+    for (const invalid of [{ miscTags: 'CNS' }, { rarity: 'FUTURE_RARITY' }]) {
+      const item = { ...core.item[0], ...invalid };
+      await expect(validateCoreDocument({ item: [item] }, 'items.json')).rejects.toThrow('Content validation failed');
+    }
   });
 
   it('accepts documented weighted abilities and conditional movement without mutating them', async () => {
