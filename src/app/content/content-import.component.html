@@ -90,13 +90,9 @@
                   <button type="button" class="secondary-button" [disabled]="busy() || checkingHomebrewFiles().has(file.id)" (click)="checkHomebrew(file.id)" [attr.aria-label]="'Check for updates to ' + file.name">@if (checkingHomebrewFiles().has(file.id)) { <app-ui-icon name="loader" class="animate-spin" />Checking… } @else { Check for Updates }</button>
                 </div>
               }
-              @if (link && canSyncGameData) {
+              @if (link && !savedToAccount && canSyncGameData) {
                 <div class="library-update-actions mt-2">
-                  @if (savedToAccount) {
-                    <button type="button" class="secondary-button" [disabled]="busy()" (click)="forgetSupplement(link)">Remove Saved Link</button>
-                  } @else {
-                    <button type="button" class="secondary-button" [disabled]="busy()" (click)="saveSupplement(link)">Save Link to Account</button>
-                  }
+                  <button type="button" class="secondary-button" [disabled]="busy()" (click)="saveSupplement(link)">Save Link to Account</button>
                 </div>
               }
               @if (homebrewMessages()[file.id]; as status) { <p role="status" aria-live="polite" class="mt-2 text-xs text-on-surface-variant">{{ status }}</p> }

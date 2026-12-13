@@ -127,7 +127,7 @@ describe('Inactive revision cleanup feedback', () => {
     }));
     expect(component.revision()).toBe(base);
   });
-  it('lets device removal and account link removal happen independently', async () => {
+  it('offers account link removal only after the device import is removed', async () => {
     const gameData = signal<GameDataSettings>({ supplements: [] });
     const { fixture, component, base, file } = await installedHomebrew(gameData, 'test-account');
     const account = TestBed.inject(AccountSettingsService);
@@ -148,14 +148,11 @@ describe('Inactive revision cleanup feedback', () => {
     click('Save Link to Account');
     expect(gameData().supplements).toEqual([link]);
     expect(row().textContent).toContain('Link Saved to Account');
-    click('Remove Saved Link');
-    expect(gameData().supplements).toEqual([]);
-    expect(component.revision()).toBe(base);
-    expect(FakeWorker.instances).toHaveLength(0);
-
-    click('Save Link to Account');
+    expect(row().textContent).not.toContain('Remove Saved Link');
     change.mockClear();
     await component.removeHomebrew(file.id);
+    fixture.detectChanges();
+    expect(row().textContent).not.toContain('Remove Saved Link');
     const worker = FakeWorker.instances[0];
     expect(worker.postMessage).toHaveBeenCalledWith(expect.objectContaining({ action: 'remove-homebrew', fileId: file.id }));
     worker.receive({ type: 'complete', revision: { ...base, homebrewFiles: [] } });
