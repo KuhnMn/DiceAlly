@@ -51,6 +51,32 @@ describe('Content-bound feature previews', () => {
     return f;
   }
 
+  it('skips automatic variants and retains variants explicitly chosen or added manually', () => {
+    const f = referencedFixture(), classVariant = f.find('classFeature', 'Gift'), [nestedVariant, regularFeature] = f.extra;
+    const old = deriveClassFeatures([f.selection], f.index);
+    const manual = old.instances.find(instance => instance.contentKey === classVariant.key)!;
+    manual.manual = true;
+    manual.customization = { notes: ['Keep my variant'] };
+    classVariant.data['isClassFeatureVariant'] = true;
+    nestedVariant.data['isClassFeatureVariant'] = true;
+
+    const updated = deriveClassFeatures([f.selection], f.index, old.instances);
+    expect(updated.canAccept).toBe(true);
+    expect(updated.choices).toEqual([]);
+    expect(updated.instances.find(instance => instance.contentKey === classVariant.key)).toEqual({ ...manual, grants: [] });
+    expect(updated.removed.map(instance => instance.contentKey)).toEqual([nestedVariant.key]);
+    expect(updated.instances.some(instance => instance.contentKey === regularFeature.key)).toBe(true);
+
+    const chosen = choiceFixture();
+    const variant = chosen.extra[0];
+    variant.data['isClassFeatureVariant'] = true;
+    const pending = deriveClassFeatures([chosen.selection], chosen.index);
+    expect(pending.instances.some(instance => instance.contentKey === variant.key)).toBe(false);
+    const result = deriveClassFeatures([chosen.selection], chosen.index, [], [], { [pending.choices[0].id]: [variant.key] });
+    expect(result.canAccept).toBe(true);
+    expect(result.instances.some(instance => instance.contentKey === variant.key)).toBe(true);
+  });
+
   it('requires a counted choice, ignores transient alternatives, and rejects invalid or excessive answers', () => {
     const f = choiceFixture(), first = deriveClassFeatures([f.selection], f.index);
     expect(first.canAccept).toBe(false); expect(first.diagnostics).toEqual([]);

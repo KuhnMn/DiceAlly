@@ -103,12 +103,14 @@ export function deriveClassFeatures(selections: ContentClassSelection[], index: 
       for (const owner of [parent, ...(subclass ? [subclass] : [])]) {
         const role = owner.kind === 'class' ? 'classFeature' : 'subclassFeature';
         const ownerDefinition = classDefinition(owner);
-        const pending = ownerDefinition.features.map(reference => ({ key: reference.key, acquiredAt: 0, explicitlyReferenced: false }));
+        const pending = ownerDefinition.features.map(reference => ({ key: reference.key, acquiredAt: 0,
+          explicitlyReferenced: false, selectedByUser: false }));
         const visited = new Map<string, number>();
         for (let position = 0; position < pending.length; position++) {
-          const { key, acquiredAt, explicitlyReferenced } = pending[position];
+          const { key, acquiredAt, explicitlyReferenced, selectedByUser } = pending[position];
           const record = index.records.get(key);
           if (!record || record.kind !== role) { report(selection.selectionId, `Missing qualified feature: ${key}`); continue; }
+          if (record.data['isClassFeatureVariant'] === true && !selectedByUser) continue;
           const definition = classDefinition(record);
           if (role === 'classFeature' && definition.parent?.key !== parent.key) {
             report(selection.selectionId, `Feature belongs to a different class: ${key}`); continue;
@@ -149,8 +151,10 @@ export function deriveClassFeatures(selections: ContentClassSelection[], index: 
           if (existingGrant < 0) entry.grants.push(grant);
           else entry.grants[existingGrant] = grant;
           wanted.set(key, entry);
-          const expand = (plan: FeatureEntryPlan) => {
-            for (const reference of plan.references) pending.push({ key: reference.target, acquiredAt: level, explicitlyReferenced: true });
+          const expand = (plan: FeatureEntryPlan, selectedByUser = false) => {
+            for (const reference of plan.references) {
+              pending.push({ key: reference.target, acquiredAt: level, explicitlyReferenced: true, selectedByUser });
+            }
             for (const choice of plan.choices) {
               const id = JSON.stringify(['feature-choice', index.sourceIdentity, selection.selectionId, owner.key, key, choice.id]);
               choices.set(id, { id, selectionId: selection.selectionId, ownerKey: key,
@@ -158,7 +162,7 @@ export function deriveClassFeatures(selections: ContentClassSelection[], index: 
                 candidates: choice.options.map(({ value, label }) => ({ value, label })) });
               const answer = answers[id] ?? [];
               if (isCompleteSelection(answer, choice.count, choice.options.map(option => option.value))) {
-                for (const option of choice.options) if (answer.includes(option.value)) expand(option.plan);
+                for (const option of choice.options) if (answer.includes(option.value)) expand(option.plan, true);
               }
             }
           };
