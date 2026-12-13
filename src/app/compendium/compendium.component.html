@@ -66,11 +66,13 @@
           </details>
           }
         }
+        @if (type()?.id === 'spell') {
+          <app-spell-effect-filter class="sm:col-span-2 lg:col-span-3" [selected]="effects" (selectedChange)="effects = $event; scheduleSearch()" />
+        }
       </div>
-      @if (type()?.id === 'spell') {
-        <app-spell-effect-filter [selected]="effects" (selectedChange)="effects = $event; scheduleSearch()" />
+      @if (type()?.id === 'feat' || type()?.id === 'optionalfeature') {
+        <p class="mt-2 text-xs text-on-surface-variant">Prerequisites are shown for reference.</p>
       }
-      <p class="mt-2 text-xs text-on-surface-variant">Matches any selection in each filter; combines different filters. Prerequisites are reference information, not a character eligibility check.</p>
     </app-list-controls>
     @if (query || filterCount) {
       <div class="mb-3 flex flex-wrap gap-1.5" aria-label="Active filters">

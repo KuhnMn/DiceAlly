@@ -25,7 +25,7 @@ export const CONTENT_TYPES = [
 export type ContentType = typeof CONTENT_TYPES[number];
 
 export const FACET_LABELS = {
-  source: 'Source Book', kind: 'Content Kind', origin: 'Origin', level: 'Level', class: 'Class', subclass: 'Subclass',
+  source: 'Source Book', kind: 'Content Kind', level: 'Level', class: 'Class', subclass: 'Subclass',
   school: 'School', casting: 'Casting Time', ritual: 'Ritual', concentration: 'Concentration',
   category: 'Category', featureType: 'Feature Type', prerequisite: 'Prerequisites', rarity: 'Rarity',
   itemType: 'Equipment Type', attunement: 'Attunement', cr: 'Challenge Rating', creature: 'Creature Type', size: 'Size',
@@ -48,8 +48,7 @@ const SIZE_LABELS: Record<string, string> = { T: 'Tiny', S: 'Small', M: 'Medium'
 export function recordFacets(record: ContentRecord): Filters {
   const data: JsonObject = { ...record.data, ...record.referenceDefinition };
   const kind = record.kind === 'species' && record.derivation?.operation === 'subrace' ? 'subrace' : record.kind;
-  const facets: Filters = { source: [record.publication || 'Unknown'], kind: [kind],
-    origin: [record.file.startsWith('homebrew/') ? 'Homebrew' : 'Core Library'] };
+  const facets: Filters = { source: [record.publication || 'Unknown'], kind: [kind] };
   const set = (facet: Facet, value: unknown) => {
     const values = (Array.isArray(value) ? value : [value]).filter((v): v is string | number =>
       (typeof v === 'string' && !!v.trim()) || typeof v === 'number').map(String);

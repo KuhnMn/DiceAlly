@@ -1,12 +1,14 @@
 import { Component, input, model } from '@angular/core';
-import { SPELL_EFFECT_FILTER_GROUPS, SpellEffectFilter } from './content/spell-effects';
+import { SPELL_EFFECT_FILTER_GROUPS, SpellEffectFilter, spellEffectFilterCount } from './content/spell-effects';
 import { HorizontalRowDirective } from './sheet/horizontal-row.directive';
+import { SpellFilterSectionComponent } from './spell-filter-section.component';
 
 @Component({
   selector: 'app-spell-effect-filter',
-  imports: [HorizontalRowDirective],
-  host: { class: 'mb-2 block min-w-0' },
+  imports: [HorizontalRowDirective, SpellFilterSectionComponent],
+  host: { class: 'block min-w-0' },
   template: `
+    <app-spell-filter-section label="Spell Effects" [count]="effectCount(selected())">
     <div class="space-y-1" aria-label="Spell effect filters">
       @for (group of groups; track group.key) {
         <details class="rounded-lg border border-outline-variant px-3 py-1">
@@ -20,12 +22,14 @@ import { HorizontalRowDirective } from './sheet/horizontal-row.directive';
         </details>
       }
     </div>
+    </app-spell-filter-section>
   `,
 })
 export class SpellEffectFilterComponent {
   readonly selected = model<SpellEffectFilter>({});
   readonly disabled = input(false);
   readonly groups = SPELL_EFFECT_FILTER_GROUPS;
+  readonly effectCount = spellEffectFilterCount;
   clear(key: keyof SpellEffectFilter) { this.selected.update(filter => ({ ...filter, [key]: [] })); }
   toggle(key: keyof SpellEffectFilter, value: string) {
     this.selected.update(filter => { const values = filter[key] ?? []; return { ...filter, [key]: values.includes(value) ? values.filter(entry => entry !== value) : [...values, value] }; });

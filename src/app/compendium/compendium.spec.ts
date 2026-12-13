@@ -64,11 +64,12 @@ describe('Compendium catalog', () => {
     expect(facetLabel('category', 'O')).toBe('Origin');
   });
 
-  it('recognizes homebrew and feat prerequisites without mutating the stored record', () => {
+  it('reads feat prerequisites without mutating the stored homebrew record', () => {
     const feat = records().find(record => record.kind === 'feat')!;
     feat.file = 'homebrew/test/feats.json';
     const before = structuredClone(feat);
-    expect(recordFacets(feat)).toMatchObject({ origin: ['Homebrew'], prerequisite: ['Has Prerequisites'], category: ['O'], level: ['1'] });
+    expect(recordFacets(feat)).toMatchObject({ prerequisite: ['Has Prerequisites'], category: ['O'], level: ['1'] });
+    expect(recordFacets(feat)).not.toHaveProperty('origin');
     expect(feat).toEqual(before);
     for (const record of records()) expect(CONTENT_TYPES.some(type => (type.kinds as readonly string[]).includes(record.kind))).toBe(true);
     for (const kind of SOURCE_KINDS) {
@@ -116,6 +117,26 @@ describe('Compendium screen', () => {
     if (waitForCounts && !fixture.componentInstance.type()) await vi.waitFor(() => expect(fixture.componentInstance.countsLoading()).toBe(false));
     return { fixture, screen: fixture.componentInstance };
   }
+
+  it('drops old origin and single-kind selections and groups spell effects under one disclosure', async () => {
+    localStorage.setItem('ally-compendium-filters-v1', JSON.stringify({
+      spell: { filters: { origin: ['Homebrew'], kind: ['spell'] }, effects: {} },
+    }));
+    const { fixture, screen } = await setup();
+    await screen.chooseType('spell'); fixture.detectChanges();
+    expect(screen.facets().map(facet => facet.key)).not.toContain('kind');
+    expect(screen.filters).toEqual({});
+    expect(screen.total()).toBe(32);
+    const root = fixture.nativeElement as HTMLElement;
+    root.querySelector<HTMLButtonElement>('app-list-controls button[aria-expanded]')!.click(); fixture.detectChanges();
+    const source = root.querySelector('app-compendium-source-filter [aria-haspopup="dialog"]')!;
+    expect(source.querySelector('app-ui-icon')?.getAttribute('name')).toBe('open-dialog');
+    const effects = root.querySelector('app-spell-effect-filter details')!;
+    expect(effects.querySelector('summary')?.textContent?.trim()).toBe('Spell Effects');
+    expect(effects.querySelectorAll('details')).toHaveLength(4);
+    expect(effects.hasAttribute('open')).toBe(false);
+    fixture.destroy();
+  });
 
   it('lists only individual sources for equipment and requires all parts of a composite publication', async () => {
     const variant = { key: 'variant-item', kind: 'item', publication: 'XDMG:XPHB:TCE', name: 'Magic Rope',

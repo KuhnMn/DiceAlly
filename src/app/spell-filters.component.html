@@ -34,7 +34,5 @@
       </div>
     </app-spell-filter-section>
   }
-  <app-spell-filter-section label="Spell Effects" [count]="effectCount(effects())" class="sm:col-span-2">
-    <app-spell-effect-filter [(selected)]="effects" [disabled]="disabled()" />
-  </app-spell-filter-section>
+  <app-spell-effect-filter class="sm:col-span-2" [(selected)]="effects" [disabled]="disabled()" />
 </div>

@@ -1,6 +1,6 @@
-<button #trigger type="button" class="source-trigger" aria-haspopup="dialog" [attr.aria-expanded]="opened()" (click)="open(dialog)">
+<button #trigger type="button" class="source-trigger" aria-haspopup="dialog" [title]="'Open ' + heading() + ' dialog'" (click)="open(dialog)">
   <span>{{ heading() }}</span>
-  <span class="source-summary">{{ summary() }} <app-ui-icon name="chevron-down" /></span>
+  <span class="source-summary">{{ summary() }} <app-ui-icon name="open-dialog" /></span>
 </button>
 
 <dialog #dialog class="source-dialog" [attr.aria-label]="heading()"

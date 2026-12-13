@@ -135,7 +135,13 @@ export class CompendiumComponent implements OnInit, OnDestroy {
       return false;
     });
     if (!current()) return;
+    const showKind = (options.get('kind')?.size ?? 0) > 1;
+    if (!showKind && this.filters.kind) {
+      this.filters = { ...this.filters };
+      delete this.filters.kind;
+    }
     this.facets.set((Object.keys(FACET_LABELS) as Facet[]).flatMap(key => {
+      if (key === 'kind' && !showKind) return [];
       const entries = [...options.get(key) ?? []];
       const values = (key === 'source' ? individualSourceBooks(entries) : entries)
         .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));

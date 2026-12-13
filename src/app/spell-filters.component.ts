@@ -4,7 +4,7 @@ import { SpellSchoolFilterComponent } from './spell-school-filter.component';
 import { SpellCastingTimeFilterComponent } from './spell-casting-time-filter.component';
 import { SpellEffectFilterComponent } from './spell-effect-filter.component';
 import { SPELL_SCHOOLS, SpellCastingTime, SpellSchool } from './models/spell-metadata';
-import { SpellEffectFilter, spellEffectFilterCount } from './content/spell-effects';
+import { SpellEffectFilter } from './content/spell-effects';
 import { SourceBookNamesService } from './editor/source-book-names.service';
 
 @Component({
@@ -23,7 +23,6 @@ export class SpellFiltersComponent implements OnInit {
   readonly availablePublications = input<readonly string[]>([]);
   readonly disabled = input(false);
   readonly names = inject(SourceBookNamesService);
-  readonly effectCount = spellEffectFilterCount;
   ngOnInit() { void this.names.refresh(); }
   toggle<T>(selected: T[], option: T): T[] {
     return selected.includes(option) ? selected.filter(value => value !== option) : [...selected, option];

@@ -23,6 +23,7 @@ const ICON_PATHS: Record<string, string | undefined> = {
   down: 'm5 12 7 7 7-7M12 5v14',
   chevron: 'm9 5 7 7-7 7',
   'chevron-down': 'm5 9 7 7 7-7',
+  'open-dialog': 'M14 3h7v7M21 3l-9 9M10 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5',
   link: 'M10 13a5 5 0 0 0 7 .5l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.5l-4 4a5 5 0 0 0 7 7l2-2',
   copy: 'M9 9h12v12H9ZM15 5V3H3v12h2',
   box: 'm12 3 9 5v10l-9 5-9-5V8ZM3 8l9 5 9-5M12 13v10M7.5 5.5l9 5',
