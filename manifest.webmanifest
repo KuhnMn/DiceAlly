@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Dice Ally",
+  "short_name": "Dice Ally",
+  "description": "Create and play your characters with Dice Ally.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#191112",
+  "theme_color": "#191112",
+  "icons": [
+    { "src": "icons/app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/app-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
