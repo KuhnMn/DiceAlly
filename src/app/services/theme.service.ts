@@ -101,6 +101,11 @@ export class ThemeService {
     if (theme.includes('deepwater')) {
       html.classList.add('deepwater-theme');
     }
+    const themeColor = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (themeColor) {
+      const color = getComputedStyle(html).getPropertyValue('--md-sys-color-surface').trim();
+      if (color) themeColor.content = color;
+    }
   }
 
   toggleTheme(): void {

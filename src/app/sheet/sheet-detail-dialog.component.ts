@@ -16,7 +16,8 @@ let nextDialogId = 0;
   imports: [UiIconComponent, NgTemplateOutlet, RelatedEntriesListComponent, CompendiumDetailsComponent],
   template: `
     <dialog #dialog (close)="dismiss()" (click)="backdrop($event)" (keydown.escape)="$event.stopPropagation()" [attr.aria-labelledby]="titleId"
-      class="fixed inset-0 m-auto box-border max-h-[92dvh] w-[calc(100vw_-_1rem)] min-w-0 max-w-[min(48rem,calc(100vw_-_1rem))] overflow-hidden whitespace-normal rounded-2xl border border-outline-variant bg-surface p-0 text-on-surface shadow-xl open:flex open:flex-col backdrop:bg-black/60">
+      class="fixed m-auto box-border min-w-0 max-w-none overflow-hidden whitespace-normal rounded-2xl border border-outline-variant bg-surface p-0 text-on-surface shadow-xl open:flex open:flex-col backdrop:bg-black/60"
+      style="inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); max-height: min(92dvh, calc(100dvh - var(--safe-top) - var(--safe-bottom) - 1rem)); width: min(48rem, calc(100% - var(--safe-left) - var(--safe-right) - 1rem))">
       <header class="z-10 flex shrink-0 items-center justify-between gap-3 border-b border-outline-variant bg-surface px-4 py-2 sm:px-6">
         @if (selected() || backLabel()) {
           <button type="button" (click)="goBack()" [attr.aria-label]="selected() ? 'Back to previous entry' : backLabel()" [title]="selected() ? 'Back to previous entry' : backLabel()" class="page-back-button"><app-ui-icon name="left" /></button>

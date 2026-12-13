@@ -1,6 +1,6 @@
 :host { --sheet-chrome-height: 0px; }
-.sheet-chrome { position: sticky; top: 0; z-index: 31; }
-.sheet-tabs { position: sticky; top: var(--sheet-chrome-height); z-index: 30; }
+.sheet-chrome { position: sticky; top: var(--safe-top); z-index: 31; }
+.sheet-tabs { position: sticky; top: calc(var(--safe-top) + var(--sheet-chrome-height)); z-index: 30; }
 
 :host([data-sheet-mode='phone']) .desktop-actions,
 :host([data-sheet-mode='tablet']) .desktop-actions,
@@ -11,7 +11,7 @@
 :host([data-sheet-mode='desktop']) app-mobile-character-header,
 :host([data-sheet-mode='desktop']) header > app-mobile-sheet-actions { display: none; }
 :host(.short-tablet) .sheet-chrome { position: static; }
-:host(.short-tablet) .sheet-tabs { top: 0; }
+:host(.short-tablet) .sheet-tabs { top: var(--safe-top); }
 :host([data-sheet-mode='phone']) .sheet-tab-content,
 :host([data-sheet-mode='tablet']) .sheet-tab-content {
   min-height: max(0px, calc(100dvh - var(--sheet-chrome-height) - var(--sheet-tabs-height, 0px)));

@@ -39,8 +39,8 @@ import { UiIconComponent } from '../ui-icon.component';
       .catalog-close { display: flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; padding: 0; font-size: 1.25rem; }
       .catalog-close-label { display: none; }
       .catalog-close-icon { display: inline-flex; }
-      :host { padding: 0; }
-      .catalog-window { width: 100%; max-height: 100dvh; height: 100dvh; border-radius: 0; }
+      :host { padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left); }
+      .catalog-window { width: 100%; height: calc(100dvh - var(--safe-top) - var(--safe-bottom)); border-radius: 0; }
     }
     :host(.compact) { padding: 1rem; }
     :host(.compact) .catalog-window { width: min(100%, 28rem); height: auto; max-height: calc(100dvh - 2rem); border-radius: .5rem; }

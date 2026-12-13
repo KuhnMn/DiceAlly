@@ -73,9 +73,13 @@
 .done-sources { margin-left: auto; }
 @media (max-width: 600px) {
   .source-dialog { width: 100%; height: 100dvh; border: 0; border-radius: 0; }
-  .source-header, .source-toolbar, .source-footer, .source-body { padding-inline: .75rem; }
+  .source-header, .source-toolbar, .source-footer, .source-body {
+    padding-left: calc(.75rem + var(--safe-left));
+    padding-right: calc(.75rem + var(--safe-right));
+  }
+  .source-header { padding-top: calc(.625rem + var(--safe-top)); }
   .source-toolbar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .source-search { grid-column: 1 / -1; }
   .source-search input { font-size: 1rem; }
-  .source-footer { padding-bottom: max(.625rem, env(safe-area-inset-bottom)); }
+  .source-footer { padding-bottom: calc(.625rem + var(--safe-bottom)); }
 }

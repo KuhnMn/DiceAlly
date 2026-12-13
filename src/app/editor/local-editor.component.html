@@ -37,7 +37,7 @@
 
   <app-source-book-filter />
 
-  <div #pageNavigation class="sticky top-0 z-30 mb-3 flex min-w-0 items-center gap-2 border-b border-outline-variant bg-surface py-2 lg:hidden" role="navigation" aria-label="Character editor mobile pages">
+  <div #pageNavigation class="sticky top-[var(--safe-top)] z-30 mb-3 flex min-w-0 items-center gap-2 border-b border-outline-variant bg-surface py-2 lg:hidden" role="navigation" aria-label="Character editor mobile pages">
     <button type="button" (click)="setPage(page - 1)" [disabled]="busy() || page === 0" aria-label="Previous editor page" class="flex h-10 w-9 shrink-0 items-center justify-center rounded-lg border border-outline-variant disabled:opacity-35"><app-ui-icon name="left" /></button>
     <label class="min-w-0 flex-1"><span class="sr-only">Character editor page</span>
       <select aria-label="Character editor page" [value]="page" [disabled]="busy()" (change)="setPage(+$any($event.target).value)" class="min-h-10 w-full min-w-0 rounded-lg border border-outline-variant bg-surface-container px-2 text-base text-on-surface">
