@@ -97,6 +97,7 @@
               <div class="min-w-0 flex-1">
                 <h2 class="font-semibold [overflow-wrap:anywhere]">{{ entry.name }}</h2>
                 <p class="mt-0.5 text-xs text-on-surface-variant">{{ kindLabel(entry.kind) }} · {{ entry.publication }}@if (entry.file.startsWith('homebrew/')) { · Homebrew }</p>
+                <app-class-feature-labels [record]="entry" />
                 @if (summary(entry); as text) { <p class="mt-1 text-xs text-on-surface-variant [overflow-wrap:anywhere]">{{ text }}</p> }
               </div>
               <app-ui-icon name="chevron" class="shrink-0 text-primary" />

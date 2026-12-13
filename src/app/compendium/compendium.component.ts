@@ -1,3 +1,4 @@
+import { ClassFeatureLabelsComponent } from './class-feature-labels.component';
 import { ensureBrowseSummary, readBrowseSummary } from '../content/content-browse-summary';
 import { individualSourceBooks } from '../content/source-book-selection';
 import { ScrollToTopComponent } from '../scroll-to-top.component';
@@ -32,7 +33,7 @@ import { CompendiumFilterService } from './compendium-filter.service';
 
 @Component({
   selector: 'app-compendium',
-  imports: [CompendiumSearchComponent, ScrollToTopComponent, ActiveFilterChipsComponent, SourceBookFilterComponent, CompendiumSourceFilterComponent, LibraryNavigationComponent, RouterLink, ListControlsComponent, UiIconComponent, SheetDetailDialogComponent, CompendiumDetailsComponent, SpellEffectFilterComponent],
+  imports: [ClassFeatureLabelsComponent, CompendiumSearchComponent, ScrollToTopComponent, ActiveFilterChipsComponent, SourceBookFilterComponent, CompendiumSourceFilterComponent, LibraryNavigationComponent, RouterLink, ListControlsComponent, UiIconComponent, SheetDetailDialogComponent, CompendiumDetailsComponent, SpellEffectFilterComponent],
   templateUrl: './compendium.component.html',
   styleUrl: './compendium.component.css',
 })

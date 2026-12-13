@@ -40,7 +40,8 @@ async function catalog() {
       { name: 'Greater Gift', source: 'PHB', className: 'Mage', classSource: 'PHB', level: 3, entries: ['Greater gift description.'] },
       { name: 'Gift', source: 'PHB', className: 'Mage', classSource: 'PHB', level: 1, entries: ['Gift description.'] },
       { name: 'Unlisted Gift', source: 'PHB', className: 'Mage', classSource: 'PHB', level: 2 },
-      { name: 'Modern Gift', source: 'XPHB', className: 'Mage', classSource: 'XPHB', level: 1 },
+      { name: 'Modern Gift', source: 'XPHB', className: 'Mage', classSource: 'XPHB', level: 1, isClassFeatureVariant: true,
+        entries: [{ type: 'entries', entries: [{ type: 'options', count: 1, entries: [{ type: 'refOptionalfeature', optionalfeature: 'Gift|XPHB' }] }] }] },
       { name: 'Training', source: 'PHB', className: 'Fighter', classSource: 'PHB', level: 1 },
     ],
     subclassFeature: [
@@ -270,6 +271,9 @@ describe('Class compendium progression', () => {
     const root = fixture.nativeElement as HTMLElement;
     expect(root.querySelector('[aria-label="Level 3 features"]')?.textContent).toContain('Alternative Gift');
     expect(root.querySelector('[aria-label="Level 1 features"]')?.textContent).toContain('Modern Gift');
+    expect(root.querySelector('[aria-label="Level 1 features"] app-class-feature-labels')?.textContent).toContain('Optional Variant');
+    expect(root.querySelector('[aria-label="Level 1 features"] app-class-feature-labels')?.textContent).toContain('Feature Choice');
+    expect(root.querySelector('[aria-label="Level 3 features"] app-class-feature-labels')?.textContent?.trim()).toBe('');
     expect(root.querySelector('[aria-label="Level 2 features"]')).toBeNull();
     fixture.destroy();
   });

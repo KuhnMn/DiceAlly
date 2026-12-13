@@ -1,3 +1,4 @@
+import { ClassFeatureLabelsComponent } from './class-feature-labels.component';
 import { Component, ElementRef, OnDestroy, effect, inject, input, signal } from '@angular/core';
 import { SourceBookFilterService } from '../editor/source-book-filter.service';
 import { RouterLink } from '@angular/router';
@@ -10,7 +11,7 @@ import { COMPENDIUM_SEARCH_KINDS, compendiumDestination } from './compendium-nav
 /** Search all browseable kinds, keeping only one ranked page in memory. */
 @Component({
   selector: 'app-compendium-search',
-  imports: [RouterLink, UiIconComponent],
+  imports: [ClassFeatureLabelsComponent, RouterLink, UiIconComponent],
   host: { class: 'relative block min-w-0', '[class.mb-4]': '!compact()', '(document:pointerdown)': 'outside($event)', '(keydown.escape)': 'expanded.set(false); $event.stopPropagation()' },
   styles: [`
     .compact-results { position: absolute; top: 100%; right: 0; z-index: 50; width: min(30rem, calc(100vw - 3rem)); max-height: min(32rem, 65dvh); overflow-y: auto; box-shadow: 0 .5rem 1.5rem rgb(0 0 0 / .3); }
@@ -32,7 +33,7 @@ import { COMPENDIUM_SEARCH_KINDS, compendiumDestination } from './compendium-nav
           @for (record of results(); track record.key) {
             @let destination = destinationFor(record);
             <a [routerLink]="destination.commands" [queryParams]="destination.queryParams" (click)="clearAfterOpen($event)" class="flex min-h-14 min-w-0 items-center gap-3 border-t border-outline-variant px-3 py-2 hover:bg-surface-container-high focus-visible:outline-2 focus-visible:outline-primary">
-              <div class="min-w-0 flex-1"><h2 class="font-semibold [overflow-wrap:anywhere]">{{ record.name }}</h2><p class="mt-0.5 text-xs text-on-surface-variant">{{ kindLabel(record.kind) }} · {{ record.publication }}@if (record.classDefinition?.parent; as parent) { · {{ parent.name }} }</p></div><app-ui-icon name="right" class="shrink-0 text-primary" />
+              <div class="min-w-0 flex-1"><h2 class="font-semibold [overflow-wrap:anywhere]">{{ record.name }}</h2><p class="mt-0.5 text-xs text-on-surface-variant">{{ kindLabel(record.kind) }} · {{ record.publication }}@if (record.classDefinition?.parent; as parent) { · {{ parent.name }} }</p><app-class-feature-labels [record]="record" /></div><app-ui-icon name="right" class="shrink-0 text-primary" />
             </a>
           } @empty { @if (!loading() && !error()) { <p class="px-3 pb-3 text-sm text-on-surface-variant">No matching entries in the selected Source Books.</p> } }
           @if (total() > pageSize) {

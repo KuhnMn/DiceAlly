@@ -1,3 +1,4 @@
+import { ClassFeatureLabelsComponent } from './class-feature-labels.component';
 import { subclassChoices, subclassChoiceKey } from '../content/class-compatibility';
 import { individualSourceBooks } from '../content/source-book-selection';
 import { ScrollToTopComponent } from '../scroll-to-top.component';
@@ -28,7 +29,7 @@ import { CompendiumFilterService } from './compendium-filter.service';
 
 @Component({
   selector: 'app-class-compendium',
-  imports: [CompendiumSearchComponent, ScrollToTopComponent, ClassProficienciesComponent, ActiveFilterChipsComponent, CompendiumSourceFilterComponent, ClassResourcesComponent, RouterLink, LibraryNavigationComponent, ListControlsComponent, UiIconComponent, SheetDetailDialogComponent, CompendiumDetailsComponent],
+  imports: [ClassFeatureLabelsComponent, CompendiumSearchComponent, ScrollToTopComponent, ClassProficienciesComponent, ActiveFilterChipsComponent, CompendiumSourceFilterComponent, ClassResourcesComponent, RouterLink, LibraryNavigationComponent, ListControlsComponent, UiIconComponent, SheetDetailDialogComponent, CompendiumDetailsComponent],
   templateUrl: './class-compendium.component.html',
   styleUrl: './compendium.component.css',
 })

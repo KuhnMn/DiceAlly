@@ -1,3 +1,4 @@
+import { ClassFeatureLabelsComponent } from './class-feature-labels.component';
 import { Component, computed, input, output } from '@angular/core';
 import { RelatedEntriesListComponent } from './related-entries-list.component';
 import { ContentRecord, ImportRevision, JsonObject, object as asObject } from '../content/content.model';
@@ -34,9 +35,10 @@ import { vehicleItemStatistics } from '../sheet/vehicle-item-presentation';
     :host(.compact-reference) .gap-3 { gap: .5rem; }
     :host(.compact-reference) .text-base { font-size: .875rem; line-height: 1.4; }
   `],
-  imports: [RelatedEntriesListComponent, VehicleItemDetailsComponent, EntryRendererComponent, SpellDetailsComponent, MonsterStatBlockComponent, ObjectStatBlockComponent, PrerequisiteDetailsComponent, FacilityInformationComponent],
+  imports: [ClassFeatureLabelsComponent, RelatedEntriesListComponent, VehicleItemDetailsComponent, EntryRendererComponent, SpellDetailsComponent, MonsterStatBlockComponent, ObjectStatBlockComponent, PrerequisiteDetailsComponent, FacilityInformationComponent],
   template: `
     @if (!overview()) {
+    <app-class-feature-labels [record]="record()" />
     <p class="mb-3 text-sm text-on-surface-variant">{{ kindLabel(record().kind) }} · {{ record().publication }}
       @if (sourceData()['page']; as page) { · Page {{ page }} }
     </p>
