@@ -134,8 +134,13 @@ export class AccountSettingsService implements OnDestroy {
   private persist() {
     this.pending.set(Object.values(this.cache).filter(value => value?.pending).length
       + [...this.links.values()].filter(link => link.pending).length);
-    try { localStorage.setItem(`dice-ally-settings-${this.uid}`, JSON.stringify({ ...this.cache, supplementLinks: [...this.links.values()] })); }
-    catch { this.error.set('Preferences could not be saved on this device. Keep the page open until settings sync succeeds.'); }
+    try {
+      localStorage.setItem(`dice-ally-settings-${this.uid}`, JSON.stringify({ ...this.cache, supplementLinks: [...this.links.values()] }));
+      return true;
+    } catch {
+      this.error.set('Preferences could not be saved on this device. Keep the page open until settings sync succeeds.');
+      return false;
+    }
   }
   sync(): Promise<void> {
     if (this.running) {
@@ -177,16 +182,16 @@ export class AccountSettingsService implements OnDestroy {
         if (!active()) return;
         this.links.set(key, mergeSupplementLink(this.links.get(key), link));
       }
-      if (remote?.rulesSource == null && !this.cache.rulesSource && !this.links.size && typeof indexedDB !== 'undefined') {
-        await this.seedGameData(uid, active);
-        if (!active()) return;
-      }
       for (const key of SETTING_KEYS) {
         const value = remote?.[key];
         if (value != null && !validSetting(key, value)) throw new Error(`Invalid cloud setting: ${key}.`);
         if (this.cache[key]?.pending) continue;
         if (value) this.cache[key] = { ...value as AccountSetting, pending: false };
         else if (this.cache[key]) this.cache[key] = { ...this.cache[key]!, mutationId: crypto.randomUUID(), pending: true };
+      }
+      if (typeof indexedDB !== 'undefined') {
+        await this.seedGameData(uid, active);
+        if (!active()) return;
       }
       this.apply();
       this.persist();
@@ -231,20 +236,23 @@ export class AccountSettingsService implements OnDestroy {
   }
   private async seedGameData(uid: string, active: () => boolean) {
     try {
-      if (localStorage.getItem('dice-ally-settings-first-account') !== uid) return;
+      const marker = `dice-ally-game-data-seeded-${uid}`;
+      if (localStorage.getItem('dice-ally-settings-first-account') !== uid || localStorage.getItem(marker)) return;
       const cache = new IndexedDbContentCache();
       const source = await cache.savedSource('development-local');
       if (!source) return;
       const revision = await cache.active('development-local', source);
-      if (!active() || this.cache.rulesSource || this.links.size) return;
-      const value = JSON.stringify(parseRulesSource(source));
-      const setting = { value, mutationId: crypto.randomUUID(), pending: true };
-      if (!validSetting('rulesSource', setting)) return;
-      this.cache.rulesSource = setting;
+      if (!active()) return;
+      if (!this.cache.rulesSource) {
+        const value = JSON.stringify(parseRulesSource(source));
+        const setting = { value, mutationId: crypto.randomUUID(), pending: true };
+        if (validSetting('rulesSource', setting)) this.cache.rulesSource = setting;
+      }
       for (const file of revision?.homebrewFiles ?? []) {
         const link = installedSupplementLink(file);
-        if (link) this.queueLink(supplementLinkKey(link), link, false);
+        if (link && !this.links.has(supplementLinkKey(link))) this.queueLink(supplementLinkKey(link), link, false);
       }
+      if (this.persist()) localStorage.setItem(marker, '1');
     } catch { /* Local library access must not interrupt account settings sync. */ }
   }
 }

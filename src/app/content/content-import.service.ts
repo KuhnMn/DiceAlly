@@ -254,13 +254,6 @@ export class ContentImportService implements OnDestroy {
       }
     } catch (error) { this.updateMessage.set(String(error)); }
   }
-  async saveInstalledLinks() {
-    const uid = this.accountSettings.gameDataAccount;
-    const links = (this.revision()?.homebrewFiles ?? []).flatMap(file => installedSupplementLink(file) ?? []);
-    if (!uid || !links.length) return;
-    await this.accountSettings.sync();
-    this.accountSettings.changeGameData(uid, settings => ({ ...settings, supplements: [...settings.supplements, ...links] }));
-  }
   forgetSupplement(link: SupplementLink) {
     this.accountSettings.changeGameData(this.accountSettings.gameDataAccount, settings => ({
       ...settings, supplements: settings.supplements.filter(entry => supplementLinkKey(entry) !== supplementLinkKey(link)),

@@ -9,9 +9,11 @@ import { AccountSettingsService } from './account-settings.service';
 import { AccountSetting, acknowledgeSetting, validSetting } from './account-settings';
 import { CloudSupplementLink, supplementLinkId } from './supplement-link-sync';
 import { supplementLinkKey } from '../content/game-data-settings';
+import { IndexedDbContentCache } from '../content/content-cache';
+import { ADAPTER_VERSION, HomebrewFile, sourceIdentity } from '../content/content.model';
 
 describe('Account settings synchronization', () => {
-  afterEach(() => { vi.unstubAllGlobals(); TestBed.resetTestingModule(); });
+  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); TestBed.resetTestingModule(); });
   it('syncs theme and Source Books changes independently and isolates account preferences', async () => {
     localStorage.clear();
     const user = signal({ uid: 'alice', getIdToken: async () => 'token' });
@@ -95,6 +97,22 @@ describe('Account settings synchronization', () => {
     expect(currentTheme()).toBe('dark-deepwater');
     expect(selected()).toEqual([]);
     expect(service.gameData()).toEqual({ source: { ...source, branch: 'revised' }, supplements: [another] });
+
+    vi.stubGlobal('indexedDB', {});
+    const preexisting = { url: 'https://example.org/older.json', profile: 'brew' as const };
+    const oldFile = { id: 'legacy', name: 'local.json', digest: 'digest', importedAt: '', sources: [], document: {} } satisfies HomebrewFile;
+    vi.spyOn(IndexedDbContentCache.prototype, 'savedSource').mockResolvedValue(source);
+    const activeLibrary = vi.spyOn(IndexedDbContentCache.prototype, 'active').mockResolvedValue({
+      id: 'legacy-library', namespace: 'development-local', source, sourceIdentity: sourceIdentity(source),
+      commit: 'a'.repeat(40), adapterVersion: ADAPTER_VERSION, createdAt: '', status: 'ready',
+      files: [], diagnostics: [], metrics: { bytes: 0, records: 0, elapsedMs: 0, mappedBytes: 0 },
+      homebrewFiles: [{ ...oldFile, ...preexisting }, { ...oldFile, ...link }, oldFile],
+    });
+    await service.sync();
+    expect(service.gameData()).toEqual({ source: { ...source, branch: 'revised' }, supplements: [another, preexisting] });
+    expect(linkRecords['alice'][id]).toEqual({ ...link, deleted: true, revision: 2 });
+    await service.sync();
+    expect(activeLibrary).toHaveBeenCalledTimes(1);
   });
 
   it('validates settings and does not acknowledge a newer edit using an old response', () => {

@@ -64,9 +64,9 @@
           @if (supplementInputs[section.profile].file; as file) { <p class="text-xs text-on-surface-variant mt-2">{{ file.name }} · {{ mb(file.size) }} MB</p> }
         </div>
       </fieldset>
-      @if (installedFiles(section.profile).length) {
+      @if (installedFiles(section.profile).length || savedLinks(section.profile).length) {
         <div class="rounded-lg bg-surface-container-low p-3 mt-3">
-          <h3 class="text-sm font-semibold mb-2">Installed {{ section.title }}</h3>
+          <h3 class="text-sm font-semibold mb-2">{{ section.title }} Library</h3>
           @for (file of installedFiles(section.profile); track file.id) {
             <div class="homebrew-entry min-w-0 border-t border-outline-variant py-3 first:border-t-0 first:pt-0 last:pb-0" [attr.aria-busy]="checkingHomebrewFiles().has(file.id)">
               <div class="flex items-start gap-2">
@@ -90,6 +90,16 @@
               @if (homebrewMessages()[file.id]; as status) { <p role="status" aria-live="polite" class="mt-2 text-xs text-on-surface-variant">{{ status }}</p> }
             </div>
           }
+          @for (link of savedLinks(section.profile); track link.url) {
+            <div class="homebrew-entry min-w-0 border-t border-outline-variant py-3 first:pt-0 last:pb-0">
+              <p class="break-all text-sm font-semibold">{{ link.url }}</p>
+              <p class="mt-1 text-xs text-on-surface-variant">Saved to account · Available to import</p>
+              <div class="library-update-actions mt-2">
+                <button type="button" class="action-button" [disabled]="busy()" (click)="importSavedSupplement(link)">Import on This Device</button>
+                <button type="button" class="secondary-button" [disabled]="busy()" (click)="forgetSupplement(link)">Remove Saved Link</button>
+              </div>
+            </div>
+          }
         </div>
         <p class="text-xs text-on-surface-variant mt-2">Removing a file removes its content from the creator. Saved characters keep their existing snapshots.</p>
       }
@@ -97,34 +107,6 @@
     </section>
     }
   </div>
-
-  @if (canSyncGameData) {
-    <section class="editor-card mb-4" aria-label="Account supplement links">
-      <h2>Account Supplement Links</h2>
-      <p class="text-sm text-on-surface-variant">Import a saved link when you want to use it on this device. Removing a saved link leaves any locally installed copy available.</p>
-      @if (hasInstalledLinks) {
-        <button type="button" class="secondary-button mt-2" [disabled]="busy()" (click)="saveInstalledLinks()">Save Installed URL Links</button>
-      }
-      @for (link of accountGameData()?.supplements ?? []; track link.profile + ':' + link.url) {
-        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant pt-3">
-          <div class="min-w-0">
-            <p class="text-sm font-semibold">{{ link.profile === 'ua' ? 'Prerelease' : 'Homebrew' }}</p>
-            <p class="break-all text-xs text-on-surface-variant">{{ link.url }}</p>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            @if (hasLocalSupplement(link)) {
-              <span class="self-center text-xs text-on-surface-variant">Installed on this device</span>
-            } @else {
-              <button type="button" class="action-button" [disabled]="busy()" (click)="importSavedSupplement(link)">Import on This Device</button>
-            }
-            <button type="button" class="secondary-button" [disabled]="busy()" (click)="forgetSupplement(link)">Remove Saved Link</button>
-          </div>
-        </div>
-      } @empty {
-        <p class="mt-2 text-sm text-on-surface-variant">No saved links.</p>
-      }
-    </section>
-  }
 
   @if (revision(); as r) {
     <section class="editor-card mb-4">

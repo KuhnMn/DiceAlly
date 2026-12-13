@@ -7,18 +7,20 @@ import { ContentImportComponent } from './content-import.component';
 import { ContentImportStatusComponent } from './content-import-status.component';
 import { IndexedDbContentCache, RevisionRemovalProgress } from './content-cache';
 import { AccountSettingsService } from '../settings/account-settings.service';
-import { GameDataSettings } from './game-data-settings';
 import { APP_RUNTIME_CONFIG } from '../app.tokens';
+import { signal } from '@angular/core';
+import { GameDataSettings } from './game-data-settings';
 
 describe('Inactive revision cleanup feedback', () => {
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
-  async function setup() {
+  async function setup(gameData?: () => GameDataSettings | undefined) {
     vi.spyOn(IndexedDbContentCache.prototype, 'savedSource').mockResolvedValue(undefined);
     vi.spyOn(IndexedDbContentCache.prototype, 'recover').mockResolvedValue(0);
     vi.spyOn(IndexedDbContentCache.prototype, 'active').mockResolvedValue(undefined);
     vi.spyOn(IndexedDbContentCache.prototype, 'revisions').mockResolvedValue([]);
     TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: APP_RUNTIME_CONFIG, useValue: {} }] });
+    if (gameData) vi.spyOn(TestBed.inject(AccountSettingsService), 'gameData').mockImplementation(gameData);
     const fixture = TestBed.createComponent(ContentImportComponent);
     fixture.detectChanges(); await fixture.whenStable();
     await fixture.componentInstance.ngOnInit();
@@ -77,8 +79,8 @@ describe('Inactive revision cleanup feedback', () => {
     constructor() { FakeWorker.instances.push(this); }
     receive(data: unknown) { this.onmessage?.({ data } as MessageEvent); }
   }
-  async function installedHomebrew() {
-    const result = await setup();
+  async function installedHomebrew(gameData?: () => GameDataSettings | undefined) {
+    const result = await setup(gameData);
     const file: HomebrewFile = { id: 'remote', name: 'brew.json', url: 'https://example.org/brew.json', digest: 'old', importedAt: '', sources: ['BREW'], document: {} };
     const base: ImportRevision = { id: 'base', namespace: 'development-local', source: DEFAULT_CONTENT_SOURCE,
       sourceIdentity: sourceIdentity(DEFAULT_CONTENT_SOURCE), commit: 'a'.repeat(40), adapterVersion: ADAPTER_VERSION, schemaSnapshot: CONTENT_SCHEMA_ID, status: 'ready',
@@ -105,24 +107,23 @@ describe('Inactive revision cleanup feedback', () => {
     expect(component.revision()).toBe(base);
     expect(save).not.toHaveBeenCalled();
   });
-  it('saves installed URL links without uploading or installing local files', async () => {
-    const { component, base, file } = await installedHomebrew();
-    const settings = TestBed.inject(AccountSettingsService);
-    vi.spyOn(settings, 'gameDataAccount', 'get').mockReturnValue('alice');
-    vi.spyOn(settings, 'sync').mockResolvedValue();
-    let stored: GameDataSettings = { supplements: [] };
-    vi.spyOn(settings, 'changeGameData').mockImplementation((_, change) => { stored = change(stored); return true; });
-    await component.saveInstalledLinks();
-    expect(stored).toEqual({ supplements: [{ url: file.url, profile: 'brew' }] });
-    expect(component.revision()).toBe(base);
-    expect(FakeWorker.instances).toHaveLength(0);
+  it('shows synced URLs in the matching library and starts imports only when requested', async () => {
+    const gameData = signal<GameDataSettings | undefined>(undefined);
+    const { fixture, component, base, file } = await installedHomebrew(gameData);
     const link = { url: 'https://example.org/playtest.json', profile: 'ua' as const };
+    const installed = { url: file.url!, profile: 'brew' as const };
+    gameData.set({ supplements: [installed, link] });
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    expect(root.querySelectorAll('#homebrew-library .homebrew-entry')).toHaveLength(2);
+    expect(root.querySelector('#homebrew-library')?.textContent).not.toContain('Import on This Device');
+    expect(root.querySelector('#prerelease-library')?.textContent).toContain(link.url);
+    expect(root.querySelector('[aria-label="Account supplement links"]')).toBeNull();
+    expect(FakeWorker.instances).toHaveLength(0);
     await component.importSavedSupplement(link);
     expect(FakeWorker.instances[0].postMessage).toHaveBeenCalledWith(expect.objectContaining({
       action: 'homebrew', url: link.url, profile: 'ua',
     }));
-    component.forgetSupplement({ url: file.url!, profile: 'brew' });
-    expect(stored.supplements).toEqual([]);
     expect(component.revision()).toBe(base);
   });
   it('shows separate diagnostic groups for same-name Homebrew and Prerelease packages', async () => {

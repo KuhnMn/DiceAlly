@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { UiIconComponent } from '../ui-icon.component';
@@ -23,14 +23,13 @@ export class ContentImportComponent implements OnInit, OnDestroy {
   installedFiles(profile: SupplementProfile) {
     return (this.revision()?.homebrewFiles ?? []).filter(file => (file.profile ?? 'brew') === profile);
   }
-  readonly accountGameData = this.imports.accountGameData;
   get canSyncGameData() { return this.imports.canSyncGameData; }
-  get hasInstalledLinks() { return this.revision()?.homebrewFiles?.some(file => !!file.url) ?? false; }
+  private readonly uninstalledLinks = computed(() => (this.imports.accountGameData()?.supplements ?? [])
+    .filter(link => !this.imports.hasLocalSupplement(link)));
+  savedLinks(profile: SupplementProfile) { return this.uninstalledLinks().filter(link => link.profile === profile); }
   readonly saveGameDataSettings = this.imports.saveGameDataSettings.bind(this.imports);
-  readonly saveInstalledLinks = this.imports.saveInstalledLinks.bind(this.imports);
   readonly forgetSupplement = this.imports.forgetSupplement.bind(this.imports);
   readonly importSavedSupplement = this.imports.importSavedSupplement.bind(this.imports);
-  readonly hasLocalSupplement = this.imports.hasLocalSupplement.bind(this.imports);
 
   readonly busy = this.imports.busy;
   readonly importing = this.imports.importing;
