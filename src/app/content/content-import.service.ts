@@ -259,6 +259,11 @@ export class ContentImportService implements OnDestroy {
       ...settings, supplements: settings.supplements.filter(entry => supplementLinkKey(entry) !== supplementLinkKey(link)),
     }));
   }
+  saveSupplement(link: SupplementLink) {
+    this.accountSettings.changeGameData(this.accountSettings.gameDataAccount, settings => ({
+      ...settings, supplements: [...settings.supplements, link],
+    }));
+  }
   async importSavedSupplement(link: SupplementLink) {
     if (this.busy() || this.hasLocalSupplement(link)) return;
     this.supplementInputs[link.profile].url = link.url;
@@ -293,11 +298,11 @@ export class ContentImportService implements OnDestroy {
           this.homebrewMessages.set({});
           if (request.action === 'update-homebrew') this.homebrewMessages.set({ [request.fileId]: 'File updated to the latest contents at its URL.' });
           this.revision.set(data.revision);
-          try { this.syncCompletedSelection(uid, request, installedSupplementLink(installedFile)); }
+          try { this.syncCompletedSelection(uid, request); }
           catch (error) {
             if (uid === this.accountSettings.gameDataAccount) this.accountSettings.error.set(String(error));
           }
-          this.message.set(request.action === 'remove-homebrew' ? 'Selected file removed. Saved characters were not changed.'
+          this.message.set(request.action === 'remove-homebrew' ? 'Selected file removed from this device. Saved characters were not changed.'
             : request.action === 'update-homebrew' ? 'Selected file updated. Saved characters were not changed.'
             : request.action === 'homebrew' ? `${request.profile === 'ua' ? 'Prerelease' : 'Homebrew'} file imported. Saved characters were not changed.` : 'Content imported. Saved characters were not changed.');
         } else {
@@ -320,15 +325,13 @@ export class ContentImportService implements OnDestroy {
     this.worker.postMessage(request);
     this.importing.set(true);
   }
-  private syncCompletedSelection(uid: string | undefined, request: Exclude<ContentImportRequest, { action: 'cancel' | 'check-homebrew' }>,
-    removedLink?: SupplementLink) {
+  private syncCompletedSelection(uid: string | undefined, request: Exclude<ContentImportRequest, { action: 'cancel' | 'check-homebrew' }>) {
     const link = request.action === 'homebrew' && request.url
       ? { url: supplementUrl(request.url).href, profile: request.profile ?? 'brew' as const } : undefined;
-    if (!uid || (request.action !== 'import' && !link && !(request.action === 'remove-homebrew' && removedLink))) return;
+    if (!uid || (request.action !== 'import' && !link)) return;
     this.accountSettings.changeGameData(uid, settings => {
       if (request.action === 'import') return { ...settings, source: request.source };
-      if (link) return { ...settings, supplements: [...settings.supplements, link] };
-      return { ...settings, supplements: settings.supplements.filter(entry => supplementLinkKey(entry) !== supplementLinkKey(removedLink!)) };
+      return link ? { ...settings, supplements: [...settings.supplements, link] } : settings;
     });
   }
   cancel(): void { this.worker?.postMessage({ action: 'cancel' }); }

@@ -6,6 +6,7 @@ import { LibraryNavigationComponent } from '../library-navigation.component';
 import { ContentImportService } from './content-import.service';
 import { ContentImportStatusComponent } from './content-import-status.component';
 import { sourceIdentity, SupplementProfile } from './content.model';
+import { installedSupplementLink, SupplementLink, supplementLinkKey } from './game-data-settings';
 
 @Component({
   selector: 'app-content-import',
@@ -24,11 +25,16 @@ export class ContentImportComponent implements OnInit, OnDestroy {
     return (this.revision()?.homebrewFiles ?? []).filter(file => (file.profile ?? 'brew') === profile);
   }
   get canSyncGameData() { return this.imports.canSyncGameData; }
-  private readonly uninstalledLinks = computed(() => (this.imports.accountGameData()?.supplements ?? [])
+  private readonly accountLinks = computed(() => this.imports.accountGameData()?.supplements ?? []);
+  private readonly accountLinkKeys = computed(() => new Set(this.accountLinks().map(supplementLinkKey)));
+  private readonly uninstalledLinks = computed(() => this.accountLinks()
     .filter(link => !this.imports.hasLocalSupplement(link)));
+  readonly installedSupplementLink = installedSupplementLink;
+  isSavedToAccount(link: SupplementLink) { return this.accountLinkKeys().has(supplementLinkKey(link)); }
   savedLinks(profile: SupplementProfile) { return this.uninstalledLinks().filter(link => link.profile === profile); }
   readonly saveGameDataSettings = this.imports.saveGameDataSettings.bind(this.imports);
   readonly forgetSupplement = this.imports.forgetSupplement.bind(this.imports);
+  readonly saveSupplement = this.imports.saveSupplement.bind(this.imports);
   readonly importSavedSupplement = this.imports.importSavedSupplement.bind(this.imports);
 
   readonly busy = this.imports.busy;

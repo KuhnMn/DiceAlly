@@ -68,10 +68,13 @@
         <div class="rounded-lg bg-surface-container-low p-3 mt-3">
           <h3 class="text-sm font-semibold mb-2">{{ section.title }} Library</h3>
           @for (file of installedFiles(section.profile); track file.id) {
+            @let link = installedSupplementLink(file);
+            @let savedToAccount = link && isSavedToAccount(link);
             <div class="homebrew-entry min-w-0 border-t border-outline-variant py-3 first:border-t-0 first:pt-0 last:pb-0" [attr.aria-busy]="checkingHomebrewFiles().has(file.id)">
               <div class="flex items-start gap-2">
                 <div class="min-w-0 grow">
                   <p class="text-sm font-semibold">{{ file.name }} <span class="text-xs font-normal text-on-surface-variant">· {{ file.sources.join(', ') }}</span></p>
+                  <p class="mt-1 text-xs text-on-surface-variant">{{ savedToAccount ? 'Installed on This Device · Link Saved to Account' : 'Installed on This Device Only' }}</p>
                   @if (file.url) {
                     <details class="homebrew-source mt-1 text-xs text-on-surface-variant">
                       <summary class="cursor-pointer">Source URL</summary>
@@ -79,12 +82,21 @@
                     </details>
                   } @else { <p class="mt-1 text-xs text-on-surface-variant">Uploaded file. Select the JSON file again to update it.</p> }
                 </div>
-                <button type="button" class="secondary-button homebrew-remove" [disabled]="busy()" (click)="removeHomebrew(file.id)" [attr.aria-label]="'Remove ' + file.name" [title]="'Remove ' + file.name"><app-ui-icon name="trash" /></button>
+                <button type="button" class="secondary-button homebrew-remove" [disabled]="busy()" (click)="removeHomebrew(file.id)" [attr.aria-label]="'Remove ' + file.name + ' from this device'" title="Remove from This Device"><app-ui-icon name="trash" /></button>
               </div>
               @if (file.url) {
                 <div class="library-update-actions mt-2">
                   <button type="button" class="action-button" [disabled]="busy() || checkingHomebrewFiles().has(file.id)" (click)="refreshHomebrew(file.id)" [attr.aria-label]="'Update ' + file.name">Update</button>
                   <button type="button" class="secondary-button" [disabled]="busy() || checkingHomebrewFiles().has(file.id)" (click)="checkHomebrew(file.id)" [attr.aria-label]="'Check for updates to ' + file.name">@if (checkingHomebrewFiles().has(file.id)) { <app-ui-icon name="loader" class="animate-spin" />Checking… } @else { Check for Updates }</button>
+                </div>
+              }
+              @if (link && canSyncGameData) {
+                <div class="library-update-actions mt-2">
+                  @if (savedToAccount) {
+                    <button type="button" class="secondary-button" [disabled]="busy()" (click)="forgetSupplement(link)">Remove Saved Link</button>
+                  } @else {
+                    <button type="button" class="secondary-button" [disabled]="busy()" (click)="saveSupplement(link)">Save Link to Account</button>
+                  }
                 </div>
               }
               @if (homebrewMessages()[file.id]; as status) { <p role="status" aria-live="polite" class="mt-2 text-xs text-on-surface-variant">{{ status }}</p> }
@@ -93,7 +105,7 @@
           @for (link of savedLinks(section.profile); track link.url) {
             <div class="homebrew-entry min-w-0 border-t border-outline-variant py-3 first:pt-0 last:pb-0">
               <p class="break-all text-sm font-semibold">{{ link.url }}</p>
-              <p class="mt-1 text-xs text-on-surface-variant">Saved to account · Available to import</p>
+              <p class="mt-1 text-xs text-on-surface-variant">Link Saved to Account · Available to Import</p>
               <div class="library-update-actions mt-2">
                 <button type="button" class="action-button" [disabled]="busy()" (click)="importSavedSupplement(link)">Import on This Device</button>
                 <button type="button" class="secondary-button" [disabled]="busy()" (click)="forgetSupplement(link)">Remove Saved Link</button>
@@ -101,7 +113,7 @@
             </div>
           }
         </div>
-        <p class="text-xs text-on-surface-variant mt-2">Removing a file removes its content from the creator. Saved characters keep their existing snapshots.</p>
+        <p class="text-xs text-on-surface-variant mt-2">The trash button removes the file from this device. Saved characters keep their existing snapshots.</p>
       }
       <p class="text-xs text-on-surface-variant mt-3">Update checks compare the contents at the saved URL without installing them. Dependencies are not downloaded automatically. Reimporting a file updates it; library updates retain your additional files.</p>
     </section>
