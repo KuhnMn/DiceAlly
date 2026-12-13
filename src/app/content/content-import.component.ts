@@ -5,7 +5,7 @@ import { UiIconComponent } from '../ui-icon.component';
 import { LibraryNavigationComponent } from '../library-navigation.component';
 import { ContentImportService } from './content-import.service';
 import { ContentImportStatusComponent } from './content-import-status.component';
-import { SupplementProfile } from './content.model';
+import { sourceIdentity, SupplementProfile } from './content.model';
 
 @Component({
   selector: 'app-content-import',
@@ -23,6 +23,14 @@ export class ContentImportComponent implements OnInit, OnDestroy {
   installedFiles(profile: SupplementProfile) {
     return (this.revision()?.homebrewFiles ?? []).filter(file => (file.profile ?? 'brew') === profile);
   }
+  readonly accountGameData = this.imports.accountGameData;
+  get canSyncGameData() { return this.imports.canSyncGameData; }
+  get hasInstalledLinks() { return this.revision()?.homebrewFiles?.some(file => !!file.url) ?? false; }
+  readonly saveGameDataSettings = this.imports.saveGameDataSettings.bind(this.imports);
+  readonly saveInstalledLinks = this.imports.saveInstalledLinks.bind(this.imports);
+  readonly forgetSupplement = this.imports.forgetSupplement.bind(this.imports);
+  readonly importSavedSupplement = this.imports.importSavedSupplement.bind(this.imports);
+  readonly hasLocalSupplement = this.imports.hasLocalSupplement.bind(this.imports);
 
   readonly busy = this.imports.busy;
   readonly importing = this.imports.importing;
@@ -42,6 +50,10 @@ export class ContentImportComponent implements OnInit, OnDestroy {
   readonly removal = this.imports.removal;
   get source() { return this.imports.source; }
   set source(value: ContentImportService['source']) { this.imports.source = value; }
+  isSelectedLibraryInstalled(): boolean {
+    const installed = this.revision();
+    return !!installed && sourceIdentity(this.source) === installed.sourceIdentity && this.source.branch === installed.source.branch;
+  }
   get homebrewUrl() { return this.imports.homebrewUrl; }
   set homebrewUrl(value: string) { this.imports.homebrewUrl = value; }
   get homebrewFile() { return this.imports.homebrewFile; }

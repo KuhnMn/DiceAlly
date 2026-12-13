@@ -5,7 +5,7 @@
     <div class="min-w-0">
       <h1 class="text-2xl font-bold">Game Data</h1>
       <p class="text-sm text-on-surface-variant mt-1">Install and update the library used by the Compendium and character editor.</p>
-      <p class="text-xs text-on-surface-variant mt-2">Stored on this device. Saved characters keep their existing content.</p>
+      <p class="text-xs text-on-surface-variant mt-2">Repository settings and saved links sync with your account. Imports and local JSON uploads are stored on this device.</p>
     </div>
   </header>
 
@@ -32,10 +32,13 @@
               <label><span class="field-label">Branch</span><input name="branch" [(ngModel)]="source.branch" required class="editor-input" /></label>
               <label><span class="field-label">Data Directory</span><input name="directory" [(ngModel)]="source.directory" required class="editor-input" /></label>
             </div>
+            @if (canSyncGameData) {
+              <button type="button" class="secondary-button mt-3" (click)="saveGameDataSettings()">Save Repository to Account</button>
+            }
           </details>
           <p class="text-xs text-on-surface-variant">{{ source.owner }}/{{ source.repository }} · {{ source.branch }}</p>
           <div class="library-update-actions">
-            <button type="submit" class="action-button">{{ revision() ? 'Update Library' : 'Import Library' }}</button>
+            <button type="submit" class="action-button">{{ isSelectedLibraryInstalled() ? 'Update Library' : 'Import Library' }}</button>
             <button type="button" (click)="check()" class="secondary-button">@if (checkingRules()) { <app-ui-icon name="loader" class="animate-spin" />Checking… } @else { Check for Updates }</button>
           </div>
           <p role="status" aria-live="polite" class="text-xs text-on-surface-variant">{{ updateMessage() }}</p>
@@ -94,6 +97,34 @@
     </section>
     }
   </div>
+
+  @if (canSyncGameData) {
+    <section class="editor-card mb-4" aria-label="Account supplement links">
+      <h2>Account Supplement Links</h2>
+      <p class="text-sm text-on-surface-variant">Import a saved link when you want to use it on this device. Removing a saved link leaves any locally installed copy available.</p>
+      @if (hasInstalledLinks) {
+        <button type="button" class="secondary-button mt-2" [disabled]="busy()" (click)="saveInstalledLinks()">Save Installed URL Links</button>
+      }
+      @for (link of accountGameData()?.supplements ?? []; track link.profile + ':' + link.url) {
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant pt-3">
+          <div class="min-w-0">
+            <p class="text-sm font-semibold">{{ link.profile === 'ua' ? 'Prerelease' : 'Homebrew' }}</p>
+            <p class="break-all text-xs text-on-surface-variant">{{ link.url }}</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            @if (hasLocalSupplement(link)) {
+              <span class="self-center text-xs text-on-surface-variant">Installed on this device</span>
+            } @else {
+              <button type="button" class="action-button" [disabled]="busy()" (click)="importSavedSupplement(link)">Import on This Device</button>
+            }
+            <button type="button" class="secondary-button" [disabled]="busy()" (click)="forgetSupplement(link)">Remove Saved Link</button>
+          </div>
+        </div>
+      } @empty {
+        <p class="mt-2 text-sm text-on-surface-variant">No saved links.</p>
+      }
+    </section>
+  }
 
   @if (revision(); as r) {
     <section class="editor-card mb-4">

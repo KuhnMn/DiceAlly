@@ -1,9 +1,11 @@
-import { Injectable, OnDestroy, computed, signal } from '@angular/core';
+import { Injectable, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
 import { IndexedDbContentCache, RevisionRemovalProgress } from './content-cache';
 import { DEFAULT_CONTENT_SOURCE, ImportDiagnostic, ImportProgress, ImportRevision, SupplementProfile, validateSource } from './content.model';
 import { ContentImportRequest } from './content-import-request';
 import { resolveCommit } from './github-source';
 import { requiresContentReimport } from './content-compatibility';
+import { AccountSettingsService } from '../settings/account-settings.service';
+import { installedSupplementLink, SupplementLink, supplementLinkKey, supplementUrl } from './game-data-settings';
 
 @Injectable({ providedIn: 'root' })
 export class ContentImportService implements OnDestroy {
@@ -14,6 +16,28 @@ export class ContentImportService implements OnDestroy {
   }
 
   source = { ...DEFAULT_CONTENT_SOURCE };
+  private readonly accountSettings = inject(AccountSettingsService);
+  readonly accountGameData = this.accountSettings.gameData;
+  get canSyncGameData() { return !!this.accountSettings.gameDataAccount; }
+  private sourceAccount?: string;
+  private appliedAccountSource?: string;
+  constructor() {
+    effect(() => {
+      const uid = this.accountSettings.gameDataAccount;
+      const source = this.accountGameData()?.source;
+      untracked(() => {
+        if (uid !== this.sourceAccount) {
+          this.sourceAccount = uid;
+          this.appliedAccountSource = undefined;
+          this.source = { ...(this.revision()?.source ?? DEFAULT_CONTENT_SOURCE) };
+        }
+        if (source && (!this.appliedAccountSource || JSON.stringify(this.source) === this.appliedAccountSource)) {
+          this.source = { ...source };
+          this.appliedAccountSource = JSON.stringify(source);
+        }
+      });
+    });
+  }
   readonly supplementInputs: Record<SupplementProfile, { url: string; file?: File }> = {
     brew: { url: '' }, ua: { url: '' },
   };
@@ -83,12 +107,14 @@ export class ContentImportService implements OnDestroy {
     if (typeof indexedDB === 'undefined') return;
     this.busy.set(true);
     try {
-      this.source = await this.cache.savedSource(this.namespace) ?? { ...DEFAULT_CONTENT_SOURCE };
+      const localSource = await this.cache.savedSource(this.namespace) ?? { ...DEFAULT_CONTENT_SOURCE };
+      this.source = { ...(this.accountGameData()?.source ?? localSource) };
+      this.appliedAccountSource = this.accountGameData()?.source ? JSON.stringify(this.source) : undefined;
       try {
         const removed = await this.cache.recover(this.namespace);
         if (removed) this.message.set(`Removed ${removed} interrupted import(s). Installed content retained.`);
       } catch (error) { this.message.set(String(error)); }
-      this.revision.set(await this.cache.active(this.namespace, this.source));
+      this.revision.set(await this.cache.active(this.namespace, localSource));
       const revision = this.revision();
       if (revision && requiresContentReimport(revision)) {
         this.message.set('Reimport required: the installed library uses an older adapter or schema snapshot. Saved characters remain available.');
@@ -210,6 +236,41 @@ export class ContentImportService implements OnDestroy {
         ...(from === 'url' ? { url: input.url.trim() } : { file: input.file }) });
     } catch (error) { this.busy.set(false); this.message.set(String(error)); }
   }
+  hasLocalSupplement(link: SupplementLink): boolean {
+    return this.revision()?.homebrewFiles?.some(file => {
+      const installed = installedSupplementLink(file);
+      return installed && supplementLinkKey(installed) === supplementLinkKey(link);
+    }) ?? false;
+  }
+  async saveGameDataSettings() {
+    const uid = this.accountSettings.gameDataAccount;
+    try {
+      const source = validateSource(this.source);
+      await this.accountSettings.sync();
+      if (this.accountSettings.changeGameData(uid, settings => ({ ...settings, source }))) {
+        this.appliedAccountSource = JSON.stringify(source);
+        this.source = { ...source };
+        this.updateMessage.set('Repository selection saved to your account.');
+      }
+    } catch (error) { this.updateMessage.set(String(error)); }
+  }
+  async saveInstalledLinks() {
+    const uid = this.accountSettings.gameDataAccount;
+    const links = (this.revision()?.homebrewFiles ?? []).flatMap(file => installedSupplementLink(file) ?? []);
+    if (!uid || !links.length) return;
+    await this.accountSettings.sync();
+    this.accountSettings.changeGameData(uid, settings => ({ ...settings, supplements: [...settings.supplements, ...links] }));
+  }
+  forgetSupplement(link: SupplementLink) {
+    this.accountSettings.changeGameData(this.accountSettings.gameDataAccount, settings => ({
+      ...settings, supplements: settings.supplements.filter(entry => supplementLinkKey(entry) !== supplementLinkKey(link)),
+    }));
+  }
+  async importSavedSupplement(link: SupplementLink) {
+    if (this.busy() || this.hasLocalSupplement(link)) return;
+    this.supplementInputs[link.profile].url = link.url;
+    await this.startHomebrew('url', link.profile);
+  }
   private async runImport(request: Exclude<ContentImportRequest, { action: 'cancel' | 'check-homebrew' }>) {
     if (typeof Worker === 'undefined') throw new Error('Content imports require browser Web Workers.');
     this.busy.set(true);
@@ -218,6 +279,7 @@ export class ContentImportService implements OnDestroy {
     this.diagnostics.set([]);
     this.progress.set(null);
     const installedFile = 'fileId' in request ? this.revision()?.homebrewFiles?.find(file => file.id === request.fileId) : undefined;
+    const uid = this.accountSettings.gameDataAccount;
     const profile = request.action === 'homebrew' ? request.profile : installedFile?.profile;
     const sourceLabel = profile === 'ua' ? 'Prerelease' : 'Homebrew';
     const operation = request.action === 'update-homebrew' ? 'Updating'
@@ -238,6 +300,10 @@ export class ContentImportService implements OnDestroy {
           this.homebrewMessages.set({});
           if (request.action === 'update-homebrew') this.homebrewMessages.set({ [request.fileId]: 'File updated to the latest contents at its URL.' });
           this.revision.set(data.revision);
+          try { this.syncCompletedSelection(uid, request, installedSupplementLink(installedFile)); }
+          catch (error) {
+            if (uid === this.accountSettings.gameDataAccount) this.accountSettings.error.set(String(error));
+          }
           this.message.set(request.action === 'remove-homebrew' ? 'Selected file removed. Saved characters were not changed.'
             : request.action === 'update-homebrew' ? 'Selected file updated. Saved characters were not changed.'
             : request.action === 'homebrew' ? `${request.profile === 'ua' ? 'Prerelease' : 'Homebrew'} file imported. Saved characters were not changed.` : 'Content imported. Saved characters were not changed.');
@@ -260,6 +326,17 @@ export class ContentImportService implements OnDestroy {
     };
     this.worker.postMessage(request);
     this.importing.set(true);
+  }
+  private syncCompletedSelection(uid: string | undefined, request: Exclude<ContentImportRequest, { action: 'cancel' | 'check-homebrew' }>,
+    removedLink?: SupplementLink) {
+    const link = request.action === 'homebrew' && request.url
+      ? { url: supplementUrl(request.url).href, profile: request.profile ?? 'brew' as const } : undefined;
+    if (!uid || (request.action !== 'import' && !link && !(request.action === 'remove-homebrew' && removedLink))) return;
+    this.accountSettings.changeGameData(uid, settings => {
+      if (request.action === 'import') return { ...settings, source: request.source };
+      if (link) return { ...settings, supplements: [...settings.supplements, link] };
+      return { ...settings, supplements: settings.supplements.filter(entry => supplementLinkKey(entry) !== supplementLinkKey(removedLink!)) };
+    });
   }
   cancel(): void { this.worker?.postMessage({ action: 'cancel' }); }
   async refreshStorage(): Promise<void> {

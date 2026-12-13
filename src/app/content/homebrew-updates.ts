@@ -1,6 +1,7 @@
 import { HomebrewFile, ImportProgress, ImportRevision, SupplementProfile } from './content.model';
 import { FetchContent, fetchContent } from './github-source';
 import { MAX_HOMEBREW_BYTES, readHomebrewFile } from './homebrew-package';
+import { supplementUrl } from './game-data-settings';
 
 export type HomebrewUpdateState = 'current' | 'available';
 
@@ -8,10 +9,8 @@ export type HomebrewUpdateState = 'current' | 'available';
 export async function downloadHomebrewUrl(url: string, signal?: AbortSignal,
   fetcher: FetchContent = (address, abort) => fetchContent(address, abort, 'no-cache'), profile: SupplementProfile = 'brew',
   progress?: (progress: ImportProgress) => void) {
-  const address = new URL(url);
-  if (address.protocol !== 'https:' || address.username || address.password) throw new Error('Enter an HTTPS URL for one JSON file.');
+  const address = supplementUrl(url);
   const name = decodeURIComponent(address.pathname.split('/').at(-1) ?? '');
-  if (!name.toLowerCase().endsWith('.json')) throw new Error('The URL must point to a single .json file.');
   progress?.({ phase: 'download', file: name, completed: 0, total: 0, bytes: 0, records: 0 });
   const downloaded = await fetcher(address.href, signal);
   signal?.throwIfAborted();

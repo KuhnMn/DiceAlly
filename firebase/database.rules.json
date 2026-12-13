@@ -34,8 +34,19 @@
           }
         },
         "settings": {
+          "supplementLinks": {
+            "$id": {
+              ".write": "auth != null && auth.uid === $uid && root.child('members').child(auth.uid).val() === true && $id.matches(/^[a-f0-9]{64}$/) && newData.exists() && ((!data.exists() && newData.child('revision').val() === 1) || (data.exists() && newData.child('revision').val() === data.child('revision').val() + 1 && newData.child('url').val() === data.child('url').val() && newData.child('profile').val() === data.child('profile').val()))",
+              ".validate": "newData.hasChildren(['url', 'profile', 'deleted', 'revision'])",
+              "url": { ".validate": "newData.isString() && newData.val().length <= 4096 && newData.val().beginsWith('https://')" },
+              "profile": { ".validate": "newData.val() === 'brew' || newData.val() === 'ua'" },
+              "deleted": { ".validate": "newData.isBoolean()" },
+              "revision": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() % 1 === 0" },
+              "$other": { ".validate": false }
+            }
+          },
           "$key": {
-            ".write": "auth != null && auth.uid === $uid && root.child('members').child(auth.uid).val() === true && ($key === 'theme' || $key === 'sourceBooks') && newData.exists()",
+            ".write": "auth != null && auth.uid === $uid && root.child('members').child(auth.uid).val() === true && ($key === 'theme' || $key === 'sourceBooks' || $key === 'rulesSource') && newData.exists()",
             ".validate": "newData.hasChildren(['value', 'mutationId'])",
             "value": { ".validate": "newData.isString() && newData.val().length <= 32000" },
             "mutationId": { ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9-]{36}$/)" },

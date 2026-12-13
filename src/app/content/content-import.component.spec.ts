@@ -6,6 +6,9 @@ import { afterEach, vi } from 'vitest';
 import { ContentImportComponent } from './content-import.component';
 import { ContentImportStatusComponent } from './content-import-status.component';
 import { IndexedDbContentCache, RevisionRemovalProgress } from './content-cache';
+import { AccountSettingsService } from '../settings/account-settings.service';
+import { GameDataSettings } from './game-data-settings';
+import { APP_RUNTIME_CONFIG } from '../app.tokens';
 
 describe('Inactive revision cleanup feedback', () => {
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
@@ -15,7 +18,7 @@ describe('Inactive revision cleanup feedback', () => {
     vi.spyOn(IndexedDbContentCache.prototype, 'recover').mockResolvedValue(0);
     vi.spyOn(IndexedDbContentCache.prototype, 'active').mockResolvedValue(undefined);
     vi.spyOn(IndexedDbContentCache.prototype, 'revisions').mockResolvedValue([]);
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: APP_RUNTIME_CONFIG, useValue: {} }] });
     const fixture = TestBed.createComponent(ContentImportComponent);
     fixture.detectChanges(); await fixture.whenStable();
     await fixture.componentInstance.ngOnInit();
@@ -101,6 +104,26 @@ describe('Inactive revision cleanup feedback', () => {
     FakeWorker.instances[0].receive({ type: 'error', message: 'Import failed' });
     expect(component.revision()).toBe(base);
     expect(save).not.toHaveBeenCalled();
+  });
+  it('saves installed URL links without uploading or installing local files', async () => {
+    const { component, base, file } = await installedHomebrew();
+    const settings = TestBed.inject(AccountSettingsService);
+    vi.spyOn(settings, 'gameDataAccount', 'get').mockReturnValue('alice');
+    vi.spyOn(settings, 'sync').mockResolvedValue();
+    let stored: GameDataSettings = { supplements: [] };
+    vi.spyOn(settings, 'changeGameData').mockImplementation((_, change) => { stored = change(stored); return true; });
+    await component.saveInstalledLinks();
+    expect(stored).toEqual({ supplements: [{ url: file.url, profile: 'brew' }] });
+    expect(component.revision()).toBe(base);
+    expect(FakeWorker.instances).toHaveLength(0);
+    const link = { url: 'https://example.org/playtest.json', profile: 'ua' as const };
+    await component.importSavedSupplement(link);
+    expect(FakeWorker.instances[0].postMessage).toHaveBeenCalledWith(expect.objectContaining({
+      action: 'homebrew', url: link.url, profile: 'ua',
+    }));
+    component.forgetSupplement({ url: file.url!, profile: 'brew' });
+    expect(stored.supplements).toEqual([]);
+    expect(component.revision()).toBe(base);
   });
   it('shows separate diagnostic groups for same-name Homebrew and Prerelease packages', async () => {
     const { fixture, component } = await setup();

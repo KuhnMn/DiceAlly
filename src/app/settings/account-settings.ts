@@ -1,4 +1,6 @@
-export const SETTING_KEYS = ['theme', 'sourceBooks'] as const;
+import { parseRulesSource } from '../content/game-data-settings';
+
+export const SETTING_KEYS = ['theme', 'sourceBooks', 'rulesSource'] as const;
 export type SettingKey = typeof SETTING_KEYS[number];
 export interface AccountSetting { value: string; mutationId: string; }
 export interface CachedSetting extends AccountSetting { pending: boolean; }
@@ -13,6 +15,7 @@ export function validSetting(key: SettingKey, input: unknown): input is AccountS
       typeof record.mutationId !== 'string' || !/^[a-f0-9-]{36}$/.test(record.mutationId)) return false;
   try {
     const value: unknown = JSON.parse(record.value);
+    if (key === 'rulesSource') { parseRulesSource(value); return true; }
     return key === 'theme' ? THEMES.includes(value as Theme) : Array.isArray(value) &&
       value.length <= 1000 && value.every(book => typeof book === 'string' && book.length <= 120);
   } catch { return false; }

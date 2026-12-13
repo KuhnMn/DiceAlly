@@ -7,6 +7,8 @@ import { SourceBookFilterService } from '../editor/source-book-filter.service';
 import { Theme, ThemeService } from '../services/theme.service';
 import { AccountSettingsService } from './account-settings.service';
 import { AccountSetting, acknowledgeSetting, validSetting } from './account-settings';
+import { CloudSupplementLink, supplementLinkId } from './supplement-link-sync';
+import { supplementLinkKey } from '../content/game-data-settings';
 
 describe('Account settings synchronization', () => {
   afterEach(() => { vi.unstubAllGlobals(); TestBed.resetTestingModule(); });
@@ -16,18 +18,28 @@ describe('Account settings synchronization', () => {
     const currentTheme = signal<Theme>('light-mc');
     const selected = signal<string[]>([]);
     const remote: Record<string, Record<string, AccountSetting>> = { alice: {}, bob: {} };
+    const linkRecords: Record<string, Record<string, CloudSupplementLink>> = { alice: {}, bob: {} };
     const writes: string[] = [];
     vi.stubGlobal('fetch', vi.fn(async (input: string, options: RequestInit) => {
       const url = new URL(input);
       const parts = url.pathname.split('/');
       const uid = parts[2];
+      if (parts[4] === 'supplementLinks') {
+        const id = parts[5].replace('.json', '');
+        if (options.method === 'GET') return Response.json(linkRecords[uid][id] ?? null);
+        const next = JSON.parse(String(options.body)) as CloudSupplementLink;
+        if (next.revision !== (linkRecords[uid][id]?.revision ?? 0) + 1) return new Response(null, { status: 412 });
+        linkRecords[uid][id] = next;
+        writes.push(`${uid}/supplementLinks/${id}`);
+        return new Response(null, { status: 204 });
+      }
       if (options.method === 'PUT') {
         const key = parts[4].replace('.json', '');
         remote[uid][key] = JSON.parse(String(options.body));
         writes.push(`${uid}/${key}`);
         return new Response(null, { status: 204 });
       }
-      return new Response(JSON.stringify(remote[uid]), { status: 200 });
+      return new Response(JSON.stringify({ ...remote[uid], supplementLinks: linkRecords[uid] }), { status: 200 });
     }));
     TestBed.configureTestingModule({ providers: [
       { provide: APP_RUNTIME_CONFIG, useValue: { firebase: { databaseURL: 'https://test.invalid' } } },
@@ -46,6 +58,26 @@ describe('Account settings synchronization', () => {
     TestBed.tick(); await service.sync();
     expect(JSON.parse(remote['alice']['theme'].value)).toBe('dark-deepwater');
     expect(service.pending()).toBe(0);
+    const source = { owner: 'demo', repository: 'rules', branch: 'main', directory: 'data' };
+    const link = { url: 'https://example.org/options.json', profile: 'ua' as const };
+    expect(service.changeGameData('alice', () => ({ source, supplements: [link, link] }))).toBe(true);
+    await service.sync();
+    expect(JSON.parse(remote['alice']['rulesSource'].value)).toEqual(source);
+    const id = await supplementLinkId(supplementLinkKey(link));
+    expect(linkRecords['alice'][id]).toEqual({ ...link, deleted: false, revision: 1 });
+    const another = { url: 'https://example.org/book.json', profile: 'brew' as const };
+    const anotherId = await supplementLinkId(supplementLinkKey(another));
+    // The local view has not pulled the other device's addition yet.
+    linkRecords['alice'][anotherId] = { ...another, deleted: false, revision: 1 };
+    writes.length = 0;
+    service.changeGameData('alice', settings => ({ ...settings, source: { ...source, branch: 'revised' } }));
+    await service.sync();
+    expect(writes).toEqual(['alice/rulesSource']);
+    expect(service.gameData()?.supplements).toEqual([link, another]);
+    service.changeGameData('alice', settings => ({ ...settings, supplements: [another] }));
+    await service.sync();
+    expect(linkRecords['alice'][id]).toEqual({ ...link, deleted: true, revision: 2 });
+    expect(linkRecords['alice'][anotherId].revision).toBe(1);
     selected.set([]); TestBed.tick(); await service.sync();
     expect(remote['alice']['sourceBooks'].value).toBe('[]');
     user.set({ uid: 'bob', getIdToken: async () => 'token' });
@@ -53,6 +85,8 @@ describe('Account settings synchronization', () => {
     expect(currentTheme()).toBe('dark-mc');
     expect(selected()).toEqual([]);
     expect(remote['bob']).toEqual({});
+    expect(service.gameData()).toBeUndefined();
+    expect(service.changeGameData('alice', () => ({ supplements: [] }))).toBe(false);
     remote['bob']['sourceBooks'] = { value: '["HB"]', mutationId: crypto.randomUUID() };
     await service.sync();
     expect(selected()).toEqual(['HB']);
@@ -60,6 +94,7 @@ describe('Account settings synchronization', () => {
     TestBed.tick(); await service.sync();
     expect(currentTheme()).toBe('dark-deepwater');
     expect(selected()).toEqual([]);
+    expect(service.gameData()).toEqual({ source: { ...source, branch: 'revised' }, supplements: [another] });
   });
 
   it('validates settings and does not acknowledge a newer edit using an old response', () => {
@@ -75,6 +110,8 @@ describe('Account settings synchronization', () => {
     expect(validSetting('theme', { ...old, value: '"nonexistent-theme"' })).toBe(false);
     expect(validSetting('theme', { ...old, value: '"light-deepwater"' })).toBe(true);
     expect(validSetting('theme', { ...old, value: '"dark-deepwater"' })).toBe(true);
+    expect(validSetting('rulesSource', { ...old, value: '{"owner":"demo","repository":"rules","branch":"main","directory":"../data"}' })).toBe(false);
+    expect(validSetting('rulesSource', { ...old, value: '{"owner":"demo","repository":"rules","branch":"main","directory":"data"}' })).toBe(true);
   });
 });
 
