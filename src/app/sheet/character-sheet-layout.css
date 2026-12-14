@@ -35,6 +35,16 @@
   top: calc(var(--sheet-status-top) - var(--sheet-status-offset));
   z-index: 31;
 }
+.compact-health-slot {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 7rem;
+  container-type: inline-size;
+}
+.compact-health { display: none; }
+@container (min-width: 5rem) {
+  .compact-health { display: block; margin-inline-start: .5rem; }
+}
 :host([data-sheet-mode='phone']) .sheet-tabs {
   top: calc(var(--sheet-status-top) + var(--sheet-status-height, 0px) - var(--sheet-status-offset));
   padding-top: 0;

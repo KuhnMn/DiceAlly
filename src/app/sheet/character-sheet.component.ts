@@ -4,6 +4,7 @@ import { SheetLayoutService, SHEET_BREAKPOINTS, sheetColumnCapacity } from './sh
 import { MobileCharacterHeaderComponent } from './mobile-character-header.component';
 import { MobileCombatPageComponent } from './mobile-combat-page.component';
 import { MobileSheetStatusComponent } from './mobile-sheet-status.component';
+import { SheetHealthBarComponent } from './sheet-health-bar.component';
 import { MobileCharacterInfoPageComponent } from './mobile-character-info-page.component';
 import { MobileSheetActionsComponent } from './mobile-sheet-actions.component';
 import { SwipePagesDirective } from './swipe-pages.directive';
@@ -33,7 +34,7 @@ import { NotesPageComponent } from './notes-page.component';
   selector: 'app-character-sheet',
   host: { class: 'block w-full min-w-0 max-w-full', '[attr.data-sheet-mode]': 'layout.mode()', '[class.short-tablet]': 'layout.shortTablet()', '[style.--sheet-status-scroll.px]': 'phoneStatusScroll()' },
   imports: [BastionsPageComponent, ScrollToTopComponent, MobileCharacterHeaderComponent, MobileCombatPageComponent, MobileCharacterInfoPageComponent, MobileSheetStatusComponent, MobileSheetActionsComponent, SwipePagesDirective, CharacterUpdateNoticeComponent, UiIconComponent,
-    ThemePickerComponent,
+    ThemePickerComponent, SheetHealthBarComponent,
     ScrollableTabsDirective,
     CommonModule,
     RouterModule,
@@ -59,7 +60,17 @@ import { NotesPageComponent } from './notes-page.component';
             <h1 class="break-words text-2xl font-bold">Character Sheet</h1>
             <p class="hidden sm:block text-xs text-on-surface-variant break-words">{{ characterData()?.character?.name || 'Unnamed Character' }}</p>
           </div>
-          <app-mobile-character-header class="min-w-0 flex-1" [characterData]="characterData()" />
+          <div class="flex min-w-0 flex-1 items-center">
+            <app-mobile-character-header class="min-w-0" [characterData]="characterData()" />
+            @if (compactHealthVisible()) {
+              <div class="compact-health-slot">
+                <div class="compact-health rounded-full bg-surface-container-high px-2 py-1" role="img"
+                  [attr.aria-label]="(characterData()?.character?.currentHp ?? 0) + ' of ' + mobileStatus.maxHp() + ' HP, ' + mobileStatus.temporaryHp() + ' temporary HP'">
+                  <app-sheet-health-bar class="h-1!" aria-hidden="true" [health]="mobileStatus.healthPercent()" [temporaryHealth]="mobileStatus.temporaryHealthPercent()" />
+                </div>
+              </div>
+            }
+          </div>
           <app-mobile-sheet-actions [expanded]="compact()" [themeOnly]="true" />
         </header>
         </div>
@@ -120,7 +131,7 @@ import { NotesPageComponent } from './notes-page.component';
         </ng-template>
 
 
-        @if (characterData(); as sheet) { <app-mobile-sheet-status [tablet]="layout.mode() === 'tablet'" [desktop]="!compact()" [sheet]="sheet" [openingEditor]="isOpeningEditor()" (edit)="editCharacter()" [saving]="isSaving()" [dirty]="hasUnsavedChanges()" (save)="quickSave()" (shortRest)="performShortRest()" (longRest)="performLongRest()" /> }
+        <app-mobile-sheet-status #mobileStatus [tablet]="layout.mode() === 'tablet'" [desktop]="!compact()" [sheet]="characterData()!" [openingEditor]="isOpeningEditor()" (edit)="editCharacter()" [saving]="isSaving()" [dirty]="hasUnsavedChanges()" (save)="quickSave()" (shortRest)="performShortRest()" (longRest)="performLongRest()" />
         <ng-container [ngTemplateOutlet]="restReport" />
         </div>
         </div>
@@ -220,6 +231,9 @@ export class CharacterSheetComponent implements OnDestroy {
   private readonly identity = viewChild<ElementRef<HTMLElement>>('sheetIdentity');
   private readonly status = viewChild<ElementRef<HTMLElement>>('sheetStatus');
   protected readonly phoneStatusScroll = signal(0);
+  private readonly phoneStatusHeight = signal(0);
+  protected readonly compactHealthVisible = computed(() => this.layout.mode() === 'phone'
+    && this.phoneStatusHeight() > 0 && this.phoneStatusScroll() >= this.phoneStatusHeight());
   private lastHeaderScroll = 0;
   private previousMode = this.layout.mode();
   private readonly pageScroll = new Map<string, number>();
@@ -322,12 +336,15 @@ export class CharacterSheetComponent implements OnDestroy {
       const measure = () => {
         const chromeHeight = `${chrome.getBoundingClientRect().height}px`;
         const identityHeight = `${identity.getBoundingClientRect().height}px`;
-        const statusHeight = `${status.getBoundingClientRect().height}px`;
+        const statusHeight = status.offsetHeight;
+        this.phoneStatusHeight.set(statusHeight);
         const tabsHeight = `${tabs.getBoundingClientRect().height}px`;
         const style = this.element.nativeElement.style;
         if (style.getPropertyValue('--sheet-chrome-height') !== chromeHeight) style.setProperty('--sheet-chrome-height', chromeHeight);
         if (style.getPropertyValue('--sheet-identity-height') !== identityHeight) style.setProperty('--sheet-identity-height', identityHeight);
-        if (style.getPropertyValue('--sheet-status-height') !== statusHeight) style.setProperty('--sheet-status-height', statusHeight);
+        if (style.getPropertyValue('--sheet-status-height') !== `${statusHeight}px`) {
+          style.setProperty('--sheet-status-height', `${statusHeight}px`);
+        }
         if (style.getPropertyValue('--sheet-tabs-height') !== tabsHeight) style.setProperty('--sheet-tabs-height', tabsHeight);
       };
       onCleanup(observeResizeAfterFrame([chrome, identity, status, tabs], measure));

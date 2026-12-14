@@ -13,10 +13,11 @@ import { ConditionsComponent } from './conditions.component';
 import { UiIconComponent } from '../ui-icon.component';
 import { applyHealthAdjustment, HealthAction, validHealthAmount } from './sheet-health';
 import { DialogScrollLockService } from '../editor/dialog-scroll-lock.service';
+import { SheetHealthBarComponent } from './sheet-health-bar.component';
 
 @Component({
   selector: 'app-mobile-sheet-status',
-  imports: [MobileSheetActionsComponent, SheetSpeedControlComponent, SheetAcControlComponent, SheetHealthDetailsComponent, SheetStatBadgeComponent, HitDiceTrackerComponent, ConditionsComponent, UiIconComponent],
+  imports: [MobileSheetActionsComponent, SheetSpeedControlComponent, SheetAcControlComponent, SheetHealthDetailsComponent, SheetStatBadgeComponent, HitDiceTrackerComponent, ConditionsComponent, UiIconComponent, SheetHealthBarComponent],
   host: { class: 'block', '[class.tablet]': 'tablet()', '[class.desktop]': 'desktop()', '(document:pointerdown)': 'dismissRest($event)', '(document:keydown.escape)': 'closeRest()' },
   styles: [`
     :host(.desktop) .status-grid, :host(.desktop) .condition-trigger { display: none; }
@@ -51,7 +52,7 @@ import { DialogScrollLockService } from '../editor/dialog-scroll-lock.service';
           <button type="button" (click)="openHealth()" class="min-h-18 w-full min-w-0 rounded-xl bg-surface-container-high px-2 py-2 text-center" [attr.aria-label]="'Adjust health and conditions: ' + (character.currentHp ?? 0) + ' of ' + maxHp() + ' HP, ' + temporaryHp() + ' temporary HP'">
             <div class="text-xs font-semibold text-on-surface-variant">Health</div>
             <div class="mt-0.5 text-base font-bold tabular-nums">{{ character.currentHp ?? 0 }} / {{ maxHp() }}@if (temporaryHp() > 0) { <span class="ml-1 inline-block whitespace-nowrap text-green">+{{ temporaryHp() }}</span> }</div>
-            <div class="mt-1.5 flex h-1.5 overflow-hidden rounded-full bg-surface" aria-hidden="true"><div class="h-full shrink-0 bg-rose transition-[width] duration-300" [style.width.%]="healthPercent()"></div><div class="h-full shrink-0 bg-green transition-[width] duration-300" [style.width.%]="temporaryHealthPercent()"></div></div>
+            <app-sheet-health-bar class="mt-1.5" aria-hidden="true" [health]="healthPercent()" [temporaryHealth]="temporaryHealthPercent()" />
           </button>
           <div class="flex items-center gap-1">
             <details #restMenu name="sheet-actions" class="relative flex-1">
