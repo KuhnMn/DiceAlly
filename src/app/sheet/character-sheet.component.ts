@@ -31,7 +31,7 @@ import { NotesPageComponent } from './notes-page.component';
 
 @Component({
   selector: 'app-character-sheet',
-  host: { class: 'block w-full min-w-0 max-w-full', '[attr.data-sheet-mode]': 'layout.mode()', '[class.short-tablet]': 'layout.shortTablet()' },
+  host: { class: 'block w-full min-w-0 max-w-full', '[attr.data-sheet-mode]': 'layout.mode()', '[class.short-tablet]': 'layout.shortTablet()', '[class.phone-status-hidden]': 'phoneStatusHidden()' },
   imports: [BastionsPageComponent, ScrollToTopComponent, MobileCharacterHeaderComponent, MobileCombatPageComponent, MobileCharacterInfoPageComponent, MobileSheetStatusComponent, MobileSheetActionsComponent, SwipePagesDirective, CharacterUpdateNoticeComponent, UiIconComponent,
     ThemePickerComponent,
     ScrollableTabsDirective,
@@ -49,6 +49,7 @@ import { NotesPageComponent } from './notes-page.component';
     <main class="sheet-main max-w-[1200px] mx-auto my-2 sm:my-6 px-2 py-2 sm:p-4">
       @if (characterData()) {
         <div #sheetChrome class="sheet-chrome bg-surface">
+        <div #sheetIdentity class="sheet-identity bg-surface">
         <header class="flex items-center gap-2 min-w-0 mb-2 sm:mb-3">
           <a routerLink="/" aria-label="Back to characters"
             class="min-h-10 min-w-10 inline-flex items-center justify-center shrink-0 rounded-lg bg-surface-container text-on-surface hover:bg-surface-container-high focus-visible:outline-2 focus-visible:outline-primary">
@@ -61,7 +62,9 @@ import { NotesPageComponent } from './notes-page.component';
           <app-mobile-character-header class="min-w-0 flex-1" [characterData]="characterData()" />
           <app-mobile-sheet-actions [expanded]="compact()" [themeOnly]="true" />
         </header>
+        </div>
 
+        <div #sheetStatus class="sheet-status bg-surface">
         <app-character-update-notice [characterId]="store.nativeCharacterId()" [characterName]="characterData()?.character?.name || 'Unnamed Character'" [loadedVersion]="session.loadedVersion()" [busy]="isSaving()" (refresh)="refreshCharacter()" />
         <!-- Desktop action bar -->
         <div class="desktop-actions hidden sm:flex sm:flex-wrap items-center gap-2 mb-4">
@@ -117,6 +120,7 @@ import { NotesPageComponent } from './notes-page.component';
 
         @if (characterData(); as sheet) { <app-mobile-sheet-status [tablet]="layout.mode() === 'tablet'" [desktop]="!compact()" [sheet]="sheet" [openingEditor]="isOpeningEditor()" (edit)="editCharacter()" [saving]="isSaving()" [dirty]="hasUnsavedChanges()" (save)="quickSave()" (shortRest)="performShortRest()" (longRest)="performLongRest()" /> }
         <ng-container [ngTemplateOutlet]="restReport" />
+        </div>
         </div>
         <div #tabsOrigin></div>
         <div #pageNavigation class="sheet-tabs bg-surface pt-2 sm:pt-0">
@@ -211,6 +215,10 @@ export class CharacterSheetComponent implements OnDestroy {
   readonly visitedPages = signal(new Set([1]));
   private readonly tabs = viewChild<ElementRef<HTMLElement>>('pageNavigation');
   private readonly tabsOrigin = viewChild<ElementRef<HTMLElement>>('tabsOrigin');
+  private readonly identity = viewChild<ElementRef<HTMLElement>>('sheetIdentity');
+  private readonly status = viewChild<ElementRef<HTMLElement>>('sheetStatus');
+  protected readonly phoneStatusHidden = signal(false);
+  private lastHeaderScroll = 0;
   private previousMode = this.layout.mode();
   private readonly pageScroll = new Map<string, number>();
   private readonly viewportScroll = new Map<string, number>();
@@ -220,8 +228,23 @@ export class CharacterSheetComponent implements OnDestroy {
     const origin = this.tabsOrigin()?.nativeElement;
     const tabs = this.tabs()?.nativeElement;
     if (!origin || !tabs) return 0;
-    const inset = Number.parseFloat(window.getComputedStyle(tabs).top) || 0;
+    const identity = this.layout.mode() === 'phone' ? this.identity()?.nativeElement : undefined;
+    const inset = identity
+      ? (Number.parseFloat(window.getComputedStyle(identity).top) || 0) + identity.offsetHeight
+      : Number.parseFloat(window.getComputedStyle(tabs).top) || 0;
     return Math.max(0, origin.getBoundingClientRect().top + window.scrollY - inset);
+  }
+  @HostListener('window:scroll')
+  protected updatePhoneHeader() {
+    if (this.layout.mode() !== 'phone') return;
+    const top = Math.max(0, window.scrollY);
+    const previous = this.lastHeaderScroll;
+    this.lastHeaderScroll = top;
+    if (top < previous || top === 0) this.phoneStatusHidden.set(false);
+    else if (top > previous && !this.phoneStatusHidden() && top >= this.headerScrollRange()
+      && !this.status()?.nativeElement.querySelector(':focus-visible, dialog[open], [aria-modal="true"]')) {
+      this.phoneStatusHidden.set(true);
+    }
   }
   hasUnsavedChanges() { return this.unsavedChangesGuard.hasUnsavedChanges(this.characterData()); }
   switchPage(page: number, restoreScroll = true) {
@@ -247,6 +270,7 @@ export class CharacterSheetComponent implements OnDestroy {
           ? range + (this.pageScroll.get(this.scrollKey(page)) ?? 0)
           : Math.min(headerScroll, range);
         window.scrollTo({ top, behavior: 'instant' });
+        this.lastHeaderScroll = Math.max(0, window.scrollY);
       });
     }
   }
@@ -267,12 +291,17 @@ export class CharacterSheetComponent implements OnDestroy {
       const mode = this.layout.mode();
       const page = untracked(() => this.currentPage());
       if (mode !== this.previousMode && typeof window !== 'undefined') {
+        this.lastHeaderScroll = Math.max(0, window.scrollY);
+        this.phoneStatusHidden.set(false);
         this.viewportScroll.set(this.previousMode, window.scrollY);
         const top = this.viewportScroll.get(mode);
         if (top !== undefined && !this.element.nativeElement.querySelector('dialog[open], [aria-modal="true"]')) {
           cancelAnimationFrame(this.scrollFrame);
           this.scrollFrame = requestAnimationFrame(() => {
-            if (this.currentPage() === page && this.layout.mode() === mode) window.scrollTo({ top, behavior: 'instant' });
+            if (this.currentPage() === page && this.layout.mode() === mode) {
+              window.scrollTo({ top, behavior: 'instant' });
+              this.lastHeaderScroll = Math.max(0, window.scrollY);
+            }
           });
         }
       }
@@ -280,16 +309,22 @@ export class CharacterSheetComponent implements OnDestroy {
     });
     afterRenderEffect(onCleanup => {
       const chrome = this.chrome()?.nativeElement;
+      const identity = this.identity()?.nativeElement;
+      const status = this.status()?.nativeElement;
       const tabs = this.tabs()?.nativeElement;
-      if (!chrome || !tabs || typeof ResizeObserver === 'undefined') return;
+      if (!chrome || !identity || !status || !tabs || typeof ResizeObserver === 'undefined') return;
       const measure = () => {
         const chromeHeight = `${chrome.getBoundingClientRect().height}px`;
+        const identityHeight = `${identity.getBoundingClientRect().height}px`;
+        const statusHeight = `${status.getBoundingClientRect().height}px`;
         const tabsHeight = `${tabs.getBoundingClientRect().height}px`;
         const style = this.element.nativeElement.style;
         if (style.getPropertyValue('--sheet-chrome-height') !== chromeHeight) style.setProperty('--sheet-chrome-height', chromeHeight);
+        if (style.getPropertyValue('--sheet-identity-height') !== identityHeight) style.setProperty('--sheet-identity-height', identityHeight);
+        if (style.getPropertyValue('--sheet-status-height') !== statusHeight) style.setProperty('--sheet-status-height', statusHeight);
         if (style.getPropertyValue('--sheet-tabs-height') !== tabsHeight) style.setProperty('--sheet-tabs-height', tabsHeight);
       };
-      onCleanup(observeResizeAfterFrame([chrome, tabs], measure));
+      onCleanup(observeResizeAfterFrame([chrome, identity, status, tabs], measure));
     });
     afterRenderEffect(onCleanup => {
       const content = this.content()?.nativeElement;
