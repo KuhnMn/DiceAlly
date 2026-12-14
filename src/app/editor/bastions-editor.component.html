@@ -19,7 +19,7 @@
           </ng-container>
           @if (expanded.has(facility)) {
             <app-entry-annotations-editor [entry]="facility" [showUses]="false" (edited)="change()">
-              <app-description-dialog annotation-description [dense]="true" [title]="facility.name" label="Description"><div class="p-3"><app-facility-details [facility]="facility" /></div></app-description-dialog>
+              <app-description-dialog annotation-description [dense]="true" [title]="facility.name" [publication]="facility.source" [reference]="facility.contentReference" label="Description"><div class="p-3"><app-facility-details [facility]="facility" /></div></app-description-dialog>
             </app-entry-annotations-editor>
           }
         </app-editor-entry-row>
@@ -52,7 +52,7 @@
         @for (record of catalog.results(); track record.key) {
           <app-catalog-result-row [name]="record.name" [alreadyAdded]="hasExisting(record)" [disabled]="catalog.loading()" (addRequested)="add(record)">
             <ng-container catalog-metadata><span>{{ typeLabel(catalogEntry(record).entity) }}</span>@if (catalogEntry(record).entity.level != null) { <span>Level {{ catalogEntry(record).entity.level }}</span> }<span>{{ record.publication }}</span></ng-container>
-            <app-description-dialog catalog-description [title]="record.name" [compact]="true"><div class="p-3"><app-facility-details [facility]="catalogEntry(record)" /></div></app-description-dialog>
+            <app-description-dialog catalog-description [title]="record.name" [record]="record" [revision]="catalog.revision()" [compact]="true"></app-description-dialog>
           </app-catalog-result-row>
         }
       </div>

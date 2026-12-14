@@ -1,8 +1,7 @@
 import { ItemContainerControlsComponent } from './item-container-controls.component';
 import { isContainer, removeInventoryLayoutItem } from '../models/inventory-layout';
 import { itemTypeUid } from '../content/item.model';
-import { VehicleItemDetailsComponent } from '../sheet/vehicle-item-details.component';
-import { vehicleItemStatistics } from '../sheet/vehicle-item-presentation';
+import { EquipmentDetailsComponent } from '../sheet/equipment-details.component';
 import { equipmentDescriptionEntries } from '../sheet/equipment-presentation';
 import { EditorCombatIndex } from './editor-combat-index';
 import { rankSearchResults } from '../search-ranking';
@@ -15,7 +14,6 @@ import { FormsModule } from '@angular/forms';
 import { ExportedCharacter, InventoryItem, Entry } from '../models/character.model';
 import { EntryAnnotationsComponent } from './entry-annotations.component';
 import { RemoveEntryDialogComponent } from './remove-entry-dialog.component';
-import { EntryRendererComponent } from '../entries/entry-renderer.component';
 import { UiIconComponent } from '../ui-icon.component';
 import { ItemCatalogComponent } from './item-catalog.component';
 import { setCustomItemDescription } from './item-selection';
@@ -27,7 +25,7 @@ import { SourceBookFilterService } from './source-book-filter.service';
 @Component({
   providers: [EditorCombatIndex],
   selector: 'app-editor-items',
-  imports: [ItemContainerControlsComponent, VehicleItemDetailsComponent, EditorEntryRowComponent, ListControlsComponent, DescriptionDialogComponent, CombatBookmarkComponent, FormsModule, EntryAnnotationsComponent, RemoveEntryDialogComponent, EntryRendererComponent, UiIconComponent, ItemCatalogComponent],
+  imports: [ItemContainerControlsComponent, EquipmentDetailsComponent, EditorEntryRowComponent, ListControlsComponent, DescriptionDialogComponent, CombatBookmarkComponent, FormsModule, EntryAnnotationsComponent, RemoveEntryDialogComponent, UiIconComponent, ItemCatalogComponent],
   templateUrl: './items-editor.component.html', styleUrls: ['./editor.css', './editor-feature-fields.css', './editor-annotations.css'],
 })
 export class ItemsEditorComponent implements DoCheck, OnInit, OnDestroy {
@@ -87,7 +85,6 @@ export class ItemsEditorComponent implements DoCheck, OnInit, OnDestroy {
   toggle(item: InventoryItem) { this.expanded.has(item) ? this.expanded.delete(item) : this.expanded.add(item); }
   openCatalog() { this.catalogOpen = true; }
   entries(item: InventoryItem): Entry[] { return equipmentDescriptionEntries(item.entity); }
-  hasVehicleStatistics(item: InventoryItem): boolean { return vehicleItemStatistics(item.entity?.item).length > 0; }
   descriptionEntries(item: InventoryItem): Entry[] {
     const rules = [...item.entity?.properties ?? [], ...item.entity?.masteries ?? []].flatMap(rule =>
       rule.entry ? [{ type: 'entries' as const, name: rule.name, entries: [rule.entry] }] : []);

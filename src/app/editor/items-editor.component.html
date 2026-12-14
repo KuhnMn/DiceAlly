@@ -47,7 +47,7 @@
                 @if (item.allowMultiples) { <label class="flex items-center gap-1 text-xs"><span>Quantity</span><input class="editor-input !w-20 !min-h-8 !px-2 !py-1 !text-xs" type="number" min="0" step="1" [ngModel]="item.count ?? 1" (ngModelChange)="setCount(item, $event)" [name]="'item-count-' + i" /></label> }
                 <app-item-container-controls [editing]="true" [sheet]="sheet()" [item]="item" (edited)="change()" />
               </ng-container>
-              <ng-container annotation-description>@if (descriptionEntries(item).length || hasVehicleStatistics(item)) { <app-description-dialog annotation-description [dense]="true" [title]="item.name" [label]="item.isDummy ? 'Description Preview' : 'Description'"><div class="space-y-3 p-2"><app-vehicle-item-details [item]="item.entity?.item" /><app-entry-renderer [entries]="descriptionEntries(item)" /></div></app-description-dialog> }</ng-container>
+              <ng-container annotation-description>@if (item.entity) { <app-description-dialog annotation-description [dense]="true" [title]="item.name" [publication]="item.source" [reference]="item.contentReference" [label]="item.isDummy ? 'Description Preview' : 'Description'"><app-equipment-details [entity]="item.entity" [showStatistics]="true" /></app-description-dialog> }</ng-container>
             </app-entry-annotations-editor>
           </div>
         }

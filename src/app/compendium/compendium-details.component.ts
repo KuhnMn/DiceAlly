@@ -11,7 +11,8 @@ import { createMonsterEntry } from '../editor/monster-selection';
 import { PrerequisiteDetailsComponent } from '../sheet/prerequisite-details.component';
 import { Prerequisite } from '../models/character.model';
 import { ItemView } from '../content/item-resolver';
-import { formatSpeciesMovement } from '../content/species-adapter';
+import { projectSpeciesEntity } from '../content/species-compatibility';
+import { SpeciesDetailsComponent } from '../sheet/species-details.component';
 import { ObjectStatBlockComponent } from '../sheet/object-stat-block.component';
 import { ObjectCompanion } from '../models/companions';
 import { FACET_LABELS, Facet, facetLabel, kindLabel, recordFacets } from './compendium-catalog';
@@ -20,6 +21,7 @@ import { facilitySnapshot } from '../editor/facility-selection';
 import { VehicleItemDetailsComponent } from '../sheet/vehicle-item-details.component';
 import { ItemVehicleDefinition } from '../content/item.model';
 import { vehicleItemStatistics } from '../sheet/vehicle-item-presentation';
+import type { SpellCastingStats } from '../content/spell-effects';
 
 /** Read-only compendium projection: the sheet's renderers without character mutations. */
 @Component({
@@ -35,7 +37,7 @@ import { vehicleItemStatistics } from '../sheet/vehicle-item-presentation';
     :host(.compact-reference) .gap-3 { gap: .5rem; }
     :host(.compact-reference) .text-base { font-size: .875rem; line-height: 1.4; }
   `],
-  imports: [ClassFeatureLabelsComponent, RelatedEntriesListComponent, VehicleItemDetailsComponent, EntryRendererComponent, SpellDetailsComponent, MonsterStatBlockComponent, ObjectStatBlockComponent, PrerequisiteDetailsComponent, FacilityInformationComponent],
+  imports: [ClassFeatureLabelsComponent, RelatedEntriesListComponent, VehicleItemDetailsComponent, EntryRendererComponent, SpellDetailsComponent, MonsterStatBlockComponent, ObjectStatBlockComponent, PrerequisiteDetailsComponent, FacilityInformationComponent, SpeciesDetailsComponent],
   template: `
     @if (!overview()) {
     <app-class-feature-labels [record]="record()" />
@@ -58,12 +60,13 @@ import { vehicleItemStatistics } from '../sheet/vehicle-item-presentation';
         }
       </dl>
     }
-    @if (spell(); as spell) { <app-spell-details [spell]="spell" /> }
+    @if (spell(); as spell) { <app-spell-details [spell]="spell" [castingStats]="castingStats()" /> }
     @if (monster(); as monster) {
       <app-monster-stat-block [value]="monster" [compact]="true" />
     } @else if (object(); as object) {
       <app-object-stat-block [value]="object" [compact]="true" />
     } @else {
+      @if (species(); as species) { <app-species-details [entity]="species" [showEntries]="false" /> }
       @for (section of sections(); track section.title) {
         <section class="min-w-0" [class.mt-4]="!overview()" [class.mt-2]="overview()">
           @if (section.title) { <h3 class="mb-2 text-base font-semibold">{{ section.title }}</h3> }
@@ -78,6 +81,7 @@ import { vehicleItemStatistics } from '../sheet/vehicle-item-presentation';
 export class CompendiumDetailsComponent {
   /** Class/subclass descriptions live beside their existing summary and resource information. */
   readonly overview = input(false);
+  readonly castingStats = input<SpellCastingStats>();
   readonly facility = computed(() => this.record().kind === 'facility' ? facilitySnapshot(this.record()) : null);
   readonly compactReference = computed(() => ['monster', 'vehicle', 'object'].includes(this.record().kind));
   readonly record = input.required<ContentRecord>();
@@ -93,6 +97,7 @@ export class CompendiumDetailsComponent {
   readonly kindLabel = kindLabel;
   readonly sourceData = computed<JsonObject>(() => ({ ...this.record().data, ...this.record().referenceDefinition }));
   readonly spell = computed(() => this.record().kind === 'spell' ? spellSnapshot(this.record()) : null);
+  readonly species = computed(() => this.record().kind === 'species' ? projectSpeciesEntity(this.record()) : null);
   readonly monster = computed(() => this.record().kind === 'monster' ? createMonsterEntry(this.record(), this.revision()) : null);
   readonly object = computed<ObjectCompanion | null>(() => {
     const definition = this.record().referenceDefinition;
@@ -110,7 +115,6 @@ export class CompendiumDetailsComponent {
       if (definition.savingThrows.length) add('Saving Throws', definition.savingThrows.map(value => value.toUpperCase()).join(', '));
       if (definition.casting.ability) add('Spellcasting Ability', definition.casting.ability.toUpperCase());
     }
-    if (record.species) add('Movement', formatSpeciesMovement(record.species));
     if (record.referenceDefinition) {
       const source = this.sourceData();
       for (const [field, label] of [['level', 'Level'], ['ac', 'Armor Class'], ['hp', 'Hit Points'],

@@ -2,8 +2,6 @@ import { ResourceLinksEditorComponent } from './resource-links-editor.component'
 import { AbilityBonusEditorComponent } from './ability-bonus-editor.component';
 import { AbilityBonusSummaryComponent } from '../sheet/ability-bonus-summary.component';
 import { featureBonusSourceId } from '../models/ability-score-bonuses';
-import { contentEntries } from '../content/content-entries';
-import { characterOption, isCharacterOptionKind } from '../content/character-option-adapter';
 import { PrerequisiteDetailsComponent } from '../sheet/prerequisite-details.component';
 import { featureRecordMetadata, matchesFeatureRecord, featureRecordCategories, matchesFeatureRecordCategories } from './feature-selection';
 import { EditorCombatIndex } from './editor-combat-index';
@@ -44,7 +42,6 @@ import { FEATURE_TYPES, FeatureType, classFeatureKey, createFeatureEntry, featur
 })
 export class FeaturesEditorComponent implements OnInit, OnDestroy, DoCheck {
   readonly bonusSourceId = featureBonusSourceId;
-  readonly catalogEntries = contentEntries;
   private readonly combatIndex = inject(EditorCombatIndex);
   readonly sheet = input.required<ExportedCharacter>();
   private readonly membership = new CatalogMembershipIndex<FeatureEntryFull>();
@@ -122,7 +119,6 @@ export class FeaturesEditorComponent implements OnInit, OnDestroy, DoCheck {
   }
   readonly entries = featureEntries;
   featurePrerequisites(feature: FeatureEntryFull) { return feature.featEntity?.prerequisite ?? feature.optionalFeatureEntity?.prerequisite; }
-  catalogPrerequisites(record: ContentRecord) { return isCharacterOptionKind(record.kind) ? characterOption(record).prerequisites : undefined; }
   catalogMetadata(record: ContentRecord) { return featureRecordMetadata(record); }
   qualifier(record: ContentRecord): string {
     const metadata = featureRecordMetadata(record);

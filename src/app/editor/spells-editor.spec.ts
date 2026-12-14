@@ -40,6 +40,29 @@ describe('Spell creator and playing sheet', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
   });
 
+  it('shows complete spell rules in the creator without play controls or annotations', () => {
+    const sheet = emptyBasicCharacter();
+    const spell: SpellEntryFull = { name: 'Test Spell', source: 'TEST', listType: 'KNOWN',
+      entity: { name: 'Test Spell', source: 'TEST', level: 1, school: 'V', time: [{ number: 1, unit: 'action' }],
+        range: { type: 'point', distance: { type: 'self' } }, duration: [{ type: 'instant' }],
+        components: { m: { text: 'a silver thread', cost: 100, consume: true } },
+        entries: ['Spell rules'], entriesHigherLevel: [{ type: 'entries', name: 'At Higher Levels', entries: ['Higher-level rules'] }] },
+      notes: [{ tag: 'Private note', notes: ['Private note text'] }] };
+    sheet.spells = [spell];
+    const fixture = TestBed.createComponent(SpellsEditorComponent);
+    fixture.componentRef.setInput('sheet', sheet);
+    fixture.componentInstance.toggle(spell);
+    fixture.detectChanges();
+    fixture.nativeElement.querySelector('app-description-dialog button').click();
+    fixture.detectChanges();
+    const dialog = fixture.nativeElement.querySelector('app-description-dialog dialog') as HTMLDialogElement;
+    for (const text of ['Casting Time', 'silver thread', '1 gp', 'Consumed', 'Spell rules', 'Higher-level rules']) {
+      expect(dialog.textContent).toContain(text);
+    }
+    expect(dialog.textContent).not.toContain('Private note');
+    expect(dialog.querySelector('app-spell-cast-control, app-feature-uses, app-feature-notes')).toBeNull();
+  });
+
   it('hides all memberships of a spell while keeping another casting source independent and the editor row available', async () => {
     const sheet = emptyBasicCharacter();
     sheet.character!.featureSources = [{ name: 'Wizard', isSpellcastingSource: true, useSpellbook: true }];

@@ -1,5 +1,4 @@
 import { ResourceLinksEditorComponent } from './resource-links-editor.component';
-import { contentEntries } from '../content/content-entries';
 import { higherLevelEntries } from '../entries/entry-compatibility';
 import { spellDefinition, spellRecordClasses } from '../content/spell-adapter';
 import { EditorCombatIndex } from './editor-combat-index';
@@ -33,19 +32,18 @@ import { CatalogDialogComponent } from './catalog-dialog.component';
 import { RemoveEntryDialogComponent } from './remove-entry-dialog.component';
 import { CatalogQuery, EditorCatalog } from './editor-catalog';
 import { contentReference } from './editor-content-helpers';
-import { SpellEffectSummaryComponent } from '../sheet/spell-effect-summary.component';
-import { SpellEffectFilter, matchesSpellEffects, spellEffectFilterCount, spellEffectsFromRecord } from '../content/spell-effects';
+import { SpellDetailsComponent } from '../sheet/spell-details.component';
+import { SpellEffectFilter, matchesSpellEffects, spellEffectFilterCount } from '../content/spell-effects';
 import { spellCastingStats } from './spell-source-stats';
 
 @Component({
   providers: [EditorCombatIndex],
   selector: 'app-editor-spells',
-  imports: [ResourceLinksEditorComponent, SpellFilterSectionComponent, SpellFiltersComponent, SpellEffectSummaryComponent, EditorEntryRowComponent, CatalogResultRowComponent, ListControlsComponent, EditorListHeaderComponent, DescriptionDialogComponent, CombatBookmarkComponent, UiIconComponent, FormsModule, RouterLink, EntryRendererComponent, EntryAnnotationsComponent, CatalogDialogComponent, SourceBookFilterComponent, RemoveEntryDialogComponent, FeatureSourcePickerComponent],
+  imports: [ResourceLinksEditorComponent, SpellFilterSectionComponent, SpellFiltersComponent, SpellDetailsComponent, EditorEntryRowComponent, CatalogResultRowComponent, ListControlsComponent, EditorListHeaderComponent, DescriptionDialogComponent, CombatBookmarkComponent, UiIconComponent, FormsModule, RouterLink, EntryRendererComponent, EntryAnnotationsComponent, CatalogDialogComponent, SourceBookFilterComponent, RemoveEntryDialogComponent, FeatureSourcePickerComponent],
   templateUrl: './spells-editor.component.html',
   styleUrls: ['./editor.css', './editor-feature-fields.css', './editor-spell-filters.css'],
 })
 export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
-  readonly catalogEntries = contentEntries;
   readonly higherLevelEntries = higherLevelEntries;
   readonly definition = spellDefinition;
   private readonly combatIndex = inject(EditorCombatIndex);
@@ -85,7 +83,6 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
   displayedSchools: SpellSchool[] = [];
   displayedPublications: string[] = [];
   displayedEffects: SpellEffectFilter = {};
-  readonly catalogEffects = spellEffectsFromRecord;
   castingStats(sourceName?: string) { return spellCastingStats(this.sheet(), sourceName, this.helpers); }
   readonly shortSchoolLabel = shortSpellSchoolLabel;
   filter: SpellCatalogFilter = { search: '', classes: [], levels: [] };

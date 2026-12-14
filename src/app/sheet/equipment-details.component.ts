@@ -6,6 +6,7 @@ import { RuleDetailsComponent } from './rule-details.component';
 import { SpellDetailsComponent } from './spell-details.component';
 import { prepareEquipmentDetails } from './equipment-presentation';
 import { VehicleItemDetailsComponent } from './vehicle-item-details.component';
+import { vehicleItemStatistics } from './vehicle-item-presentation';
 
 @Component({
   selector: 'app-equipment-details',
@@ -13,7 +14,14 @@ import { VehicleItemDetailsComponent } from './vehicle-item-details.component';
   host: { class: 'block space-y-3' },
   template: `
     @if (details(); as detail) {
-      <app-vehicle-item-details [item]="entity()?.item" />
+      @if (statistics().length) {
+        <dl aria-label="Item statistics" class="grid grid-cols-2 gap-3 rounded-lg bg-surface-container p-3 text-sm">
+          @for (stat of statistics(); track stat.label) {
+            <div><dt class="text-xs text-on-surface-variant">{{ stat.label }}</dt><dd class="font-semibold">{{ stat.value }}</dd></div>
+          }
+        </dl>
+      }
+      <app-vehicle-item-details [item]="entity()?.item" [showCost]="showStatistics()" />
       @if (detail.charges; as charges) {
         <section aria-label="Item charges" class="rounded-lg border border-outline-variant bg-surface-container p-3 text-sm">
           <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -71,6 +79,22 @@ import { VehicleItemDetailsComponent } from './vehicle-item-details.component';
 })
 export class EquipmentDetailsComponent {
   readonly entity = input<DisplayItem | null>();
+  readonly showStatistics = input(false);
+  readonly statistics = computed(() => {
+    const entity = this.entity(), item = entity?.item;
+    if (!this.showStatistics() || !item) return [];
+    return [
+      { label: 'Equipment Type', value: entity.itemType },
+      { label: 'Rarity', value: item.rarity },
+      { label: 'Cost', value: !vehicleItemStatistics(item).length && typeof item.value === 'number' ? `${(item.value / 100).toLocaleString('en-US')} gp` : undefined },
+      { label: 'Weight', value: typeof item.weight === 'number' ? `${item.weight.toLocaleString('en-US')} lb.` : undefined },
+      { label: 'Damage', value: item.dmg1 ? [item.dmg1, item.dmgType].filter(Boolean).join(' ') : undefined },
+      { label: 'Versatile Damage', value: item.dmg2 },
+      { label: 'Armor Class', value: item.ac ?? entity.ac },
+      { label: 'Range', value: item.range },
+      { label: 'Spellcasting Focus', value: item.scfType },
+    ].filter(stat => stat.value != null && stat.value !== '');
+  });
   readonly details = computed(() => { const entity = this.entity(); return entity ? prepareEquipmentDetails(entity) : null; });
   readonly higherLevelEntries = higherLevelEntries;
 }

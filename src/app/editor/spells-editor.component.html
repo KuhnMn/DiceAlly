@@ -73,11 +73,23 @@
             <app-entry-annotations-editor [showResources]="true" [entry]="prepared ?? spell" [visibilityEntries]="visibilityEntries(spell)" [annotationsEnabled]="!!prepared" (edited)="change()">
               <app-resource-links-editor annotation-resources [sheet]="sheet()" [entry]="prepared ?? spell" (edited)="change()" />
               <app-combat-bookmark annotation-combat [sheet]="sheet()" [resource]="spell" type="SPELL" (edited)="change()" />
-              <app-description-dialog annotation-description [dense]="true" [title]="spell.name" label="Description">
-              <div class="p-3"><app-spell-effect-summary class="mb-3 block" [spell]="spell.entity" [castingStats]="castingStats(spell.castingSourceName)" /><app-entry-renderer [entries]="spell.entity?.entries ?? []" />
-                @for (higher of spell.entity?.entriesHigherLevel ?? []; track $index) { <div class="mt-3 pt-2 border-t border-outline-variant"><p class="font-semibold mb-1">At Higher Levels</p><app-entry-renderer [entries]="higherLevelEntries(higher)" /></div> }
-              </div>
-            </app-description-dialog>
+              <app-description-dialog annotation-description [dense]="true" [title]="spell.name" [publication]="spell.source" [reference]="spell.contentReference" label="Description">
+                <div class="flex flex-wrap gap-2 text-sm text-on-surface-variant">
+                  <span>{{ helpers.spellLevelLabel(spell) }}</span>
+                  @if (spell.entity?.school; as school) { <span>{{ helpers.spellSchoolLabel(school) }}</span> }
+                  @if (spell.entity?.meta?.ritual) { <span>Ritual</span> }
+                  @if (requiresConcentration(spell)) { <span>Concentration</span> }
+                  @if (spell.castingSourceName) { <span>{{ spell.castingSourceName }}</span> }
+                </div>
+                <app-spell-details [spell]="spell.entity" [castingStats]="castingStats(spell.castingSourceName)" />
+                <app-entry-renderer [entries]="spell.entity?.entries ?? []" />
+                @if (spell.entity?.entriesHigherLevel?.length) {
+                  <section class="space-y-2 border-t border-outline-variant pt-3">
+                    <h3 class="font-semibold">At Higher Levels</h3>
+                    @for (higher of spell.entity?.entriesHigherLevel; track $index) { <app-entry-renderer [entries]="higherLevelEntries(higher)" /> }
+                  </section>
+                }
+              </app-description-dialog>
             </app-entry-annotations-editor>
           </div>
         }
@@ -129,7 +141,7 @@
                 @if (definition(record).school; as school) { <span class="shrink-0 rounded bg-teal-container px-1 text-on-teal-container" [title]="helpers.spellSchoolLabel($any(school))">{{ shortSchoolLabel(school) }}</span> }
                 <span class="min-w-0 truncate rounded bg-surface-container-highest px-1 text-on-surface" [title]="record.publication">{{ record.publication }}</span>
               </ng-container>
-            <app-description-dialog catalog-description class="shrink-0 self-stretch" [title]="record.name" [compact]="true"><div class="p-2 text-sm"><app-spell-effect-summary class="mb-3 block" [spell]="catalogEffects(record)" [castingStats]="castingStats(targetSource)" /><app-entry-renderer [entries]="catalogEntries(record)" /></div></app-description-dialog>
+            <app-description-dialog catalog-description class="shrink-0 self-stretch" [title]="record.name" [record]="record" [revision]="revision()" [castingStats]="castingStats(targetSource)" [compact]="true"></app-description-dialog>
           </app-catalog-result-row>
         }
       </div>

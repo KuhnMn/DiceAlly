@@ -11,7 +11,7 @@ import { RouterLink } from '@angular/router';
 import { IndexedDbContentCache } from '../content/content-cache';
 import { ContentRecord } from '../content/content.model';
 import { ExportedCharacter, Species } from '../models/character.model';
-import { EntryRendererComponent } from '../entries/entry-renderer.component';
+import { SpeciesDetailsComponent } from '../sheet/species-details.component';
 import { EntryAnnotationsComponent } from './entry-annotations.component';
 import { CatalogDialogComponent } from './catalog-dialog.component';
 import { SourceBookFilterComponent } from './source-book-filter.component';
@@ -23,7 +23,7 @@ import { speciesMovementText } from '../content/species-compatibility';
 
 @Component({
   selector: 'app-editor-species',
-  imports: [EditorEntryRowComponent, CatalogResultRowComponent, ListControlsComponent, DescriptionDialogComponent, CombatBookmarkComponent, UiIconComponent, FormsModule, RouterLink, EntryRendererComponent, EntryAnnotationsComponent, CatalogDialogComponent, SourceBookFilterComponent, RemoveEntryDialogComponent],
+  imports: [EditorEntryRowComponent, CatalogResultRowComponent, ListControlsComponent, DescriptionDialogComponent, CombatBookmarkComponent, UiIconComponent, FormsModule, RouterLink, SpeciesDetailsComponent, EntryAnnotationsComponent, CatalogDialogComponent, SourceBookFilterComponent, RemoveEntryDialogComponent],
   templateUrl: './species-editor.component.html',
   styleUrls: ['./editor.css', './editor-feature-fields.css'],
 })
@@ -56,7 +56,6 @@ export class SpeciesEditorComponent implements OnDestroy {
   }
   get selected() { return this.sheet().species; }
   readonly movementText = speciesMovementText;
-  entries(record: ContentRecord) { return speciesSnapshot(record).entries ?? []; }
   change() { this.view.markForCheck(); this.edited.emit(); }
   async openCatalog() { this.catalogOpen = true; if (!this.revision()) await this.refreshContent(); }
   ngOnDestroy() { this.catalog.dispose(); }

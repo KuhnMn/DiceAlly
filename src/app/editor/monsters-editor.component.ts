@@ -1,3 +1,4 @@
+import { contentReference } from './editor-content-helpers';
 import { monsterDefinition } from '../content/monster-adapter';
 import { EditorCombatIndex } from './editor-combat-index';
 import { CatalogMembershipIndex, catalogEntryKeys } from './catalog-membership-index';
@@ -46,6 +47,10 @@ export class MonstersEditorComponent implements OnInit, OnDestroy, DoCheck {
   ngDoCheck() { this.combatIndex.clear(); this.membership.clear(); }
   readonly edited = output<void>();
   readonly catalog = new EditorCatalog(new IndexedDbContentCache());
+  catalogReference(record: ContentRecord) {
+    const revision = this.catalog.revision();
+    return revision ? contentReference(record, revision) : undefined;
+  }
   readonly books = inject(SourceBookFilterService);
   private readonly view = inject(ChangeDetectorRef);
   readonly expanded = new Set<Companion>();

@@ -35,6 +35,9 @@ let nextDialogId = 0;
         @if (tags()) {
           <div class="flex flex-wrap items-center gap-2 md:hidden"><ng-container [ngTemplateOutlet]="tags()" /></div>
         }
+        @if (publication(); as source) {
+          <p class="text-sm text-on-surface-variant">{{ source }}@if (library()?.record?.data?.['page']; as page) { · Page {{ page }} }</p>
+        }
         <ng-content />
         <app-related-entries-list [entries]="library()?.related ?? []" [initiallyExpanded]="false" (opened)="openRelated($event)" />
         </div>
@@ -51,6 +54,7 @@ export class SheetDetailDialogComponent implements OnDestroy {
   readonly titleId = `sheet-detail-title-${nextDialogId++}`;
   readonly title = input.required<string>();
   readonly reference = input<ContentReference>();
+  readonly publication = input<string | null>();
   readonly library = signal<ViewerRelatedEntries | null>(null);
   readonly selected = signal<ViewerRelatedEntries | null>(null);
   private readonly relatedEntries = inject(ViewerRelatedEntriesService);

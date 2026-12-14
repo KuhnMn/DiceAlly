@@ -8,10 +8,10 @@ import { ListControlsComponent } from '../list-controls.component';
 import { CatalogResultRowComponent } from './catalog-result-row.component';
 import { DescriptionDialogComponent } from './description-dialog.component';
 import { UiIconComponent } from '../ui-icon.component';
-import { ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, effect, inject, input, output, untracked } from '@angular/core';
+import { ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { Entry, ExportedCharacter, InventoryItem } from '../models/character.model';
+import { DisplayItem, Entry, ExportedCharacter, InventoryItem } from '../models/character.model';
 import { ContentRecord } from '../content/content.model';
 import { IndexedDbContentCache } from '../content/content-cache';
 import { CatalogQuery, EditorCatalog } from './editor-catalog';
@@ -19,15 +19,17 @@ import { CatalogDialogComponent } from './catalog-dialog.component';
 import { SourceBookFilterComponent } from './source-book-filter.component';
 import { SourceBookFilterService } from './source-book-filter.service';
 import { EntryRendererComponent } from '../entries/entry-renderer.component';
-import { createInventoryEntry, setCustomItemDescription } from './item-selection';
+import { createInventoryEntry, createItemSnapshot, setCustomItemDescription } from './item-selection';
 import { newEditorId } from './editor-identity';
 import { itemSourceData } from '../content/item-adapter';
 import { itemRuleEntries } from '../content/item-resolver';
+import { EquipmentDetailsComponent } from '../sheet/equipment-details.component';
+import { contentReference } from './editor-content-helpers';
 
 /** Shared acquisition dialog for play and creation. Annotation editing belongs only to the creator. */
 @Component({
   selector: 'app-item-catalog',
-  imports: [VehicleItemDetailsComponent, ListControlsComponent, CatalogResultRowComponent, DescriptionDialogComponent, UiIconComponent, FormsModule, RouterLink, CatalogDialogComponent, SourceBookFilterComponent, EntryRendererComponent],
+  imports: [EquipmentDetailsComponent, VehicleItemDetailsComponent, ListControlsComponent, CatalogResultRowComponent, DescriptionDialogComponent, UiIconComponent, FormsModule, RouterLink, CatalogDialogComponent, SourceBookFilterComponent, EntryRendererComponent],
   templateUrl: './item-catalog.component.html', styleUrl: './editor.css',
 })
 export class ItemCatalogComponent implements OnInit, OnDestroy, DoCheck {
@@ -38,6 +40,7 @@ export class ItemCatalogComponent implements OnInit, OnDestroy, DoCheck {
   readonly closed = output<void>();
   private readonly cache = new IndexedDbContentCache();
   readonly catalog = new EditorCatalog(this.cache);
+  readonly preview = signal<{ record: ContentRecord; entity?: DisplayItem } | null>(null);
   readonly books = inject(SourceBookFilterService);
   private readonly view = inject(ChangeDetectorRef);
   search = '';
@@ -89,6 +92,22 @@ export class ItemCatalogComponent implements OnInit, OnDestroy, DoCheck {
   }
   searchChanged() { this.catalog.scheduleSearch(() => this.query()); }
   nextPage(direction: number) { void this.catalog.nextPage(direction, this.query()); }
+  catalogReference(record: ContentRecord) {
+    const revision = this.catalog.revision();
+    return revision ? contentReference(record, revision) : undefined;
+  }
+  async openPreview(record: ContentRecord) {
+    const revision = this.catalog.revision();
+    if (!revision) return;
+    const request = { record };
+    this.preview.set(request);
+    try {
+      const entity = await createItemSnapshot(this.cache, record, revision);
+      if (!this.disposed && this.preview() === request && this.catalog.revision() === revision) {
+        this.preview.set({ record, entity });
+      }
+    } catch { /* The catalog's local description is still available. */ }
+  }
   hasExisting(record: ContentRecord) {
     const entries = this.sheet().inventory ?? [];
     return this.membership.has(entries, catalogEntryKeys, JSON.stringify(['key', record.key]))
