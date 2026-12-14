@@ -143,7 +143,7 @@ describe('Sheet navigation and mobile health integration', () => {
     open(6); expect(scrollY).toBe(100);
   });
 
-  it('pins the phone identity and reveals the status on the first upward scroll', () => {
+  it('pins the phone identity and moves the rest of the header by the scroll distance', () => {
     const { fixture } = setup(true);
     const host = fixture.nativeElement as HTMLElement;
     const identity = host.querySelector<HTMLElement>('.sheet-identity')!;
@@ -152,6 +152,8 @@ describe('Sheet navigation and mobile health integration', () => {
     let scrollY = 0;
     vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => scrollY);
     vi.spyOn(tabs.previousElementSibling!, 'getBoundingClientRect').mockImplementation(() => ({ top: 300 - scrollY } as DOMRect));
+    vi.spyOn(status as HTMLElement, 'offsetHeight', 'get').mockReturnValue(200);
+    const hidden = () => host.style.getPropertyValue('--sheet-status-scroll');
     const scroll = (top: number) => {
       scrollY = top;
       window.dispatchEvent(new Event('scroll'));
@@ -163,15 +165,19 @@ describe('Sheet navigation and mobile health integration', () => {
     expect(identity.querySelector('app-mobile-character-header h1')).not.toBeNull();
     expect(status.contains(identity)).toBe(false);
     scroll(100);
-    expect(host.classList.contains('phone-status-hidden')).toBe(false);
+    expect(hidden()).toBe('0px');
+    scroll(140);
+    expect(hidden()).toBe('40px');
     scroll(650);
-    expect(host.classList.contains('phone-status-hidden')).toBe(true);
-    scroll(649);
-    expect(host.classList.contains('phone-status-hidden')).toBe(false);
-    scroll(680);
-    expect(host.classList.contains('phone-status-hidden')).toBe(true);
+    expect(hidden()).toBe('200px');
+    scroll(630);
+    expect(hidden()).toBe('180px');
+    scroll(600);
+    expect(hidden()).toBe('150px');
+    scroll(610);
+    expect(hidden()).toBe('160px');
     scroll(0);
-    expect(host.classList.contains('phone-status-hidden')).toBe(false);
+    expect(hidden()).toBe('0px');
   });
 
   it('marks mobile health edits as unsaved and persists the same data through Quick Save', async () => {

@@ -31,7 +31,7 @@ import { NotesPageComponent } from './notes-page.component';
 
 @Component({
   selector: 'app-character-sheet',
-  host: { class: 'block w-full min-w-0 max-w-full', '[attr.data-sheet-mode]': 'layout.mode()', '[class.short-tablet]': 'layout.shortTablet()', '[class.phone-status-hidden]': 'phoneStatusHidden()' },
+  host: { class: 'block w-full min-w-0 max-w-full', '[attr.data-sheet-mode]': 'layout.mode()', '[class.short-tablet]': 'layout.shortTablet()', '[style.--sheet-status-scroll.px]': 'phoneStatusScroll()' },
   imports: [BastionsPageComponent, ScrollToTopComponent, MobileCharacterHeaderComponent, MobileCombatPageComponent, MobileCharacterInfoPageComponent, MobileSheetStatusComponent, MobileSheetActionsComponent, SwipePagesDirective, CharacterUpdateNoticeComponent, UiIconComponent,
     ThemePickerComponent,
     ScrollableTabsDirective,
@@ -64,7 +64,9 @@ import { NotesPageComponent } from './notes-page.component';
         </header>
         </div>
 
-        <div #sheetStatus class="sheet-status bg-surface">
+        <div #sheetStatus class="sheet-status bg-surface"
+          [style.clip-path]="phoneStatusScroll() ? 'inset(var(--sheet-status-offset) 0 0)' : null"
+          (focusin)="revealPhoneStatus()">
         <app-character-update-notice [characterId]="store.nativeCharacterId()" [characterName]="characterData()?.character?.name || 'Unnamed Character'" [loadedVersion]="session.loadedVersion()" [busy]="isSaving()" (refresh)="refreshCharacter()" />
         <!-- Desktop action bar -->
         <div class="desktop-actions hidden sm:flex sm:flex-wrap items-center gap-2 mb-4">
@@ -217,7 +219,7 @@ export class CharacterSheetComponent implements OnDestroy {
   private readonly tabsOrigin = viewChild<ElementRef<HTMLElement>>('tabsOrigin');
   private readonly identity = viewChild<ElementRef<HTMLElement>>('sheetIdentity');
   private readonly status = viewChild<ElementRef<HTMLElement>>('sheetStatus');
-  protected readonly phoneStatusHidden = signal(false);
+  protected readonly phoneStatusScroll = signal(0);
   private lastHeaderScroll = 0;
   private previousMode = this.layout.mode();
   private readonly pageScroll = new Map<string, number>();
@@ -237,15 +239,19 @@ export class CharacterSheetComponent implements OnDestroy {
   @HostListener('window:scroll')
   protected updatePhoneHeader() {
     if (this.layout.mode() !== 'phone') return;
+    const status = this.status()?.nativeElement;
+    if (!status) return;
     const top = Math.max(0, window.scrollY);
-    const previous = this.lastHeaderScroll;
+    const delta = top - this.lastHeaderScroll;
     this.lastHeaderScroll = top;
-    if (top < previous || top === 0) this.phoneStatusHidden.set(false);
-    else if (top > previous && !this.phoneStatusHidden() && top >= this.headerScrollRange()
-      && !this.status()?.nativeElement.querySelector(':focus-visible, dialog[open], [aria-modal="true"]')) {
-      this.phoneStatusHidden.set(true);
-    }
+    if (!delta) return;
+    if (status.querySelector(':focus-visible, dialog[open], [aria-modal="true"]')) return;
+    const height = status.offsetHeight;
+    // Hide only the portion that has passed the pinned identity in normal document flow.
+    const maxHidden = Math.min(height, Math.max(0, top - this.headerScrollRange() + height));
+    this.phoneStatusScroll.update(hidden => Math.min(maxHidden, Math.max(0, hidden + delta)));
   }
+  protected revealPhoneStatus() { this.phoneStatusScroll.set(0); }
   hasUnsavedChanges() { return this.unsavedChangesGuard.hasUnsavedChanges(this.characterData()); }
   switchPage(page: number, restoreScroll = true) {
     if (!this.pages().some(entry => entry.id === page) || page === this.currentPage()) return;
@@ -292,7 +298,7 @@ export class CharacterSheetComponent implements OnDestroy {
       const page = untracked(() => this.currentPage());
       if (mode !== this.previousMode && typeof window !== 'undefined') {
         this.lastHeaderScroll = Math.max(0, window.scrollY);
-        this.phoneStatusHidden.set(false);
+        this.revealPhoneStatus();
         this.viewportScroll.set(this.previousMode, window.scrollY);
         const top = this.viewportScroll.get(mode);
         if (top !== undefined && !this.element.nativeElement.querySelector('dialog[open], [aria-modal="true"]')) {

@@ -19,10 +19,9 @@
 :host([data-sheet-mode='tablet']) .sheet-main { margin-block: .5rem; }
 
 :host([data-sheet-mode='phone']) {
-  --sheet-status-offset: var(--sheet-status-height, 0px);
+  --sheet-status-offset: min(var(--sheet-status-scroll, 0px), var(--sheet-status-height, 0px));
   --sheet-status-top: calc(var(--safe-top) + var(--sheet-identity-height, 0px));
 }
-:host([data-sheet-mode='phone'].phone-status-hidden) { --sheet-status-offset: 0px; }
 :host([data-sheet-mode='phone']) .sheet-chrome { display: contents; }
 :host([data-sheet-mode='phone']) .sheet-identity {
   position: sticky;
@@ -31,10 +30,13 @@
   display: flow-root;
   padding-top: .5rem;
 }
-:host([data-sheet-mode='phone']) .sheet-status { position: sticky; top: var(--sheet-status-top); z-index: 31; }
-:host([data-sheet-mode='phone'].phone-status-hidden) .sheet-status { visibility: hidden; }
+:host([data-sheet-mode='phone']) .sheet-status {
+  position: sticky;
+  top: calc(var(--sheet-status-top) - var(--sheet-status-offset));
+  z-index: 31;
+}
 :host([data-sheet-mode='phone']) .sheet-tabs {
-  top: calc(var(--sheet-status-top) + var(--sheet-status-offset));
+  top: calc(var(--sheet-status-top) + var(--sheet-status-height, 0px) - var(--sheet-status-offset));
   padding-top: 0;
 }
 :host([data-sheet-mode='phone']) .sheet-tab-content {
