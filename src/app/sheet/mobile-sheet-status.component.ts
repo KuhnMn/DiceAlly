@@ -62,7 +62,7 @@ import { SheetHealthBarComponent } from './sheet-health-bar.component';
                 <button type="button" [disabled]="saving()" (click)="restMenu.open = false; longRest.emit()" class="min-h-11 w-full rounded px-3 py-2 text-left text-sm hover:bg-surface-container"><app-ui-icon name="rest" /> Long Rest</button>
               </div>
             </details>
-            <app-mobile-sheet-actions [expanded]="tablet()" class="min-w-0 flex-[2]" [actionsOnly]="true" [saving]="saving()" [openingEditor]="openingEditor()" [dirty]="dirty()" (save)="save.emit()" (edit)="edit.emit()" />
+            @if (!viewOnly()) { <app-mobile-sheet-actions [expanded]="tablet()" class="min-w-0 flex-[2]" [actionsOnly]="true" [saving]="saving()" [openingEditor]="openingEditor()" [dirty]="dirty()" (save)="save.emit()" (edit)="edit.emit()" /> }
           </div>
         </div>
       </div>
@@ -85,15 +85,15 @@ import { SheetHealthBarComponent } from './sheet-health-bar.component';
           <button type="button" (click)="adjust('heal')" [disabled]="!hasHpAdjustment()" class="min-h-11 rounded-lg bg-primary-container px-2 py-2 text-sm font-semibold text-on-primary-container disabled:opacity-40">Heal</button>
           <button type="button" (click)="adjust('temp')" [disabled]="!hasHpAdjustment()" class="min-h-11 rounded-lg bg-secondary-container px-2 py-2 text-sm font-semibold text-on-secondary-container disabled:opacity-40">Set temp HP</button>
         </div>
-        <p class="mb-4 text-xs text-on-surface-variant" role="status">{{ dirty() ? feedback() || 'Save the sheet to keep your changes.' : 'Changes are saved.' }}</p>
+        <p class="mb-4 text-xs text-on-surface-variant" role="status">{{ viewOnly() ? 'Changes are temporary.' : dirty() ? feedback() || 'Save the sheet to keep your changes.' : 'Changes are saved.' }}</p>
         <app-sheet-health-details [characterData]="sheet()" />
         <app-hit-dice-tracker [character]="character" />
         <h3 class="mb-2 text-sm font-semibold">Conditions & Effects ({{ sheet().conditions?.length ?? 0 }})</h3>
         <app-conditions [activeConditions]="sheet().conditions ?? []" [descriptions]="sheet().referenceDescriptions?.conditions ?? []" (conditionsChanged)="sheet().conditions = $event" />
         </div>
-        <div data-health-footer class="flex shrink-0 justify-end border-t border-outline-variant bg-surface px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        @if (!viewOnly()) { <div data-health-footer class="flex shrink-0 justify-end border-t border-outline-variant bg-surface px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
           <button type="button" [disabled]="saving() || !dirty()" (click)="save.emit()" class="min-h-11 rounded-lg bg-primary-container px-4 py-2 text-sm font-semibold text-on-primary-container disabled:opacity-50">{{ saving() ? 'Saving…' : dirty() ? 'Save changes' : 'Saved' }}</button>
-        </div>
+        </div> }
       </dialog>
     }
   `,
@@ -102,6 +102,7 @@ export class MobileSheetStatusComponent implements OnDestroy {
   private readonly store = inject(CharacterStore);
   private readonly concentration = inject(ConcentrationService);
   readonly tablet = input(false);
+  readonly viewOnly = input(false);
   readonly desktop = input(false);
   readonly sheet = input.required<ExportedCharacter>();
   readonly openingEditor = input(false);

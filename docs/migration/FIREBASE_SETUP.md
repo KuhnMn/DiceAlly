@@ -73,39 +73,22 @@ Unconfigured deployments deny protected application routes as well.
 
 ### Share codes
 
-The library's Export dialog shows or creates one permanent six-character Share Code per
-character, formatted like `K7M-P4R`. The alphabet omits I, O, 0 and 1 for easier spelling.
-Codes are random, and occupied codes are retried without overwriting another character's link.
-Reopening Share on any device reuses the character's existing code.
+In **Your Characters**, open **Share / Export** and choose **Manage Access**.
+Create a one-time **Import as New**, **View Only**, or **Can Edit** code.
+Codes expire within 24 hours and can be changed or revoked while open.
+The recipient reviews the character and permission before accepting the code.
 
-Creating a code first syncs the saved character and refuses unsynced changes or unresolved
-conflicts. Existing codes remain available for revocation even while edits are unsynced.
-Only a small `{ownerUid, characterId}` link is stored at `characterCodes/<code>`, with the
-owner's reverse lookup at `users/<uid>/shareCodes/<characterId>`. No extra character body is
-uploaded. Approved users can read a character while its reciprocal share link is active;
-unshared characters, account settings, character lists and code lists remain private.
-An import reads the latest synced character, verifies its hash and assigns a new UUID.
-Imported copies remain independent: revocation does not remove somebody else's import.
+**Import as New** creates an independent character. **View Only** and **Can Edit**
+bind access to the recipient account and list the character under **Shared Characters**.
+View-only changes are temporary. Editing saves to the owner’s character. An outdated
+draft stays open if another save has advanced the cloud revision. Reload Latest
+loads the current cloud version. The owner can change or revoke accepted access.
 
-Codes have no time limit. Revoke Code atomically removes the link and reverse lookup, without
-deleting the original character. Character deletion atomically removes both alongside its
-cloud body, retaining only the existing sync tombstone. Offline deletion completes on the
-next successful sync. Restoring a character does not restore a revoked share code.
-Database rules enforce reciprocal links, one code per character, ownership, membership and
-revision checks; interrupted requests or simultaneous devices cannot leave duplicate links.
-
-Publish `firebase/database.rules.json` together with the updated client. Old snapshot creation
-and redemption are disabled. On each account's first successful cleanup in an app session,
-sync removes that owner's old `characterShares` snapshots in batches of ten; failed cleanup
-is reported and retried on the next sync without blocking normal character synchronization.
-Original characters and recipients' imported copies are retained. Accounts that never return
-will not run client cleanup; an administrator can remove the retired `characterShares` node
-in the Firebase console to reclaim all remaining snapshot storage. The new sharing system
-does not use that node.
-
-The emulator tests cover short codes, collisions, simultaneous creation, live-version reads,
-revocation, deletion, owner-scoped legacy cleanup and denied access to unshared data. No
-backend service, scheduled cleanup job, or Firebase Storage bucket is required.
+Publish `firebase/database.rules.json` with the updated client. This retires the
+old permanent six-character codes. Previously imported copies stay in the
+recipient’s library. The rules enforce approved accounts, single acceptance,
+account-bound grants, and revision-checked writes. Character deletion removes
+active grants and code records together with the cloud body.
 
 ### Account preferences
 

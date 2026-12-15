@@ -1,3 +1,4 @@
+import { SHARE_ROLE_LABEL } from '../characters/sync/firebase-character-shares';
 import { UiIconComponent } from '../ui-icon.component';
 import { Component, inject, signal, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -6,7 +7,7 @@ import { NavigationCancel, NavigationEnd, NavigationError, NavigationSkipped, Na
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CharacterLibraryService, CharacterSummary, CharacterImportResult } from '../characters/character-library.service';
 
-import { CharacterSharingService } from '../characters/character-sharing.service';
+import { CharacterSharingService, SharePreview } from '../characters/character-sharing.service';
 
 import { ThemePickerComponent } from '../theme-picker.component';
 import { ExportOptionsModalComponent } from './export-options-modal.component';
@@ -66,6 +67,9 @@ import { LibraryNavigationComponent } from '../library-navigation.component';
                       <div class="character-title">
                         <h3 class="text-lg font-semibold text-on-surface [overflow-wrap:anywhere]">{{ char.name }}</h3>
                         <p class="character-level text-sm text-on-surface-variant">Level {{ char.level }}</p>
+                        @if (sharedCounts()[char.characterId]; as count) {
+                          <span class="rounded-full bg-secondary-container px-2 py-1 text-xs text-on-secondary-container">Shared with {{ count }} {{ count === 1 ? 'person' : 'people' }}</span>
+                        }
                       </div>
                       <p class="character-description text-sm text-on-surface-variant [overflow-wrap:anywhere]">{{ char.description }}</p>
                     </div>
@@ -86,7 +90,7 @@ import { LibraryNavigationComponent } from '../library-navigation.component';
                       (click)="downloadCharacter(char.characterId)"
                       class="px-2 py-2 bg-secondary-container text-on-secondary-container font-medium rounded text-sm hover:bg-secondary transition-colors"
                     >
-                      Export
+                      Share / Export
                     </button>
                     <button
                       (click)="requestDeleteCharacter(char)"
@@ -111,6 +115,39 @@ import { LibraryNavigationComponent } from '../library-navigation.component';
         </section>
       }
 
+      @if (sharing.available()) {
+        <section class="character-library mb-12" aria-labelledby="shared-characters-title">
+          <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h2 id="shared-characters-title" class="text-2xl font-bold">Shared Characters</h2>
+            <button type="button" class="min-h-10 rounded-lg border border-outline-variant px-3 text-sm"
+              [disabled]="loadingShared()" (click)="reloadShared()">Refresh</button>
+          </div>
+          @if (sharedError()) { <p role="alert" class="text-sm text-error">{{ sharedError() }}</p> }
+          @else if (loadingShared()) { <p role="status" class="text-sm">Loading shared characters…</p> }
+          <div class="grid gap-3 md:grid-cols-2">
+            @for (entry of sharedCharacters(); track entry.ownerUid + '/' + entry.characterId) {
+              <article class="min-w-0 space-y-2 rounded-xl border border-outline-variant bg-surface-container-low p-3">
+                <div class="flex flex-wrap items-center gap-2">
+                  <h3 class="font-semibold [overflow-wrap:anywhere]">{{ entry.record.sheet.character?.name || 'Unnamed Character' }}</h3>
+                  <span class="rounded-full px-2 py-1 text-xs font-semibold"
+                    [class.bg-secondary-container]="entry.access.role === 'view'" [class.text-on-secondary-container]="entry.access.role === 'view'"
+                    [class.bg-tertiary-container]="entry.access.role === 'edit'" [class.text-on-tertiary-container]="entry.access.role === 'edit'">{{ roleLabel[entry.access.role] }}</span>
+                </div>
+                <p class="text-sm text-on-surface-variant [overflow-wrap:anywhere]">Level {{ entry.record.sheet.character?.level ?? 1 }} · Shared by {{ entry.access.ownerName }}</p>
+                <div class="flex flex-wrap gap-2">
+                  <a [routerLink]="['/shared-characters', entry.ownerUid, entry.characterId]" class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary">Open</a>
+                  @if (entry.access.role === 'edit') {
+                    <a [routerLink]="['/shared-characters', entry.ownerUid, entry.characterId, 'edit']" class="rounded-lg bg-secondary-container px-4 py-2 text-sm font-semibold text-on-secondary-container">Edit</a>
+                  }
+                </div>
+              </article>
+            } @empty {
+              @if (!loadingShared() && !sharedError()) { <p class="text-sm text-on-surface-variant">Enter a Share Code to open a character shared with you.</p> }
+            }
+          </div>
+        </section>
+      }
+
       <!-- Import Section -->
       <section class="character-import border-t-2 border-outline pt-8" aria-labelledby="character-import-title">
         <h2 id="character-import-title" class="text-3xl font-bold mb-2">Import Character</h2>
@@ -125,7 +162,7 @@ import { LibraryNavigationComponent } from '../library-navigation.component';
                 [(ngModel)]="importUrl"
                 type="text"
                 (keydown.enter)="importFromUrl()"
-                placeholder="K7M-P4R"
+                placeholder="K7MP-4R2A-BCDE-FGHJ"
                 autocapitalize="characters"
                 spellcheck="false"
                 class="min-w-0 flex-1 px-4 py-2 border-2 border-outline-variant rounded focus:ring-2 focus:ring-primary focus:border-primary outline-none bg-surface text-on-surface"
@@ -138,13 +175,26 @@ import { LibraryNavigationComponent } from '../library-navigation.component';
                 @if (isLoadingUrl()) {
                   <span class="inline-block animate-spin"><app-ui-icon name="loader" /></span>
                 } @else {
-                  Load
+                  Review Code
                 }
               </button>
             </div>
-            <p class="text-xs text-on-surface-variant mt-2">Paste a Share Code from another approved user. You will receive your own independent copy.</p>
+            <p class="text-xs text-on-surface-variant mt-2">Enter a one-time code to open a shared character or import your own copy.</p>
           </label>
         </div>
+
+        @if (sharePreview(); as preview) {
+          <section aria-label="Review Share Code" class="mb-4 rounded-lg border border-outline-variant bg-surface-container-low p-3">
+            <h3 class="font-semibold [overflow-wrap:anywhere]">{{ preview.invitation.name }} · {{ roleLabel[preview.invitation.role] }}</h3>
+            <p class="mb-3 text-sm text-on-surface-variant [overflow-wrap:anywhere]">Shared by {{ preview.invitation.ownerName }}</p>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" class="rounded-lg bg-primary px-4 py-2 font-semibold text-on-primary"
+                [disabled]="isLoadingUrl()" (click)="acceptShare()">{{ preview.invitation.role === 'copy' ? 'Import as New' : 'Accept Access' }}</button>
+              <button type="button" class="rounded-lg border border-outline-variant px-4 py-2"
+                [disabled]="isLoadingUrl()" (click)="sharePreview.set(null)">Cancel</button>
+            </div>
+          </section>
+        }
 
         @if (importError(); as error) {
           <div class="mb-6 p-4 bg-error-container text-on-error-container rounded-lg">
@@ -227,7 +277,14 @@ export class ImportComponent {
   protected library = inject(CharacterLibraryService);
   readonly creatorAvailable = true;
   private reloadVersion = 0;
-  private sharing = inject(CharacterSharingService);
+  protected readonly sharing = inject(CharacterSharingService);
+  readonly roleLabel = SHARE_ROLE_LABEL;
+  readonly sharePreview = signal<SharePreview | null>(null);
+  readonly sharedCharacters = signal<Awaited<ReturnType<CharacterSharingService['sharedCharacters']>>>([]);
+  readonly loadingShared = signal(false);
+  readonly sharedError = signal('');
+  readonly sharedCounts = signal<Record<string, number>>({});
+  private sharedRequest = 0;
   private router = inject(Router);
 
   importUrl = '';
@@ -251,6 +308,17 @@ export class ImportComponent {
         }
       } else if (event instanceof NavigationEnd || event instanceof NavigationCancel || event instanceof NavigationError || event instanceof NavigationSkipped) {
         this.openingCharacter.set(null);
+      }
+    });
+    effect(() => {
+      if (this.sharing.available()) {
+        this.sharing.changed();
+        void this.reloadShared();
+      } else {
+        this.sharedRequest++;
+        this.sharedCharacters.set([]);
+        this.sharedCounts.set({});
+        this.sharePreview.set(null);
       }
     });
     // Watch for save events and reload
@@ -295,25 +363,54 @@ export class ImportComponent {
     } finally { this.isConvertingLegacy.set(false); }
   }
 
-  async importFromUrl() {
-    if (!this.importUrl.trim()) return;
-
-    this.isLoadingUrl.set(true);
+  async reloadShared() {
+    const request = ++this.sharedRequest;
+    this.loadingShared.set(true);
+    this.sharedError.set('');
     try {
-      const jsonContent = JSON.stringify(await this.sharing.redeem(this.importUrl));
-
-      const result = await this.library.importCharacterFromJson(jsonContent);
-      this.handleImportResult(result, jsonContent);
-      this.importUrl = ''; // Clear URL on success
+      const [entries, counts] = await Promise.all([this.sharing.sharedCharacters(), this.sharing.grantCounts()]);
+      if (request === this.sharedRequest) {
+        this.sharedCharacters.set(entries);
+        this.sharedCounts.set(counts);
+      }
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Unknown error';
-      this.importError.set({
-        code: 'UNKNOWN',
-        message: `Could not import this share code: ${message}`,
-      });
-    } finally {
-      this.isLoadingUrl.set(false);
-    }
+      if (request === this.sharedRequest) this.sharedError.set(String(error));
+    } finally { if (request === this.sharedRequest) this.loadingShared.set(false); }
+  }
+
+  async importFromUrl() {
+    if (!this.importUrl.trim() || this.isLoadingUrl()) return;
+    this.isLoadingUrl.set(true);
+    this.sharePreview.set(null);
+    this.clearImportError();
+    try { this.sharePreview.set(await this.sharing.preview(this.importUrl)); }
+    catch (error) { this.importError.set({ code: 'UNKNOWN', message: String(error) }); }
+    finally { this.isLoadingUrl.set(false); }
+  }
+
+  async acceptShare() {
+    const preview = this.sharePreview();
+    if (!preview || this.isLoadingUrl()) return;
+    this.isLoadingUrl.set(true);
+    this.clearImportError();
+    try {
+      const result = await this.sharing.accept(preview);
+      if ('ownerUid' in result) {
+        this.sharePreview.set(null);
+        this.importUrl = '';
+        await this.router.navigate(['/shared-characters', result.ownerUid, result.characterId]);
+      } else {
+        const json = JSON.stringify(result);
+        const imported = await this.library.importCharacterFromJson(json);
+        this.handleImportResult(imported, json);
+        if (imported.success || imported.error?.code === 'IMPORT_CONFLICT') {
+          this.sharePreview.set(null);
+          this.importUrl = '';
+          await this.sharing.finishCopy(preview).catch(() => undefined);
+        }
+      }
+    } catch (error) { this.importError.set({ code: 'UNKNOWN', message: String(error) }); }
+    finally { this.isLoadingUrl.set(false); }
   }
 
   async loadCharacter(characterId: string) {

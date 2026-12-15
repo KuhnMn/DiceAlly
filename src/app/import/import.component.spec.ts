@@ -13,7 +13,7 @@ describe('Old-export import controls', () => {
       summaries: vi.fn().mockResolvedValue([]), importCharacterFromJson: vi.fn().mockResolvedValue(conflict),
       importLegacyCharacterFromJson: vi.fn().mockResolvedValue(conflict) };
     TestBed.configureTestingModule({ providers: [provideRouter([]),
-      { provide: CharacterLibraryService, useValue: library }, { provide: CharacterSharingService, useValue: {} }] });
+      { provide: CharacterLibraryService, useValue: library }, { provide: CharacterSharingService, useValue: { available: () => false } }] });
     const fixture = TestBed.createComponent(ImportComponent);
     const component = fixture.componentInstance;
     const json = '{"character":{"name":"Legacy"}}';
@@ -36,7 +36,7 @@ describe('Character library loading indicators', () => {
   function setup(summaries = vi.fn().mockResolvedValue([character]), routes: Parameters<typeof provideRouter>[0] = []) {
     const library = { changed: signal(0), error: signal(''), migrationIssues: signal([]), storageBytes: signal(0), summaries };
     TestBed.configureTestingModule({ providers: [provideRouter(routes),
-      { provide: CharacterLibraryService, useValue: library }, { provide: CharacterSharingService, useValue: {} }] });
+      { provide: CharacterLibraryService, useValue: library }, { provide: CharacterSharingService, useValue: { available: () => false } }] });
     const fixture = TestBed.createComponent(ImportComponent);
     fixture.detectChanges();
     return { fixture, component: fixture.componentInstance, library, router: TestBed.inject(Router) };

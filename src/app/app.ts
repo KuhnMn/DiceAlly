@@ -40,7 +40,13 @@ export class App {
     // Load and apply the saved theme on startup.
     inject(ThemeService);
     this.router.events.pipe(takeUntilDestroyed()).subscribe(event => {
-      if (event instanceof NavigationEnd) this.sheetOpen.set(/^\/(?:sheet|characters\/(?!new(?:\/|$))[^/]+)\/?$/.test(event.urlAfterRedirects.split('?')[0]));
+      if (!(event instanceof NavigationEnd)) return;
+      const path = event.urlAfterRedirects.split('?')[0];
+      this.sheetOpen.set(/^\/(?:sheet|characters\/(?!new(?:\/|$))[^/]+|shared-characters\/[^/]+\/[^/]+)\/?$/.test(path));
+      if (this.characterStore.sharedCharacter() && !path.startsWith('/shared-characters/')) {
+        this.characterStore.clearNativeContext();
+        this.characterStore.setCharacter(null);
+      }
     });
     effect(() => {
       const accessible = this.account.accessible();

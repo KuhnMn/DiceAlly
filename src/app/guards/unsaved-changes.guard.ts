@@ -15,7 +15,7 @@ export class UnsavedChangesGuard {
   }
 
   hasUnsavedChanges(data: any): boolean {
-    if (!data) return false;
+    if (!data || this.store.sharedCharacter()?.role === 'view') return false;
     return this.store.hasNoteDraftChanges() || JSON.stringify(data) !== this.lastSavedState;
   }
 

@@ -33,7 +33,7 @@ With no Firebase settings, configuration generation succeeds, but protected rout
 remain unavailable. Partial Firebase settings fail with the missing variable names.
 Browser configuration is public; never supply service-account credentials.
 
-Sharing uses permanent, revocable Firebase share codes such as `K7M-P4R`.
+DiceAlly uses one-time Share Codes for independent imports and account-bound character access.
 The Cloudflare temporary-upload service and its runtime token are no longer used.
 See the Firebase guide for the current sharing and synchronization behavior.
 

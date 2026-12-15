@@ -20,7 +20,7 @@ import { SwipePagesDirective } from '../sheet/swipe-pages.directive';
 import { AppDialogService } from '../services/app-dialog.service';
 import { MonstersEditorComponent } from './monsters-editor.component';
 import { ItemsEditorComponent } from './items-editor.component';
-import { ChangeDetectorRef, Component, DestroyRef, HostListener, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, HostListener, Injector, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -29,6 +29,8 @@ import { CharacterHelpersService } from '../sheet/character-helpers.service';
 import { canonicalDocument } from '../rules/canonical-document';
 import { CharacterRecord } from '../characters/character-repository';
 import { CharacterLibraryService } from '../characters/character-library.service';
+import { CharacterSharingService } from '../characters/character-sharing.service';
+import type { SharedCharacterKey } from '../characters/sync/firebase-character-shares';
 import { DEFENSE_ABILITIES, emptyBasicCharacter, validateBasicInfo } from './basic-info';
 import { OtherProficienciesComponent } from './other-proficiencies.component';
 import { SpellSlotsComponent } from './spell-slots.component';
@@ -56,6 +58,9 @@ export class LocalEditorComponent implements OnInit {
   private readonly dialogs = inject(AppDialogService);
   private readonly view = inject(ChangeDetectorRef);
   private readonly library = inject(CharacterLibraryService);
+  private readonly injector = inject(Injector);
+  private get sharing() { return this.injector.get(CharacterSharingService); }
+  sharedCharacter: SharedCharacterKey | null = null;
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -102,6 +107,9 @@ export class LocalEditorComponent implements OnInit {
 
   ngOnInit() {
     this.route.data.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(data => {
+      const ownerUid = this.route.snapshot.paramMap.get('owner');
+      const characterId = this.route.snapshot.paramMap.get('id');
+      this.sharedCharacter = ownerUid && characterId ? { ownerUid, characterId } : null;
       if (data['editorCharacter']) this.open(data['editorCharacter'], true);
     });
   }
@@ -111,9 +119,19 @@ export class LocalEditorComponent implements OnInit {
   async refreshCharacter() {
     if (this.busy()) return;
     try {
+      if (!await this.canLeave()) return;
+      const key = this.sharedCharacter;
+      if (key) {
+        const { record, access } = await this.sharing.open(key);
+        if (access.role !== 'edit') {
+          await this.router.navigate(['/shared-characters', key.ownerUid, key.characterId]);
+          return;
+        }
+        this.open(record, true);
+        return;
+      }
       const record = await this.library.get(this.character.characterUuid!);
       if (!record) { await this.router.navigateByUrl('/'); return; }
-      if (!await this.canLeave()) return;
       this.open(record, true);
     } catch (error) { this.error.set(String(error)); }
   }
@@ -187,10 +205,11 @@ export class LocalEditorComponent implements OnInit {
       validateBasicInfo(this.sheet);
       if (this.character.calculateAC) this.character.armorClass = this.basicInfo.calculatedAc.ac;
       const snapshot = structuredClone(this.sheet);
-      this.version = await this.library.save(snapshot, this.version);
+      const key = this.sharedCharacter;
+      this.version = key ? await this.sharing.save(key, snapshot, this.version) : await this.library.save(snapshot, this.version);
       this.view.markForCheck();
       this.savedState = canonicalDocument(snapshot);
-      this.message.set('Character saved on this device.');
+      this.message.set(key ? 'Shared character saved.' : 'Character saved on this device.');
     } catch (error) { this.error.set(error instanceof Error ? error.message : String(error)); }
     finally { this.busy.set(false); }
   }
@@ -198,7 +217,9 @@ export class LocalEditorComponent implements OnInit {
   async viewSheet() {
     if (this.busy()) return;
     await this.save();
-    if (!this.error() && this.version > 0) await this.router.navigate(['/characters', this.character.characterUuid]);
+    const key = this.sharedCharacter;
+    if (!this.error() && this.version > 0) await this.router.navigate(key
+      ? ['/shared-characters', key.ownerUid, key.characterId] : ['/characters', this.character.characterUuid]);
   }
 
 }

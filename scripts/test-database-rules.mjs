@@ -10,7 +10,7 @@ const environment = await initializeTestEnvironment({
 try {
   await environment.clearDatabase();
   await environment.withSecurityRulesDisabled(async context => {
-    await set(ref(context.database(), 'members'), { alice: true, bob: true });
+    await set(ref(context.database(), 'members'), { alice: true, bob: true, carol: true });
   });
   const alice = environment.authenticatedContext('alice').database();
   const bob = environment.authenticatedContext('bob').database();
@@ -72,58 +72,73 @@ try {
   await assertFails(set(ref(bob, legacyPath), null));
   await assertSucceeds(update(ref(alice), { [legacyPath]: null }));
 
+  const carol = environment.authenticatedContext('carol').database();
   const sharedPath = 'users/alice/characters/sharedHero';
-  const shareUpdates = (uid, id, code) => ({
-    [`characterCodes/${code}`]: { ownerUid: uid, characterId: id },
-    [`users/${uid}/shareCodes/${id}`]: code,
-  });
+  const acl = 'characterAccess/alice/sharedHero';
+  const inbox = 'sharedCharacters/bob/alice/sharedHero';
+  const viewCode = 'BBBBBBBBBBBBBBBB', copyCode = 'CCCCCCCCCCCCCCCC', expiredCode = 'DDDDDDDDDDDDDDDD';
+  const invitation = role => ({ ownerUid: 'alice', characterId: 'sharedHero', ownerName: 'alice', name: 'Hero',
+    expiresAt: Date.now() + 3600000, role, copyId: '11111111-1111-4111-8111-111111111111' });
+  const putCode = (code, value) => ({ [`characterInvitations/${code}`]: value, [`invitationIndex/alice/sharedHero/${code}`]: true });
+  const grant = { role: 'view', code: viewCode, ownerName: 'alice', recipientName: 'bob' };
+  const shared = { ...record, body: 'updated', meta: { ...record.meta, revision: 2 } };
   await assertSucceeds(set(ref(alice, sharedPath), record));
-  const code = 'K7MP4R', codePath = `characterCodes/${code}`, indexPath = 'users/alice/shareCodes/sharedHero';
-  await assertFails(set(ref(alice, codePath), { ownerUid: 'alice', characterId: 'sharedHero' }));
-  await assertFails(set(ref(alice, indexPath), code));
-  await assertFails(update(ref(bob), shareUpdates('alice', 'sharedHero', code)));
-  await assertFails(update(ref(stranger), shareUpdates('stranger', 'sharedHero', code)));
-  await assertFails(update(ref(alice), shareUpdates('alice', 'missingHero', code)));
-  await assertFails(update(ref(alice), shareUpdates('alice', 'sharedHero', 'O0I1AB')));
-  await assertSucceeds(update(ref(alice), shareUpdates('alice', 'sharedHero', code)));
-  const link = (await assertSucceeds(get(ref(bob, codePath)))).val();
-  if (Object.keys(link).sort().join() !== 'characterId,ownerUid') throw new Error('Sharing stored a duplicate character.');
+  await assertFails(get(ref(bob, sharedPath)));
+  await assertFails(set(ref(alice, `characterInvitations/${viewCode}`), invitation('view')));
+  await assertFails(update(ref(bob), putCode(viewCode, invitation('view'))));
+  await assertFails(update(ref(alice), putCode(expiredCode, { ...invitation('view'), expiresAt: Date.now() - 1 })));
+  const view = invitation('view');
+  await assertSucceeds(update(ref(alice), putCode(viewCode, view)));
+  await assertSucceeds(update(ref(alice), putCode(copyCode, invitation('copy'))));
+  await assertFails(get(ref(anonymous, `characterInvitations/${viewCode}`)));
+  await assertFails(get(ref(bob, 'characterInvitations')));
+  await assertSucceeds(get(ref(bob, `characterInvitations/${viewCode}`)));
+  await assertFails(get(ref(bob, sharedPath)));
+  await assertFails(set(ref(bob, `${acl}/bob`), grant));
+  const acceptView = { [`characterInvitations/${viewCode}`]: { ...view, claimedBy: 'bob' }, [`${acl}/bob`]: grant, [inbox]: true };
+  await assertFails(update(ref(bob), { ...acceptView, [`${acl}/bob`]: { ...grant, role: 'edit' } }));
+  await assertFails(update(ref(bob), { ...acceptView, [inbox]: null }));
+  await assertSucceeds(update(ref(bob), acceptView));
+  await assertFails(get(ref(carol, `characterInvitations/${viewCode}`)));
+  await assertFails(update(ref(carol), {
+    [`characterInvitations/${viewCode}`]: { ...view, claimedBy: 'carol' },
+    [`${acl}/carol`]: { ...grant, recipientName: 'carol' },
+    'sharedCharacters/carol/alice/sharedHero': true,
+  }));
   await assertSucceeds(get(ref(bob, sharedPath)));
   await assertFails(get(ref(bob, 'users/alice/characters')));
-  await assertFails(get(ref(bob, 'users/alice/shareCodes')));
-  await assertFails(get(ref(bob, 'characterCodes')));
-  await assertFails(get(ref(anonymous, codePath)));
-  await assertFails(get(ref(stranger, sharedPath)));
-  await assertFails(set(ref(bob, sharedPath), { ...record, meta: { ...record.meta, revision: 2 } }));
-  await assertSucceeds(set(ref(bob, 'users/bob/characters/hero'), record));
-  await assertFails(update(ref(bob), shareUpdates('bob', 'hero', code))); // occupied codes cannot be overwritten
-  await assertFails(update(ref(alice), shareUpdates('alice', 'sharedHero', 'ABC234'))); // only one code per character
-  const updatedShared = { ...record, body: 'latest saved version', meta: { ...record.meta, revision: 2 } };
-  await assertSucceeds(set(ref(alice, sharedPath), updatedShared));
-  if ((await assertSucceeds(get(ref(bob, sharedPath)))).val().body !== updatedShared.body) throw new Error('Share did not resolve the latest character.');
-  await assertFails(set(ref(alice, codePath), null)); // reciprocal links must be removed together
-  await assertFails(set(ref(alice, indexPath), null));
-  await assertFails(update(ref(bob), { [codePath]: null, [indexPath]: null }));
-  await assertSucceeds(update(ref(alice), { [codePath]: null, [indexPath]: null }));
-  await assertFails(get(ref(bob, sharedPath)));
-  if ((await assertSucceeds(get(ref(bob, codePath)))).exists()) throw new Error('Revocation retained the code.');
-  await assertSucceeds(update(ref(alice), shareUpdates('alice', 'sharedHero', code)));
+  await assertFails(get(ref(bob, 'sharedCharacters/alice')));
+  await assertFails(set(ref(bob, sharedPath), shared));
+  await assertFails(set(ref(bob, `${acl}/bob/role`), 'edit'));
+  await assertSucceeds(set(ref(alice, `${acl}/bob/role`), 'edit'));
+  await assertSucceeds(set(ref(bob, sharedPath), shared));
+  await assertFails(set(ref(bob, sharedPath), { ...shared, body: 'stale' }));
   const sharedDeleted = { meta: { ...record.meta, revision: 3, deleted: true } };
-  await assertFails(set(ref(alice, sharedPath), sharedDeleted)); // cannot leave a live link behind
-  await assertSucceeds(update(ref(alice), { [sharedPath]: sharedDeleted, [codePath]: null, [indexPath]: null }));
-  if ((await assertSucceeds(get(ref(alice, indexPath)))).exists()) throw new Error('Deletion retained the owner index.');
-  if ((await assertSucceeds(get(ref(bob, codePath)))).exists()) throw new Error('Deletion retained the public code.');
+  await assertFails(set(ref(bob, sharedPath), sharedDeleted));
+  await assertSucceeds(set(ref(alice, `${acl}/bob/role`), 'view'));
+  await assertFails(set(ref(bob, sharedPath), { ...shared, meta: { ...shared.meta, revision: 3 } }));
+  await assertFails(set(ref(alice, `${acl}/bob`), null));
+  await assertSucceeds(update(ref(alice), { [`${acl}/bob`]: null, [inbox]: null }));
   await assertFails(get(ref(bob, sharedPath)));
-  await assertFails(update(ref(alice), shareUpdates('alice', 'sharedHero', code)));
-  await assertSucceeds(set(ref(alice, sharedPath), { ...record, meta: { ...record.meta, revision: 4 } }));
-  await assertFails(get(ref(bob, sharedPath))); // restoring a character does not resurrect a revoked link
+  await assertFails(update(ref(bob), acceptView));
 
-  await assertSucceeds(set(ref(alice, 'users/alice/characters/raceHero'), record));
-  const simultaneousShares = await Promise.allSettled([
-    update(ref(alice), shareUpdates('alice', 'raceHero', 'ABC234')),
-    update(ref(alice), shareUpdates('alice', 'raceHero', 'DEF567')),
-  ]);
-  if (simultaneousShares.filter(result => result.status === 'fulfilled').length !== 1) throw new Error('Concurrent sharing created duplicate codes.');
+  const copy = (await get(ref(carol, `characterInvitations/${copyCode}`))).val();
+  const copyPointer = 'copyAccess/carol/alice/sharedHero';
+  await assertFails(set(ref(carol, copyPointer), copyCode));
+  await assertSucceeds(update(ref(carol), {
+    [copyPointer]: copyCode, [`characterInvitations/${copyCode}`]: { ...copy, claimedBy: 'carol' },
+  }));
+  await assertSucceeds(get(ref(carol, sharedPath)));
+  await assertFails(set(ref(carol, sharedPath), { ...shared, meta: { ...shared.meta, revision: 3 } }));
+  await assertFails(get(ref(bob, `characterInvitations/${copyCode}`)));
+  await assertFails(set(ref(alice, sharedPath), sharedDeleted));
+  await assertSucceeds(update(ref(alice), { [sharedPath]: sharedDeleted,
+    [`characterInvitations/${viewCode}`]: null, [`invitationIndex/alice/sharedHero/${viewCode}`]: null,
+    [`characterInvitations/${copyCode}`]: null, [`invitationIndex/alice/sharedHero/${copyCode}`]: null,
+  }));
+  await assertSucceeds(set(ref(alice, sharedPath), { ...record, meta: { ...record.meta, revision: 4 } }));
+  await assertFails(get(ref(carol, sharedPath)));
+
   const next = { ...record, meta: { ...record.meta, revision: 2 } };
   const racing = await Promise.allSettled([set(ref(alice, path), next), set(ref(alice, path), next)]);
   if (racing.filter(result => result.status === 'fulfilled').length !== 1) throw new Error('Concurrent saves did not have exactly one winner.');

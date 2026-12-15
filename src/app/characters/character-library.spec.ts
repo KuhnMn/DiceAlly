@@ -7,6 +7,10 @@ import { CharacterStore } from '../stores/character.store';
 import { emptyBasicCharacter } from '../editor/basic-info';
 import { IndexedDbCharacterRepository } from './indexeddb-character-repository';
 import { IndexedDbContentCache } from '../content/content-cache';
+import { CharacterSharingService } from './character-sharing.service';
+import { UnsavedChangesGuard } from '../guards/unsaved-changes.guard';
+import { ActivatedRouteSnapshot, convertToParamMap, provideRouter, RedirectCommand } from '@angular/router';
+import { resolveSharedEditorCharacter } from './character-route';
 
 describe('Shared creator/viewer library', () => {
   beforeEach(() => {
@@ -51,6 +55,45 @@ describe('Shared creator/viewer library', () => {
     expect(saved.sheet.notes).toEqual(sheet.notes);
     expect(saved.sheet.creatorWizard).toEqual(sheet.creatorWizard);
     expect((await library.summaries()).some(row => row.characterId === saved.id)).toBe(true);
+  });
+
+  it('keeps view-only changes detached and connects edit sessions to the shared revision', async () => {
+    const original = emptyBasicCharacter();
+    const id = original.character!.characterUuid!;
+    const record = { id, sheet: original, version: 7, updatedAt: new Date().toISOString() };
+    const open = vi.fn().mockResolvedValue({ access: { role: 'view' }, record });
+    const save = vi.fn().mockResolvedValue(8);
+    TestBed.overrideProvider(CharacterSharingService, { useValue: { open, save } });
+    const session = TestBed.inject(CharacterSessionService), store = TestBed.inject(CharacterStore);
+    const key = { ownerUid: 'owner', characterId: id };
+    await session.openShared(key);
+    expect(store.nativeSave).toBeUndefined();
+    store.characterData()!.character!.currentHp = 999;
+    expect(original.character!.currentHp).not.toBe(999);
+    expect(TestBed.inject(UnsavedChangesGuard).hasUnsavedChanges(store.characterData())).toBe(false);
+    expect(await TestBed.inject(CharacterLibraryService).get(id)).toBeUndefined();
+
+    open.mockResolvedValue({ access: { role: 'edit' }, record });
+    await session.openShared(key);
+    await store.nativeSave!(store.characterData()!);
+    expect(save).toHaveBeenCalledWith(key, expect.any(Object), 7);
+    expect(session.loadedVersion()).toBe(8);
+  });
+
+  it('redirects a view-only direct editor URL to the shared sheet', async () => {
+    const sheet = emptyBasicCharacter();
+    const id = sheet.character!.characterUuid!;
+    const record = { id, sheet, version: 7, updatedAt: new Date().toISOString() };
+    const open = vi.fn().mockResolvedValue({ access: { role: 'view' }, record });
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.overrideProvider(CharacterSharingService, { useValue: { open } });
+    const route = { paramMap: convertToParamMap({ owner: 'owner', id }) } as ActivatedRouteSnapshot;
+    const resolve = () => TestBed.runInInjectionContext(() => resolveSharedEditorCharacter(route, {} as never));
+    const result = await resolve();
+    expect(result).toBeInstanceOf(RedirectCommand);
+    expect((result as RedirectCommand).redirectTo.toString()).toBe(`/shared-characters/owner/${id}`);
+    open.mockResolvedValue({ access: { role: 'edit' }, record });
+    expect(await resolve()).toBe(record);
   });
 
   it('imports legacy saves once and retains deletion intent instead of resurrecting backups', async () => {

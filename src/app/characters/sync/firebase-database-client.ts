@@ -16,7 +16,7 @@ export class FirebaseDatabaseClient {
     const token = await this.token();
     if (!this.active()) throw new Error('Account changed. Try again.');
     const params = new URLSearchParams({ auth: token, ...query });
-    if (init) params.set('print', 'silent');
+    if (init?.method && init.method !== 'GET' && !new Headers(init.headers).has('If-Match')) params.set('print', 'silent');
     const response = await fetch(`${this.baseUrl.replace(/\/$/, '')}/${path}.json?${params}`, {
       ...init, cache: 'no-store', signal: AbortSignal.timeout(30_000),
     });

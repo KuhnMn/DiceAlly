@@ -256,7 +256,7 @@ describe('Basic Info editor', () => {
     const fixture = TestBed.createComponent(LocalEditorComponent);
     await fixture.whenStable();
     const page = fixture.nativeElement as HTMLElement;
-    expect([...page.querySelectorAll('h2')].map(h => h.textContent?.trim())).toEqual([
+    expect([...page.querySelectorAll('form#basic-info h2')].map(h => h.textContent?.trim())).toEqual([
       'Basic Information', 'Combat Stats', 'Armor Class', 'Hit Dice', 'General Stats', 'Portrait',
     ]);
     expect(page.querySelector('#speed-walk')).toBeTruthy();

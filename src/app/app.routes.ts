@@ -1,12 +1,17 @@
 import { loadWithRetry } from './loading/lazy-load';
 import type { Routes } from '@angular/router';
 import { canDeactivateCharacterSheet } from './guards/unsaved-changes.guard';
-import { openCharacterSheet, resolveEditorCharacter } from './characters/character-route';
+import { openCharacterSheet, openSharedCharacterSheet, resolveEditorCharacter, resolveSharedEditorCharacter } from './characters/character-route';
 import { requireApprovedAccount } from './auth/account.guard';
 
 export const routes: Routes = [
   { path: 'login', loadComponent: () => loadWithRetry(() => import('./auth/login.component'), 'LoginComponent').then(m => m.LoginComponent) },
   { path: '', canActivateChild: [requireApprovedAccount], children: [
+    { path: 'shared-characters/:owner/:id/edit', loadComponent: () => loadWithRetry(() => import('./editor/local-editor.component'), 'LocalEditorComponent').then(m => m.LocalEditorComponent),
+      resolve: { editorCharacter: resolveSharedEditorCharacter },
+      canDeactivate: [(component: { canLeave(): boolean | Promise<boolean> }) => component.canLeave()] },
+    { path: 'shared-characters/:owner/:id', loadComponent: () => loadWithRetry(() => import('./sheet/character-sheet.component'), 'CharacterSheetComponent').then(m => m.CharacterSheetComponent),
+      canActivate: [openSharedCharacterSheet], canDeactivate: [canDeactivateCharacterSheet] },
     { path: 'characters/new', loadComponent: () => loadWithRetry(() => import('./editor/local-editor.component'), 'LocalEditorComponent').then(m => m.LocalEditorComponent),
       canDeactivate: [(component: { canLeave(): boolean | Promise<boolean> }) => component.canLeave()] },
     { path: 'characters/:id/edit', loadComponent: () => loadWithRetry(() => import('./editor/local-editor.component'), 'LocalEditorComponent').then(m => m.LocalEditorComponent),

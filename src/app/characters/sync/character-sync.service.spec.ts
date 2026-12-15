@@ -18,6 +18,7 @@ describe('Legacy share cleanup during synchronization', () => {
     const account = { user, accessible: computed(() => !!user()) };
     const engine = vi.spyOn(CharacterSyncEngine.prototype, 'run').mockImplementation(async () => ({ changed: true, pending: 0, conflicts: [], errors: [] }));
     const cleanup = vi.spyOn(FirebaseCharacterShares.prototype, 'cleanupLegacy').mockResolvedValue();
+    const cleanupInvitations = vi.spyOn(FirebaseCharacterShares.prototype, 'cleanupExpiredInvitations').mockResolvedValue();
     const library = { notifyStoredChange: vi.fn() };
     TestBed.configureTestingModule({ providers: [
       { provide: AccountService, useValue: account },
@@ -28,7 +29,8 @@ describe('Legacy share cleanup during synchronization', () => {
     ] });
     const service = TestBed.inject(CharacterSyncService); TestBed.tick();
     const signIn = (uid: string) => { user.set({ uid, getIdToken: async () => 'test-token' }); TestBed.tick(); };
-    return { service, engine, cleanup, library, signIn };
+    const signOut = () => { user.set(null); TestBed.tick(); };
+    return { service, engine, cleanup, cleanupInvitations, library, signIn, signOut };
   }
 
   it('automatically cleans each signed-in owner once per session and retains normal sync behavior', async () => {
@@ -37,8 +39,14 @@ describe('Legacy share cleanup during synchronization', () => {
     expect(f.cleanup).toHaveBeenCalledTimes(1); expect(f.library.notifyStoredChange).toHaveBeenCalled();
     await f.service.sync();
     expect(f.cleanup).toHaveBeenCalledTimes(1);
+    expect(f.cleanupInvitations).toHaveBeenCalledTimes(1);
+    f.signOut();
+    f.signIn('alice');
+    await vi.waitFor(() => expect(f.cleanupInvitations).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(f.service.busy()).toBe(false));
     f.signIn('bob');
     await vi.waitFor(() => expect(f.cleanup).toHaveBeenCalledTimes(2));
+    await vi.waitFor(() => expect(f.cleanupInvitations).toHaveBeenCalledTimes(3));
     await vi.waitFor(() => expect(f.service.busy()).toBe(false));
   });
 

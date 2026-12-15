@@ -1,5 +1,5 @@
 const SHARE_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-export const SHARE_CODE_PATTERN = /^[A-HJ-NP-Z2-9]{6}$/;
+export const SHARE_CODE_PATTERN = /^[A-HJ-NP-Z2-9]{16}$/;
 
 export function parseShareCode(input: string): string | null {
   const code = input.trim().replace(/[-\s]/g, '').toUpperCase();
@@ -7,10 +7,9 @@ export function parseShareCode(input: string): string | null {
 }
 
 export function formatShareCode(code: string): string {
-  return `${code.slice(0, 3)}-${code.slice(3)}`;
+  return code.match(/.{1,4}/g)?.join('-') ?? '';
 }
 
 export function generateShareCode(): string {
-  // 32 symbols divide 256 evenly, so each character is equally likely.
-  return Array.from(crypto.getRandomValues(new Uint8Array(6)), byte => SHARE_CODE_ALPHABET[byte % 32]).join('');
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => SHARE_CODE_ALPHABET[byte % 32]).join('');
 }

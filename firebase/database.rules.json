@@ -3,7 +3,9 @@
     ".read": false,
     ".write": false,
     "characterShares": {
-      ".indexOn": ["ownerUid"],
+      ".indexOn": [
+        "ownerUid"
+      ],
       ".read": "auth != null && root.child('members').child(auth.uid).val() === true && query.orderByChild === 'ownerUid' && query.equalTo === auth.uid && query.limitToFirst > 0 && query.limitToFirst <= 10",
       "$code": {
         ".write": "auth != null && root.child('members').child(auth.uid).val() === true && data.child('ownerUid').val() === auth.uid && !newData.exists()"
@@ -11,12 +13,7 @@
     },
     "characterCodes": {
       "$code": {
-        ".read": "auth != null && root.child('members').child(auth.uid).val() === true && $code.matches(/^[A-HJ-NP-Z2-9]{6}$/)",
-        ".write": "auth != null && root.child('members').child(auth.uid).val() === true && ((!data.exists() && newData.child('ownerUid').val() === auth.uid) || (data.child('ownerUid').val() === auth.uid && !newData.exists() && newData.parent().parent().child('users').child(auth.uid).child('shareCodes').child(data.child('characterId').val()).val() !== $code))",
-        ".validate": "$code.matches(/^[A-HJ-NP-Z2-9]{6}$/) && newData.hasChildren(['ownerUid', 'characterId']) && newData.parent().parent().child('users').child(auth.uid).child('shareCodes').child(newData.child('characterId').val()).val() === $code && newData.parent().parent().child('users').child(auth.uid).child('characters').child(newData.child('characterId').val()).child('meta/deleted').val() === false",
-        "ownerUid": { ".validate": "newData.isString() && newData.val() === auth.uid" },
-        "characterId": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200" },
-        "$other": { ".validate": false }
+        ".write": "auth != null && root.child('members').child(auth.uid).val() === true && data.child('ownerUid').val() === auth.uid && !newData.exists() && newData.parent().parent().child('users').child(auth.uid).child('shareCodes').child(data.child('characterId').val()).val() !== $code"
       }
     },
     "members": {
@@ -29,8 +26,7 @@
         ".read": "auth != null && auth.uid === $uid && root.child('members').child(auth.uid).val() === true",
         "shareCodes": {
           "$characterId": {
-            ".write": "auth != null && auth.uid === $uid && root.child('members').child(auth.uid).val() === true && ((newData.exists() && (!data.exists() || newData.val() === data.val())) || (!newData.exists() && (!data.exists() || !newData.parent().parent().parent().parent().child('characterCodes').child(data.val()).exists())))",
-            ".validate": "newData.isString() && newData.val().matches(/^[A-HJ-NP-Z2-9]{6}$/) && newData.parent().parent().child('characters').child($characterId).child('meta/deleted').val() === false && newData.parent().parent().parent().parent().child('characterCodes').child(newData.val()).child('ownerUid').val() === $uid && newData.parent().parent().parent().parent().child('characterCodes').child(newData.val()).child('characterId').val() === $characterId"
+            ".write": "auth != null && root.child('members').child(auth.uid).val() === true && auth.uid === $uid && !newData.exists() && (!data.exists() || !newData.parent().parent().parent().parent().child('characterCodes').child(data.val()).exists())"
           }
         },
         "settings": {
@@ -38,36 +34,158 @@
             "$id": {
               ".write": "auth != null && auth.uid === $uid && root.child('members').child(auth.uid).val() === true && $id.matches(/^[a-f0-9]{64}$/) && newData.exists() && ((!data.exists() && newData.child('revision').val() === 1) || (data.exists() && newData.child('revision').val() === data.child('revision').val() + 1 && newData.child('url').val() === data.child('url').val() && newData.child('profile').val() === data.child('profile').val()))",
               ".validate": "newData.hasChildren(['url', 'profile', 'deleted', 'revision'])",
-              "url": { ".validate": "newData.isString() && newData.val().length <= 4096 && newData.val().beginsWith('https://')" },
-              "profile": { ".validate": "newData.val() === 'brew' || newData.val() === 'ua'" },
-              "deleted": { ".validate": "newData.isBoolean()" },
-              "revision": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() % 1 === 0" },
-              "$other": { ".validate": false }
+              "url": {
+                ".validate": "newData.isString() && newData.val().length <= 4096 && newData.val().beginsWith('https://')"
+              },
+              "profile": {
+                ".validate": "newData.val() === 'brew' || newData.val() === 'ua'"
+              },
+              "deleted": {
+                ".validate": "newData.isBoolean()"
+              },
+              "revision": {
+                ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() % 1 === 0"
+              },
+              "$other": {
+                ".validate": false
+              }
             }
           },
           "$key": {
             ".write": "auth != null && auth.uid === $uid && root.child('members').child(auth.uid).val() === true && ($key === 'theme' || $key === 'sourceBooks' || $key === 'rulesSource') && newData.exists()",
             ".validate": "newData.hasChildren(['value', 'mutationId'])",
-            "value": { ".validate": "newData.isString() && newData.val().length <= 32000" },
-            "mutationId": { ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9-]{36}$/)" },
-            "$other": { ".validate": false }
+            "value": {
+              ".validate": "newData.isString() && newData.val().length <= 32000"
+            },
+            "mutationId": {
+              ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9-]{36}$/)"
+            },
+            "$other": {
+              ".validate": false
+            }
           }
         },
         "characters": {
           "$characterId": {
-            ".read": "auth != null && root.child('members').child(auth.uid).val() === true && data.child('meta/deleted').val() === false && root.child('users').child($uid).child('shareCodes').child($characterId).isString() && root.child('characterCodes').child(root.child('users').child($uid).child('shareCodes').child($characterId).val()).child('ownerUid').val() === $uid && root.child('characterCodes').child(root.child('users').child($uid).child('shareCodes').child($characterId).val()).child('characterId').val() === $characterId",
-            ".write": "auth != null && auth.uid === $uid && root.child('members').child(auth.uid).val() === true && newData.exists() && ((!data.exists() && newData.child('meta/revision').val() === 1) || (data.exists() && newData.child('meta/revision').val() === data.child('meta/revision').val() + 1))",
-            ".validate": "newData.hasChild('meta') && ((newData.child('meta/deleted').val() === true && !newData.hasChild('body') && !newData.parent().parent().child('shareCodes').child($characterId).exists()) || (newData.child('meta/deleted').val() === false && newData.hasChild('body')))",
+            ".read": "auth != null && root.child('members').child(auth.uid).val() === true && data.child('meta/deleted').val() === false && (root.child('characterAccess').child($uid).child($characterId).child(auth.uid).child('role').val() === 'view' || root.child('characterAccess').child($uid).child($characterId).child(auth.uid).child('role').val() === 'edit' || (root.child('copyAccess').child(auth.uid).child($uid).child($characterId).isString() && root.child('characterInvitations').child(root.child('copyAccess').child(auth.uid).child($uid).child($characterId).val()).child('claimedBy').val() === auth.uid && root.child('characterInvitations').child(root.child('copyAccess').child(auth.uid).child($uid).child($characterId).val()).child('role').val() === 'copy' && root.child('characterInvitations').child(root.child('copyAccess').child(auth.uid).child($uid).child($characterId).val()).child('ownerUid').val() === $uid && root.child('characterInvitations').child(root.child('copyAccess').child(auth.uid).child($uid).child($characterId).val()).child('characterId').val() === $characterId && root.child('characterInvitations').child(root.child('copyAccess').child(auth.uid).child($uid).child($characterId).val()).child('expiresAt').val() > now))",
+            ".write": "auth != null && root.child('members').child(auth.uid).val() === true && (auth.uid === $uid || (root.child('characterAccess').child($uid).child($characterId).child(auth.uid).child('role').val() === 'edit' && data.child('meta/deleted').val() === false && newData.child('meta/deleted').val() === false)) && newData.exists() && ((!data.exists() && newData.child('meta/revision').val() === 1) || (data.exists() && newData.child('meta/revision').val() === data.child('meta/revision').val() + 1))",
+            ".validate": "newData.hasChild('meta') && ((newData.child('meta/deleted').val() === true && !newData.hasChild('body') && !newData.parent().parent().child('shareCodes').child($characterId).exists() && !newData.parent().parent().parent().parent().child('characterAccess').child($uid).child($characterId).exists() && !newData.parent().parent().parent().parent().child('invitationIndex').child($uid).child($characterId).exists()) || (newData.child('meta/deleted').val() === false && newData.hasChild('body')))",
             "meta": {
               ".validate": "newData.hasChildren(['revision', 'hash', 'updatedAt', 'deleted'])",
-              "revision": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() % 1 === 0" },
-              "hash": { ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9]{64}$/)" },
-              "updatedAt": { ".validate": "newData.isString() && newData.val().length <= 40" },
-              "deleted": { ".validate": "newData.isBoolean()" },
-              "$other": { ".validate": false }
+              "revision": {
+                ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() % 1 === 0"
+              },
+              "hash": {
+                ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9]{64}$/)"
+              },
+              "updatedAt": {
+                ".validate": "newData.isString() && newData.val().length <= 40"
+              },
+              "deleted": {
+                ".validate": "newData.isBoolean()"
+              },
+              "$other": {
+                ".validate": false
+              }
             },
-            "body": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 8000000" },
-            "$other": { ".validate": false }
+            "body": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 8000000"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    },
+    "characterInvitations": {
+      "$code": {
+        ".read": "auth != null && root.child('members').child(auth.uid).val() === true && $code.matches(/^[A-HJ-NP-Z2-9]{16}$/) && (!data.exists() || data.child('ownerUid').val() === auth.uid || (data.child('expiresAt').val() > now && !data.hasChild('claimedBy')) || (data.child('claimedBy').val() === auth.uid && data.child('expiresAt').val() > now))",
+        ".write": "auth != null && root.child('members').child(auth.uid).val() === true && ((!data.exists() && newData.child('ownerUid').val() === auth.uid && !newData.hasChild('claimedBy') && newData.child('ownerName').val() === (auth.token.email != null ? auth.token.email : auth.uid) && newData.child('expiresAt').val() > now && newData.child('expiresAt').val() <= now + 86400000) || (data.child('ownerUid').val() === auth.uid && ((!newData.exists() && !newData.parent().parent().child('invitationIndex').child(data.child('ownerUid').val()).child(data.child('characterId').val()).child($code).exists()) || (data.child('expiresAt').val() > now && !data.hasChild('claimedBy') && newData.child('ownerUid').val() === data.child('ownerUid').val() && newData.child('characterId').val() === data.child('characterId').val() && newData.child('name').val() === data.child('name').val() && newData.child('ownerName').val() === data.child('ownerName').val() && newData.child('expiresAt').val() === data.child('expiresAt').val() && newData.child('copyId').val() === data.child('copyId').val() && !newData.hasChild('claimedBy')))) || (data.child('expiresAt').val() > now && !data.hasChild('claimedBy') && data.child('ownerUid').val() !== auth.uid && newData.child('ownerUid').val() === data.child('ownerUid').val() && newData.child('characterId').val() === data.child('characterId').val() && newData.child('name').val() === data.child('name').val() && newData.child('ownerName').val() === data.child('ownerName').val() && newData.child('expiresAt').val() === data.child('expiresAt').val() && newData.child('copyId').val() === data.child('copyId').val() && newData.child('role').val() === data.child('role').val() && newData.child('claimedBy').val() === auth.uid && ((data.child('role').val() === 'copy' && newData.parent().parent().child('copyAccess').child(auth.uid).child(data.child('ownerUid').val()).child(data.child('characterId').val()).val() === $code) || (data.child('role').val() !== 'copy' && newData.parent().parent().child('characterAccess').child(data.child('ownerUid').val()).child(data.child('characterId').val()).child(auth.uid).child('code').val() === $code && newData.parent().parent().child('characterAccess').child(data.child('ownerUid').val()).child(data.child('characterId').val()).child(auth.uid).child('role').val() === data.child('role').val()))))",
+        ".validate": "$code.matches(/^[A-HJ-NP-Z2-9]{16}$/) && newData.hasChildren(['ownerUid','characterId','name','ownerName','expiresAt','role','copyId']) && newData.parent().parent().child('users').child(newData.child('ownerUid').val()).child('characters').child(newData.child('characterId').val()).child('meta/deleted').val() === false && newData.parent().parent().child('invitationIndex').child(newData.child('ownerUid').val()).child(newData.child('characterId').val()).child($code).val() === true",
+        "ownerUid": {
+          ".validate": "newData.isString()"
+        },
+        "characterId": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200"
+        },
+        "name": {
+          ".validate": "newData.isString() && newData.val().length <= 200"
+        },
+        "ownerName": {
+          ".validate": "newData.isString() && newData.val().length <= 320"
+        },
+        "expiresAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "role": {
+          ".validate": "(newData.val() === 'copy' || newData.val() === 'view' || newData.val() === 'edit')"
+        },
+        "claimedBy": {
+          ".validate": "newData.isString()"
+        },
+        "copyId": {
+          ".validate": "newData.isString() && newData.val().matches(/^[a-f0-9-]{36}$/)"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "invitationIndex": {
+      "$owner": {
+        ".read": "auth != null && root.child('members').child(auth.uid).val() === true && auth.uid === $owner",
+        "$id": {
+          "$code": {
+            ".write": "auth != null && root.child('members').child(auth.uid).val() === true && auth.uid === $owner && (newData.val() === true || (!newData.exists() && !newData.parent().parent().parent().parent().child('characterInvitations').child($code).exists()))",
+            ".validate": "newData.parent().parent().parent().parent().child('characterInvitations').child($code).child('ownerUid').val() === $owner && newData.parent().parent().parent().parent().child('characterInvitations').child($code).child('characterId').val() === $id"
+          }
+        }
+      }
+    },
+    "characterAccess": {
+      "$owner": {
+        ".read": "auth != null && root.child('members').child(auth.uid).val() === true && auth.uid === $owner",
+        "$id": {
+          "$recipient": {
+            ".read": "auth != null && root.child('members').child(auth.uid).val() === true && auth.uid === $recipient",
+            ".write": "auth != null && root.child('members').child(auth.uid).val() === true && ((!data.exists() && auth.uid === $recipient && auth.uid !== $owner && newData.child('code').isString() && root.child('characterInvitations').child(newData.child('code').val()).child('expiresAt').val() > now && !root.child('characterInvitations').child(newData.child('code').val()).hasChild('claimedBy') && newData.parent().parent().parent().parent().child('characterInvitations').child(newData.child('code').val()).child('claimedBy').val() === auth.uid && newData.parent().parent().parent().parent().child('characterInvitations').child(newData.child('code').val()).child('ownerUid').val() === $owner && newData.parent().parent().parent().parent().child('characterInvitations').child(newData.child('code').val()).child('characterId').val() === $id && newData.parent().parent().parent().parent().child('characterInvitations').child(newData.child('code').val()).child('role').val() === newData.child('role').val() && newData.parent().parent().parent().parent().child('characterInvitations').child(newData.child('code').val()).child('ownerName').val() === newData.child('ownerName').val() && newData.child('recipientName').val() === (auth.token.email != null ? auth.token.email : auth.uid)) || (data.exists() && auth.uid === $owner && newData.child('code').val() === data.child('code').val() && newData.child('recipientName').val() === data.child('recipientName').val() && newData.child('ownerName').val() === data.child('ownerName').val()) || (auth.uid === $owner && !newData.exists() && !newData.parent().parent().parent().parent().child('sharedCharacters').child($recipient).child($owner).child($id).exists()))",
+            ".validate": "newData.hasChildren(['role','code','ownerName','recipientName']) && newData.parent().parent().parent().parent().child('sharedCharacters').child($recipient).child($owner).child($id).val() === true",
+            "role": {
+              ".validate": "newData.val() === 'view' || newData.val() === 'edit'"
+            },
+            "code": {
+              ".validate": "newData.isString() && newData.val().matches(/^[A-HJ-NP-Z2-9]{16}$/)"
+            },
+            "ownerName": {
+              ".validate": "newData.isString() && newData.val().length <= 320"
+            },
+            "recipientName": {
+              ".validate": "newData.isString() && newData.val().length <= 320"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    },
+    "sharedCharacters": {
+      "$recipient": {
+        ".read": "auth != null && root.child('members').child(auth.uid).val() === true && auth.uid === $recipient",
+        "$owner": {
+          "$id": {
+            ".write": "auth != null && root.child('members').child(auth.uid).val() === true && ((auth.uid === $recipient && newData.val() === true && newData.parent().parent().parent().parent().child('characterAccess').child($owner).child($id).child($recipient).exists()) || (auth.uid === $owner && !newData.exists() && !newData.parent().parent().parent().parent().child('characterAccess').child($owner).child($id).child($recipient).exists()))"
+          }
+        }
+      }
+    },
+    "copyAccess": {
+      "$recipient": {
+        "$owner": {
+          "$id": {
+            ".write": "auth != null && root.child('members').child(auth.uid).val() === true && auth.uid === $recipient && (!newData.exists() || ((!data.exists() || root.child('characterInvitations').child(data.val()).child('expiresAt').val() <= now || !root.child('characterInvitations').child(data.val()).exists()) && newData.isString() && newData.val().matches(/^[A-HJ-NP-Z2-9]{16}$/) && root.child('characterInvitations').child(newData.val()).child('expiresAt').val() > now && !root.child('characterInvitations').child(newData.val()).hasChild('claimedBy') && newData.parent().parent().parent().parent().child('characterInvitations').child(newData.val()).child('claimedBy').val() === $recipient && newData.parent().parent().parent().parent().child('characterInvitations').child(newData.val()).child('ownerUid').val() === $owner && newData.parent().parent().parent().parent().child('characterInvitations').child(newData.val()).child('characterId').val() === $id && newData.parent().parent().parent().parent().child('characterInvitations').child(newData.val()).child('role').val() === 'copy'))",
+            ".read": "auth != null && auth.uid === $recipient && root.child('members').child(auth.uid).val() === true"
           }
         }
       }

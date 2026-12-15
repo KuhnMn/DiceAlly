@@ -25,6 +25,7 @@ export class CharacterSyncService implements OnDestroy {
   private running?: Promise<void>;
   private rerun = false;
   private readonly cleanedShareOwners = new Set<string>();
+  private cleanedInvitationUser?: NonNullable<ReturnType<AccountService['user']>>;
   private readonly interval = typeof window === 'undefined' ? undefined : setInterval(() => void this.sync(), 60_000);
   private readonly online = () => void this.sync();
 
@@ -35,7 +36,10 @@ export class CharacterSyncService implements OnDestroy {
       this.account.user();
       this.repository.changed();
       if (accessible) void this.sync();
-      else { this.lastSuccessfulSync.set(null); this.initialReady.set(false); this.conflicts.set([]); this.pending.set(0); this.lastChecked.set(''); this.error.set(''); }
+      else {
+        this.cleanedInvitationUser = undefined;
+        this.lastSuccessfulSync.set(null); this.initialReady.set(false); this.conflicts.set([]); this.pending.set(0); this.lastChecked.set(''); this.error.set('');
+      }
     });
   }
   /** A direct sheet/editor URL must wait too, not just the library screen. Failures expose cached data with an error. */
@@ -52,7 +56,7 @@ export class CharacterSyncService implements OnDestroy {
     const active = () => this.account.user()?.uid === user.uid && this.account.accessible();
     const local = this.repository.current();
     const cloud = new FirebaseCharacterCloud(this.config.databaseURL, user.uid, () => user.getIdToken(), active);
-    return { uid: user.uid, active, local, cloud, engine: new CharacterSyncEngine(local, cloud, active) };
+    return { user, uid: user.uid, active, local, cloud, engine: new CharacterSyncEngine(local, cloud, active) };
   }
   sync(): Promise<void> {
     if (this.running) { this.rerun = true; return this.running; }
@@ -78,6 +82,14 @@ export class CharacterSyncService implements OnDestroy {
             if (session.active()) this.cleanedShareOwners.add(session.uid);
           } catch (error) {
             result.errors.push(`Old share cleanup failed: ${error instanceof Error ? error.message : String(error)}`);
+          }
+        }
+        if (session.active() && this.cleanedInvitationUser !== session.user) {
+          try {
+            await session.cloud.shares.cleanupExpiredInvitations();
+            if (session.active()) this.cleanedInvitationUser = session.user;
+          } catch (error) {
+            result.errors.push(`Invitation cleanup failed: ${error instanceof Error ? error.message : String(error)}`);
           }
         }
         if (!session.active()) return;

@@ -78,19 +78,34 @@ import { NotesPageComponent } from './notes-page.component';
         <div #sheetStatus class="sheet-status bg-surface"
           [style.clip-path]="phoneStatusScroll() ? 'inset(var(--sheet-status-offset) 0 0)' : null"
           (focusin)="revealPhoneStatus()">
+        @if (sharedCharacter()) {
+          <div class="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-secondary-container p-2 text-sm text-on-secondary-container">
+            @if (viewOnly()) {
+              <span><strong>View Only</strong> · Changes are discarded when you leave.</span>
+            } @else {
+              <span><strong>Shared Character</strong> · Saved changes sync for everyone with access.</span>
+            }
+            <button type="button" class="rounded-md bg-surface-container px-2 py-1 text-on-surface"
+              [disabled]="isSaving()" (click)="refreshCharacter()">Reload Latest</button>
+          </div>
+        } @else {
         <app-character-update-notice [characterId]="store.nativeCharacterId()" [characterName]="characterData()?.character?.name || 'Unnamed Character'" [loadedVersion]="session.loadedVersion()" [busy]="isSaving()" (refresh)="refreshCharacter()" />
+        }
+
         <!-- Desktop action bar -->
         <div class="desktop-actions hidden sm:flex sm:flex-wrap items-center gap-2 mb-4">
           <div class="flex items-center gap-1.5 min-w-0 sm:mr-auto">
+            @if (!viewOnly()) {
             <button type="button" (click)="quickSave()" [disabled]="isSaving()"
               class="min-h-10 flex-1 sm:flex-none whitespace-nowrap rounded-lg bg-secondary-container text-on-secondary-container px-3 py-2 text-sm font-semibold disabled:opacity-50">
               <span aria-hidden="true" class="inline-block mr-1" [class.animate-spin]="isSaving()"><app-ui-icon [name]="isSaving() ? 'loader' : 'save'" /></span>
               {{ isSaving() ? 'Saving…' : hasUnsavedChanges() ? 'Save changes' : 'Saved' }}
             </button>
+            }
           </div>
           <app-theme-picker class="min-w-0 sm:order-last sm:w-44" />
           <div class="col-span-2 flex gap-2 sm:col-span-1">
-            @if (creatorAvailable) {
+            @if (creatorAvailable && !viewOnly()) {
               <button type="button" (click)="editCharacter()" [disabled]="isSaving() || isOpeningEditor()" [attr.aria-busy]="isOpeningEditor()"
                 class="min-h-10 flex-1 sm:flex-none rounded-lg bg-primary-container text-on-primary-container px-3 py-2 text-sm font-semibold hover:brightness-110 disabled:opacity-50"
                 title="Save Changes and Open the Character Editor">
@@ -131,7 +146,7 @@ import { NotesPageComponent } from './notes-page.component';
         </ng-template>
 
 
-        <app-mobile-sheet-status #mobileStatus [tablet]="layout.mode() === 'tablet'" [desktop]="!compact()" [sheet]="characterData()!" [openingEditor]="isOpeningEditor()" (edit)="editCharacter()" [saving]="isSaving()" [dirty]="hasUnsavedChanges()" (save)="quickSave()" (shortRest)="performShortRest()" (longRest)="performLongRest()" />
+        <app-mobile-sheet-status #mobileStatus [viewOnly]="viewOnly()" [tablet]="layout.mode() === 'tablet'" [desktop]="!compact()" [sheet]="characterData()!" [openingEditor]="isOpeningEditor()" (edit)="editCharacter()" [saving]="isSaving()" [dirty]="hasUnsavedChanges()" (save)="quickSave()" (shortRest)="performShortRest()" (longRest)="performLongRest()" />
         <ng-container [ngTemplateOutlet]="restReport" />
         </div>
         </div>
@@ -201,12 +216,13 @@ export class CharacterSheetComponent implements OnDestroy {
   async refreshCharacter() {
     if (this.isSaving()) return;
     const id = this.store.nativeCharacterId();
+    const shared = this.sharedCharacter();
     if (!id) return;
     if (this.unsavedChangesGuard.hasUnsavedChanges(this.characterData()) &&
         !await this.dialogs.confirm('Refreshing replaces your open sheet with the saved version. Unsaved changes will be lost.', 'Updated Version Available', 'Refresh Now')) return;
     try {
-      if (!await this.library.get(id)) { await this.router.navigateByUrl('/'); return; }
-      await this.session.open(id);
+      if (shared) await this.session.openShared(shared);
+      else await this.session.open(id);
     } catch (error) { await this.dialogs.alert(String(error)); }
   }
   private library = inject(CharacterLibraryService);
@@ -217,6 +233,8 @@ export class CharacterSheetComponent implements OnDestroy {
   private unsavedChangesGuard = inject(UnsavedChangesGuard);
 
   characterData = this.store.characterData;
+  readonly sharedCharacter = this.store.sharedCharacter;
+  readonly viewOnly = computed(() => this.sharedCharacter()?.role === 'view');
   currentPage = signal(1);
   readonly pages = computed(() => SHEET_PAGES.filter(page => this.isPageVisible(page.id)));
   isPageVisible(id: number) { return isSheetPageVisible(this.characterData(), id); }
@@ -365,7 +383,7 @@ export class CharacterSheetComponent implements OnDestroy {
     this.restService.report.set(null);
     // Track the initial state as "saved"
     const initialData = this.characterData();
-    if (initialData && !this.store.nativeSave && initialData.character?.characterUuid) {
+    if (initialData && !this.sharedCharacter() && !this.store.nativeSave && initialData.character?.characterUuid) {
       // Capture the loaded revision before the user edits, rather than accepting a newer version at save time.
       this.fallbackVersion = this.library.get(initialData.character.characterUuid).then(record => record?.version ?? 0);
     }
@@ -393,19 +411,21 @@ export class CharacterSheetComponent implements OnDestroy {
   onCharacterRested(restType: 'short' | 'long') { return this.confirmRest(restType); }
 
   async editCharacter() {
-    if (this.isSaving() || this.isOpeningEditor() || !this.characterData()) return;
+    if (this.viewOnly() || this.isSaving() || this.isOpeningEditor() || !this.characterData()) return;
     this.isOpeningEditor.set(true);
     try {
       await this.quickSave();
       const id = this.store.nativeCharacterId() ?? this.characterData()?.character?.characterUuid;
-      if (this.saveStatus() && id) await this.router.navigate(['/characters', id, 'edit']);
+      const shared = this.sharedCharacter();
+      if (this.saveStatus() && id) await this.router.navigate(shared
+        ? ['/shared-characters', shared.ownerUid, id, 'edit'] : ['/characters', id, 'edit']);
     } finally {
       this.isOpeningEditor.set(false);
     }
   }
 
   async quickSave(): Promise<void> {
-    if (this.isSaving()) return;
+    if (this.viewOnly() || this.isSaving()) return;
     this.store.applyNoteDraft();
     const data = this.characterData();
     if (!data || this.isSaving()) return;
@@ -416,7 +436,8 @@ export class CharacterSheetComponent implements OnDestroy {
       if (this.store.nativeSave) {
         await this.store.nativeSave(character);
       } else {
-        // Sheets opened in memory also write to the shared library.
+        if (this.sharedCharacter()) throw new Error('Shared character session expired. Reload the sheet.');
+        // A standalone sheet can be saved to the local library.
         const id = character.character?.characterUuid;
         if (!id) throw new Error('Character ID is missing.');
         this.fallbackVersion ??= this.library.get(id).then(record => record?.version ?? 0);

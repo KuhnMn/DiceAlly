@@ -1,6 +1,7 @@
 import { Injectable, signal } from '@angular/core';
 import { ExportedCharacter, Note } from '../models/character.model';
 import { applyAbilityBonuses } from '../models/ability-score-bonuses';
+import type { AccessRole, SharedCharacterKey } from '../characters/sync/firebase-character-shares';
 
 @Injectable({ providedIn: 'root' })
 export class CharacterStore {
@@ -25,10 +26,12 @@ export class CharacterStore {
   readonly characterData = signal<ExportedCharacter | null>(null);
   readonly featureScrollTarget = signal<string | null>(null);
   readonly nativeCharacterId = signal<string | null>(null);
+  readonly sharedCharacter = signal<(SharedCharacterKey & { role: AccessRole }) | null>(null);
   nativeSave?: (sheet: ExportedCharacter) => Promise<void>;
   nativeRest?: (sheet: ExportedCharacter, rest: 'short' | 'long') => ExportedCharacter;
   clearNativeContext() {
     this.noteDraft.set(null);
+    this.sharedCharacter.set(null);
     this.nativeCharacterId.set(null); this.nativeSave = undefined; this.nativeRest = undefined;
   }
 
