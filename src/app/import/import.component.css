@@ -58,8 +58,6 @@
 	.share-code-import { margin-bottom: 1rem; }
 	.character-import label > span { margin-bottom: .5rem; }
 	.character-import input:not([type="file"]), .character-import button { min-height: 44px; padding: .5rem .75rem; }
-	.import-methods { gap: 1rem; }
-	.import-methods textarea { height: 6rem; }
 	.import-methods label + div { margin-top: .75rem; padding-top: .75rem; }
 }
 

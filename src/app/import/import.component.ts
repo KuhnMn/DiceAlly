@@ -114,7 +114,7 @@ import { LibraryNavigationComponent } from '../library-navigation.component';
       <!-- Import Section -->
       <section class="character-import border-t-2 border-outline pt-8" aria-labelledby="character-import-title">
         <h2 id="character-import-title" class="text-3xl font-bold mb-2">Import Character</h2>
-        <p class="text-on-surface-variant mb-6">Load a character from a JSON file, Share Code, or JSON paste</p>
+        <p class="text-on-surface-variant mb-6">Load a character from a JSON file or a Share Code</p>
 
         <!-- URL Import -->
         <div class="share-code-import mb-6">
@@ -169,64 +169,40 @@ import { LibraryNavigationComponent } from '../library-navigation.component';
           </div>
         }
 
-        <div class="import-methods grid grid-cols-1 lg:grid-cols-2 gap-8">
-          <!-- File Upload -->
-          <div>
-            <label class="block">
-              <span class="block text-sm font-medium mb-3">Upload File</span>
-              <div
-                class="upload-desktop border-2 border-dashed border-outline-variant rounded-lg p-8 text-center cursor-pointer hover:bg-surface-container transition-colors"
-                (click)="fileInput.click()"
-                (drop)="onDrop($event)"
-                (dragover)="$event.preventDefault()"
-              >
-                <p class="text-on-surface-variant">Drop a JSON file here or click to browse</p>
-              </div>
-              <button
-                type="button"
-                class="upload-mobile w-full px-4 py-3 bg-secondary-container text-on-secondary-container font-semibold rounded hover:bg-secondary transition-colors"
-                (click)="fileInput.click()"
-              >
-                Choose JSON File
-              </button>
-              <input
-                #fileInput
-                hidden
-                type="file"
-                accept="application/json"
-                (change)="onFile($event)"
-              />
-            </label>
-            <div class="mt-4 border-t border-outline-variant pt-4">
-              <button type="button" (click)="legacyFileInput.click()" [disabled]="isConvertingLegacy()"
-                class="flex w-full items-center justify-center gap-2 rounded bg-secondary-container px-4 py-3 font-semibold text-on-secondary-container disabled:opacity-50">
-                @if (isConvertingLegacy()) { <span class="inline-flex animate-spin"><app-ui-icon name="loader" /></span> }
-                {{ isConvertingLegacy() ? 'Converting old export…' : 'Import old app export' }}
-              </button>
-              <input #legacyFileInput hidden type="file" accept=".json,application/json" (change)="onFile($event, true)" />
-              <p class="mt-2 text-xs text-on-surface-variant">Converts old app JSON, merges sources, and matches entries against your installed game data.</p>
-            </div>
-          </div>
-
-          <!-- Paste JSON -->
-          <div>
-            <label class="block">
-              <span class="block text-sm font-medium mb-3">Or Paste JSON</span>
-              <textarea 
-                [(ngModel)]="raw" 
-                class="w-full h-48 font-mono text-sm p-3 border-2 border-outline-variant rounded focus:ring-2 focus:ring-primary focus:border-primary outline-none bg-surface text-on-surface"
-                placeholder="Paste your character JSON here..."
-              ></textarea>
-            </label>
-            <button 
-              (click)="loadFromText()"
-              class="mt-3 px-6 py-2 bg-primary text-on-primary font-semibold rounded hover:bg-primary-container transition-colors disabled:bg-surface-variant disabled:cursor-not-allowed w-full"
-              [disabled]="!raw.trim()"
+        <div class="import-methods">
+          <label class="block">
+            <span class="block text-sm font-medium mb-3">Upload File</span>
+            <div
+              class="upload-desktop border-2 border-dashed border-outline-variant rounded-lg p-8 text-center cursor-pointer hover:bg-surface-container transition-colors"
+              (click)="fileInput.click()"
+              (drop)="onDrop($event)"
+              (dragover)="$event.preventDefault()"
             >
-              Load from Text
+              <p class="text-on-surface-variant">Drop a JSON file here or click to browse</p>
+            </div>
+            <button
+              type="button"
+              class="upload-mobile w-full px-4 py-3 bg-secondary-container text-on-secondary-container font-semibold rounded hover:bg-secondary transition-colors"
+              (click)="fileInput.click()"
+            >
+              Choose JSON File
             </button>
-            <button type="button" (click)="loadFromText(true)" [disabled]="!raw.trim() || isConvertingLegacy()"
-              class="mt-2 w-full rounded border border-outline-variant px-4 py-2 text-sm font-semibold text-on-surface disabled:opacity-50">Import old JSON from text</button>
+            <input
+              #fileInput
+              hidden
+              type="file"
+              accept="application/json"
+              (change)="onFile($event)"
+            />
+          </label>
+          <div class="mt-4 border-t border-outline-variant pt-4">
+            <button type="button" (click)="legacyFileInput.click()" [disabled]="isConvertingLegacy()"
+              class="flex w-full items-center justify-center gap-2 rounded bg-secondary-container px-4 py-3 font-semibold text-on-secondary-container disabled:opacity-50">
+              @if (isConvertingLegacy()) { <span class="inline-flex animate-spin"><app-ui-icon name="loader" /></span> }
+              {{ isConvertingLegacy() ? 'Converting old export…' : 'Import old app export' }}
+            </button>
+            <input #legacyFileInput hidden type="file" accept=".json,application/json" (change)="onFile($event, true)" />
+            <p class="mt-2 text-xs text-on-surface-variant">Converts old app JSON, merges sources, and matches entries against your installed game data.</p>
           </div>
         </div>
       </section>
@@ -254,13 +230,12 @@ export class ImportComponent {
   private sharing = inject(CharacterSharingService);
   private router = inject(Router);
 
-  raw = '';
   importUrl = '';
   savedCharacters = signal<CharacterSummary[]>([]);
   readonly loadingCharacters = signal(true);
   readonly openingCharacter = signal<{ id: string; editing: boolean } | null>(null);
   importError = signal<{ code: string; message: string } | null>(null);
-  pendingImport = signal<{ json: string; override: boolean; legacy?: boolean } | null>(null);
+  pendingImport = signal<{ json: string; legacy: boolean } | null>(null);
   readonly isConvertingLegacy = signal(false);
   isLoadingUrl = signal<boolean>(false);
   exportingCharacterId = signal<string | null>(null);
@@ -308,17 +283,15 @@ export class ImportComponent {
   }
 
   private async importFile(file: File, legacy = false) {
-    try { this.raw = await file.text(); await this.loadFromText(legacy); }
-    catch (error) { this.importError.set({ code: 'UNKNOWN', message: String(error) }); }
-  }
-
-  async loadFromText(legacy = false) {
     if (this.isConvertingLegacy()) return;
     this.isConvertingLegacy.set(legacy);
     try {
-      const result = legacy ? await this.library.importLegacyCharacterFromJson(this.raw)
-        : await this.library.importCharacterFromJson(this.raw);
-      this.handleImportResult(result, legacy);
+      const json = await file.text();
+      const result = legacy ? await this.library.importLegacyCharacterFromJson(json)
+        : await this.library.importCharacterFromJson(json);
+      this.handleImportResult(result, json, legacy);
+    } catch (error) {
+      this.importError.set({ code: 'UNKNOWN', message: String(error) });
     } finally { this.isConvertingLegacy.set(false); }
   }
 
@@ -327,13 +300,10 @@ export class ImportComponent {
 
     this.isLoadingUrl.set(true);
     try {
-      let jsonContent: string;
+      const jsonContent = JSON.stringify(await this.sharing.redeem(this.importUrl));
 
-      jsonContent = JSON.stringify(await this.sharing.redeem(this.importUrl));
-
-      this.raw = jsonContent;
       const result = await this.library.importCharacterFromJson(jsonContent);
-      this.handleImportResult(result);
+      this.handleImportResult(result, jsonContent);
       this.importUrl = ''; // Clear URL on success
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Unknown error';
@@ -380,11 +350,11 @@ export class ImportComponent {
   async confirmOverride() {
     const pending = this.pendingImport();
     if (!pending || this.isConvertingLegacy()) return;
-    this.isConvertingLegacy.set(!!pending.legacy);
+    this.isConvertingLegacy.set(pending.legacy);
     try {
       const result = pending.legacy ? await this.library.importLegacyCharacterFromJson(pending.json, true)
         : await this.library.importCharacterFromJson(pending.json, true);
-      this.handleImportResult(result, !!pending.legacy);
+      this.handleImportResult(result, pending.json, pending.legacy);
     } finally { this.isConvertingLegacy.set(false); }
   }
 
@@ -393,14 +363,13 @@ export class ImportComponent {
     this.pendingImport.set(null);
   }
 
-  private handleImportResult(result: CharacterImportResult, legacy = false) {
+  private handleImportResult(result: CharacterImportResult, json: string, legacy = false) {
     if (result.success) {
       this.importError.set(null);
-      this.raw = '';
       this.pendingImport.set(null);
       this.loadCharacter(result.characterId!);
     } else if (result.error?.code === 'IMPORT_CONFLICT') {
-      this.pendingImport.set({ json: this.raw, override: false, legacy });
+      this.pendingImport.set({ json, legacy });
       this.importError.set({
         code: 'IMPORT_CONFLICT',
         message: result.error.message,
