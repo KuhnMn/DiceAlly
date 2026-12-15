@@ -1,0 +1,1 @@
+import{v as a}from"./chunk-XHNRDTZY.js";import"./chunk-OBRVYGTR.js";import"./chunk-NCJIVTZZ.js";import"./chunk-ITV2CX4Y.js";import"./chunk-7UJ52H7Z.js";import"./chunk-Z3J5QLJ3.js";import"./chunk-ANRYG2CI.js";import"./chunk-C32EGYHK.js";import"./chunk-TTEM2BOA.js";import"./chunk-WYAGPCGI.js";import"./chunk-LSIHGRHO.js";export{a as CompendiumDetailsComponent};
