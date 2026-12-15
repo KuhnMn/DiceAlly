@@ -52,7 +52,7 @@
         <ng-container entry-metadata>
           <span class="shrink-0 rounded bg-purple-container px-1 text-on-purple-container">{{ helpers.spellLevelLabel(spell) }}</span>
           @if (spell.entity?.school; as school) { <span class="shrink-0 rounded bg-teal-container px-1 text-on-teal-container" [title]="helpers.spellSchoolLabel(school)">{{ shortSchoolLabel(school) }}</span> }
-          <ng-container *ngTemplateOutlet="spellTraits; context: { ritual: spell.entity?.meta?.ritual, concentration: requiresConcentration(spell), classes: spellClasses(spell.entity?.classes) }" />
+          <ng-container *ngTemplateOutlet="spellTraits; context: { ritual: spell.entity?.meta?.ritual, concentration: requiresConcentration(spell) }" />
           @if (spell.castingSourceName) { <span class="min-w-0 truncate rounded bg-secondary-container px-1 text-on-secondary-container" [title]="spell.castingSourceName">{{ spell.castingSourceName }}</span> }
           @if (spell.source) { <span class="min-w-0 max-w-[30%] truncate rounded bg-surface-container-highest px-1 text-on-surface" [title]="spell.source">{{ spell.source }}</span> }
         </ng-container>
@@ -151,7 +151,10 @@
                 @let spell = definition(record);
                 <span class="shrink-0 rounded bg-purple-container px-1 text-on-purple-container">{{ spell.level === 0 ? 'Cantrip' : 'Level ' + spell.level }}</span>
                 @if (spell.school; as school) { <span class="shrink-0 rounded bg-teal-container px-1 text-on-teal-container" [title]="helpers.spellSchoolLabel($any(school))">{{ shortSchoolLabel(school) }}</span> }
-                <ng-container *ngTemplateOutlet="spellTraits; context: { ritual: spell.meta?.ritual, concentration: concentration(spell), classes: spellClasses(catalogClasses(record)) }" />
+                <ng-container *ngTemplateOutlet="spellTraits; context: { ritual: spell.meta?.ritual, concentration: concentration(spell) }" />
+                @if (spellClasses(catalogClasses(record)); as classes) {
+                  <span class="min-w-0 truncate rounded bg-secondary-container px-1 text-on-secondary-container" [title]="classes">{{ classes }}</span>
+                }
                 <span class="min-w-0 max-w-[30%] truncate rounded bg-surface-container-highest px-1 text-on-surface" [title]="record.publication">{{ record.publication }}</span>
               </ng-container>
             <app-description-dialog catalog-description class="shrink-0 self-stretch" [title]="record.name" [record]="record" [revision]="revision()" [castingStats]="castingStats(targetSource)" [compact]="true"></app-description-dialog>
@@ -163,10 +166,9 @@
     </app-catalog-dialog>
   }
 </section>
-<ng-template #spellTraits let-ritual="ritual" let-concentration="concentration" let-classes="classes">
+<ng-template #spellTraits let-ritual="ritual" let-concentration="concentration">
   @if (ritual) { <span class="shrink-0 rounded bg-green-container px-1 text-on-green-container" aria-label="Ritual" title="Ritual">R</span> }
   @if (concentration) { <span class="shrink-0 rounded bg-tertiary-container px-1 text-on-tertiary-container" aria-label="Concentration" title="Concentration">C</span> }
-  @if (classes) { <span class="min-w-0 truncate rounded bg-secondary-container px-1 text-on-secondary-container" [title]="classes">{{ classes }}</span> }
 </ng-template>
 @if (pendingRemoval; as spell) {
   <app-remove-entry-dialog [name]="spell.name + ' from ' + label(spell.listType ?? 'KNOWN')" (cancelled)="pendingRemoval = undefined" (confirmed)="confirmRemoval()" />

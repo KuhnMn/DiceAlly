@@ -161,7 +161,7 @@ describe('Spell creator and playing sheet', () => {
     expect(sheet.spells.every(spell => spell.listType === 'KNOWN')).toBe(true);
   });
 
-  it('filters both lists by ritual and concentration and shows matching trait and class tags', async () => {
+  it('shows ritual and concentration tags in both lists and class tags in the catalog', async () => {
     await catalog();
     const sheet = emptyBasicCharacter();
     sheet.character!.featureSources = [{ name: 'Caster', isSpellcastingSource: true }];
@@ -183,12 +183,16 @@ describe('Spell creator and playing sheet', () => {
     await editor.searchContent(); fixture.detectChanges();
     expect(editor.results().map(record => record.name)).toEqual(['Bard only']);
     const assertTags = (row: Element) => {
-      for (const tag of ['Ritual', 'Concentration', 'Bard']) expect(row.querySelector(`[title="${tag}"]`)).not.toBeNull();
+      for (const tag of ['Ritual', 'Concentration']) expect(row.querySelector(`[title="${tag}"]`)).not.toBeNull();
     };
-    assertTags(add.querySelector('app-catalog-result-row')!);
+    const catalogRow = add.querySelector('app-catalog-result-row')!;
+    assertTags(catalogRow);
+    expect(catalogRow.querySelector('[title="Bard"]')).not.toBeNull();
     await editor.addMatching(); fixture.detectChanges();
     expect(sheet.spells?.map(spell => spell.name)).toEqual(['Bard only']);
-    assertTags(root.querySelector('app-editor-entry-row')!);
+    const managedRow = root.querySelector('app-editor-entry-row')!;
+    assertTags(managedRow);
+    expect(managedRow.querySelector('[title="Bard"]')).toBeNull();
     choose(root, 'Ritual', 'No');
     expect(editor.selected).toEqual([]);
     choose(root, 'Ritual', 'Yes'); choose(root, 'Concentration', 'No');
