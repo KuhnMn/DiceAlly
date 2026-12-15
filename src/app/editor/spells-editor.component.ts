@@ -9,7 +9,7 @@ import { SpellFilterSectionComponent } from '../spell-filter-section.component';
 import { SpellFiltersComponent } from '../spell-filters.component';
 import { individualSourceBooks, matchesSourceBooks } from '../content/source-book-selection';
 import { SPELL_SCHOOLS, SpellSchool, matchesSpellSchool, shortSpellSchoolLabel, SpellCastingTime, matchesCastingTime } from '../models/spell-metadata';
-import { spellSourceCounts, spellListLabel, copySpellToList, SpellCatalogFilter, SpellList, matchesSpell, spellIdentity, spellPublication, spellSnapshot } from './spell-selection';
+import { spellSourceCounts, spellListLabel, copySpellToList, SpellCatalogFilter, SpellList, matchesSpell, matchesSpellTraits, spellIdentity, spellPublication, spellRequiresConcentration, spellSnapshot } from './spell-selection';
 import { ListControlsComponent } from '../list-controls.component';
 import { EditorListHeaderComponent } from './editor-list-header.component';
 import { DescriptionDialogComponent } from './description-dialog.component';
@@ -17,6 +17,7 @@ import { CombatBookmarkComponent } from './combat-bookmark.component';
 import { UiIconComponent } from '../ui-icon.component';
 import { newEditorId } from './editor-identity';
 import { ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { IndexedDbContentCache } from '../content/content-cache';
@@ -39,7 +40,7 @@ import { spellCastingStats } from './spell-source-stats';
 @Component({
   providers: [EditorCombatIndex],
   selector: 'app-editor-spells',
-  imports: [ResourceLinksEditorComponent, SpellFilterSectionComponent, SpellFiltersComponent, SpellDetailsComponent, EditorEntryRowComponent, CatalogResultRowComponent, ListControlsComponent, EditorListHeaderComponent, DescriptionDialogComponent, CombatBookmarkComponent, UiIconComponent, FormsModule, RouterLink, EntryRendererComponent, EntryAnnotationsComponent, CatalogDialogComponent, SourceBookFilterComponent, RemoveEntryDialogComponent, FeatureSourcePickerComponent],
+  imports: [NgTemplateOutlet, ResourceLinksEditorComponent, SpellFilterSectionComponent, SpellFiltersComponent, SpellDetailsComponent, EditorEntryRowComponent, CatalogResultRowComponent, ListControlsComponent, EditorListHeaderComponent, DescriptionDialogComponent, CombatBookmarkComponent, UiIconComponent, FormsModule, RouterLink, EntryRendererComponent, EntryAnnotationsComponent, CatalogDialogComponent, SourceBookFilterComponent, RemoveEntryDialogComponent, FeatureSourcePickerComponent],
   templateUrl: './spells-editor.component.html',
   styleUrls: ['./editor.css', './editor-feature-fields.css', './editor-spell-filters.css'],
 })
@@ -77,12 +78,27 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
   private destroyed = false;
   selectedSource: string | undefined;
   sourceFilter = 'ALL';
-  displayedMemberships: ('PREPARED' | 'SPELLBOOK')[] = [];
+  readonly preparationOptions = [
+    { list: 'PREPARED', label: 'Prepared' },
+    { list: 'SPELLBOOK', label: 'In Spellbook' },
+  ] as const;
+  readonly preparationValues = [
+    { label: 'All', value: null },
+    { label: 'Yes', value: true },
+    { label: 'No', value: false },
+  ] as const;
+  displayedPreparation: Record<'PREPARED' | 'SPELLBOOK', boolean | null> = { PREPARED: null, SPELLBOOK: null };
   displayedLevels: number[] = [];
   displayedCastingTimes: SpellCastingTime[] = [];
   displayedSchools: SpellSchool[] = [];
   displayedPublications: string[] = [];
   displayedEffects: SpellEffectFilter = {};
+  displayedTraits: Pick<SpellCatalogFilter, 'ritual' | 'concentration'> = { ritual: null, concentration: null };
+  readonly catalogClasses = spellRecordClasses;
+  spellClasses(classes: readonly { name: string }[] | null | undefined) {
+    return [...new Set(classes?.map(entry => entry.name))].join(', ');
+  }
+  readonly concentration = spellRequiresConcentration;
   castingStats(sourceName?: string) { return spellCastingStats(this.sheet(), sourceName, this.helpers); }
   readonly shortSchoolLabel = shortSpellSchoolLabel;
   filter: SpellCatalogFilter = { search: '', classes: [], levels: [] };
@@ -152,27 +168,35 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
   get displayedPublicationOptions() {
     return individualSourceBooks([...this.managedSpells.map(spellPublication), ...this.displayedPublications]).sort();
   }
+  get preparationFilterCount() {
+    return Number(this.displayedPreparation.PREPARED !== null) + Number(this.displayedPreparation.SPELLBOOK !== null);
+  }
   get displayedFilterCount() {
-    return this.displayedMemberships.length + this.displayedSchools.length + this.displayedCastingTimes.length
-      + this.displayedLevels.length + this.displayedPublications.length + spellEffectFilterCount(this.displayedEffects);
+    return this.preparationFilterCount + this.displayedSchools.length + this.displayedCastingTimes.length
+      + this.displayedLevels.length + this.displayedPublications.length + spellEffectFilterCount(this.displayedEffects)
+      + Number(this.displayedTraits.ritual != null) + Number(this.displayedTraits.concentration != null);
   }
   get catalogFilterCount() {
     return this.filter.classes.length + this.filter.levels.length + (this.filter.schools?.length ?? 0)
-      + (this.filter.castingTimes?.length ?? 0) + (this.filter.publications?.length ?? 0) + spellEffectFilterCount(this.filter.effects);
+      + (this.filter.castingTimes?.length ?? 0) + (this.filter.publications?.length ?? 0) + spellEffectFilterCount(this.filter.effects)
+      + Number(this.filter.ritual != null) + Number(this.filter.concentration != null);
   }
   clearDisplayedFilters() {
-    this.displayedMemberships = [];
+    this.displayedPreparation = { PREPARED: null, SPELLBOOK: null };
     this.displayedLevels = [];
     this.displayedCastingTimes = [];
     this.displayedSchools = [];
     this.displayedPublications = [];
     this.displayedEffects = {};
+    this.displayedTraits = { ritual: null, concentration: null };
   }
   get selected() {
     return this.managedSpells.filter(spell => (this.sourceFilter === 'ALL' || (spell.castingSourceName ?? '') === this.sourceFilter)
-      && (!this.displayedMemberships.length || this.displayedMemberships.some(list => this.hasList(spell, list)))
+      && this.preparationOptions.every(({ list }) =>
+        this.displayedPreparation[list] === null || this.displayedPreparation[list] === this.hasList(spell, list))
       && (!this.displayedLevels.length || this.displayedLevels.includes(spell.entity?.level ?? 0))
       && matchesCastingTime(spell.entity?.time, this.displayedCastingTimes)
+      && matchesSpellTraits(spell.entity, this.displayedTraits)
       && matchesSpellSchool(spell.entity?.school, this.displayedSchools)
       && matchesSourceBooks(spellPublication(spell), this.displayedPublications)
       && matchesSpellEffects(spell.entity, this.displayedEffects)
@@ -182,9 +206,6 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
   }
   label(list: string) { return spellListLabel(list as SpellList); }
   listSearch = '';
-  toggleMembershipFilter(list: 'PREPARED' | 'SPELLBOOK') {
-    this.displayedMemberships = this.displayedMemberships.includes(list) ? this.displayedMemberships.filter(value => value !== list) : [...this.displayedMemberships, list];
-  }
   toggleClass(name: string) {
     this.filter.classes = this.filter.classes.includes(name)
       ? this.filter.classes.filter(value => value !== name) : [...this.filter.classes, name];
@@ -200,8 +221,17 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
     if (name === '' || this.sources.some(source => source.name === name)) this.selectedSource = name;
   }
   hasList(spell: SpellEntryFull, list: SpellList) { return this.spellIndex.memberships.get(spellIdentity(spell))?.has(list) ?? false; }
-  usesSpellbook(spell: SpellEntryFull) { return this.sources.some(source => source.name === spell.castingSourceName && source.useSpellbook); }
-  requiresConcentration(spell: SpellEntryFull) { return !!spell.entity?.duration?.some(duration => duration.concentration); }
+  usesSpellbook(spell: SpellEntryFull) {
+    return this.hasList(spell, 'SPELLBOOK') || this.sources.some(source => source.name === spell.castingSourceName && source.useSpellbook);
+  }
+  requiresConcentration(spell: SpellEntryFull) { return spellRequiresConcentration(spell.entity); }
+  removalHint(spell: SpellEntryFull): string {
+    const prepared = this.hasList(spell, 'PREPARED'), book = this.hasList(spell, 'SPELLBOOK');
+    if (prepared && book) return 'Unprepare this spell and remove it from the Spellbook first';
+    if (prepared) return 'Unprepare this spell before removing it from Spelllist';
+    if (book) return 'Remove this spell from the Spellbook first';
+    return '';
+  }
   change() { this.combatIndex.clear(); this.index = undefined; this.counts = undefined; this.view.markForCheck(); this.edited.emit(); }
   toggle(spell: SpellEntryFull) {
     const identity = spellIdentity(spell), row = this.managedSpells.find(entry => spellIdentity(entry) === identity) ?? spell;
@@ -222,14 +252,16 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
     else this.addToList(spell, list);
   }
   remove(spell: SpellEntryFull) {
-    // Android retains a known entry while its prepared version exists.
-    if (spell.listType === 'KNOWN' && this.hasList(spell, 'PREPARED')) return;
+    if (this.spelllistRemovalBlocked(spell)) return;
     if (spell.notes?.length || spell.uses?.length) { this.pendingRemoval = spell; this.view.markForCheck(); return; }
     this.deleteSpell(spell);
   }
   confirmRemoval() {
     const spell = this.pendingRemoval; this.pendingRemoval = undefined;
-    if (spell && !(spell.listType === 'KNOWN' && this.hasList(spell, 'PREPARED'))) this.deleteSpell(spell);
+    if (spell && !this.spelllistRemovalBlocked(spell)) this.deleteSpell(spell);
+  }
+  private spelllistRemovalBlocked(spell: SpellEntryFull) {
+    return spell.listType !== 'PREPARED' && spell.listType !== 'SPELLBOOK' && !!this.removalHint(spell);
   }
   private deleteSpell(spell: SpellEntryFull) {
     const index = this.spells.indexOf(spell);

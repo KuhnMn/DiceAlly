@@ -34,5 +34,20 @@
       </div>
     </app-spell-filter-section>
   }
+  @if (showTraits()) {
+    <ng-container *ngTemplateOutlet="traitFilter; context: { label: 'Ritual', selection: ritual }" />
+    <ng-container *ngTemplateOutlet="traitFilter; context: { label: 'Concentration', selection: concentration }" />
+  }
   <app-spell-effect-filter class="sm:col-span-2" [(selected)]="effects" [disabled]="disabled()" />
 </div>
+<ng-template #traitFilter let-label="label" let-selection="selection">
+  <app-spell-filter-section [label]="label" [count]="selection() === null ? 0 : 1">
+    <div role="group" [attr.aria-label]="label" class="flex flex-wrap gap-1">
+      @for (option of traitOptions; track option.label) {
+        <button type="button" class="min-h-9 rounded-full border border-outline-variant px-3 text-sm"
+          [class.bg-purple-container]="selection() === option.value" [class.text-on-purple-container]="selection() === option.value"
+          [attr.aria-pressed]="selection() === option.value" [disabled]="disabled()" (click)="selection.set(option.value)">{{ option.label }}</button>
+      }
+    </div>
+  </app-spell-filter-section>
+</ng-template>

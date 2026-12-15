@@ -25,7 +25,9 @@ async function catalog() {
     ...Array.from({ length: 40 }, (_, i) => ({ name: `Wizard ${String(i).padStart(2, '0')}`, source: 'TEST', level: i % 4, school: 'V', entries: ['Spell description'],
       classes: i % 2 ? { fromClassListVariant: [{ name: 'Wizard', source: 'TEST' }] } : { fromClassList: [{ name: 'Wizard', source: 'TEST' }] } })),
     { name: 'High spell', source: 'TEST', level: 4, school: 'V', classes: { fromClassList: [{ name: 'Wizard', source: 'TEST' }] } },
-    { name: 'Bard only', source: 'TEST', level: 1, school: 'E', classes: { fromClassList: [{ name: 'Bard', source: 'TEST' }] } },
+    { name: 'Bard only', source: 'TEST', level: 1, school: 'E', meta: { ritual: true },
+      duration: [{ type: 'timed', duration: { type: 'minute', amount: 1 }, concentration: true }],
+      classes: { fromClassList: [{ name: 'Bard', source: 'TEST' }] } },
     { name: 'Wizard 00', source: 'OTHER', level: 0, school: 'V', classes: [{ name: 'Wizard', source: 'OTHER' }] },
   ] }, 'synthetic-spells.json').records;
   const cache = new IndexedDbContentCache();
@@ -145,10 +147,92 @@ describe('Spell creator and playing sheet', () => {
     expect(editor.hasList(wizard, 'PREPARED')).toBe(true);
     row('Wizard').querySelector<HTMLButtonElement>('[aria-label="Unprepare Shared spell"]')!.click(); fixture.detectChanges(); editor.confirmRemoval(); fixture.detectChanges();
     expect(editor.hasList(wizard, 'PREPARED')).toBe(false); expect(sheet.spells).toHaveLength(2);
+    const removeButton = () => row('Wizard').querySelector<HTMLButtonElement>('[aria-label="Remove Shared spell"]')!;
+    row('Wizard').querySelector<HTMLButtonElement>('[aria-label="Add Shared spell to Spellbook"]')!.click(); fixture.detectChanges();
+    expect(removeButton().disabled).toBe(true);
+    expect(removeButton().title).toContain('Spellbook');
+    editor.remove(wizard); expect(sheet.spells).toContain(wizard);
+    expect(row('Bard').querySelector<HTMLButtonElement>('[aria-label="Remove Shared spell"]')!.disabled).toBe(false);
+    row('Wizard').querySelector<HTMLButtonElement>('[aria-label="Remove Shared spell from Spellbook"]')!.click(); fixture.detectChanges();
+    expect(removeButton().disabled).toBe(false);
     row('Wizard').querySelector<HTMLButtonElement>('[aria-label="Edit Shared spell"]')!.click(); fixture.detectChanges();
     expect(editor.expanded.has(wizard)).toBe(true);
     expect(row('Wizard').querySelector('app-combat-bookmark')).not.toBeNull();
     expect(sheet.spells.every(spell => spell.listType === 'KNOWN')).toBe(true);
+  });
+
+  it('filters both lists by ritual and concentration and shows matching trait and class tags', async () => {
+    await catalog();
+    const sheet = emptyBasicCharacter();
+    sheet.character!.featureSources = [{ name: 'Caster', isSpellcastingSource: true }];
+    const fixture = TestBed.createComponent(SpellsEditorComponent);
+    fixture.componentRef.setInput('sheet', sheet); await fixture.whenStable();
+    const editor = fixture.componentInstance;
+    editor.openCatalog(); fixture.changeDetectorRef.markForCheck(); fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const choose = (scope: Element, trait: string, value: string) => {
+      Array.from(scope.querySelectorAll<HTMLButtonElement>(`[role="group"][aria-label="${trait}"] button`))
+        .find(button => button.textContent?.trim() === value)!.click();
+      fixture.detectChanges();
+    };
+    const add = root.querySelector('app-catalog-dialog')!;
+    choose(add, 'Ritual', 'Yes'); choose(add, 'Concentration', 'No');
+    await editor.searchContent();
+    expect(editor.total()).toBe(0);
+    choose(add, 'Concentration', 'Yes');
+    await editor.searchContent(); fixture.detectChanges();
+    expect(editor.results().map(record => record.name)).toEqual(['Bard only']);
+    const assertTags = (row: Element) => {
+      for (const tag of ['Ritual', 'Concentration', 'Bard']) expect(row.querySelector(`[title="${tag}"]`)).not.toBeNull();
+    };
+    assertTags(add.querySelector('app-catalog-result-row')!);
+    await editor.addMatching(); fixture.detectChanges();
+    expect(sheet.spells?.map(spell => spell.name)).toEqual(['Bard only']);
+    assertTags(root.querySelector('app-editor-entry-row')!);
+    choose(root, 'Ritual', 'No');
+    expect(editor.selected).toEqual([]);
+    choose(root, 'Ritual', 'Yes'); choose(root, 'Concentration', 'No');
+    expect(editor.selected).toEqual([]);
+    expect(editor.displayedFilterCount).toBe(2);
+    choose(root, 'Concentration', 'Yes');
+    expect(editor.selected.map(spell => spell.name)).toEqual(['Bard only']);
+    editor.clearDisplayedFilters();
+    expect(editor.displayedFilterCount).toBe(0);
+  });
+
+  it('combines positive and negative preparation filters and clears both together', async () => {
+    const sheet = emptyBasicCharacter();
+    sheet.character!.featureSources = [{ name: 'Wizard', isSpellcastingSource: true, useSpellbook: true }];
+    sheet.spells = [
+      { name: 'Book only', listType: 'SPELLBOOK', castingSourceName: 'Wizard' },
+      { name: 'Both lists', listType: 'SPELLBOOK', castingSourceName: 'Wizard' },
+      { name: 'Both lists', listType: 'PREPARED', castingSourceName: 'Wizard' },
+      { name: 'Neither list', listType: 'KNOWN', castingSourceName: 'Wizard' },
+    ];
+    const fixture = TestBed.createComponent(SpellsEditorComponent);
+    fixture.componentRef.setInput('sheet', sheet);
+    fixture.detectChanges(); await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    root.querySelector<HTMLButtonElement>('app-list-controls button[aria-expanded]')!.click();
+    fixture.detectChanges();
+    const choose = (group: string, value: string) => {
+      Array.from(root.querySelectorAll<HTMLButtonElement>(`[role="group"][aria-label="${group}"] button`))
+        .find(button => button.textContent?.trim() === value)!.click();
+      fixture.detectChanges();
+    };
+    const selectedNames = () => fixture.componentInstance.selected.map(spell => spell.name);
+    choose('In Spellbook', 'Yes');
+    choose('Prepared', 'No');
+    expect(selectedNames()).toEqual(['Book only']);
+    expect(fixture.componentInstance.displayedFilterCount).toBe(2);
+    choose('Prepared', 'Yes');
+    expect(selectedNames()).toEqual(['Both lists']);
+    choose('Prepared', 'All');
+    expect(selectedNames()).toEqual(['Book only', 'Both lists']);
+    root.querySelector<HTMLButtonElement>('[aria-label="Clear filters and search"]')!.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.displayedFilterCount).toBe(0);
+    expect(selectedNames()).toEqual(['Book only', 'Both lists', 'Neither list']);
   });
 
   it('filters catalog schools, keeps compact descriptions separate from addition, and applies schools to bulk additions', async () => {
@@ -307,7 +391,7 @@ describe('Spell creator and playing sheet', () => {
     editor.addToList(book, 'PREPARED'); editor.addToList(known, 'PREPARED');
     expect(sheet.spells!.map(spell => spell.listType)).toEqual(['KNOWN', 'SPELLBOOK', 'PREPARED']);
     const prepared = sheet.spells![2];
-    editor.displayedMemberships = ['PREPARED']; editor.toggle(prepared); fixture.detectChanges(); await fixture.whenStable();
+    editor.displayedPreparation.PREPARED = true; editor.toggle(prepared); fixture.detectChanges(); await fixture.whenStable();
     const annotations = fixture.debugElement.query(By.directive(EntryAnnotationsComponent)).componentInstance as EntryAnnotationsComponent;
     annotations.addNote(prepared); const group = prepared.notes![0]; group.tag = 'Tactics'; group.isEditable = false;
     annotations.addNoteEntry(group); annotations.noteDraft = 'First note'; annotations.commitNote();

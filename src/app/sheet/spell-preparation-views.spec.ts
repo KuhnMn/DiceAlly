@@ -242,7 +242,7 @@ describe('Spell preparation views and casting times', () => {
     expect(source('Wizard').querySelector('[aria-label="4 spells in spellbook"] app-ui-icon')!.getAttribute('name')).toBe('book');
     expect(source('Bard').querySelector('[aria-label="0 prepared spells"]')).not.toBeNull();
     expect(source('Bard').querySelector('[title="Spellbook"]')).toBeNull();
-    editor.listSearch = 'missing'; editor.displayedMemberships = ['PREPARED'];
+    editor.listSearch = 'missing'; editor.displayedPreparation.PREPARED = true;
     fixture.changeDetectorRef.markForCheck(); fixture.detectChanges();
     expect(source('Wizard').querySelector('[aria-label="4 prepared spells"]')).not.toBeNull();
     editor.toggleMembership(data.spells![0], 'PREPARED'); fixture.detectChanges();
@@ -261,17 +261,17 @@ describe('Spell preparation views and casting times', () => {
     expect(editor.label('KNOWN')).toBe('Spelllist');
     expect(fixture.nativeElement.querySelector('app-spell-view-switcher')).toBeNull();
     expect(fixture.nativeElement.querySelector('.spell-preparation-view')).toBeNull();
-    const membership = fixture.nativeElement.querySelector('[aria-label="Spell membership filters"]');
-    (Array.from(membership.querySelectorAll('button')) as HTMLButtonElement[]).find(button => button.textContent?.trim() === 'Spellbook')!.click(); fixture.detectChanges();
-    expect(editor.displayedMemberships).toEqual(['SPELLBOOK']);
+    const membership = fixture.nativeElement.querySelector('[role="group"][aria-label="In Spellbook"]');
+    (Array.from(membership.querySelectorAll('button')) as HTMLButtonElement[]).find(button => button.textContent?.trim() === 'Yes')!.click(); fixture.detectChanges();
+    expect(editor.displayedPreparation).toEqual({ PREPARED: null, SPELLBOOK: true });
     fixture.nativeElement.querySelector('[aria-label="Clear filters and search"]').click(); fixture.detectChanges();
-    expect(editor.displayedMemberships).toEqual([]); expect(editor.displayedCastingTimes).toEqual([]);
+    expect(editor.displayedPreparation).toEqual({ PREPARED: null, SPELLBOOK: null }); expect(editor.displayedCastingTimes).toEqual([]);
     expect(editor.selected).toHaveLength(4);
     expect(data.spells!.filter(spell => spell.listType === 'KNOWN')).toHaveLength(4);
     expect(fixture.nativeElement.textContent).not.toMatch(/\bKnown\b/);
   });
 
-  it('combines Prepared and Spellbook with OR, deduplicates copies per source, and retains imported entries without Spelllist copies', async () => {
+  it('combines preparation filters, deduplicates copies per source, and retains imported entries without Spelllist copies', async () => {
     const fixture = TestBed.createComponent(SpellsEditorComponent), data = sheet(), base = data.spells![0];
     const entry = (name: string, listType: string, castingSourceName = 'Wizard') => ({ ...structuredClone(base), name, listType, castingSourceName });
     data.spells = [entry('Available', 'KNOWN'), entry('Ready', 'PREPARED'), entry('Book', 'SPELLBOOK'), entry('Both', 'KNOWN'), entry('Both', 'SPELLBOOK'), entry('Both', 'PREPARED'), entry('Both', 'KNOWN', 'Bard')];
@@ -280,11 +280,11 @@ describe('Spell preparation views and casting times', () => {
     const editor = fixture.componentInstance;
     expect(editor.selected).toHaveLength(5);
     expect(editor.selected.filter(spell => spell.name === 'Both')).toHaveLength(2);
-    editor.sourceFilter = 'Wizard'; editor.displayedMemberships = ['PREPARED'];
+    editor.sourceFilter = 'Wizard'; editor.displayedPreparation.PREPARED = true;
     expect(editor.selected.map(spell => spell.name)).toEqual(['Both', 'Ready']);
-    editor.toggleMembershipFilter('SPELLBOOK');
-    expect(editor.selected.map(spell => spell.name)).toEqual(['Book', 'Both', 'Ready']);
-    editor.toggleMembershipFilter('PREPARED');
+    editor.displayedPreparation.SPELLBOOK = true;
+    expect(editor.selected.map(spell => spell.name)).toEqual(['Both']);
+    editor.displayedPreparation.PREPARED = null;
     expect(editor.selected.map(spell => spell.name)).toEqual(['Book', 'Both']);
     editor.displayedSchools = ['V']; expect(editor.selected).toHaveLength(0);
     fixture.changeDetectorRef.markForCheck(); fixture.detectChanges();

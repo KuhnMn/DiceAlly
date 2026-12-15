@@ -24,6 +24,20 @@ export interface SpellCatalogFilter {
   castingTimes?: SpellCastingTime[];
   publications?: string[];
   effects?: SpellEffectFilter;
+  ritual?: boolean | null;
+  concentration?: boolean | null;
+}
+
+export function spellRequiresConcentration(spell: Partial<Pick<SpellEntity, 'duration'>> | null | undefined): boolean {
+  return spell?.duration?.some(duration => !!duration.concentration) ?? false;
+}
+
+export function matchesSpellTraits(
+  spell: Partial<Pick<SpellEntity, 'meta' | 'duration'>> | null | undefined,
+  filter: Pick<SpellCatalogFilter, 'ritual' | 'concentration'>,
+): boolean {
+  return (filter.ritual == null || filter.ritual === !!spell?.meta?.ritual)
+    && (filter.concentration == null || filter.concentration === spellRequiresConcentration(spell));
 }
 
 export function matchesSpell(record: ContentRecord, filter: SpellCatalogFilter): boolean {
@@ -33,6 +47,7 @@ export function matchesSpell(record: ContentRecord, filter: SpellCatalogFilter):
   if (filter.levels.length && !filter.levels.includes(level)) return false;
   if (!matchesSpellSchool(definition.school, filter.schools ?? [])) return false;
   if (!matchesCastingTime(definition.time, filter.castingTimes ?? [])) return false;
+  if (!matchesSpellTraits(definition, filter)) return false;
   if (!matchesSourceBooks(record.publication || 'Unknown', filter.publications ?? [])) return false;
   if (filter.effects && !matchesSpellEffects(spellEffectsFromRecord(record, definition), filter.effects)) return false;
   const classes = filter.classes.map(name => name.toLowerCase());

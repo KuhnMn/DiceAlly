@@ -1,4 +1,5 @@
 import { Component, inject, input, model, OnInit } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { SpellFilterSectionComponent } from './spell-filter-section.component';
 import { SpellSchoolFilterComponent } from './spell-school-filter.component';
 import { SpellCastingTimeFilterComponent } from './spell-casting-time-filter.component';
@@ -9,7 +10,7 @@ import { SourceBookNamesService } from './editor/source-book-names.service';
 
 @Component({
   selector: 'app-spell-filters',
-  imports: [SpellFilterSectionComponent, SpellSchoolFilterComponent, SpellCastingTimeFilterComponent, SpellEffectFilterComponent],
+  imports: [NgTemplateOutlet, SpellFilterSectionComponent, SpellSchoolFilterComponent, SpellCastingTimeFilterComponent, SpellEffectFilterComponent],
   templateUrl: './spell-filters.component.html',
 })
 export class SpellFiltersComponent implements OnInit {
@@ -18,6 +19,10 @@ export class SpellFiltersComponent implements OnInit {
   readonly castingTimes = model<SpellCastingTime[]>([]);
   readonly publications = model<string[]>([]);
   readonly effects = model<SpellEffectFilter>({});
+  readonly ritual = model<boolean | null>(null);
+  readonly concentration = model<boolean | null>(null);
+  readonly showTraits = input(false);
+  readonly traitOptions = [{ label: 'All', value: null }, { label: 'Yes', value: true }, { label: 'No', value: false }] as const;
   readonly availableLevels = input.required<readonly number[]>();
   readonly availableSchools = input<readonly typeof SPELL_SCHOOLS[number][]>(SPELL_SCHOOLS);
   readonly availablePublications = input<readonly string[]>([]);

@@ -17,15 +17,25 @@
 
   <app-list-controls label="Search spells" searchName="selected-spell-search" [(query)]="listSearch"
     [filterCount]="displayedFilterCount" (cleared)="clearDisplayedFilters()">
-    <app-spell-filters [availableLevels]="levels" [availablePublications]="displayedPublicationOptions"
+    <app-spell-filters [availableLevels]="levels" [availablePublications]="displayedPublicationOptions" [showTraits]="true"
       [(levels)]="displayedLevels" [(schools)]="displayedSchools" [(castingTimes)]="displayedCastingTimes"
-      [(publications)]="displayedPublications" [(effects)]="displayedEffects">
-      <app-spell-filter-section label="Spell Lists" [count]="displayedMemberships.length">
-        <div role="group" aria-label="Spell membership filters" class="flex flex-wrap gap-1">
-          <button type="button" class="spell-filter-chip" [class.spell-filter-active]="!displayedMemberships.length" [attr.aria-pressed]="!displayedMemberships.length" (click)="displayedMemberships = []">All</button>
-          <button type="button" class="spell-filter-chip" [class.spell-filter-active]="displayedMemberships.includes('PREPARED')" [attr.aria-pressed]="displayedMemberships.includes('PREPARED')" (click)="toggleMembershipFilter('PREPARED')">Prepared</button>
-          @if (showSpellbook) {
-            <button type="button" class="spell-filter-chip" [class.spell-filter-active]="displayedMemberships.includes('SPELLBOOK')" [attr.aria-pressed]="displayedMemberships.includes('SPELLBOOK')" (click)="toggleMembershipFilter('SPELLBOOK')">Spellbook</button>
+      [(publications)]="displayedPublications" [(effects)]="displayedEffects"
+      [ritual]="displayedTraits.ritual ?? null" (ritualChange)="displayedTraits.ritual = $event"
+      [concentration]="displayedTraits.concentration ?? null" (concentrationChange)="displayedTraits.concentration = $event">
+      <app-spell-filter-section label="Preparation Status" [count]="preparationFilterCount">
+        <div class="space-y-2">
+          @for (option of preparationOptions; track option.list) {
+            @if (option.list === 'PREPARED' || showSpellbook || displayedPreparation.SPELLBOOK !== null) {
+              <div role="group" [attr.aria-label]="option.label" class="flex flex-wrap items-center gap-1">
+                <span class="mr-1 min-w-24 text-sm">{{ option.label }}</span>
+                @for (choice of preparationValues; track choice.label) {
+                  <button type="button" class="spell-filter-chip"
+                    [class.spell-filter-active]="displayedPreparation[option.list] === choice.value"
+                    [attr.aria-pressed]="displayedPreparation[option.list] === choice.value"
+                    (click)="displayedPreparation[option.list] = choice.value">{{ choice.label }}</button>
+                }
+              </div>
+            }
           }
         </div>
       </app-spell-filter-section>
@@ -35,15 +45,14 @@
     @for (spell of selected; track spell.editorId ?? $index) {
       @let prepared = preparedEntry(spell);
       @let tracked = prepared ?? spell;
+      @let removal = removalHint(spell);
       <app-editor-entry-row [sheet]="sheet()" [resource]="spell" [name]="spell.name" [expanded]="expanded.has(spell)" (detailsRequested)="toggle(spell)" (removeRequested)="remove(spell)"
-        [showRemove]="spell.listType !== 'PREPARED'" [removalDisabled]="spell.listType === 'KNOWN' && !!prepared"
-        [removalTitle]="spell.listType === 'KNOWN' && prepared ? 'Unprepare this spell before removing it from Spelllist' : ''"
+        [showRemove]="spell.listType !== 'PREPARED'" [removalDisabled]="!!removal" [removalTitle]="removal"
         [notesCount]="tracked.notes?.length || 0" [usesCount]="tracked.uses?.length || 0" [resourceLinksCount]="tracked.resourceLinks?.length ?? 0">
         <ng-container entry-metadata>
           <span class="shrink-0 rounded bg-purple-container px-1 text-on-purple-container">{{ helpers.spellLevelLabel(spell) }}</span>
           @if (spell.entity?.school; as school) { <span class="shrink-0 rounded bg-teal-container px-1 text-on-teal-container" [title]="helpers.spellSchoolLabel(school)">{{ shortSchoolLabel(school) }}</span> }
-          @if (spell.entity?.meta?.ritual) { <span class="shrink-0 rounded bg-green-container px-1 text-on-green-container" title="Ritual">R</span> }
-          @if (requiresConcentration(spell)) { <span class="shrink-0 rounded bg-tertiary-container px-1 text-on-tertiary-container" title="Concentration">C</span> }
+          <ng-container *ngTemplateOutlet="spellTraits; context: { ritual: spell.entity?.meta?.ritual, concentration: requiresConcentration(spell), classes: spellClasses(spell.entity?.classes) }" />
           @if (spell.castingSourceName) { <span class="min-w-0 truncate rounded bg-secondary-container px-1 text-on-secondary-container" [title]="spell.castingSourceName">{{ spell.castingSourceName }}</span> }
           @if (spell.source) { <span class="min-w-0 max-w-[30%] truncate rounded bg-surface-container-highest px-1 text-on-surface" [title]="spell.source">{{ spell.source }}</span> }
         </ng-container>
@@ -114,12 +123,14 @@
       <app-list-controls label="Search spells" searchName="spell-search" [query]="filter.search" (queryChange)="filter.search = $event; filterChanged()"
         [disabled]="adding()" [filterCount]="catalogFilterCount" (cleared)="clearCatalogFilters()">
       <button list-toolbar-action type="button" class="flex h-11 w-8 shrink-0 items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-high" aria-label="Refresh spell catalog" title="Refresh spell catalog" [disabled]="loading() || adding()" (click)="refreshContent()"><app-ui-icon name="reset" /></button>
-        <app-spell-filters [disabled]="adding()" [availableLevels]="catalogLevels()" [availableSchools]="catalogSchools()"
+        <app-spell-filters [disabled]="adding()" [availableLevels]="catalogLevels()" [availableSchools]="catalogSchools()" [showTraits]="true"
           [availablePublications]="catalogPublications()" [levels]="filter.levels" (levelsChange)="filter.levels = $event; filterChanged()"
           [schools]="filter.schools ?? []" (schoolsChange)="filter.schools = $event; filterChanged()"
           [castingTimes]="filter.castingTimes ?? []" (castingTimesChange)="filter.castingTimes = $event; filterChanged()"
           [publications]="filter.publications ?? []" (publicationsChange)="filter.publications = $event; filterChanged()"
-          [effects]="filter.effects ?? {}" (effectsChange)="filter.effects = $event; filterChanged()">
+          [effects]="filter.effects ?? {}" (effectsChange)="filter.effects = $event; filterChanged()"
+          [ritual]="filter.ritual ?? null" (ritualChange)="filter.ritual = $event; filterChanged()"
+          [concentration]="filter.concentration ?? null" (concentrationChange)="filter.concentration = $event; filterChanged()">
           <app-spell-filter-section label="Class Spell Lists" [count]="filter.classes.length">
             <div class="flex flex-wrap gap-1" role="group" aria-label="Catalog spell classes">
               <button type="button" class="spell-filter-chip" [class.spell-filter-active]="!filter.classes.length" [attr.aria-pressed]="!filter.classes.length" [disabled]="adding()" (click)="filter.classes = []; filterChanged()">All</button>
@@ -137,9 +148,11 @@
         @for (record of results(); track record.key) {
           <app-catalog-result-row [name]="record.name" destination="Spelllist" [selected]="isAdded(record)" [disabled]="!targetSource || loading() || adding()" (addRequested)="add(record)">
               <ng-container catalog-metadata>
-                <span class="shrink-0 rounded bg-purple-container px-1 text-on-purple-container">{{ definition(record).level === 0 ? 'Cantrip' : 'Level ' + definition(record).level }}</span>
-                @if (definition(record).school; as school) { <span class="shrink-0 rounded bg-teal-container px-1 text-on-teal-container" [title]="helpers.spellSchoolLabel($any(school))">{{ shortSchoolLabel(school) }}</span> }
-                <span class="min-w-0 truncate rounded bg-surface-container-highest px-1 text-on-surface" [title]="record.publication">{{ record.publication }}</span>
+                @let spell = definition(record);
+                <span class="shrink-0 rounded bg-purple-container px-1 text-on-purple-container">{{ spell.level === 0 ? 'Cantrip' : 'Level ' + spell.level }}</span>
+                @if (spell.school; as school) { <span class="shrink-0 rounded bg-teal-container px-1 text-on-teal-container" [title]="helpers.spellSchoolLabel($any(school))">{{ shortSchoolLabel(school) }}</span> }
+                <ng-container *ngTemplateOutlet="spellTraits; context: { ritual: spell.meta?.ritual, concentration: concentration(spell), classes: spellClasses(catalogClasses(record)) }" />
+                <span class="min-w-0 max-w-[30%] truncate rounded bg-surface-container-highest px-1 text-on-surface" [title]="record.publication">{{ record.publication }}</span>
               </ng-container>
             <app-description-dialog catalog-description class="shrink-0 self-stretch" [title]="record.name" [record]="record" [revision]="revision()" [castingStats]="castingStats(targetSource)" [compact]="true"></app-description-dialog>
           </app-catalog-result-row>
@@ -150,6 +163,11 @@
     </app-catalog-dialog>
   }
 </section>
+<ng-template #spellTraits let-ritual="ritual" let-concentration="concentration" let-classes="classes">
+  @if (ritual) { <span class="shrink-0 rounded bg-green-container px-1 text-on-green-container" aria-label="Ritual" title="Ritual">R</span> }
+  @if (concentration) { <span class="shrink-0 rounded bg-tertiary-container px-1 text-on-tertiary-container" aria-label="Concentration" title="Concentration">C</span> }
+  @if (classes) { <span class="min-w-0 truncate rounded bg-secondary-container px-1 text-on-secondary-container" [title]="classes">{{ classes }}</span> }
+</ng-template>
 @if (pendingRemoval; as spell) {
   <app-remove-entry-dialog [name]="spell.name + ' from ' + label(spell.listType ?? 'KNOWN')" (cancelled)="pendingRemoval = undefined" (confirmed)="confirmRemoval()" />
 }
