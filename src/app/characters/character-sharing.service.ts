@@ -115,6 +115,12 @@ export class CharacterSharingService {
   }
 
   async open(key: SharedCharacterKey) { return this.openWith(this.session(), key); }
+
+  async sharedRevision(key: SharedCharacterKey) {
+    const revision = await this.session().database.read(`${this.characterPath(key)}/meta/revision`);
+    return typeof revision === 'number' ? revision : null;
+  }
+
   private async openWith(session: ReturnType<CharacterSharingService['session']>, key: SharedCharacterKey) {
     const access = await session.shares.grant(key);
     if (!access || !['view', 'edit'].includes(access.role)) throw new FirebaseDatabaseError(403);

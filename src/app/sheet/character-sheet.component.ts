@@ -10,6 +10,7 @@ import { MobileSheetActionsComponent } from './mobile-sheet-actions.component';
 import { SwipePagesDirective } from './swipe-pages.directive';
 import { UiIconComponent } from '../ui-icon.component';
 import { ScrollToTopComponent } from '../scroll-to-top.component';
+import { SharedCharacterBannerComponent } from '../characters/shared-character-banner.component';
 import { CharacterUpdateNoticeComponent } from '../characters/character-update-notice.component';
 import { CharacterSessionService } from '../characters/character-session.service';
 import { ThemePickerComponent } from '../theme-picker.component';
@@ -33,7 +34,7 @@ import { NotesPageComponent } from './notes-page.component';
 @Component({
   selector: 'app-character-sheet',
   host: { class: 'block w-full min-w-0 max-w-full', '[attr.data-sheet-mode]': 'layout.mode()', '[class.short-tablet]': 'layout.shortTablet()', '[style.--sheet-status-scroll.px]': 'phoneStatusScroll()' },
-  imports: [BastionsPageComponent, ScrollToTopComponent, MobileCharacterHeaderComponent, MobileCombatPageComponent, MobileCharacterInfoPageComponent, MobileSheetStatusComponent, MobileSheetActionsComponent, SwipePagesDirective, CharacterUpdateNoticeComponent, UiIconComponent,
+  imports: [BastionsPageComponent, ScrollToTopComponent, MobileCharacterHeaderComponent, MobileCombatPageComponent, MobileCharacterInfoPageComponent, MobileSheetStatusComponent, MobileSheetActionsComponent, SwipePagesDirective, CharacterUpdateNoticeComponent, SharedCharacterBannerComponent, UiIconComponent,
     ThemePickerComponent, SheetHealthBarComponent,
     ScrollableTabsDirective,
     CommonModule,
@@ -78,16 +79,9 @@ import { NotesPageComponent } from './notes-page.component';
         <div #sheetStatus class="sheet-status bg-surface"
           [style.clip-path]="phoneStatusScroll() ? 'inset(var(--sheet-status-offset) 0 0)' : null"
           (focusin)="revealPhoneStatus()">
-        @if (sharedCharacter()) {
-          <div class="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-secondary-container p-2 text-sm text-on-secondary-container">
-            @if (viewOnly()) {
-              <span><strong>View Only</strong> · Changes are discarded when you leave.</span>
-            } @else {
-              <span><strong>Shared Character</strong> · Saved changes sync for everyone with access.</span>
-            }
-            <button type="button" class="rounded-md bg-surface-container px-2 py-1 text-on-surface"
-              [disabled]="isSaving()" (click)="refreshCharacter()">Reload Latest</button>
-          </div>
+        @if (sharedCharacter(); as shared) {
+          <app-shared-character-banner class="mb-2 block" [character]="shared" [loadedVersion]="session.loadedVersion()"
+            [viewOnly]="viewOnly()" [busy]="isSaving()" (refresh)="refreshCharacter()" />
         } @else {
         <app-character-update-notice [characterId]="store.nativeCharacterId()" [characterName]="characterData()?.character?.name || 'Unnamed Character'" [loadedVersion]="session.loadedVersion()" [busy]="isSaving()" (refresh)="refreshCharacter()" />
         }
