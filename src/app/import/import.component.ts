@@ -83,17 +83,18 @@ import { LibraryNavigationComponent } from '../library-navigation.component';
               <div class="character-title">
                 <h3 class="text-lg font-semibold text-on-surface [overflow-wrap:anywhere]">{{ char.name }}</h3>
                 <p class="character-level text-sm text-on-surface-variant">Level {{ char.level }}</p>
-                @if (shared) {
-                  <span class="rounded-full px-2 py-1 text-xs font-semibold"
-                    [class.bg-secondary-container]="shared.role === 'view'" [class.text-on-secondary-container]="shared.role === 'view'"
-                    [class.bg-tertiary-container]="shared.role === 'edit'" [class.text-on-tertiary-container]="shared.role === 'edit'">{{ shared.roleLabel }}</span>
-                } @else if (sharedCounts()[char.characterId]; as count) {
+                @if (!shared && sharedCounts()[char.characterId]; as count) {
                   <span class="rounded-full bg-secondary-container px-2 py-1 text-xs text-on-secondary-container">Shared with {{ count }} {{ count === 1 ? 'person' : 'people' }}</span>
                 }
               </div>
               <p class="character-description text-sm text-on-surface-variant [overflow-wrap:anywhere]">{{ char.description }}</p>
               @if (shared) {
-                <p class="character-description text-sm text-on-surface-variant [overflow-wrap:anywhere]">Shared by {{ shared.ownerName }}</p>
+                <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <p class="min-w-0 text-xs text-on-surface-variant [overflow-wrap:anywhere]">Shared by {{ shared.ownerName }}</p>
+                  <span class="shrink-0 rounded-full px-2 py-1 text-xs font-semibold"
+                    [class.bg-secondary-container]="shared.role === 'view'" [class.text-on-secondary-container]="shared.role === 'view'"
+                    [class.bg-tertiary-container]="shared.role === 'edit'" [class.text-on-tertiary-container]="shared.role === 'edit'">{{ shared.roleLabel }}</span>
+                </div>
               }
             </div>
             <div class="character-date text-xs text-on-surface-variant">
