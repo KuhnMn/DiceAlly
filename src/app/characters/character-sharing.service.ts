@@ -30,6 +30,7 @@ export class CharacterSharingService {
   private readonly sync = inject(CharacterSyncService);
   readonly available = () => !!this.config && this.account.accessible();
   readonly changed = signal(0);
+  readonly syncCompleted = this.sync.completed;
 
   private session() {
     const user = this.account.user();
@@ -86,14 +87,19 @@ export class CharacterSharingService {
   invitations(characterId: string) { return this.session().shares.invitations(characterId); }
   finishCopy({ code, invitation }: SharePreview) { return this.session().shares.finishCopy(code, invitation); }
   grants(characterId: string) { return this.session().shares.grants(characterId); }
-  grantCounts() { return this.session().shares.grantCounts(); }
+  async grantCounts() { return this.session().shares.grantCounts(); }
   changeInvitation(code: string, role: ShareRole) { return this.session().shares.changeInvitation(code, role); }
   revoke(code: string, characterId: string) { return this.session().shares.revoke(code, characterId); }
   async changeGrant(characterId: string, recipient: string, role: AccessRole) {
     await this.session().shares.changeGrant(characterId, recipient, role);
     this.changed.update(value => value + 1);
   }
-  async revokeGrant(characterId: string, recipient: string) { return this.session().shares.revokeGrant(characterId, recipient); }
+  async revokeGrant(characterId: string, recipient: string) {
+    await this.session().shares.revokeGrant(characterId, recipient);
+    this.changed.update(value => value + 1);
+  }
+
+  async leave(key: SharedCharacterKey) { await this.session().shares.leave(key); }
 
   async sharedCharacters() {
     const session = this.session();

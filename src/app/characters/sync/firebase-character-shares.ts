@@ -119,16 +119,20 @@ export class FirebaseCharacterShares {
   }
 
   async revokeGrant(characterId: string, recipient: string) {
-    await this.database.update(this.grantDeletion(characterId, recipient));
+    await this.database.update(this.grantDeletion({ ownerUid: this.uid, characterId }, recipient));
+  }
+
+  async leave(key: SharedCharacterKey) {
+    await this.database.update(this.grantDeletion(key, this.uid));
   }
 
   private codeDeletion(code: string, characterId: string) {
     return { [`characterInvitations/${code}`]: null, [`invitationIndex/${this.uid}/${characterId}/${code}`]: null };
   }
 
-  private grantDeletion(characterId: string, recipient: string) {
-    return { [`characterAccess/${this.uid}/${characterId}/${recipient}`]: null,
-      [`sharedCharacters/${recipient}/${this.uid}/${characterId}`]: null };
+  private grantDeletion({ ownerUid, characterId }: SharedCharacterKey, recipient: string) {
+    return { [`characterAccess/${ownerUid}/${characterId}/${recipient}`]: null,
+      [`sharedCharacters/${recipient}/${ownerUid}/${characterId}`]: null };
   }
 
   async deletionUpdates(characterId: string): Promise<Record<string, null>> {
@@ -138,7 +142,7 @@ export class FirebaseCharacterShares {
     ]);
     const updates: Record<string, null> = {};
     for (const { code } of codes) Object.assign(updates, this.codeDeletion(code, characterId));
-    for (const recipient of Object.keys(grants)) Object.assign(updates, this.grantDeletion(characterId, recipient));
+    for (const recipient of Object.keys(grants)) Object.assign(updates, this.grantDeletion({ ownerUid: this.uid, characterId }, recipient));
     if (typeof legacy === 'string') {
       updates[`characterCodes/${legacy}`] = null;
       updates[`users/${this.uid}/shareCodes/${characterId}`] = null;

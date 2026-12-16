@@ -20,6 +20,7 @@ export class CharacterSyncService implements OnDestroy {
   readonly conflicts = signal<CharacterRecord[]>([]);
   readonly error = signal('');
   readonly lastChecked = signal('');
+  readonly completed = signal(0);
   readonly lastSuccessfulSync = signal<number | null>(null);
   readonly initialReady = signal(false);
   private running?: Promise<void>;
@@ -97,6 +98,7 @@ export class CharacterSyncService implements OnDestroy {
         this.conflicts.set(result.conflicts);
         this.error.set([...new Set(result.errors)].join(' '));
         this.lastChecked.set(new Date().toLocaleTimeString());
+        this.completed.update(count => count + 1);
         if (!result.errors.length && !result.pending && !result.conflicts.length && !this.settings.error() && !this.settings.pending()) {
           this.lastSuccessfulSync.set(Date.now());
         }

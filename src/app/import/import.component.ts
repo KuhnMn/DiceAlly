@@ -1,12 +1,13 @@
-import { SHARE_ROLE_LABEL } from '../characters/sync/firebase-character-shares';
+import { SHARE_ROLE_LABEL, SharedCharacterKey } from '../characters/sync/firebase-character-shares';
 import { UiIconComponent } from '../ui-icon.component';
-import { Component, inject, signal, effect } from '@angular/core';
+import { Component, inject, signal, effect, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationSkipped, NavigationStart, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CharacterLibraryService, CharacterSummary, CharacterImportResult } from '../characters/character-library.service';
 
+import { characterDescription } from '../character-description';
 import { CharacterSharingService, SharePreview } from '../characters/character-sharing.service';
 
 import { ThemePickerComponent } from '../theme-picker.component';
@@ -61,47 +62,7 @@ import { LibraryNavigationComponent } from '../library-navigation.component';
           @if (characters.length > 0) {
             <ul class="character-list grid grid-cols-1 md:grid-cols-2 gap-4" aria-label="Saved characters">
               @for (char of characters; track char.characterId) {
-                <li class="character-card min-w-0 bg-surface-container border-2 border-outline-variant rounded-lg p-4 hover:bg-surface-container-high transition-colors" [attr.aria-busy]="openingCharacter()?.id === char.characterId">
-                  <div class="character-header flex items-start justify-between gap-2 mb-3">
-                    <div class="min-w-0 flex-1">
-                      <div class="character-title">
-                        <h3 class="text-lg font-semibold text-on-surface [overflow-wrap:anywhere]">{{ char.name }}</h3>
-                        <p class="character-level text-sm text-on-surface-variant">Level {{ char.level }}</p>
-                        @if (sharedCounts()[char.characterId]; as count) {
-                          <span class="rounded-full bg-secondary-container px-2 py-1 text-xs text-on-secondary-container">Shared with {{ count }} {{ count === 1 ? 'person' : 'people' }}</span>
-                        }
-                      </div>
-                      <p class="character-description text-sm text-on-surface-variant [overflow-wrap:anywhere]">{{ char.description }}</p>
-                    </div>
-                    <div class="character-date text-xs text-on-surface-variant">
-                      {{ formatDate(char.lastModified) }}
-                    </div>
-                  </div>
-                  <div class="character-actions grid gap-2" [class.grid-cols-3]="creatorAvailable" [class.grid-cols-2]="!creatorAvailable">
-                    <button
-                      (click)="loadCharacter(char.characterId)"
-                      [disabled]="!!openingCharacter()"
-                      class="col-span-full flex items-center justify-center gap-2 px-4 py-2 bg-primary text-on-primary font-medium rounded text-sm hover:bg-primary-container transition-colors disabled:opacity-60"
-                    >
-                      @if (openingCharacter()?.id === char.characterId && !openingCharacter()?.editing) { <app-ui-icon name="loader" class="animate-spin" />Opening… } @else { Load }
-                    </button>
-                    @if (creatorAvailable) { <a [routerLink]="openingCharacter() ? null : ['/characters', char.characterId, 'edit']" [attr.aria-disabled]="openingCharacter() ? true : null" [attr.tabindex]="openingCharacter() ? -1 : null" class="flex items-center justify-center gap-1 px-2 py-2 rounded bg-secondary-container text-on-secondary-container text-center text-sm" [class.opacity-60]="!!openingCharacter()">@if (openingCharacter()?.id === char.characterId && openingCharacter()?.editing) { <app-ui-icon name="loader" class="animate-spin" /><span class="sr-only">Opening character editor…</span> } @else { Edit }</a> }
-                    <button
-                      (click)="downloadCharacter(char.characterId)"
-                      class="px-2 py-2 bg-secondary-container text-on-secondary-container font-medium rounded text-sm hover:bg-secondary transition-colors"
-                    >
-                      Share / Export
-                    </button>
-                    <button
-                      (click)="requestDeleteCharacter(char)"
-                      [disabled]="deleting() || !!openingCharacter()"
-                      class="px-2 py-2 bg-rose-container text-on-rose-container font-medium rounded text-sm hover:bg-rose transition-colors"
-                    >
-                      Delete
-                    </button>
-                  </div>
-                  <p class="character-id text-on-surface-variant text-xs pt-2 [overflow-wrap:anywhere]">Id: {{ char.characterId }}</p>
-                </li>
+                <ng-container *ngTemplateOutlet="characterCard; context: { $implicit: char, shared: undefined }" />
               }
             </ul>
             <div class="mt-4 text-xs text-on-surface-variant">
@@ -115,6 +76,67 @@ import { LibraryNavigationComponent } from '../library-navigation.component';
         </section>
       }
 
+      <ng-template #characterCard let-char let-shared="shared">
+        <li class="character-card min-w-0 bg-surface-container border-2 border-outline-variant rounded-lg p-4 hover:bg-surface-container-high transition-colors" [attr.aria-busy]="!shared && openingCharacter()?.id === char.characterId">
+          <div class="character-header flex items-start justify-between gap-2 mb-3">
+            <div class="min-w-0 flex-1">
+              <div class="character-title">
+                <h3 class="text-lg font-semibold text-on-surface [overflow-wrap:anywhere]">{{ char.name }}</h3>
+                <p class="character-level text-sm text-on-surface-variant">Level {{ char.level }}</p>
+                @if (shared) {
+                  <span class="rounded-full px-2 py-1 text-xs font-semibold"
+                    [class.bg-secondary-container]="shared.role === 'view'" [class.text-on-secondary-container]="shared.role === 'view'"
+                    [class.bg-tertiary-container]="shared.role === 'edit'" [class.text-on-tertiary-container]="shared.role === 'edit'">{{ shared.roleLabel }}</span>
+                } @else if (sharedCounts()[char.characterId]; as count) {
+                  <span class="rounded-full bg-secondary-container px-2 py-1 text-xs text-on-secondary-container">Shared with {{ count }} {{ count === 1 ? 'person' : 'people' }}</span>
+                }
+              </div>
+              <p class="character-description text-sm text-on-surface-variant [overflow-wrap:anywhere]">{{ char.description }}</p>
+              @if (shared) {
+                <p class="character-description text-sm text-on-surface-variant [overflow-wrap:anywhere]">Shared by {{ shared.ownerName }}</p>
+              }
+            </div>
+            <div class="character-date text-xs text-on-surface-variant">
+              {{ formatDate(char.lastModified) }}
+            </div>
+          </div>
+          <div class="character-actions grid gap-2" [class.character-actions-shared]="!!shared" [class.character-actions-view]="shared?.role === 'view'"
+            [class.grid-cols-3]="!shared && creatorAvailable" [class.grid-cols-2]="shared?.role === 'edit' || (!shared && !creatorAvailable)">
+            @if (shared) {
+              <a [routerLink]="shared.path" class="col-span-full flex items-center justify-center gap-2 px-4 py-2 bg-primary text-on-primary font-medium rounded text-sm hover:bg-primary-container transition-colors">Load</a>
+              @if (shared.role === 'edit') {
+                <a [routerLink]="[...shared.path, 'edit']" class="flex items-center justify-center gap-1 px-2 py-2 rounded bg-secondary-container text-on-secondary-container text-center text-sm">Edit</a>
+              }
+              <button type="button" class="px-2 py-2 bg-rose-container text-on-rose-container font-medium rounded text-sm hover:bg-rose transition-colors"
+                [disabled]="removingShared()" (click)="pendingSharedRemoval.set(shared)">Remove</button>
+            } @else {
+              <button
+                (click)="loadCharacter(char.characterId)"
+                [disabled]="!!openingCharacter()"
+                class="col-span-full flex items-center justify-center gap-2 px-4 py-2 bg-primary text-on-primary font-medium rounded text-sm hover:bg-primary-container transition-colors disabled:opacity-60"
+              >
+                @if (openingCharacter()?.id === char.characterId && !openingCharacter()?.editing) { <app-ui-icon name="loader" class="animate-spin" />Opening… } @else { Load }
+              </button>
+              @if (creatorAvailable) { <a [routerLink]="openingCharacter() ? null : ['/characters', char.characterId, 'edit']" [attr.aria-disabled]="openingCharacter() ? true : null" [attr.tabindex]="openingCharacter() ? -1 : null" class="flex items-center justify-center gap-1 px-2 py-2 rounded bg-secondary-container text-on-secondary-container text-center text-sm" [class.opacity-60]="!!openingCharacter()">@if (openingCharacter()?.id === char.characterId && openingCharacter()?.editing) { <app-ui-icon name="loader" class="animate-spin" /><span class="sr-only">Opening character editor…</span> } @else { Edit }</a> }
+              <button
+                (click)="downloadCharacter(char.characterId)"
+                class="px-2 py-2 bg-secondary-container text-on-secondary-container font-medium rounded text-sm hover:bg-secondary transition-colors"
+              >
+                Share / Export
+              </button>
+              <button
+                (click)="requestDeleteCharacter(char)"
+                [disabled]="deleting() || !!openingCharacter()"
+                class="px-2 py-2 bg-rose-container text-on-rose-container font-medium rounded text-sm hover:bg-rose transition-colors"
+              >
+                Delete
+              </button>
+            }
+          </div>
+          <p class="character-id text-on-surface-variant text-xs pt-2 [overflow-wrap:anywhere]">Id: {{ char.characterId }}</p>
+        </li>
+      </ng-template>
+
       @if (sharing.available()) {
         <section class="character-library mb-12" aria-labelledby="shared-characters-title">
           <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -123,28 +145,16 @@ import { LibraryNavigationComponent } from '../library-navigation.component';
               [disabled]="loadingShared()" (click)="reloadShared()">Refresh</button>
           </div>
           @if (sharedError()) { <p role="alert" class="text-sm text-error">{{ sharedError() }}</p> }
-          @else if (loadingShared()) { <p role="status" class="text-sm">Loading shared characters…</p> }
-          <div class="grid gap-3 md:grid-cols-2">
-            @for (entry of sharedCharacters(); track entry.ownerUid + '/' + entry.characterId) {
-              <article class="min-w-0 space-y-2 rounded-xl border border-outline-variant bg-surface-container-low p-3">
-                <div class="flex flex-wrap items-center gap-2">
-                  <h3 class="font-semibold [overflow-wrap:anywhere]">{{ entry.record.sheet.character?.name || 'Unnamed Character' }}</h3>
-                  <span class="rounded-full px-2 py-1 text-xs font-semibold"
-                    [class.bg-secondary-container]="entry.access.role === 'view'" [class.text-on-secondary-container]="entry.access.role === 'view'"
-                    [class.bg-tertiary-container]="entry.access.role === 'edit'" [class.text-on-tertiary-container]="entry.access.role === 'edit'">{{ roleLabel[entry.access.role] }}</span>
-                </div>
-                <p class="text-sm text-on-surface-variant [overflow-wrap:anywhere]">Level {{ entry.record.sheet.character?.level ?? 1 }} · Shared by {{ entry.access.ownerName }}</p>
-                <div class="flex flex-wrap gap-2">
-                  <a [routerLink]="['/shared-characters', entry.ownerUid, entry.characterId]" class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary">Open</a>
-                  @if (entry.access.role === 'edit') {
-                    <a [routerLink]="['/shared-characters', entry.ownerUid, entry.characterId, 'edit']" class="rounded-lg bg-secondary-container px-4 py-2 text-sm font-semibold text-on-secondary-container">Edit</a>
-                  }
-                </div>
-              </article>
-            } @empty {
-              @if (!loadingShared() && !sharedError()) { <p class="text-sm text-on-surface-variant">Enter a Share Code to open a character shared with you.</p> }
-            }
-          </div>
+          @else if (loadingShared() && !sharedCards().length) { <p role="status" class="text-sm">Loading shared characters…</p> }
+          @if (sharedCards().length) {
+            <ul class="character-list grid grid-cols-1 gap-4 md:grid-cols-2" aria-label="Shared characters">
+              @for (card of sharedCards(); track card.key) {
+                <ng-container *ngTemplateOutlet="characterCard; context: { $implicit: card.summary, shared: card }" />
+              }
+            </ul>
+          } @else if (!loadingShared() && !sharedError()) {
+            <p class="text-sm text-on-surface-variant">Enter a Share Code to open a character shared with you.</p>
+          }
         </section>
       }
 
@@ -263,6 +273,11 @@ import { LibraryNavigationComponent } from '../library-navigation.component';
           message="This character and its notes will be removed from this device."
           (cancelled)="pendingDeletion.set(null)" (confirmed)="confirmDeleteCharacter()" />
       }
+      @if (pendingSharedRemoval(); as character) {
+        <app-remove-entry-dialog [name]="character.summary.name" action="Remove"
+          message="This ends your access to the shared character. The owner keeps the character."
+          (cancelled)="pendingSharedRemoval.set(null)" (confirmed)="confirmRemoveShared()" />
+      }
       @if (exportingCharacterId()) {
         <app-export-options-modal
           [characterId]="exportingCharacterId()!"
@@ -281,6 +296,24 @@ export class ImportComponent {
   readonly roleLabel = SHARE_ROLE_LABEL;
   readonly sharePreview = signal<SharePreview | null>(null);
   readonly sharedCharacters = signal<Awaited<ReturnType<CharacterSharingService['sharedCharacters']>>>([]);
+  readonly sharedCards = computed(() => this.sharedCharacters().map(({ ownerUid, characterId, record, access }) => ({
+    key: ownerUid + '/' + characterId,
+    ownerUid,
+    characterId,
+    role: access.role,
+    roleLabel: SHARE_ROLE_LABEL[access.role],
+    ownerName: access.ownerName,
+    path: ['/shared-characters', ownerUid, characterId],
+    summary: {
+      characterId,
+      name: record.sheet.character?.name || 'Unnamed',
+      level: record.sheet.character?.level ?? 1,
+      description: characterDescription(record.sheet),
+      lastModified: Date.parse(record.updatedAt),
+    },
+  })));
+  readonly pendingSharedRemoval = signal<ReturnType<ImportComponent['sharedCards']>[number] | null>(null);
+  readonly removingShared = signal(false);
   readonly loadingShared = signal(false);
   readonly sharedError = signal('');
   readonly sharedCounts = signal<Record<string, number>>({});
@@ -313,9 +346,13 @@ export class ImportComponent {
     effect(() => {
       if (this.sharing.available()) {
         this.sharing.changed();
+        this.sharing.syncCompleted();
         void this.reloadShared();
       } else {
         this.sharedRequest++;
+        this.loadingShared.set(false);
+        this.sharedError.set('');
+        this.pendingSharedRemoval.set(null);
         this.sharedCharacters.set([]);
         this.sharedCounts.set({});
         this.sharePreview.set(null);
@@ -367,15 +404,35 @@ export class ImportComponent {
     const request = ++this.sharedRequest;
     this.loadingShared.set(true);
     this.sharedError.set('');
+    const results = await Promise.allSettled([
+      this.sharing.sharedCharacters().then(entries => {
+        if (request === this.sharedRequest) this.sharedCharacters.set(entries);
+      }),
+      this.sharing.grantCounts().then(counts => {
+        if (request === this.sharedRequest) this.sharedCounts.set(counts);
+      }),
+    ]);
+    if (request !== this.sharedRequest) return;
+    const failure = results.find(result => result.status === 'rejected');
+    if (failure) this.sharedError.set(String(failure.reason));
+    this.loadingShared.set(false);
+  }
+
+  async confirmRemoveShared() {
+    const character = this.pendingSharedRemoval();
+    if (!character || this.removingShared()) return;
+    this.pendingSharedRemoval.set(null);
+    this.removingShared.set(true);
+    this.sharedError.set('');
+    const key: SharedCharacterKey = { ownerUid: character.ownerUid, characterId: character.characterId };
     try {
-      const [entries, counts] = await Promise.all([this.sharing.sharedCharacters(), this.sharing.grantCounts()]);
-      if (request === this.sharedRequest) {
-        this.sharedCharacters.set(entries);
-        this.sharedCounts.set(counts);
-      }
+      await this.sharing.leave(key);
+      this.sharedCharacters.update(entries => entries.filter(entry =>
+        entry.ownerUid !== key.ownerUid || entry.characterId !== key.characterId));
+      if (this.sharing.available()) void this.reloadShared();
     } catch (error) {
-      if (request === this.sharedRequest) this.sharedError.set(String(error));
-    } finally { if (request === this.sharedRequest) this.loadingShared.set(false); }
+      this.sharedError.set(String(error));
+    } finally { this.removingShared.set(false); }
   }
 
   async importFromUrl() {

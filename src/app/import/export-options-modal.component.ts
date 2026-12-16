@@ -2,36 +2,52 @@ import { UiIconComponent } from '../ui-icon.component';
 import { Component, inject, input, output, signal, effect, computed } from '@angular/core';
 import { CharacterLibraryService } from '../characters/character-library.service';
 import { CharacterAccessComponent } from './character-access.component';
+import { A11yModule } from '@angular/cdk/a11y';
 import { ExportedCharacter } from '../models/character.model';
 
 type ExportMode = 'select' | 'json' | 'share';
 
 @Component({
   selector: 'app-export-options-modal',
-  imports: [UiIconComponent, CharacterAccessComponent],
+  imports: [A11yModule, UiIconComponent, CharacterAccessComponent],
   template: `
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" (click)="close.emit()">
       <section role="dialog" aria-modal="true" aria-labelledby="character-export-title"
         class="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-lg bg-surface-container-highest p-4 sm:p-6"
-        (click)="$event.stopPropagation()" (keydown.escape)="close.emit()">
-        <header class="mb-4 flex items-center justify-between gap-2">
-          <h2 id="character-export-title" class="text-xl font-bold">
-            {{ mode() === 'select' ? 'Share or Export Character' : mode() === 'json' ? 'JSON Downloaded' : 'Manage Access' }}
-          </h2>
-          <button type="button" aria-label="Close" (click)="close.emit()" class="min-h-10 min-w-10 rounded-lg text-xl"><app-ui-icon name="close" /></button>
+        cdkTrapFocus [cdkTrapFocusAutoCapture]="true" (click)="$event.stopPropagation()" (keydown.escape)="close.emit()">
+        <header class="mb-4 flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <h2 id="character-export-title" class="text-xl font-bold sm:text-2xl">
+              {{ mode() === 'select' ? 'Share or Export Character' : mode() === 'json' ? 'JSON Downloaded' : 'Manage Access' }}
+            </h2>
+            <p class="mt-1 text-sm text-on-surface-variant [overflow-wrap:anywhere]">{{ characterName() }}</p>
+          </div>
+          <button type="button" aria-label="Close" cdkFocusInitial (click)="close.emit()"
+            class="inline-flex size-10 shrink-0 items-center justify-center rounded-lg text-xl text-on-surface-variant hover:bg-surface-container"><app-ui-icon name="close" /></button>
         </header>
-        @if (error()) { <p role="alert" class="mb-3 text-sm text-error">{{ error() }}</p> }
+        @if (error()) { <p role="alert" class="mb-3 rounded-lg bg-error-container p-3 text-sm text-on-error-container">{{ error() }}</p> }
         @if (mode() === 'select') {
-          <p class="mb-4 break-words font-semibold">{{ characterName() }}</p>
-          <div class="space-y-2">
-            <button type="button" (click)="mode.set('share')" class="min-h-11 w-full rounded-lg bg-primary-container px-4 font-semibold text-on-primary-container">Manage Access</button>
-            <button type="button" (click)="exportJson()" [disabled]="!character()" class="min-h-11 w-full rounded-lg bg-secondary-container px-4 font-semibold text-on-secondary-container disabled:opacity-50">Download JSON</button>
+          <div class="space-y-3">
+            <button type="button" (click)="exportJson()" [disabled]="!character()"
+              class="flex w-full items-center gap-3 rounded-lg bg-primary-container px-4 py-3 text-left text-on-primary-container hover:brightness-110 disabled:opacity-50">
+              <app-ui-icon name="file" class="shrink-0 text-2xl" />
+              <span><span class="block font-semibold">Download JSON</span><span class="block text-sm opacity-90">Save to your device</span></span>
+            </button>
+            <button type="button" (click)="mode.set('share')"
+              class="flex w-full items-center gap-3 rounded-lg bg-secondary-container px-4 py-3 text-left text-on-secondary-container hover:brightness-110">
+              <app-ui-icon name="link" class="shrink-0 text-2xl" />
+              <span><span class="block font-semibold">Manage Access</span><span class="block text-sm opacity-90">Create Share Codes and manage permissions</span></span>
+            </button>
           </div>
         } @else if (mode() === 'json') {
-          <p class="mb-4 text-on-surface-variant">Your character has been downloaded as a JSON file.</p>
+          <p class="mb-4 text-on-surface-variant"><app-ui-icon name="check" /> Your character has been downloaded as a JSON file.</p>
           <button type="button" (click)="close.emit()" class="min-h-11 w-full rounded-lg bg-primary px-4 font-semibold text-on-primary">Close</button>
         } @else {
           <app-character-access [characterId]="characterId()" />
+          <button type="button" (click)="mode.set('select')"
+            class="mt-4 flex min-h-10 items-center gap-2 rounded-lg bg-surface-container px-3 text-sm font-medium hover:bg-surface-container-high">
+            <app-ui-icon name="left" /> Back
+          </button>
         }
       </section>
     </div>

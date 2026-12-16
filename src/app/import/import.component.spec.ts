@@ -92,3 +92,62 @@ describe('Character library loading indicators', () => {
     expect(component.openingCharacter()).toBeNull();
   });
 });
+
+describe('Shared character cards', () => {
+  function setup() {
+    const entry = {
+      ownerUid: 'owner', characterId: 'hero',
+      record: { sheet: { character: { name: 'Shared Hero', level: 4 } }, updatedAt: new Date().toISOString() },
+      access: { role: 'view', ownerName: 'Owner' },
+    };
+    const sharing = {
+      available: () => true, changed: signal(0), syncCompleted: signal(0),
+      sharedCharacters: vi.fn().mockResolvedValue([entry]), grantCounts: vi.fn().mockResolvedValue({}),
+      leave: vi.fn().mockResolvedValue(undefined),
+    };
+    const library = { changed: signal(0), error: signal(''), migrationIssues: signal([]), storageBytes: signal(0),
+      summaries: vi.fn().mockResolvedValue([]), delete: vi.fn() };
+    TestBed.configureTestingModule({ providers: [provideRouter([]),
+      { provide: CharacterLibraryService, useValue: library }, { provide: CharacterSharingService, useValue: sharing }] });
+    const fixture = TestBed.createComponent(ImportComponent);
+    const root: HTMLElement = fixture.nativeElement;
+    const card = () => root.querySelector('.character-card');
+    const render = async () => {
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+    };
+    return { entry, sharing, library, root, card, render };
+  }
+
+  it('updates roles and removes revoked shares after sync on the same page', async () => {
+    const { entry, sharing, card, render } = setup();
+    await render();
+    expect(card()?.textContent).toContain('Shared Hero');
+    expect(card()?.querySelector('a[href$="/edit"]')).toBeNull();
+
+    sharing.sharedCharacters.mockResolvedValue([{ ...entry, access: { ...entry.access, role: 'edit' } }]);
+    sharing.syncCompleted.update(count => count + 1);
+    await render();
+    expect(card()?.querySelector('a[href$="/edit"]')?.textContent).toContain('Edit');
+
+    sharing.sharedCharacters.mockResolvedValue([]);
+    sharing.syncCompleted.update(count => count + 1);
+    await render();
+    expect(card()).toBeNull();
+  });
+
+  it('confirms Remove and ends the share without deleting a character', async () => {
+    const { sharing, library, root, card, render } = setup();
+    await render();
+    (card()?.querySelector('button') as HTMLButtonElement).click();
+    await render();
+    expect(root.querySelector('[role="alertdialog"] h2')?.textContent).toContain('Remove Shared Hero');
+    sharing.leave.mockImplementation(async () => { sharing.sharedCharacters.mockResolvedValue([]); });
+    root.querySelector<HTMLButtonElement>('[role="alertdialog"] .remove-button')?.click();
+    await render();
+    expect(sharing.leave).toHaveBeenCalledWith({ ownerUid: 'owner', characterId: 'hero' });
+    expect(library.delete).not.toHaveBeenCalled();
+    expect(card()).toBeNull();
+  });
+});

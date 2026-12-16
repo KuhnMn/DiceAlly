@@ -117,10 +117,23 @@ try {
   await assertFails(set(ref(bob, sharedPath), sharedDeleted));
   await assertSucceeds(set(ref(alice, `${acl}/bob/role`), 'view'));
   await assertFails(set(ref(bob, sharedPath), { ...shared, meta: { ...shared.meta, revision: 3 } }));
+  const removeGrant = { [`${acl}/bob`]: null, [inbox]: null };
   await assertFails(set(ref(alice, `${acl}/bob`), null));
-  await assertSucceeds(update(ref(alice), { [`${acl}/bob`]: null, [inbox]: null }));
+  await assertFails(set(ref(bob, `${acl}/bob`), null));
+  await assertFails(set(ref(bob, inbox), null));
+  await assertFails(update(ref(carol), removeGrant));
+  await assertSucceeds(update(ref(bob), removeGrant));
+  await assertSucceeds(get(ref(alice, sharedPath)));
   await assertFails(get(ref(bob, sharedPath)));
   await assertFails(update(ref(bob), acceptView));
+  const nextViewCode = 'EEEEEEEEEEEEEEEE';
+  await assertSucceeds(update(ref(alice), putCode(nextViewCode, view)));
+  await assertSucceeds(update(ref(bob), {
+    [`characterInvitations/${nextViewCode}`]: { ...view, claimedBy: 'bob' },
+    [`${acl}/bob`]: { ...grant, code: nextViewCode }, [inbox]: true,
+  }));
+  await assertSucceeds(update(ref(alice), removeGrant));
+  await assertFails(get(ref(bob, sharedPath)));
 
   const copy = (await get(ref(carol, `characterInvitations/${copyCode}`))).val();
   const copyPointer = 'copyAccess/carol/alice/sharedHero';
@@ -135,6 +148,7 @@ try {
   await assertSucceeds(update(ref(alice), { [sharedPath]: sharedDeleted,
     [`characterInvitations/${viewCode}`]: null, [`invitationIndex/alice/sharedHero/${viewCode}`]: null,
     [`characterInvitations/${copyCode}`]: null, [`invitationIndex/alice/sharedHero/${copyCode}`]: null,
+    [`characterInvitations/${nextViewCode}`]: null, [`invitationIndex/alice/sharedHero/${nextViewCode}`]: null,
   }));
   await assertSucceeds(set(ref(alice, sharedPath), { ...record, meta: { ...record.meta, revision: 4 } }));
   await assertFails(get(ref(carol, sharedPath)));
