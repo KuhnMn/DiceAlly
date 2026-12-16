@@ -78,27 +78,26 @@ import { LibraryNavigationComponent } from '../library-navigation.component';
 
       <ng-template #characterCard let-char let-shared="shared">
         <li class="character-card min-w-0 bg-surface-container border-2 border-outline-variant rounded-lg p-4 hover:bg-surface-container-high transition-colors" [attr.aria-busy]="!shared && openingCharacter()?.id === char.characterId">
-          <div class="character-header flex items-start justify-between gap-2 mb-3">
-            <div class="min-w-0 flex-1">
+          <div class="character-header mb-3 flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+            <div class="min-w-0 flex-1 basis-24">
               <div class="character-title">
                 <h3 class="text-lg font-semibold text-on-surface [overflow-wrap:anywhere]">{{ char.name }}</h3>
                 <p class="character-level text-sm text-on-surface-variant">Level {{ char.level }}</p>
-                @if (!shared && sharedCounts()[char.characterId]; as count) {
-                  <span class="rounded-full bg-secondary-container px-2 py-1 text-xs text-on-secondary-container">Shared with {{ count }} {{ count === 1 ? 'person' : 'people' }}</span>
-                }
               </div>
               <p class="character-description text-sm text-on-surface-variant [overflow-wrap:anywhere]">{{ char.description }}</p>
               @if (shared) {
-                <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <p class="min-w-0 text-xs text-on-surface-variant [overflow-wrap:anywhere]">Shared by {{ shared.ownerName }}</p>
-                  <span class="shrink-0 rounded-full px-2 py-1 text-xs font-semibold"
-                    [class.bg-secondary-container]="shared.role === 'view'" [class.text-on-secondary-container]="shared.role === 'view'"
-                    [class.bg-tertiary-container]="shared.role === 'edit'" [class.text-on-tertiary-container]="shared.role === 'edit'">{{ shared.roleLabel }}</span>
-                </div>
+                <p class="mt-1 text-xs text-on-surface-variant [overflow-wrap:anywhere]">Shared by {{ shared.ownerName }}</p>
               }
             </div>
-            <div class="character-date text-xs text-on-surface-variant">
-              {{ formatDate(char.lastModified) }}
+            <div class="ml-auto flex max-w-full flex-col items-end gap-1">
+              @if (shared) {
+                <span class="rounded-full px-2 py-1 text-xs font-semibold"
+                  [class.bg-secondary-container]="shared.role === 'view'" [class.text-on-secondary-container]="shared.role === 'view'"
+                  [class.bg-tertiary-container]="shared.role === 'edit'" [class.text-on-tertiary-container]="shared.role === 'edit'">{{ shared.roleLabel }}</span>
+              } @else if (sharedCounts()[char.characterId]; as count) {
+                <span class="rounded-full bg-secondary-container px-2 py-1 text-xs text-on-secondary-container">Shared with {{ count }} {{ count === 1 ? 'person' : 'people' }}</span>
+              }
+              <p class="character-date whitespace-nowrap text-xs text-on-surface-variant">{{ formatDate(char.lastModified) }}</p>
             </div>
           </div>
           <div class="character-actions grid gap-2" [class.character-actions-shared]="!!shared" [class.character-actions-view]="shared?.role === 'view'"
