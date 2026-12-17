@@ -1,9 +1,10 @@
 import { UiIconComponent } from '../ui-icon.component';
-import { Component, inject, input, output, signal, effect, computed } from '@angular/core';
+import { Component, OnDestroy, OnInit, inject, input, output, signal, effect, computed } from '@angular/core';
 import { CharacterLibraryService } from '../characters/character-library.service';
 import { CharacterAccessComponent } from './character-access.component';
 import { A11yModule } from '@angular/cdk/a11y';
 import { ExportedCharacter } from '../models/character.model';
+import { DialogScrollLockService } from '../editor/dialog-scroll-lock.service';
 
 type ExportMode = 'select' | 'json' | 'share';
 
@@ -13,7 +14,7 @@ type ExportMode = 'select' | 'json' | 'share';
   template: `
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" (click)="close.emit()">
       <section role="dialog" aria-modal="true" aria-labelledby="character-export-title"
-        class="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-lg bg-surface-container-highest p-4 sm:p-6"
+        class="max-h-[90dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-lg bg-surface-container-highest p-4 sm:p-6"
         cdkTrapFocus [cdkTrapFocusAutoCapture]="true" (click)="$event.stopPropagation()" (keydown.escape)="close.emit()">
         <header class="mb-4 flex items-start justify-between gap-2">
           <div class="min-w-0">
@@ -53,10 +54,11 @@ type ExportMode = 'select' | 'json' | 'share';
     </div>
   `,
 })
-export class ExportOptionsModalComponent {
+export class ExportOptionsModalComponent implements OnInit, OnDestroy {
   readonly characterId = input.required<string>();
   readonly close = output<void>();
   private readonly library = inject(CharacterLibraryService);
+  private readonly scrollLock = inject(DialogScrollLockService);
   readonly mode = signal<ExportMode>('select');
   readonly character = signal<ExportedCharacter | null>(null);
   readonly error = signal('');
@@ -73,6 +75,9 @@ export class ExportOptionsModalComponent {
       onCleanup(() => { active = false; });
     });
   }
+
+  ngOnInit() { this.scrollLock.lock(); }
+  ngOnDestroy() { this.scrollLock.unlock(); }
 
   exportJson() {
     const character = this.character();
