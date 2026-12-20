@@ -41,6 +41,10 @@
   max-width: 7rem;
   container-type: inline-size;
 }
+:host([data-sheet-mode='phone']) .sheet-identity app-mobile-character-header {
+  flex-shrink: 0;
+  max-width: 100%;
+}
 .compact-health { display: none; }
 @container (min-width: 5rem) {
   .compact-health { display: block; margin-inline-start: .5rem; }

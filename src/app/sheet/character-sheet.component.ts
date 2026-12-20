@@ -64,8 +64,9 @@ import { NotesPageComponent } from './notes-page.component';
           </div>
           <div class="flex min-w-0 flex-1 items-center">
             <app-mobile-character-header class="min-w-0" [characterData]="characterData()" />
-            @if (compactHealthVisible()) {
-              <div class="compact-health-slot">
+            @if (layout.mode() === 'phone') {
+              <div class="compact-health-slot" [class.invisible]="!compactHealthVisible()"
+                [attr.aria-hidden]="!compactHealthVisible() ? 'true' : null">
                 <div class="compact-health rounded-full bg-surface-container-high px-2 py-1" role="img"
                   [attr.aria-label]="(characterData()?.character?.currentHp ?? 0) + ' of ' + mobileStatus.maxHp() + ' HP, ' + mobileStatus.temporaryHp() + ' temporary HP'">
                   <app-sheet-health-bar class="h-1!" aria-hidden="true" [health]="mobileStatus.healthPercent()" [temporaryHealth]="mobileStatus.temporaryHealthPercent()" />
@@ -299,11 +300,13 @@ export class CharacterSheetComponent implements OnDestroy {
     const delta = top - this.lastHeaderScroll;
     this.lastHeaderScroll = top;
     if (!delta) return;
+    const hidden = this.phoneStatusScroll();
+    const measuredHeight = this.phoneStatusHeight();
+    if ((delta < 0 && hidden === 0) || (delta > 0 && measuredHeight > 0 && hidden === measuredHeight)) return;
     if (status.querySelector(':focus-visible, dialog[open], [aria-modal="true"]')) return;
-    const height = status.offsetHeight;
+    const height = measuredHeight || status.offsetHeight;
     // Hide only the portion that has passed the pinned identity in normal document flow.
     const maxHidden = Math.min(height, Math.max(0, top - this.headerScrollRange() + height));
-    const hidden = this.phoneStatusScroll();
     const next = Math.min(maxHidden, Math.max(0, hidden + delta));
     if (next !== hidden) this.zone.run(() => this.phoneStatusScroll.set(next));
   }
