@@ -21,7 +21,7 @@ import { SwipePagesDirective } from '../sheet/swipe-pages.directive';
 import { AppDialogService } from '../services/app-dialog.service';
 import { MonstersEditorComponent } from './monsters-editor.component';
 import { ItemsEditorComponent } from './items-editor.component';
-import { ChangeDetectorRef, Component, DestroyRef, HostListener, Injector, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, computed, DestroyRef, HostListener, Injector, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -31,7 +31,7 @@ import { canonicalDocument } from '../rules/canonical-document';
 import { CharacterRecord } from '../characters/character-repository';
 import { CharacterLibraryService } from '../characters/character-library.service';
 import { CharacterSharingService } from '../characters/character-sharing.service';
-import type { SharedCharacterKey } from '../characters/sync/firebase-character-shares';
+import type { AccessRole, SharedCharacterKey } from '../characters/sync/firebase-character-shares';
 import { DEFENSE_ABILITIES, emptyBasicCharacter, validateBasicInfo } from './basic-info';
 import { OtherProficienciesComponent } from './other-proficiencies.component';
 import { SpellSlotsComponent } from './spell-slots.component';
@@ -62,6 +62,8 @@ export class LocalEditorComponent implements OnInit {
   private readonly injector = inject(Injector);
   private get sharing() { return this.injector.get(CharacterSharingService); }
   sharedCharacter: SharedCharacterKey | null = null;
+  readonly sharedRole = signal<AccessRole | null>('edit');
+  readonly editingBlocked = computed(() => this.sharedRole() !== 'edit');
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
@@ -88,6 +90,7 @@ export class LocalEditorComponent implements OnInit {
   version = 0;
   wizardOpen = false;
   applyWizard(sheet: ExportedCharacter) {
+    if (this.editingBlocked()) return;
     this.sheet = sheet; this.wizardOpen = false; this.changed();
     this.message.set('Wizard prefill applied. Review your character and save when ready.');
   }
@@ -110,6 +113,7 @@ export class LocalEditorComponent implements OnInit {
     this.route.data.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(data => {
       const ownerUid = this.route.snapshot.paramMap.get('owner');
       const characterId = this.route.snapshot.paramMap.get('id');
+      this.sharedRole.set('edit');
       this.sharedCharacter = ownerUid && characterId ? { ownerUid, characterId } : null;
       if (data['editorCharacter']) this.open(data['editorCharacter'], true);
     });
@@ -117,20 +121,31 @@ export class LocalEditorComponent implements OnInit {
 
   changed() { applyAbilityBonuses(this.sheet); this.character.description = characterDescription(this.sheet, true); this.view.markForCheck(); this.message.set(''); this.error.set(''); }
   canLeave() { return !this.unsaved || this.dialogs.confirm('You have unsaved changes. Leave without saving?', 'Unsaved Changes', 'Leave Without Saving'); }
+  updateSharedAccess(role: AccessRole | null) {
+    this.sharedRole.set(role);
+    if (this.editingBlocked()) this.wizardOpen = false;
+  }
+
   async refreshCharacter() {
     if (this.busy()) return;
     try {
-      if (!await this.canLeave()) return;
       const key = this.sharedCharacter;
       if (key) {
-        const { record, access } = await this.sharing.open(key);
-        if (access.role !== 'edit') {
+        if (this.sharedRole() === null) {
+          await this.router.navigateByUrl('/');
+          return;
+        }
+        if (this.sharedRole() === 'view') {
           await this.router.navigate(['/shared-characters', key.ownerUid, key.characterId]);
           return;
         }
-        this.open(record, true);
+        if (!await this.canLeave()) return;
+        const { record, access } = await this.sharing.open(key);
+        this.updateSharedAccess(access.role);
+        if (access.role === 'edit') this.open(record, true);
         return;
       }
+      if (!await this.canLeave()) return;
       const record = await this.library.get(this.character.characterUuid!);
       if (!record) { await this.router.navigateByUrl('/'); return; }
       this.open(record, true);
@@ -172,7 +187,7 @@ export class LocalEditorComponent implements OnInit {
   }
 
   async refreshDescriptions() {
-    if (this.busy()) return;
+    if (this.busy() || this.editingBlocked()) return;
     this.busy.set(true); this.refreshingDescriptions.set(true);
     this.error.set(''); this.message.set('Refreshing descriptions from the installed library…');
     this.descriptionRefreshSkipped.set([]);
@@ -198,7 +213,7 @@ export class LocalEditorComponent implements OnInit {
   }
 
   async save() {
-    if (this.busy()) return;
+    if (this.busy() || this.editingBlocked()) return;
     this.busy.set(true); this.error.set('');
     try {
       applyAbilityBonuses(this.sheet);
@@ -216,7 +231,7 @@ export class LocalEditorComponent implements OnInit {
   }
 
   async viewSheet() {
-    if (this.busy()) return;
+    if (this.busy() || this.editingBlocked()) return;
     await this.save();
     const key = this.sharedCharacter;
     if (!this.error() && this.version > 0) await this.router.navigate(key

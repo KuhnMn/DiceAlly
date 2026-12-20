@@ -19,7 +19,6 @@ export class CharacterSyncService implements OnDestroy {
   readonly pending = signal(0);
   readonly conflicts = signal<CharacterRecord[]>([]);
   readonly error = signal('');
-  readonly lastChecked = signal('');
   readonly completed = signal(0);
   readonly lastSuccessfulSync = signal<number | null>(null);
   readonly initialReady = signal(false);
@@ -39,7 +38,7 @@ export class CharacterSyncService implements OnDestroy {
       if (accessible) void this.sync();
       else {
         this.cleanedInvitationUser = undefined;
-        this.lastSuccessfulSync.set(null); this.initialReady.set(false); this.conflicts.set([]); this.pending.set(0); this.lastChecked.set(''); this.error.set('');
+        this.lastSuccessfulSync.set(null); this.initialReady.set(false); this.conflicts.set([]); this.pending.set(0); this.error.set('');
       }
     });
   }
@@ -97,7 +96,6 @@ export class CharacterSyncService implements OnDestroy {
         this.pending.set(result.pending);
         this.conflicts.set(result.conflicts);
         this.error.set([...new Set(result.errors)].join(' '));
-        this.lastChecked.set(new Date().toLocaleTimeString());
         this.completed.update(count => count + 1);
         if (!result.errors.length && !result.pending && !result.conflicts.length && !this.settings.error() && !this.settings.pending()) {
           this.lastSuccessfulSync.set(Date.now());

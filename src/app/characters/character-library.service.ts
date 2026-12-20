@@ -1,6 +1,7 @@
 import { Injectable, OnDestroy, inject, signal } from '@angular/core';
 import { normalizeCharacterEditorIdentity } from '../editor/editor-identity';
 import { characterDescription } from '../character-description';
+import { independentCharacter } from './independent-character';
 import { CHARACTER_REPOSITORY, CharacterRecord } from './character-repository';
 import { ExportedCharacter } from '../models/character.model';
 import { APP_RUNTIME_CONFIG } from '../app.tokens';
@@ -95,6 +96,15 @@ export class CharacterLibraryService implements OnDestroy {
     const version = await this.repository.save(snapshot, expectedVersion);
     this.notify(); return version;
   }
+  async duplicate(sheet: ExportedCharacter, name: string): Promise<void> {
+    const copy = independentCharacter(sheet);
+    copy.character!.name = name.trim();
+    if (!copy.character!.name) throw new Error('Enter a name for the copy.');
+    await this.ready();
+    await this.repository.save(copy, 0);
+    this.notify();
+  }
+
   /** Reference enrichment loads only when needed and cannot block offline character saves. */
   private async fillReferences(sheet: ExportedCharacter): Promise<void> {
     try {

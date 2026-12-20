@@ -160,7 +160,7 @@ export class FirebaseCharacterShares {
       await Promise.all(codes.slice(offset, offset + 10).map(async ({ code, characterId }) => {
         const invitation = await this.resolve(code);
         if (invitation?.ownerUid === this.uid && invitation.characterId === characterId
-          && !invitation.claimedBy && invitation.expiresAt <= now) {
+          && invitation.expiresAt <= now) {
           Object.assign(updates, this.codeDeletion(code, characterId));
         }
       }));

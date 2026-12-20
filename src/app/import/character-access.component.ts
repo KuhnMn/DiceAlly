@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
 import { CharacterSharingService } from '../characters/character-sharing.service';
 import { formatShareCode } from '../characters/character-share-codes';
 import { AccessRole, SHARE_ROLE_LABEL, ShareRole } from '../characters/sync/firebase-character-shares';
@@ -77,10 +77,11 @@ import { AppDialogService } from '../services/app-dialog.service';
     </div>
   `,
 })
-export class CharacterAccessComponent implements OnInit {
+export class CharacterAccessComponent {
   readonly characterId = input.required<string>();
   private readonly sharing = inject(CharacterSharingService);
   private readonly dialogs = inject(AppDialogService);
+  private readonly destroyRef = inject(DestroyRef);
   readonly role = signal<ShareRole>('copy');
   readonly roles: ShareRole[] = ['copy', 'view', 'edit'];
   readonly labels = SHARE_ROLE_LABEL;
@@ -92,7 +93,18 @@ export class CharacterAccessComponent implements OnInit {
   readonly invitations = signal<Awaited<ReturnType<CharacterSharingService['invitations']>>>([]);
   readonly grants = signal<{ uid: string; role: AccessRole; recipientName: string }[]>([]);
 
-  ngOnInit() { void this.run(); }
+  private refreshPending = false;
+
+  constructor() {
+    effect(() => {
+      this.sharing.syncCompleted();
+      this.sharing.changed();
+      untracked(() => {
+        if (this.busy()) this.refreshPending = true;
+        else void this.run();
+      });
+    });
+  }
   create() { return this.run(() => this.sharing.create(this.characterId(), this.role())); }
   changeCode(code: string, role: ShareRole) { return this.run(() => this.sharing.changeInvitation(code, role)); }
   revokeCode(code: string) { return this.run(() => this.sharing.revoke(code, this.characterId())); }
@@ -103,12 +115,13 @@ export class CharacterAccessComponent implements OnInit {
     if (this.busy()) return;
     this.busy.set(true);
     this.error.set('');
-    this.message.set('');
+    if (action) this.message.set('');
     try {
       await action?.();
     } catch (error) {
       this.error.set(String(error));
     }
+    this.refreshPending = false;
     try {
       const [invitations, grants] = await Promise.all([
         this.sharing.invitations(this.characterId()), this.sharing.grants(this.characterId()),
@@ -120,6 +133,7 @@ export class CharacterAccessComponent implements OnInit {
     } finally {
       this.loaded.set(true);
       this.busy.set(false);
+      if (this.refreshPending && !this.destroyRef.destroyed) void this.run();
     }
   }
 

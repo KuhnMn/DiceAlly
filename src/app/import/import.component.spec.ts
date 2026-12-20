@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { vi } from 'vitest';
+import { CharacterAccessComponent } from './character-access.component';
 import { ImportComponent } from './import.component';
 import { CharacterLibraryService } from '../characters/character-library.service';
 import { CharacterSharingService } from '../characters/character-sharing.service';
@@ -97,16 +98,16 @@ describe('Shared character cards', () => {
   function setup() {
     const entry = {
       ownerUid: 'owner', characterId: 'hero',
-      record: { sheet: { character: { name: 'Shared Hero', level: 4 } }, updatedAt: new Date().toISOString() },
+      summary: { name: 'Shared Hero', level: 4, description: '', lastModified: Date.now(), version: 1 },
       access: { role: 'view', ownerName: 'Owner' },
     };
     const sharing = {
       available: () => true, changed: signal(0), syncCompleted: signal(0),
       sharedCharacters: vi.fn().mockResolvedValue([entry]), grantCounts: vi.fn().mockResolvedValue({}),
-      leave: vi.fn().mockResolvedValue(undefined),
+      leave: vi.fn().mockResolvedValue(undefined), open: vi.fn().mockResolvedValue({ record: { sheet: { character: { name: 'Shared Hero' } } } }),
     };
     const library = { changed: signal(0), error: signal(''), migrationIssues: signal([]), storageBytes: signal(0),
-      summaries: vi.fn().mockResolvedValue([]), delete: vi.fn() };
+      summaries: vi.fn().mockResolvedValue([]), delete: vi.fn(), duplicate: vi.fn().mockResolvedValue(undefined) };
     TestBed.configureTestingModule({ providers: [provideRouter([]),
       { provide: CharacterLibraryService, useValue: library }, { provide: CharacterSharingService, useValue: sharing }] });
     const fixture = TestBed.createComponent(ImportComponent);
@@ -137,10 +138,30 @@ describe('Shared character cards', () => {
     expect(card()).toBeNull();
   });
 
+  it('lets a view-only recipient create an independent copy', async () => {
+    const { sharing, library, root, card, render } = setup();
+    await render();
+    expect(card()?.querySelector('a[href$="/edit"]')).toBeNull();
+    [...card()!.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Copy')!.click();
+    await render();
+    const dialog = root.querySelector('[role="dialog"]')!;
+    expect(dialog.querySelector('input')?.value).toBe('Shared Hero (Copy)');
+    (dialog.querySelector('button[type="submit"]') as HTMLButtonElement).click();
+    await render();
+    expect(sharing.open).toHaveBeenCalledWith(expect.objectContaining({ ownerUid: 'owner', characterId: 'hero' }));
+    expect(library.duplicate).toHaveBeenCalledWith({ character: { name: 'Shared Hero' } }, 'Shared Hero (Copy)');
+    expect(sharing.leave).not.toHaveBeenCalled();
+    await vi.waitFor(async () => {
+      await render();
+      expect(root.textContent).toContain('was added to Your Characters');
+      expect(root.querySelector('[role="dialog"]')).toBeNull();
+    });
+  });
+
   it('confirms Remove and ends the share without deleting a character', async () => {
     const { sharing, library, root, card, render } = setup();
     await render();
-    (card()?.querySelector('button') as HTMLButtonElement).click();
+    [...card()!.querySelectorAll('button')].find(button => button.textContent?.trim() === 'Remove')!.click();
     await render();
     expect(root.querySelector('[role="alertdialog"] h2')?.textContent).toContain('Remove Shared Hero');
     sharing.leave.mockImplementation(async () => { sharing.sharedCharacters.mockResolvedValue([]); });
@@ -149,5 +170,32 @@ describe('Shared character cards', () => {
     expect(sharing.leave).toHaveBeenCalledWith({ ownerUid: 'owner', characterId: 'hero' });
     expect(library.delete).not.toHaveBeenCalled();
     expect(card()).toBeNull();
+  });
+});
+
+describe('Manage Access', () => {
+  it('updates an open dialog after sync when an invitation is accepted', async () => {
+    const syncCompleted = signal(0);
+    const invitations = vi.fn().mockResolvedValue([{ code: 'BBBBBBBBBBBBBBBB', role: 'view', expiresAt: Date.now() + 60_000 }]);
+    const grants = vi.fn().mockResolvedValue({});
+    TestBed.configureTestingModule({ providers: [{
+      provide: CharacterSharingService,
+      useValue: { syncCompleted, changed: signal(0), invitations, grants },
+    }] });
+    const fixture = TestBed.createComponent(CharacterAccessComponent);
+    fixture.componentRef.setInput('characterId', 'hero');
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('BBBB-BBBB-BBBB-BBBB');
+    });
+
+    invitations.mockResolvedValue([{ code: 'BBBBBBBBBBBBBBBB', claimedBy: 'bob', expiresAt: Date.now() + 60_000 }]);
+    grants.mockResolvedValue({ bob: { recipientName: 'Bob', role: 'view' } });
+    syncCompleted.update(value => value + 1);
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Bob');
+      expect(fixture.nativeElement.textContent).not.toContain('BBBB-BBBB-BBBB-BBBB');
+    });
   });
 });

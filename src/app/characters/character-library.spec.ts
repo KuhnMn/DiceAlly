@@ -34,6 +34,26 @@ describe('Shared creator/viewer library', () => {
     expect(TestBed.inject(CharacterStore).characterData()!.character!.name).toBe('Existing character');
   });
 
+  it('duplicates a character under a new ID without changing the saved original', async () => {
+    const library = TestBed.inject(CharacterLibraryService);
+    const original = emptyBasicCharacter();
+    original.character!.name = 'Duplicate source';
+    original.notes = [{ id: 1, title: 'Session', body: 'Keep me' }];
+    await library.save(original, 0);
+    await library.duplicate(original, '  Independent copy  ');
+
+    const summary = (await library.summaries()).find(row => row.name === 'Independent copy')!;
+    const copy = (await library.get(summary.characterId))!;
+    expect(copy.id).not.toBe(original.character!.characterUuid);
+    expect(copy.version).toBe(1);
+    expect(copy.sheet.notes).toEqual(original.notes);
+    copy.sheet.notes![0].body = 'Changed copy';
+    await library.save(copy.sheet, copy.version);
+    const source = await library.get(original.character!.characterUuid!);
+    expect(source?.sheet.character?.name).toBe('Duplicate source');
+    expect(source?.sheet.notes).toEqual(original.notes);
+  });
+
   it('preserves session resources, notes and wizard metadata through viewer saves', async () => {
     const library = TestBed.inject(CharacterLibraryService);
     const sheet = emptyBasicCharacter();
@@ -73,8 +93,8 @@ describe('Shared creator/viewer library', () => {
     expect(TestBed.inject(UnsavedChangesGuard).hasUnsavedChanges(store.characterData())).toBe(false);
     expect(await TestBed.inject(CharacterLibraryService).get(id)).toBeUndefined();
 
-    open.mockResolvedValue({ access: { role: 'edit' }, record });
-    await session.openShared(key);
+    session.enableSharedSave();
+    expect(TestBed.inject(UnsavedChangesGuard).hasUnsavedChanges(store.characterData())).toBe(true);
     await store.nativeSave!(store.characterData()!);
     expect(save).toHaveBeenCalledWith(key, expect.any(Object), 7);
     expect(session.loadedVersion()).toBe(8);

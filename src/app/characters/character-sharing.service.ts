@@ -1,8 +1,10 @@
 import { Injectable, inject, signal } from '@angular/core';
+import { characterDescription } from '../character-description';
 import { AccountService } from '../auth/account.service';
 import { APP_RUNTIME_CONFIG } from '../app.tokens';
 import { ExportedCharacter } from '../models/character.model';
 import { normalizeCharacterEditorIdentity } from '../editor/editor-identity';
+import { independentCharacter } from './independent-character';
 import { AccountCharacterRepository } from './account-character-repository';
 import { parseShareCode } from './character-share-codes';
 import { CloudCharacter, decodeCloudCharacter, encodeCloudCharacter } from './sync/character-cloud';
@@ -11,15 +13,17 @@ import { AccessRole, CharacterGrant, CharacterInvitation, FirebaseCharacterShare
 import { FirebaseDatabaseClient, FirebaseDatabaseError } from './sync/firebase-database-client';
 
 export { parseShareCode } from './character-share-codes';
-export function independentCharacter(sheet: ExportedCharacter, id: string = crypto.randomUUID()): ExportedCharacter {
-  const copy = structuredClone(sheet);
-  copy.character!.characterUuid = id;
-  return normalizeCharacterEditorIdentity(copy);
-}
-
 export interface SharePreview {
   code: string;
   invitation: CharacterInvitation;
+}
+
+interface SharedCharacterSummary {
+  version: number;
+  name: string;
+  level: number;
+  description: string;
+  lastModified: number;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -31,6 +35,8 @@ export class CharacterSharingService {
   readonly available = () => !!this.config && this.account.accessible();
   readonly changed = signal(0);
   readonly syncCompleted = this.sync.completed;
+  private sharedSummaries?: { uid: string; entries: Map<string, SharedCharacterSummary> };
+  private sharedListRequest = 0;
 
   private session() {
     const user = this.account.user();
@@ -103,22 +109,56 @@ export class CharacterSharingService {
 
   async sharedCharacters() {
     const session = this.session();
+    const request = ++this.sharedListRequest;
+    const previous = this.sharedSummaries?.uid === session.uid ? this.sharedSummaries.entries : undefined;
+    const next = new Map<string, SharedCharacterSummary>();
     const keys = await session.shares.inbox();
     const entries = await Promise.all(keys.map(async key => {
-      try { return { ...key, ...await this.openWith(session, key) }; }
-      catch (error) {
-        if (error instanceof FirebaseDatabaseError && [401, 403].includes(error.status)) return null;
+      try {
+        const status = await this.statusWith(session, key);
+        if (!status) return null;
+        const cacheKey = this.characterPath(key);
+        let summary = previous?.get(cacheKey);
+        if (summary?.version !== status.version) {
+          const record = await this.readRecord(session.database, key);
+          summary = {
+            version: record.cloudRevision!,
+            name: record.sheet.character?.name || 'Unnamed',
+            level: record.sheet.character?.level ?? 1,
+            description: characterDescription(record.sheet),
+            lastModified: Date.parse(record.updatedAt),
+          };
+        }
+        next.set(cacheKey, summary);
+        return { ...key, access: status.access, summary };
+      } catch (error) {
+        if (isAccessDenied(error)) return null;
         throw error;
       }
     }));
+    if (!session.active()) throw new Error('Account changed. Try again.');
+    if (request === this.sharedListRequest) this.sharedSummaries = { uid: session.uid, entries: next };
     return entries.filter(entry => entry !== null);
   }
 
   async open(key: SharedCharacterKey) { return this.openWith(this.session(), key); }
 
-  async sharedRevision(key: SharedCharacterKey) {
-    const revision = await this.session().database.read(`${this.characterPath(key)}/meta/revision`);
-    return typeof revision === 'number' ? revision : null;
+  async sharedStatus(key: SharedCharacterKey) {
+    if (!this.available()) return null;
+    const session = this.session();
+    const status = await this.statusWith(session, key);
+    if (!session.active()) throw new Error('Account changed. Try again.');
+    return status && { role: status.access.role, version: status.version };
+  }
+
+  private async statusWith(session: ReturnType<CharacterSharingService['session']>, key: SharedCharacterKey) {
+    const access = await session.shares.grant(key);
+    if (!access || !['view', 'edit'].includes(access.role)) return null;
+    const revision = await session.database.read(`${this.characterPath(key)}/meta/revision`).catch(error => {
+      if (isAccessDenied(error)) return null;
+      throw error;
+    });
+    return typeof revision === 'number' ? { access, version: revision } : null;
   }
 
   private async openWith(session: ReturnType<CharacterSharingService['session']>, key: SharedCharacterKey) {
@@ -161,4 +201,8 @@ export class CharacterSharingService {
     if (record.deletedAt) throw new Error('This shared character has been deleted.');
     return record;
   }
+}
+
+function isAccessDenied(error: unknown): boolean {
+  return error instanceof FirebaseDatabaseError && [401, 403].includes(error.status);
 }

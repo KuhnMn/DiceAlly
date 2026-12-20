@@ -10,20 +10,21 @@
       <app-theme-picker class="ml-auto hidden min-w-0 max-w-44 flex-1 sm:block" />
     </div>
     <div class="flex flex-wrap items-center gap-2 w-full">
-      <button type="button" class="secondary-button justify-center !min-h-10 !px-3 !text-sm" [disabled]="busy()" (click)="refreshDescriptions()" title="Update saved descriptions and reference details from the installed content library">
+      <button type="button" class="secondary-button justify-center !min-h-10 !px-3 !text-sm" [disabled]="busy() || editingBlocked()" (click)="refreshDescriptions()" title="Update saved descriptions and reference details from the installed content library">
         {{ refreshingDescriptions() ? 'Refreshing…' : 'Refresh Descriptions' }}
       </button>
-      <button type="button" class="action-button wizard-button ml-auto justify-center !min-h-10 !px-3 !text-sm" [disabled]="busy()" aria-haspopup="dialog" title="Class Wizard" aria-label="Class Wizard" (click)="wizardOpen = true">
+      <button type="button" class="action-button wizard-button ml-auto justify-center !min-h-10 !px-3 !text-sm" [disabled]="busy() || editingBlocked()" aria-haspopup="dialog" title="Class Wizard" aria-label="Class Wizard" (click)="wizardOpen = true">
         <app-ui-icon name="wand" class="text-lg" />
         <span class="sr-only sm:not-sr-only">Class Wizard</span>
       </button>
-      <button type="submit" form="basic-info" [disabled]="busy()" title="Save character" class="action-button justify-center !min-h-10 !px-3 !text-sm"><app-ui-icon [name]="busy() ? 'loader' : 'save'" [class.animate-spin]="busy()" /><span class="sr-only sm:not-sr-only">{{ refreshingDescriptions() ? 'Refreshing…' : busy() ? 'Saving…' : 'Save' }}</span></button>
-      <button type="button" class="action-button justify-center !min-h-10 !px-3 !text-sm" [disabled]="busy()" title="Save and view sheet" (click)="viewSheet()"><app-ui-icon name="right" /><span class="sr-only sm:not-sr-only">Save &amp; View</span></button>
+      <button type="submit" form="basic-info" [disabled]="busy() || editingBlocked()" title="Save character" class="action-button justify-center !min-h-10 !px-3 !text-sm"><app-ui-icon [name]="busy() ? 'loader' : 'save'" [class.animate-spin]="busy()" /><span class="sr-only sm:not-sr-only">{{ refreshingDescriptions() ? 'Refreshing…' : busy() ? 'Saving…' : 'Save' }}</span></button>
+      <button type="button" class="action-button justify-center !min-h-10 !px-3 !text-sm" [disabled]="busy() || editingBlocked()" title="Save and view sheet" (click)="viewSheet()"><app-ui-icon name="right" /><span class="sr-only sm:not-sr-only">Save &amp; View</span></button>
     </div>
   </header>
   @if (sharedCharacter; as shared) {
     <app-shared-character-banner class="mb-3 block" [character]="shared" [loadedVersion]="version"
-      [busy]="busy()" (refresh)="refreshCharacter()" />
+      [busy]="busy()" [accessRevoked]="sharedRole() === null" [editAccessRemoved]="sharedRole() === 'view'"
+      (accessChanged)="updateSharedAccess($event)" (refresh)="refreshCharacter()" />
   } @else {
   <app-character-update-notice [characterId]="character.characterUuid" [characterName]="character.name || 'Unnamed Character'" [loadedVersion]="version" [busy]="busy()" (refresh)="refreshCharacter()" />
   }
@@ -68,7 +69,7 @@
 
   <form #tabContent id="basic-info" tabindex="-1" [attr.aria-label]="pages[page]" appSwipePages [swipePrevious]="page > 0 && !busy()" [swipeNext]="page < pages.length - 1 && !busy()" (pageSwipe)="setPage(page + $event)" (ngSubmit)="save()">
     <app-scroll-to-top [target]="tabContent" [navigation]="pageNavigation" [page]="page" />
-    <fieldset [disabled]="busy()" class="min-w-0 space-y-4">
+    <fieldset [disabled]="busy() || editingBlocked()" [attr.inert]="editingBlocked() ? '' : null" class="min-w-0 space-y-4">
       @if (pages[page] === 'Basic Info') {
         <app-editor-basic-info [model]="basicInfo" />
       } @else if (pages[page] === 'Ability Scores') {

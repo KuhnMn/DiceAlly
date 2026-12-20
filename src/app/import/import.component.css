@@ -47,8 +47,7 @@
 	.character-description { margin-top: .125rem; font-size: .75rem; }
 	.character-date { font-size: .625rem; padding-top: .25rem; flex-shrink: 0; }
 	.character-actions { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .375rem; }
-	.character-actions-shared { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-	.character-actions-view { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.character-actions-view { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 	.character-actions > :first-child { grid-column: auto; }
 	.character-actions > :only-child { grid-column: 1 / -1; }
 	.character-actions > * { min-width: 0; min-height: 44px; padding: .5rem .25rem; font-size: .75rem; }

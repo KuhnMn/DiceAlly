@@ -6,7 +6,8 @@ import { AccountService } from '../auth/account.service';
 import { APP_RUNTIME_CONFIG } from '../app.tokens';
 import { AccountCharacterRepository } from './account-character-repository';
 import { CharacterRecord } from './character-repository';
-import { CharacterSharingService, independentCharacter, parseShareCode } from './character-sharing.service';
+import { CharacterSharingService, parseShareCode } from './character-sharing.service';
+import { independentCharacter } from './independent-character';
 import { CharacterSyncService } from './sync/character-sync.service';
 import { encodeCloudCharacter } from './sync/character-cloud';
 import { FirebaseCharacterShares } from './sync/firebase-character-shares';
@@ -37,6 +38,10 @@ describe('One-time character sharing', () => {
         const shares = [...database].filter(([key, value]) => key.startsWith('characterShares/') && (value as { ownerUid: string }).ownerUid === owner)
           .slice(0, 10).map(([key, value]) => [key.split('/')[1], value]);
         return new Response(JSON.stringify(shares.length ? Object.fromEntries(shares) : null));
+      }
+      if (path.endsWith('/meta/revision')) {
+        const character = database.get(path.slice(0, -'/meta/revision'.length)) as { meta: { revision: number } } | undefined;
+        return new Response(JSON.stringify(character?.meta.revision ?? null));
       }
       return new Response(JSON.stringify(database.get(path) ?? null));
     });
@@ -91,6 +96,31 @@ describe('One-time character sharing', () => {
     expect(f.database.get(`characterInvitations/${code}`)).toMatchObject({ claimedBy: 'bob' });
   });
 
+  it('reuses unchanged card summaries while checking access and picks up newer revisions', async () => {
+    const f = await setup(), code = await f.service.create(f.id, 'view');
+    f.account.user.set({ uid: 'bob', getIdToken: async () => 'bob-token' });
+    await f.service.accept(await f.service.preview(code));
+    f.database.set('sharedCharacters/bob', { alice: { [f.id]: true } });
+    const path = `users/alice/characters/${f.id}`;
+    const grantPath = `characterAccess/alice/${f.id}/bob`;
+    const bodyReads = () => f.fetcher.mock.calls.filter(([url]) => new URL(url).pathname === `/${path}.json`).length;
+    expect(await f.service.sharedCharacters()).toMatchObject([{ access: { role: 'view' }, summary: { version: 1 } }]);
+    expect(bodyReads()).toBe(1);
+
+    f.database.set(grantPath, { role: 'edit' });
+    expect(await f.service.sharedCharacters()).toMatchObject([{ access: { role: 'edit' }, summary: { version: 1 } }]);
+    expect(bodyReads()).toBe(1);
+
+    f.sheet.character!.name = 'Renamed';
+    f.database.set(path, await encodeCloudCharacter(f.local, 2));
+    expect(await f.service.sharedCharacters()).toMatchObject([{ summary: { name: 'Renamed', version: 2 } }]);
+    expect(bodyReads()).toBe(2);
+
+    f.database.delete(grantPath);
+    expect(await f.service.sharedCharacters()).toEqual([]);
+    expect(bodyReads()).toBe(2);
+  });
+
   it('uses the same independent copy ID when an accepted import is retried', async () => {
     const f = await setup(), code = await f.service.create(f.id, 'copy');
     f.account.user.set({ uid: 'bob', getIdToken: async () => 'bob-token' });
@@ -128,7 +158,7 @@ describe('One-time character sharing', () => {
     expect(f.database.has(`users/alice/characters/${f.id}`)).toBe(true);
   });
 
-  it('removes only the owner’s expired, unclaimed invitations and their index entries', async () => {
+  it('removes only the owner’s expired invitations and their index entries', async () => {
     const f = await setup();
     const expired = await f.service.create(f.id, 'view');
     const claimed = await f.service.create(f.id, 'edit');
@@ -149,7 +179,9 @@ describe('One-time character sharing', () => {
 
     expect(f.database.has(invitationPath(expired))).toBe(false);
     expect(f.database.has(indexPath(expired))).toBe(false);
-    expect([claimed, open, otherOwner].every(code => f.database.has(invitationPath(code)))).toBe(true);
+    expect(f.database.has(invitationPath(claimed))).toBe(false);
+    expect(f.database.has(indexPath(claimed))).toBe(false);
+    expect([open, otherOwner].every(code => f.database.has(invitationPath(code)))).toBe(true);
   });
 
   it('prevents publishing unsynced changes and conflicts', async () => {

@@ -16,6 +16,7 @@ export class CharacterSessionService {
   private readonly guard = inject(UnsavedChangesGuard);
   private readonly injector = inject(Injector);
   private generation = 0;
+  private sharedSave?: { character: NonNullable<ReturnType<CharacterStore['sharedCharacter']>>; save: NonNullable<CharacterStore['nativeSave']> };
 
   async open(id: string) {
     const record = await this.library.get(id);
@@ -26,11 +27,20 @@ export class CharacterSessionService {
   async openShared(key: SharedCharacterKey) {
     const sharing = this.injector.get(CharacterSharingService);
     const { record, access } = await sharing.open(key);
-    this.load(record, access.role === 'edit' ? (sheet, version) => sharing.save(key, sheet, version) : undefined);
-    this.store.sharedCharacter.set({ ...key, role: access.role });
+    const save = this.load(record, (sheet, version) => sharing.save(key, sheet, version));
+    const character = { ...key, role: access.role };
+    this.sharedSave = { character, save };
+    if (access.role === 'view') this.store.nativeSave = undefined;
+    this.store.sharedCharacter.set(character);
   }
 
-  private load(record: CharacterRecord, persist?: (sheet: ExportedCharacter, version: number) => Promise<number>) {
+  enableSharedSave() {
+    const session = this.sharedSave;
+    if (session && session.character === this.store.sharedCharacter()) this.store.nativeSave = session.save;
+  }
+
+  private load(record: CharacterRecord, persist: (sheet: ExportedCharacter, version: number) => Promise<number>) {
+    this.sharedSave = undefined;
     const id = record.id;
     const generation = ++this.generation;
     const sheet = structuredClone(record.sheet);
@@ -43,7 +53,7 @@ export class CharacterSessionService {
     this.store.nativeCharacterId.set(id);
     this.store.setCharacter(sheet);
     let pending = Promise.resolve();
-    if (persist) this.store.nativeSave = current => {
+    const save: NonNullable<CharacterStore['nativeSave']> = current => {
       if (current.character?.characterUuid !== id) return Promise.reject(new Error('The loaded character changed. Reopen the sheet.'));
       const snapshot = structuredClone(current);
       const save = pending.then(async () => {
@@ -53,6 +63,8 @@ export class CharacterSessionService {
       pending = save.catch(() => undefined);
       return save;
     };
+    this.store.nativeSave = save;
     this.guard.setLastSavedState(sheet);
+    return save;
   }
 }

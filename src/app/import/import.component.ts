@@ -7,7 +7,6 @@ import { NavigationCancel, NavigationEnd, NavigationError, NavigationSkipped, Na
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CharacterLibraryService, CharacterSummary, CharacterImportResult } from '../characters/character-library.service';
 
-import { characterDescription } from '../character-description';
 import { CharacterSharingService, SharePreview } from '../characters/character-sharing.service';
 
 import { ThemePickerComponent } from '../theme-picker.component';
@@ -31,6 +30,7 @@ import { LibraryNavigationComponent } from '../library-navigation.component';
           <div><h2 class="text-lg font-bold">Manage Game Data</h2><p class="mt-1 text-sm text-on-surface-variant">Install or update your rules library and add homebrew files.</p><span class="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-primary">Manage Library <app-ui-icon name="right" /></span></div>
         </a>
       </section>
+      @if (copyMessage(); as message) { <p role="status" class="mb-4 rounded-lg bg-secondary-container p-3 text-sm text-on-secondary-container">{{ message }}</p> }
       @if (library.error()) { <p role="alert" class="mb-4 text-error">{{ library.error() }}</p> }
       @for (issue of library.migrationIssues(); track issue) { <p role="alert" class="text-error">{{ issue }}</p> }
       <!-- Saved Characters Section -->
@@ -100,13 +100,15 @@ import { LibraryNavigationComponent } from '../library-navigation.component';
               <p class="character-date whitespace-nowrap text-xs text-on-surface-variant">{{ formatDate(char.lastModified) }}</p>
             </div>
           </div>
-          <div class="character-actions grid gap-2" [class.character-actions-shared]="!!shared" [class.character-actions-view]="shared?.role === 'view'"
-            [class.grid-cols-3]="!shared && creatorAvailable" [class.grid-cols-2]="shared?.role === 'edit' || (!shared && !creatorAvailable)">
+          <div class="character-actions grid gap-2" [class.character-actions-view]="shared?.role === 'view'"
+            [class.grid-cols-3]="shared?.role === 'edit' || (!shared && creatorAvailable)" [class.grid-cols-2]="shared?.role === 'view' || (!shared && !creatorAvailable)">
             @if (shared) {
               <a [routerLink]="shared.path" class="col-span-full flex items-center justify-center gap-2 px-4 py-2 bg-primary text-on-primary font-medium rounded text-sm hover:bg-primary-container transition-colors">Load</a>
               @if (shared.role === 'edit') {
                 <a [routerLink]="[...shared.path, 'edit']" class="flex items-center justify-center gap-1 px-2 py-2 rounded bg-secondary-container text-on-secondary-container text-center text-sm">Edit</a>
               }
+              <button type="button" class="px-2 py-2 bg-secondary-container text-on-secondary-container font-medium rounded text-sm hover:bg-secondary transition-colors"
+                (click)="copyingSharedCharacter.set({ ownerUid: shared.ownerUid, characterId: char.characterId, name: char.name })">Copy</button>
               <button type="button" class="px-2 py-2 bg-rose-container text-on-rose-container font-medium rounded text-sm hover:bg-rose transition-colors"
                 [disabled]="removingShared()" (click)="pendingSharedRemoval.set(shared)">Remove</button>
             } @else {
@@ -278,10 +280,14 @@ import { LibraryNavigationComponent } from '../library-navigation.component';
           message="This ends your access to the shared character. The owner keeps the character."
           (cancelled)="pendingSharedRemoval.set(null)" (confirmed)="confirmRemoveShared()" />
       }
-      @if (exportingCharacterId()) {
+      @let sharedCopy = copyingSharedCharacter();
+      @let exportId = exportingCharacterId();
+      @if (sharedCopy || exportId) {
         <app-export-options-modal
-          [characterId]="exportingCharacterId()!"
+          [characterId]="sharedCopy?.characterId ?? exportId!"
+          [sharedCharacter]="sharedCopy"
           (close)="closeExportModal()"
+          (copied)="onCharacterCopied($event)"
         />
       }
     </main>
@@ -296,7 +302,7 @@ export class ImportComponent {
   readonly roleLabel = SHARE_ROLE_LABEL;
   readonly sharePreview = signal<SharePreview | null>(null);
   readonly sharedCharacters = signal<Awaited<ReturnType<CharacterSharingService['sharedCharacters']>>>([]);
-  readonly sharedCards = computed(() => this.sharedCharacters().map(({ ownerUid, characterId, record, access }) => ({
+  readonly sharedCards = computed(() => this.sharedCharacters().map(({ ownerUid, characterId, summary, access }) => ({
     key: ownerUid + '/' + characterId,
     ownerUid,
     characterId,
@@ -304,14 +310,10 @@ export class ImportComponent {
     roleLabel: SHARE_ROLE_LABEL[access.role],
     ownerName: access.ownerName,
     path: ['/shared-characters', ownerUid, characterId],
-    summary: {
-      characterId,
-      name: record.sheet.character?.name || 'Unnamed',
-      level: record.sheet.character?.level ?? 1,
-      description: characterDescription(record.sheet),
-      lastModified: Date.parse(record.updatedAt),
-    },
+    summary: { ...summary, characterId },
   })));
+  readonly copyingSharedCharacter = signal<(SharedCharacterKey & { name: string }) | null>(null);
+  readonly copyMessage = signal('');
   readonly pendingSharedRemoval = signal<ReturnType<ImportComponent['sharedCards']>[number] | null>(null);
   readonly removingShared = signal(false);
   readonly loadingShared = signal(false);
@@ -353,6 +355,7 @@ export class ImportComponent {
         this.loadingShared.set(false);
         this.sharedError.set('');
         this.pendingSharedRemoval.set(null);
+        this.copyingSharedCharacter.set(null);
         this.sharedCharacters.set([]);
         this.sharedCounts.set({});
         this.sharePreview.set(null);
@@ -484,6 +487,12 @@ export class ImportComponent {
 
   closeExportModal() {
     this.exportingCharacterId.set(null);
+    this.copyingSharedCharacter.set(null);
+  }
+
+  onCharacterCopied(name: string) {
+    this.closeExportModal();
+    this.copyMessage.set(`“${name}” was added to Your Characters.`);
   }
 
   requestDeleteCharacter(character: CharacterSummary) {

@@ -8,9 +8,9 @@ describe('Shared character banner', () => {
   it('announces a newer synced revision and leaves reloading to the user', async () => {
     const character = { ownerUid: 'owner', characterId: 'hero' };
     const syncCompleted = signal(0);
-    const sharedRevision = vi.fn().mockResolvedValue(1);
+    const sharedStatus = vi.fn().mockResolvedValue({ role: 'view', version: 1 });
     TestBed.configureTestingModule({ providers: [{
-      provide: CharacterSharingService, useValue: { syncCompleted, changed: signal(0), sharedRevision },
+      provide: CharacterSharingService, useValue: { syncCompleted, changed: signal(0), sharedStatus },
     }] });
     const fixture = TestBed.createComponent(SharedCharacterBannerComponent);
     fixture.componentRef.setInput('character', character);
@@ -18,15 +18,18 @@ describe('Shared character banner', () => {
     fixture.componentRef.setInput('viewOnly', true);
     const refresh = vi.fn();
     fixture.componentInstance.refresh.subscribe(refresh);
+    const accessChanged = vi.fn();
+    fixture.componentInstance.accessChanged.subscribe(accessChanged);
     await fixture.whenStable();
     const banner: HTMLElement = fixture.nativeElement;
     expect(banner.textContent).toContain('View Only');
     expect(banner.textContent).not.toContain('Updated Version Available');
 
-    sharedRevision.mockResolvedValue(2);
+    sharedStatus.mockResolvedValue({ role: 'edit', version: 2 });
     syncCompleted.update(count => count + 1);
     await fixture.whenStable();
-    expect(sharedRevision).toHaveBeenLastCalledWith(character);
+    expect(sharedStatus).toHaveBeenLastCalledWith(character);
+    expect(accessChanged).toHaveBeenLastCalledWith('edit');
     expect(banner.querySelector('[role="status"]')?.textContent).toContain('Updated Version Available');
     expect(refresh).not.toHaveBeenCalled();
     banner.querySelector('button')?.click();
@@ -35,5 +38,15 @@ describe('Shared character banner', () => {
     fixture.componentRef.setInput('loadedVersion', 2);
     await fixture.whenStable();
     expect(banner.textContent).not.toContain('Updated Version Available');
+
+    sharedStatus.mockRejectedValueOnce(new Error('Offline'));
+    syncCompleted.update(count => count + 1);
+    await fixture.whenStable();
+    expect(accessChanged).toHaveBeenLastCalledWith('edit');
+
+    sharedStatus.mockResolvedValue(null);
+    syncCompleted.update(count => count + 1);
+    await fixture.whenStable();
+    expect(accessChanged).toHaveBeenLastCalledWith(null);
   });
 });

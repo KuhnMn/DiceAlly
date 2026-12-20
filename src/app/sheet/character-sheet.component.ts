@@ -10,6 +10,7 @@ import { MobileSheetActionsComponent } from './mobile-sheet-actions.component';
 import { SwipePagesDirective } from './swipe-pages.directive';
 import { UiIconComponent } from '../ui-icon.component';
 import { ScrollToTopComponent } from '../scroll-to-top.component';
+import type { AccessRole } from '../characters/sync/firebase-character-shares';
 import { SharedCharacterBannerComponent } from '../characters/shared-character-banner.component';
 import { CharacterUpdateNoticeComponent } from '../characters/character-update-notice.component';
 import { CharacterSessionService } from '../characters/character-session.service';
@@ -81,7 +82,8 @@ import { NotesPageComponent } from './notes-page.component';
           (focusin)="revealPhoneStatus()">
         @if (sharedCharacter(); as shared) {
           <app-shared-character-banner class="mb-2 block" [character]="shared" [loadedVersion]="session.loadedVersion()"
-            [viewOnly]="viewOnly()" [busy]="isSaving()" (refresh)="refreshCharacter()" />
+            [viewOnly]="viewOnly()" [accessRevoked]="sharedAccessRevoked()" [busy]="isSaving()"
+            (accessChanged)="updateSharedAccess(shared, $event)" (refresh)="refreshCharacter()" />
         } @else {
         <app-character-update-notice [characterId]="store.nativeCharacterId()" [characterName]="characterData()?.character?.name || 'Unnamed Character'" [loadedVersion]="session.loadedVersion()" [busy]="isSaving()" (refresh)="refreshCharacter()" />
         }
@@ -209,6 +211,10 @@ export class CharacterSheetComponent implements OnDestroy {
   readonly session = inject(CharacterSessionService);
   async refreshCharacter() {
     if (this.isSaving()) return;
+    if (this.sharedAccessRevoked()) {
+      await this.router.navigateByUrl('/');
+      return;
+    }
     const id = this.store.nativeCharacterId();
     const shared = this.sharedCharacter();
     if (!id) return;
@@ -228,7 +234,20 @@ export class CharacterSheetComponent implements OnDestroy {
 
   characterData = this.store.characterData;
   readonly sharedCharacter = this.store.sharedCharacter;
-  readonly viewOnly = computed(() => this.sharedCharacter()?.role === 'view');
+  private readonly checkedSharedAccess = signal<{ shared: NonNullable<ReturnType<CharacterStore['sharedCharacter']>>; role: AccessRole | null } | null>(null);
+  private readonly sharedRole = computed(() => {
+    const shared = this.sharedCharacter();
+    const checked = this.checkedSharedAccess();
+    return checked && checked.shared === shared ? checked.role : shared?.role;
+  });
+  readonly sharedAccessRevoked = computed(() => this.sharedRole() === null);
+  readonly viewOnly = computed(() => this.sharedRole() === 'view' || this.sharedAccessRevoked());
+
+  updateSharedAccess(shared: NonNullable<ReturnType<CharacterStore['sharedCharacter']>>, role: AccessRole | null) {
+    if (this.sharedCharacter() !== shared) return;
+    if (role === 'edit' && !this.store.nativeSave) this.session.enableSharedSave();
+    this.checkedSharedAccess.set({ shared, role });
+  }
   currentPage = signal(1);
   readonly pages = computed(() => SHEET_PAGES.filter(page => this.isPageVisible(page.id)));
   isPageVisible(id: number) { return isSheetPageVisible(this.characterData(), id); }
