@@ -36,3 +36,19 @@ direct character/editor links recover correctly on the custom domain.
 The build contains public Firebase web configuration, but not `.env` or admin credentials.
 The generated files are in ignored dist output. No deployment is performed merely by
 adding these scripts or running the prepare command.
+
+## Beta
+
+The `beta` source branch publishes to `KuhnMn/DiceAlly-Beta`, branch `gh-pages`, at
+`https://kuhnmn.github.io/DiceAlly-Beta/`. The beta deployment uses its own build output and
+a redirect for deep links under `/DiceAlly-Beta/`.
+
+1. Create the public `KuhnMn/DiceAlly-Beta` repository and grant the publishing account access.
+2. Add `kuhnmn.github.io` to Firebase Authentication's authorized domains. Use the existing
+   Firebase web configuration and set `APP_SITE_URL=https://kuhnmn.github.io/DiceAlly-Beta/`.
+3. From `beta`, use `npm run deploy:prepare -- --beta` to prepare a build or
+   `npm run deploy -- --beta` to publish it.
+4. In the beta repository's Settings → Pages, publish from the root of `gh-pages`.
+
+Beta and live use the same Firebase project, accounts, and cloud character data. Publish
+compatible UI changes to beta directly. Publish breaking changes only when explicitly requested.
