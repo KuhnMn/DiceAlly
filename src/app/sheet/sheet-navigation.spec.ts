@@ -150,6 +150,8 @@ describe('Sheet navigation and mobile health integration', () => {
     const status = host.querySelector('.sheet-status')!;
     const tabs = host.querySelector('.sheet-tabs')!;
     let scrollY = 0;
+    let frame: FrameRequestCallback | undefined;
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation(callback => { frame = callback; return 1; });
     vi.spyOn(window, 'scrollY', 'get').mockImplementation(() => scrollY);
     vi.spyOn(tabs.previousElementSibling!, 'getBoundingClientRect').mockImplementation(() => ({ top: 300 - scrollY } as DOMRect));
     vi.spyOn(status as HTMLElement, 'offsetHeight', 'get').mockReturnValue(200);
@@ -157,6 +159,7 @@ describe('Sheet navigation and mobile health integration', () => {
     const scroll = (top: number) => {
       scrollY = top;
       window.dispatchEvent(new Event('scroll'));
+      frame?.(0);
       fixture.detectChanges();
     };
 

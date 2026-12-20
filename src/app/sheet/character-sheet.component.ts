@@ -18,7 +18,7 @@ import { ThemePickerComponent } from '../theme-picker.component';
 import { ScrollableTabsDirective } from '../scrollable-tabs.directive';
 import { AppDialogService } from '../services/app-dialog.service';
 import { observeResizeAfterFrame } from '../resize-observer';
-import { Component, inject, signal, ElementRef, viewChild, OnDestroy, computed, effect, HostListener, untracked, afterNextRender, afterRenderEffect, DestroyRef } from '@angular/core';
+import { Component, inject, signal, ElementRef, viewChild, OnDestroy, computed, effect, HostListener, untracked, afterNextRender, afterRenderEffect, DestroyRef, NgZone } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { CharacterLibraryService } from '../characters/character-library.service';
@@ -159,7 +159,8 @@ import { NotesPageComponent } from './notes-page.component';
           </nav>
         </div>
         <div #tabContent tabindex="-1" role="region" aria-label="Current character sheet tab" appSwipePages [swipeNavigation]="pageNavigation" [swipeMaxWidth]="breakpoints.desktop" [swipePrevious]="currentPage() !== pages()[0].id" [swipeNext]="currentPage() !== pages()[pages().length - 1].id" (pageSwipe)="swipePage($event)" class="sheet-tab-content min-w-0">
-          <app-scroll-to-top [target]="tabContent" [navigation]="pageNavigation" [page]="currentPage()" />
+          <app-scroll-to-top [target]="tabContent" [navigation]="pageNavigation" [page]="currentPage()"
+            [returningInset]="layout.mode() === 'phone' ? phoneStatusScroll() : 0" />
           @if (visitedPages().has(1)) {
             <div [class.hidden]="currentPage() !== 1">
               @if (compactOverviewVisited()) {
@@ -266,6 +267,15 @@ export class CharacterSheetComponent implements OnDestroy {
   protected readonly compactHealthVisible = computed(() => this.layout.mode() === 'phone'
     && this.phoneStatusHeight() > 0 && this.phoneStatusScroll() >= this.phoneStatusHeight());
   private lastHeaderScroll = 0;
+  private headerFrame = 0;
+  private readonly zone = inject(NgZone);
+  private readonly schedulePhoneHeader = () => {
+    if (this.layout.mode() !== 'phone' || this.headerFrame) return;
+    this.headerFrame = window.requestAnimationFrame(() => {
+      this.headerFrame = 0;
+      this.updatePhoneHeader();
+    });
+  };
   private previousMode = this.layout.mode();
   private readonly pageScroll = new Map<string, number>();
   private readonly viewportScroll = new Map<string, number>();
@@ -281,8 +291,7 @@ export class CharacterSheetComponent implements OnDestroy {
       : Number.parseFloat(window.getComputedStyle(tabs).top) || 0;
     return Math.max(0, origin.getBoundingClientRect().top + window.scrollY - inset);
   }
-  @HostListener('window:scroll')
-  protected updatePhoneHeader() {
+  private updatePhoneHeader() {
     if (this.layout.mode() !== 'phone') return;
     const status = this.status()?.nativeElement;
     if (!status) return;
@@ -294,7 +303,9 @@ export class CharacterSheetComponent implements OnDestroy {
     const height = status.offsetHeight;
     // Hide only the portion that has passed the pinned identity in normal document flow.
     const maxHidden = Math.min(height, Math.max(0, top - this.headerScrollRange() + height));
-    this.phoneStatusScroll.update(hidden => Math.min(maxHidden, Math.max(0, hidden + delta)));
+    const hidden = this.phoneStatusScroll();
+    const next = Math.min(maxHidden, Math.max(0, hidden + delta));
+    if (next !== hidden) this.zone.run(() => this.phoneStatusScroll.set(next));
   }
   protected revealPhoneStatus() { this.phoneStatusScroll.set(0); }
   hasUnsavedChanges() { return this.unsavedChangesGuard.hasUnsavedChanges(this.characterData()); }
@@ -328,12 +339,23 @@ export class CharacterSheetComponent implements OnDestroy {
   @HostListener('window:beforeunload', ['$event']) beforeUnload(event: BeforeUnloadEvent) {
     if (this.hasUnsavedChanges()) { event.preventDefault(); event.returnValue = ''; }
   }
-  ngOnDestroy() { this.store.noteDraft.set(null); if (typeof window !== 'undefined') cancelAnimationFrame(this.scrollFrame); }
+  ngOnDestroy() {
+    this.store.noteDraft.set(null);
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('scroll', this.schedulePhoneHeader);
+      cancelAnimationFrame(this.scrollFrame);
+      cancelAnimationFrame(this.headerFrame);
+    }
+  }
   isSaving = signal(false);
   readonly isOpeningEditor = signal(false);
   saveStatus = signal(false);
 
   constructor() {
+    if (typeof window !== 'undefined') {
+      this.lastHeaderScroll = Math.max(0, window.scrollY);
+      this.zone.runOutsideAngular(() => window.addEventListener('scroll', this.schedulePhoneHeader, { passive: true }));
+    }
     effect(() => {
       if (!this.pages().some(page => page.id === this.currentPage())) this.switchPage(1, false);
     });

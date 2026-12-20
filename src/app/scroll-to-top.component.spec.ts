@@ -57,6 +57,17 @@ describe('Current-tab scroll to top', () => {
     scroll(300); expect(fixture.nativeElement.querySelector('button')).toBeNull();
   });
 
+  it('leaves room for the phone header that will reappear during the return scroll', () => {
+    const { fixture, scroll } = setup(true, 64);
+    fixture.componentRef.setInput('returningInset', 160);
+    vi.stubGlobal('matchMedia', vi.fn(() => ({ matches: false })));
+    vi.spyOn(window, 'scrollY', 'get').mockReturnValue(700);
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+    scroll(-200);
+    fixture.nativeElement.querySelector('button').click();
+    expect(scrollTo).toHaveBeenCalledWith({ top: 200, behavior: 'smooth' });
+  });
+
   it('remeasures when the active tab changes, handles desktop navigation and cancels pending work on removal', () => {
     const { fixture, scroll, flush, cancel } = setup(false);
     scroll(-100); expect(fixture.nativeElement.querySelector('button').style.top).toBe('12px');

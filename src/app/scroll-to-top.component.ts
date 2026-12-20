@@ -28,6 +28,7 @@ export class ScrollToTopComponent implements AfterViewInit, OnDestroy {
   readonly navigation = input.required<HTMLElement>();
   readonly page = input.required<string | number>();
   readonly label = input('Back to top of current tab');
+  readonly returningInset = input(0);
   readonly visible = signal(false);
   readonly buttonTop = signal(12);
   private readonly document = inject(DOCUMENT);
@@ -76,7 +77,9 @@ export class ScrollToTopComponent implements AfterViewInit, OnDestroy {
 
   scrollToTop() {
     if (!this.window) return;
-    const top = Math.max(0, this.window.scrollY + this.target().getBoundingClientRect().top - this.navigationOffset() - 12);
+    // The phone header expands on the way up. Keep space for its final height at the destination.
+    const top = Math.max(0, this.window.scrollY + this.target().getBoundingClientRect().top
+      - this.navigationOffset() - this.returningInset() - 12);
     this.target().focus({ preventScroll: true });
     this.window.scrollTo({ top, behavior: this.window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
   }
