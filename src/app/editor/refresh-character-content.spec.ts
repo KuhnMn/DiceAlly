@@ -171,7 +171,7 @@ describe('Refresh saved character descriptions', () => {
       const editor = fixture.componentInstance;
       editor.sheet.spells = records.map((entry, index) => ({ editorId: `ward-${index}`, name: entry.name, source: 'TEST',
         listType: 'KNOWN', contentReference: contentReference(entry, revision) }));
-      editor.setPage(5); await fixture.whenStable();
+      editor.setPage(editor.pages.indexOf('Spells')); await fixture.whenStable();
       const rows = [...fixture.nativeElement.querySelectorAll('app-editor-spells app-editor-entry-row')];
       expect(rows).toHaveLength(16);
       await editor.refreshDescriptions(); await fixture.whenStable();

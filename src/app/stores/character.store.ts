@@ -26,12 +26,14 @@ export class CharacterStore {
   readonly characterData = signal<ExportedCharacter | null>(null);
   readonly featureScrollTarget = signal<string | null>(null);
   readonly nativeCharacterId = signal<string | null>(null);
+  readonly practiceCharacter = signal(false);
   readonly sharedCharacter = signal<(SharedCharacterKey & { role: AccessRole }) | null>(null);
   nativeSave?: (sheet: ExportedCharacter) => Promise<void>;
   nativeRest?: (sheet: ExportedCharacter, rest: 'short' | 'long') => ExportedCharacter;
   clearNativeContext() {
     this.noteDraft.set(null);
     this.sharedCharacter.set(null);
+    this.practiceCharacter.set(false);
     this.nativeCharacterId.set(null); this.nativeSave = undefined; this.nativeRest = undefined;
   }
 

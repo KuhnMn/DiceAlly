@@ -24,6 +24,12 @@ export class CharacterSessionService {
     this.load(record, (sheet, version) => this.library.save(sheet, version));
   }
 
+  openPractice(sheet: ExportedCharacter, save: (snapshot: ExportedCharacter) => void) {
+    this.load({ id: sheet.character!.characterUuid!, sheet, version: 0, updatedAt: new Date().toISOString() },
+      async snapshot => { save(snapshot); return 0; });
+    this.store.practiceCharacter.set(true);
+  }
+
   async openShared(key: SharedCharacterKey) {
     const sharing = this.injector.get(CharacterSharingService);
     const { record, access } = await sharing.open(key);

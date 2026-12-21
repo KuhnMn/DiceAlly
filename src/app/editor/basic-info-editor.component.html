@@ -3,8 +3,11 @@
   <h2>Basic Information</h2>
   <div class="space-y-4">
     <label class="block"><span class="field-label">Character Name</span><input class="editor-input" name="name" [(ngModel)]="editor.character.name" (ngModelChange)="editor.changed()" autocomplete="off" /></label>
-    <app-editor-background class="block" [sheet]="editor.sheet" (edited)="editor.changed()" />
   </div>
+</section>
+<ng-container [ngTemplateOutlet]="scores() ?? null" />
+<section class="editor-card">
+  <app-editor-background class="block" [sheet]="editor.sheet" (edited)="editor.changed()" />
 </section>
 
 <section class="editor-card">

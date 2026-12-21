@@ -42,7 +42,11 @@ export class App {
     this.router.events.pipe(takeUntilDestroyed()).subscribe(event => {
       if (!(event instanceof NavigationEnd)) return;
       const path = event.urlAfterRedirects.split('?')[0];
-      this.sheetOpen.set(/^\/(?:sheet|characters\/(?!new(?:\/|$))[^/]+|shared-characters\/[^/]+\/[^/]+)\/?$/.test(path));
+      this.sheetOpen.set(/^\/(?:sheet|tutorial\/sheet|characters\/(?!new(?:\/|$))[^/]+|shared-characters\/[^/]+\/[^/]+)\/?$/.test(path));
+      if (this.characterStore.practiceCharacter() && path !== '/tutorial/sheet') {
+        this.characterStore.clearNativeContext();
+        this.characterStore.setCharacter(null);
+      }
       if (this.characterStore.sharedCharacter() && !path.startsWith('/shared-characters/')) {
         this.characterStore.clearNativeContext();
         this.characterStore.setCharacter(null);

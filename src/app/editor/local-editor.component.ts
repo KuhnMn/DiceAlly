@@ -21,7 +21,7 @@ import { SwipePagesDirective } from '../sheet/swipe-pages.directive';
 import { AppDialogService } from '../services/app-dialog.service';
 import { MonstersEditorComponent } from './monsters-editor.component';
 import { ItemsEditorComponent } from './items-editor.component';
-import { ChangeDetectorRef, Component, computed, DestroyRef, HostListener, Injector, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, computed, DestroyRef, effect, HostListener, Injector, OnInit, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -46,12 +46,15 @@ import { activeContentRevision } from './active-content-revision';
 import { refreshCharacterDescriptions } from './refresh-character-content';
 import { portableCharacter } from '../characters/portable-character';
 import { defaultWalkingSpeed, primaryWalkingSpeed } from '../models/character-speed';
+import { TutorialProgressComponent } from '../tutorial/tutorial-progress.component';
+import { TutorialService } from '../tutorial/tutorial.service';
+import { tutorialSteps } from '../tutorial/tutorial-content';
 import { EDITOR_PAGES } from './editor-pages';
 import { applyAbilityBonuses } from '../models/ability-score-bonuses';
 
 @Component({
   selector: 'app-local-editor',
-  imports: [SourceResourcesEditorComponent, BastionsEditorComponent, SheetSettingsEditorComponent, NotesEditorComponent, ScrollToTopComponent, SwipePagesDirective, CombatEditorComponent, CharacterUpdateNoticeComponent, SharedCharacterBannerComponent, UiIconComponent, ThemePickerComponent, MobileSheetActionsComponent, ScrollableTabsDirective, FormsModule, RouterLink, BasicInfoEditorComponent, AbilityScoresEditorComponent, ProficienciesEditorComponent, OtherProficienciesComponent, SpellSlotsComponent, FeaturesEditorComponent, SpellsEditorComponent, SourceBookFilterComponent, ClassWizardComponent, SpeciesEditorComponent, ItemsEditorComponent, MonstersEditorComponent],
+  imports: [TutorialProgressComponent, SourceResourcesEditorComponent, BastionsEditorComponent, SheetSettingsEditorComponent, NotesEditorComponent, ScrollToTopComponent, SwipePagesDirective, CombatEditorComponent, CharacterUpdateNoticeComponent, SharedCharacterBannerComponent, UiIconComponent, ThemePickerComponent, MobileSheetActionsComponent, ScrollableTabsDirective, FormsModule, RouterLink, BasicInfoEditorComponent, AbilityScoresEditorComponent, ProficienciesEditorComponent, OtherProficienciesComponent, SpellSlotsComponent, FeaturesEditorComponent, SpellsEditorComponent, SourceBookFilterComponent, ClassWizardComponent, SpeciesEditorComponent, ItemsEditorComponent, MonstersEditorComponent],
   templateUrl: './local-editor.component.html',
   styleUrl: './editor.css',
 })
@@ -66,6 +69,7 @@ export class LocalEditorComponent implements OnInit {
   readonly editingBlocked = computed(() => this.sharedRole() !== 'edit');
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  readonly tutorial = this.route.snapshot.data['tutorial'] ? this.injector.get(TutorialService) : null;
   private readonly destroyRef = inject(DestroyRef);
   private readonly helpers = inject(CharacterHelpersService);
   // Models live with the shell so unfinished inputs survive page switches.
@@ -109,13 +113,25 @@ export class LocalEditorComponent implements OnInit {
   }
   get unsaved() { return canonicalDocument(this.sheet) !== this.savedState; }
 
+  constructor() {
+    if (this.tutorial) {
+      effect(() => {
+        const step = tutorialSteps[this.tutorial!.step()];
+        if (step.page) untracked(() => this.setPage(this.pages.indexOf(step.page!)));
+      });
+    }
+  }
+
   ngOnInit() {
     this.route.data.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(data => {
       const ownerUid = this.route.snapshot.paramMap.get('owner');
       const characterId = this.route.snapshot.paramMap.get('id');
       this.sharedRole.set('edit');
       this.sharedCharacter = ownerUid && characterId ? { ownerUid, characterId } : null;
-      if (data['editorCharacter']) this.open(data['editorCharacter'], true);
+      if (this.tutorial) {
+        const sheet = this.tutorial.practiceSheet();
+        this.open({ id: sheet.character!.characterUuid!, sheet, version: 0, updatedAt: new Date().toISOString() }, true);
+      } else if (data['editorCharacter']) this.open(data['editorCharacter'], true);
     });
   }
 
@@ -222,10 +238,11 @@ export class LocalEditorComponent implements OnInit {
       if (this.character.calculateAC) this.character.armorClass = this.basicInfo.calculatedAc.ac;
       const snapshot = structuredClone(this.sheet);
       const key = this.sharedCharacter;
-      this.version = key ? await this.sharing.save(key, snapshot, this.version) : await this.library.save(snapshot, this.version);
+      if (this.tutorial) this.tutorial.save(snapshot);
+      else this.version = key ? await this.sharing.save(key, snapshot, this.version) : await this.library.save(snapshot, this.version);
       this.view.markForCheck();
       this.savedState = canonicalDocument(snapshot);
-      this.message.set(key ? 'Shared character saved.' : 'Character saved on this device.');
+      this.message.set(this.tutorial ? 'Practice progress saved.' : key ? 'Shared character saved.' : 'Character saved on this device.');
     } catch (error) { this.error.set(error instanceof Error ? error.message : String(error)); }
     finally { this.busy.set(false); }
   }
@@ -234,7 +251,9 @@ export class LocalEditorComponent implements OnInit {
     if (this.busy() || this.editingBlocked()) return;
     await this.save();
     const key = this.sharedCharacter;
-    if (!this.error() && this.version > 0) await this.router.navigate(key
+    if (this.error()) return;
+    if (this.tutorial) { await this.router.navigateByUrl('/tutorial/sheet'); return; }
+    if (this.version > 0) await this.router.navigate(key
       ? ['/shared-characters', key.ownerUid, key.characterId] : ['/characters', this.character.characterUuid]);
   }
 

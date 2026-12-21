@@ -258,7 +258,7 @@ export function previewClassWizard(sheet: ExportedCharacter, state: WizardState,
           isGeneralFeatureSource: false, isSpellcastingSource: true, ...sourceAbilityFlags(record) }, 'species');
         addOwner('wizard-species', record, state.classes.reduce((sum, entry) => sum + entry.level, 0), name, '', 9);
       }
-      if (state.options['species'] !== false && speciesDefinition(record).abilities.length) warnings.push('Species ability-score options remain editable on Ability Scores; this prefill preserves your current scores.');
+      if (state.options['species'] !== false && speciesDefinition(record).abilities.length) warnings.push('Species ability-score options remain editable under Basic Info; this prefill preserves your current scores.');
     }
   }
   // 3. Rule handlers expose candidates and validate answers before producing sheet entries.

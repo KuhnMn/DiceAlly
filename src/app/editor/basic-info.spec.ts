@@ -101,10 +101,8 @@ describe('Basic Info editor', () => {
     hp.value = ''; hp.dispatchEvent(new Event('input', { bubbles: true }));
     await fixture.whenStable();
     expect(form.controls['maxHp'].hasError('required')).toBe(true);
-    editor.setPage(1); await fixture.whenStable();
-    expect(form.controls['maxHp']).toBeUndefined();
     expect(form.controls['ability-strength']).toBeDefined();
-    editor.setPage(2); await fixture.whenStable();
+    editor.setPage(editor.pages.indexOf('Proficiencies & More')); await fixture.whenStable();
     expect(form.controls['skill-bonus-STEALTH']).toBeDefined();
     expect(form.controls['save-bonus-wis']).toBeDefined();
   });
@@ -163,26 +161,26 @@ describe('Basic Info editor', () => {
   it('groups the editor into content pages with notes and sheet settings', async () => {
     const fixture = TestBed.createComponent(LocalEditorComponent); await fixture.whenStable();
     const editor = fixture.componentInstance;
-    expect(fixture.nativeElement.querySelectorAll('nav[aria-label="Character editor pages"] button')).toHaveLength(12);
+    expect(fixture.nativeElement.querySelectorAll('nav[aria-label="Character editor pages"] button')).toHaveLength(11);
     expect(fixture.nativeElement.querySelector('#new-hit-dice-total')).not.toBeNull();
-    editor.setPage(2); fixture.changeDetectorRef.markForCheck(); await fixture.whenStable();
+    editor.setPage(editor.pages.indexOf('Proficiencies & More')); fixture.changeDetectorRef.markForCheck(); await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('#skill-PERCEPTION')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('#save-wis')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('app-other-proficiencies')).not.toBeNull();
-    editor.setPage(4); fixture.changeDetectorRef.markForCheck(); await fixture.whenStable();
+    editor.setPage(editor.pages.indexOf('Species & Features')); fixture.changeDetectorRef.markForCheck(); await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('app-editor-species')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('app-editor-features')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('app-editor-spells')).toBeNull();
-    editor.setPage(5); fixture.changeDetectorRef.markForCheck(); await fixture.whenStable();
+    editor.setPage(editor.pages.indexOf('Spells')); fixture.changeDetectorRef.markForCheck(); await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('app-editor-spells')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('app-editor-features')).toBeNull();
-    editor.setPage(6); fixture.changeDetectorRef.markForCheck(); await fixture.whenStable();
+    editor.setPage(editor.pages.indexOf('Items')); fixture.changeDetectorRef.markForCheck(); await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('app-editor-items')).not.toBeNull();
-    editor.setPage(7); fixture.changeDetectorRef.markForCheck(); await fixture.whenStable();
+    editor.setPage(editor.pages.indexOf('Companions')); fixture.changeDetectorRef.markForCheck(); await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('app-editor-monsters')).not.toBeNull();
-    editor.setPage(8); fixture.changeDetectorRef.markForCheck(); await fixture.whenStable();
+    editor.setPage(editor.pages.indexOf('Bastions')); fixture.changeDetectorRef.markForCheck(); await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('app-editor-bastions')).not.toBeNull();
-    editor.setPage(9); fixture.changeDetectorRef.markForCheck(); await fixture.whenStable();
+    editor.setPage(editor.pages.indexOf('Combat')); fixture.changeDetectorRef.markForCheck(); await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('app-editor-combat')).not.toBeNull();
     const pages = [...editor.pages];
     editor.character.featureSources = [{ name: 'Wizard', isSpellcastingSource: true }];
@@ -197,7 +195,7 @@ describe('Basic Info editor', () => {
     editor.proficiencies.setSaveBonus('wis', -1); expect(editor.proficiencies.saveTotal('wisdom')).toBe('+2');
     editor.proficiencies.toggleSaveProficiency('wis'); expect(editor.proficiencies.saveTotal('wisdom')).toBe('+5');
     editor.proficiencies.toggleSaveProficiency('wis'); expect(editor.proficiencies.saveProficient('wis')).toBe(false);
-    editor.proficiencies.toggleSaveProficiency('wis'); editor.setPage(2);
+    editor.proficiencies.toggleSaveProficiency('wis'); editor.setPage(editor.pages.indexOf('Proficiencies & More'));
     fixture.changeDetectorRef.markForCheck(); await fixture.whenStable();
     expect(fixture.nativeElement.querySelectorAll('button[id^="save-"]').length).toBe(6);
     await editor.save(); expect(editor.error()).toBe('');
@@ -215,7 +213,7 @@ describe('Basic Info editor', () => {
     editor.proficiencies.toggleSaveProficiency('wis'); editor.proficiencies.setSaveBonus('wis', -1);
     editor.sheet.inventory = [{ name: 'Ring of Protection', source: 'XDMG', isEquipped: true, isAttuned: true,
       entity: { item: { name: 'Ring of Protection', source: 'XDMG', reqAttune: 'by anyone', bonusSavingThrow: '+1' } } }];
-    editor.setPage(2); fixture.changeDetectorRef.markForCheck(); await fixture.whenStable();
+    editor.setPage(editor.pages.indexOf('Proficiencies & More')); fixture.changeDetectorRef.markForCheck(); await fixture.whenStable();
     const checkbox = fixture.nativeElement.querySelector('input[name="calculate-save-bonuses"]') as HTMLInputElement;
     expect(checkbox.checked).toBe(false);
     expect(editor.proficiencies.saveTotal('wisdom')).toBe('+5');
@@ -257,10 +255,10 @@ describe('Basic Info editor', () => {
     await fixture.whenStable();
     const page = fixture.nativeElement as HTMLElement;
     expect([...page.querySelectorAll('form#basic-info h2')].map(h => h.textContent?.trim())).toEqual([
-      'Basic Information', 'Combat Stats', 'Armor Class', 'Hit Dice', 'General Stats', 'Portrait',
+      'Basic Information', 'Ability Scores', 'Ability Bonuses', 'Combat Stats', 'Armor Class', 'Hit Dice', 'General Stats', 'Portrait',
     ]);
     expect(page.querySelector('#speed-walk')).toBeTruthy();
-    expect(page.textContent).not.toMatch(/grant|preview|structured editing/i);
+    expect(page.textContent).not.toMatch(/grant|structured editing/i);
     expect(fixture.componentInstance.character.level).toBe(1);
     expect(walkingSpeedFeet(fixture.componentInstance.character.speeds)).toBe(30);
     const senseName = page.querySelector('input[name="sense-name"]') as HTMLInputElement;
@@ -331,13 +329,12 @@ describe('Basic Info editor', () => {
     expect(helpers.calculateArmorClass(sheet.character!, []).ac).toBe(13);
   });
 
-  it('keeps both pages together, persists six scores, and uses them for calculated AC', async () => {
+  it('shows the six scores on Basic Info, persists them, and uses them for calculated AC', async () => {
     const fixture = TestBed.createComponent(LocalEditorComponent);
     await fixture.whenStable();
     const editor = fixture.componentInstance;
     editor.character.name = 'Ability test'; editor.character.maxHp = 24;
     editor.basicInfo.setAutomaticAc(true); editor.basicInfo.setUnarmoredDefense(true); editor.basicInfo.setDefenseAbility('wisdom');
-    editor.setPage(1);
     fixture.changeDetectorRef.markForCheck(); await fixture.whenStable();
     const scores = [12, 14, 16, 8, 18, 10];
     editor.abilities.defenseAbilities.forEach((ability, i) => {
@@ -353,7 +350,7 @@ describe('Basic Info editor', () => {
     expect(editor.character.name).toBe('Ability test'); expect(editor.basicInfo.calculatedAc.ac).toBe(16);
     await editor.save(); expect(editor.error()).toBe('');
     const entry = (await new IndexedDbCharacterRepository().get(editor.character.characterUuid!))!;
-    editor.newCharacter(); editor.open(entry); editor.setPage(1);
+    editor.newCharacter(); editor.open(entry);
     expect(editor.abilities.abilityScores).toEqual({ strength: 13, dexterity: 14, constitution: 16, intelligence: 8, wisdom: 18, charisma: 10 });
     expect(editor.character.maxHp).toBe(24);
   });
@@ -400,7 +397,7 @@ describe('Basic Info editor', () => {
       editor.proficiencies.setSkillLevel('STEALTH', rank);
       expect(editor.proficiencies.skillTotal('STEALTH', 'dex')).toBe(total);
     }
-    editor.setPage(2); fixture.changeDetectorRef.markForCheck(); await fixture.whenStable();
+    editor.setPage(editor.pages.indexOf('Proficiencies & More')); fixture.changeDetectorRef.markForCheck(); await fixture.whenStable();
     expect(fixture.nativeElement.querySelectorAll('button[id^="skill-"]').length).toBe(18);
     editor.proficiencies.cycleSkillLevel('STEALTH'); expect(editor.proficiencies.skillLevel('STEALTH')).toBe('NONE');
     editor.proficiencies.cycleSkillLevel('STEALTH'); expect(editor.proficiencies.skillLevel('STEALTH')).toBe('HALF');

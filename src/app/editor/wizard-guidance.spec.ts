@@ -21,7 +21,7 @@ describe('Wizard setup suggestions', () => {
     delete sheet.character!.abilityScores!.wisdom;
     sheet.character!.featureSources = [{ name: 'Mage', isSpellcastingSource: true }];
     sheet.spells = [{ name: 'Shield', listType: 'KNOWN' }];
-    expect(wizardFollowUps(sheet).map(item => [item.id, item.page])).toEqual([['abilities', 'Ability Scores'], ['spells', 'Spells']]);
+    expect(wizardFollowUps(sheet).map(item => [item.id, item.page])).toEqual([['abilities', 'Basic Info'], ['spells', 'Spells']]);
     sheet.spells.push({ name: 'Shield', listType: 'PREPARED' });
     expect(wizardFollowUps(sheet).map(item => item.id)).toEqual(['abilities']);
   });

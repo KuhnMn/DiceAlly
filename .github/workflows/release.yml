@@ -25,7 +25,7 @@ jobs:
           import { readFileSync } from 'node:fs';
           const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
           const lock = JSON.parse(readFileSync('package-lock.json', 'utf8'));
-          if (!/^\d+\.\d+\.\d+$/.test(pkg.version) || process.env.RELEASE_TAG !== `v${pkg.version}`
+          if (!/^\d+\.\d+\.\d+(?:-beta\.\d+)?$/.test(pkg.version) || process.env.RELEASE_TAG !== `v${pkg.version}`
             || lock.version !== pkg.version || lock.packages[''].version !== pkg.version) {
             throw new Error('Release tag, package and lockfile versions must match.');
           }
@@ -33,5 +33,10 @@ jobs:
           notes=".github/release-notes/${RELEASE_TAG#v}.md"
           test -s "$notes"
           if ! gh release view "$RELEASE_TAG" > /dev/null 2>&1; then
-            gh release create "$RELEASE_TAG" --verify-tag --title "DiceAlly $RELEASE_TAG" --notes-file "$notes" --latest
+            if [[ "$RELEASE_TAG" == *-beta.* ]]; then
+              release_flags=(--prerelease --latest=false)
+            else
+              release_flags=(--latest)
+            fi
+            gh release create "$RELEASE_TAG" --verify-tag --title "DiceAlly $RELEASE_TAG" --notes-file "$notes" "${release_flags[@]}"
           fi

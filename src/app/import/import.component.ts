@@ -31,6 +31,11 @@ import { LibraryNavigationComponent } from '../library-navigation.component';
         </a>
       </section>
       @if (copyMessage(); as message) { <p role="status" class="mb-4 rounded-lg bg-secondary-container p-3 text-sm text-on-secondary-container">{{ message }}</p> }
+      <a routerLink="/tutorial" class="mb-6 flex items-center gap-3 rounded-xl border border-outline-variant bg-surface-container p-3 hover:bg-surface-container-high">
+        <app-ui-icon name="book" class="shrink-0 text-xl text-primary" />
+        <span class="min-w-0 flex-1"><strong class="block">Tutorial</strong><span class="text-sm text-on-surface-variant">Practice with a character or browse topics.</span></span>
+        <app-ui-icon name="right" class="shrink-0 text-primary" />
+      </a>
       @if (library.error()) { <p role="alert" class="mb-4 text-error">{{ library.error() }}</p> }
       @for (issue of library.migrationIssues(); track issue) { <p role="alert" class="text-error">{{ issue }}</p> }
       <!-- Saved Characters Section -->

@@ -11,6 +11,9 @@ import { SwipePagesDirective } from './swipe-pages.directive';
 import { UiIconComponent } from '../ui-icon.component';
 import { ScrollToTopComponent } from '../scroll-to-top.component';
 import type { AccessRole } from '../characters/sync/firebase-character-shares';
+import { TutorialService } from '../tutorial/tutorial.service';
+import { TutorialProgressComponent } from '../tutorial/tutorial-progress.component';
+import { tutorialSteps } from '../tutorial/tutorial-content';
 import { SharedCharacterBannerComponent } from '../characters/shared-character-banner.component';
 import { CharacterUpdateNoticeComponent } from '../characters/character-update-notice.component';
 import { CharacterSessionService } from '../characters/character-session.service';
@@ -20,7 +23,7 @@ import { AppDialogService } from '../services/app-dialog.service';
 import { observeResizeAfterFrame } from '../resize-observer';
 import { Component, inject, signal, ElementRef, viewChild, OnDestroy, computed, effect, HostListener, untracked, afterNextRender, afterRenderEffect, DestroyRef, NgZone } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule, Router } from '@angular/router';
+import { ActivatedRoute, RouterModule, Router } from '@angular/router';
 import { CharacterLibraryService } from '../characters/character-library.service';
 import { CharacterStore } from '../stores/character.store';
 import { RestService } from '../services/rest.service';
@@ -35,7 +38,7 @@ import { NotesPageComponent } from './notes-page.component';
 @Component({
   selector: 'app-character-sheet',
   host: { class: 'block w-full min-w-0 max-w-full', '[attr.data-sheet-mode]': 'layout.mode()', '[class.short-tablet]': 'layout.shortTablet()', '[style.--sheet-status-scroll.px]': 'phoneStatusScroll()' },
-  imports: [BastionsPageComponent, ScrollToTopComponent, MobileCharacterHeaderComponent, MobileCombatPageComponent, MobileCharacterInfoPageComponent, MobileSheetStatusComponent, MobileSheetActionsComponent, SwipePagesDirective, CharacterUpdateNoticeComponent, SharedCharacterBannerComponent, UiIconComponent,
+  imports: [TutorialProgressComponent, BastionsPageComponent, ScrollToTopComponent, MobileCharacterHeaderComponent, MobileCombatPageComponent, MobileCharacterInfoPageComponent, MobileSheetStatusComponent, MobileSheetActionsComponent, SwipePagesDirective, CharacterUpdateNoticeComponent, SharedCharacterBannerComponent, UiIconComponent,
     ThemePickerComponent, SheetHealthBarComponent,
     ScrollableTabsDirective,
     CommonModule,
@@ -51,10 +54,11 @@ import { NotesPageComponent } from './notes-page.component';
   template: `
     <main class="sheet-main max-w-[1200px] mx-auto my-2 sm:my-6 px-2 py-2 sm:p-4">
       @if (characterData()) {
+        @if (tutorial) { <app-tutorial-progress class="mb-3 block" [inSheet]="true" /> }
         <div #sheetChrome class="sheet-chrome bg-surface">
         <div #sheetIdentity class="sheet-identity bg-surface">
         <header class="flex items-center gap-2 min-w-0 mb-2 sm:mb-3">
-          <a routerLink="/" aria-label="Back to characters"
+          <a [routerLink]="tutorial ? '/tutorial' : '/'" [attr.aria-label]="tutorial ? 'Back to Tutorial' : 'Back to characters'"
             class="min-h-10 min-w-10 inline-flex items-center justify-center shrink-0 rounded-lg bg-surface-container text-on-surface hover:bg-surface-container-high focus-visible:outline-2 focus-visible:outline-primary">
             <app-ui-icon name="left" />
           </a>
@@ -229,6 +233,7 @@ export class CharacterSheetComponent implements OnDestroy {
   }
   private library = inject(CharacterLibraryService);
   private router = inject(Router);
+  readonly tutorial = inject(ActivatedRoute).snapshot.data['tutorial'] ? inject(TutorialService) : null;
   readonly creatorAvailable = true;
   private fallbackVersion?: Promise<number>;
   protected restService = inject(RestService);
@@ -355,6 +360,13 @@ export class CharacterSheetComponent implements OnDestroy {
   saveStatus = signal(false);
 
   constructor() {
+    if (this.tutorial) {
+      effect(() => {
+        const label = tutorialSteps[this.tutorial!.step()].sheetPage;
+        const page = SHEET_PAGES.find(page => page.label === label);
+        if (page) untracked(() => this.switchPage(page.id, false));
+      });
+    }
     if (typeof window !== 'undefined') {
       this.lastHeaderScroll = Math.max(0, window.scrollY);
       this.zone.runOutsideAngular(() => window.addEventListener('scroll', this.schedulePhoneHeader, { passive: true }));
@@ -455,7 +467,8 @@ export class CharacterSheetComponent implements OnDestroy {
       await this.quickSave();
       const id = this.store.nativeCharacterId() ?? this.characterData()?.character?.characterUuid;
       const shared = this.sharedCharacter();
-      if (this.saveStatus() && id) await this.router.navigate(shared
+      if (this.saveStatus() && this.tutorial) await this.router.navigateByUrl('/tutorial/creator');
+      else if (this.saveStatus() && id) await this.router.navigate(shared
         ? ['/shared-characters', shared.ownerUid, id, 'edit'] : ['/characters', id, 'edit']);
     } finally {
       this.isOpeningEditor.set(false);
