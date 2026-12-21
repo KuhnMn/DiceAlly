@@ -327,6 +327,28 @@ describe('Subclass-granted spell prefill', () => {
       .toEqual([['Die', 'd8'], ['Roll', '2d6 + 1']]);
   });
 
+  it('offers all 18 skills for a custom background and applies two distinct choices', () => {
+    const f = fixture();
+    f.state.customBackgroundName = 'Trail Guide';
+    const preview = previewClassWizard(f.sheet, f.state, f.revision, f.index);
+    const choice = preview.unresolved.find(entry => entry.label === 'Trail Guide: skill proficiencies')!;
+    expect(choice.count).toBe(2);
+    expect(choice.candidates).toHaveLength(18);
+
+    f.state.answers[choice.id] = ['survival', 'survival'];
+    expect(previewClassWizard(f.sheet, f.state, f.revision, f.index).unresolved.some(entry => entry.id === choice.id)).toBe(true);
+
+    f.state.answers[choice.id] = ['survival', 'medicine'];
+    const applied = previewClassWizard(f.sheet, f.state, f.revision, f.index);
+    expect(applied.sheet.character?.proficiencies?.skills).toMatchObject({ SURVIVAL: 'PROFICIENT', MEDICINE: 'PROFICIENT' });
+    expect(applied.unresolved.some(entry => entry.id === choice.id)).toBe(false);
+    expect(applied.sheet.creatorWizard?.answers[choice.id]).toEqual(['survival', 'medicine']);
+    f.state.options['proficiencies'] = false;
+    const manual = previewClassWizard(f.sheet, f.state, f.revision, f.index);
+    expect(manual.choices.some(entry => entry.id === choice.id)).toBe(false);
+    expect(manual.sheet.character?.proficiencies?.skills?.['SURVIVAL']).toBeUndefined();
+  });
+
   it('offers background proficiencies and a feature source while preserving unrelated manual setup', () => {
     const f = fixture(); f.state.classes = []; setAbilityBonusesEnabled(f.sheet, false);
     const record = mapContent({ background: [{ name: 'Sage', source: 'TEST', entries: ['Reference'],
@@ -670,6 +692,27 @@ describe('Optional class wizard prefill', () => {
     expect(result.sheet.spells!.filter(spell => spell.listType === 'PREPARED')).toHaveLength(2);
     expect(result.sheet.spells!.every(spell => ['KNOWN', 'PREPARED'].includes(spell.listType!) && spell.castingSourceName === 'Arcana Domain (SCAG)')).toBe(true);
     expect(result.sheet.character!.featureSources!.find(source => source.name === 'Arcana Domain (SCAG)')!.usesWisdom).toBe(true);
+  });
+
+  it('calculates HP per level, retains custom rolls, and preserves HP when disabled', () => {
+    const f = fixture();
+    f.state.hpMode = 'max-minus-two';
+    f.state.classes[0].hpLevels = { 2: { mode: 'custom', value: 3 } };
+    f.state.classes[1].hpLevels = { 1: { mode: 'max' } };
+    const preview = previewClassWizard(f.sheet, f.state, f.revision, f.index);
+    expect(preview.errors).toEqual([]);
+    expect(preview.hpContributions.map(part => part.rolls)).toEqual([[6, 3, 4], [10]]);
+    expect(preview.sheet.character?.maxHp).toBe(31);
+    expect(preview.sheet.creatorWizard?.classes[0].hpLevels).toEqual({ 2: { mode: 'custom', value: 3 } });
+
+    f.state.classes[0].hpLevels[2].value = 7;
+    const invalid = previewClassWizard(f.sheet, f.state, f.revision, f.index);
+    expect(invalid.hpErrors).toContain('Enter a custom HP roll between 1 and 6 for Mage level 2.');
+    f.state.options['hp'] = false;
+    f.sheet.character!.maxHp = 50;
+    const kept = previewClassWizard(f.sheet, f.state, f.revision, f.index);
+    expect(kept.hpErrors).toEqual([]);
+    expect(kept.sheet.character?.maxHp).toBe(50);
   });
 
   it('prefills ordered multiclass HP, proficiencies, sources, features, known spells and daily casting', async () => {

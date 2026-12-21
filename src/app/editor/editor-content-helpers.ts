@@ -1,3 +1,4 @@
+import type { WizardHpMode } from '../models/character.model';
 import { castingMetadata, classDefinition, isClassKind } from '../content/class-adapter';
 import { ContentRecord, ImportRevision } from '../content/content.model';
 import { FeatureSource, SpeciesEntity, SpellEntryFull } from '../models/character.model';
@@ -33,11 +34,11 @@ export function sourceAbilityFlags(record: ContentRecord, fallback = ''): Partia
   }));
 }
 
-/** Only the starting class gets a maximized first die; all subsequent levels use average HP. */
-export function averageClassHp(hitDie: number, level: number, constitutionModifier: number, startingClass: boolean): number {
-  const firstLevel = startingClass ? hitDie + constitutionModifier : 0;
-  const averageLevels = level - (startingClass ? 1 : 0);
-  return firstLevel + (Math.ceil((hitDie + 1) / 2) + constitutionModifier) * averageLevels;
+/** The first character level uses a full die unless that level has an explicit setting. */
+export function wizardLevelHp(hitDie: number, mode: WizardHpMode): number {
+  if (mode === 'max') return hitDie;
+  if (mode === 'max-minus-two') return hitDie - 2;
+  return Math.ceil((hitDie + 1) / 2);
 }
 
 /** Daily/rest casting becomes a normal use tracker in the portable sheet. */

@@ -12,7 +12,7 @@ import { ContentRecord, ImportRevision, normalize, object } from '../content/con
 import { ExportedCharacter, FeatureSource, SpellEntryFull } from '../models/character.model';
 import { ContentRulesIndex, deriveClassFeatures } from '../rules/feature-rules';
 import { deriveLevelRules } from '../rules/level-rules';
-import { deriveProficiencyGrants } from '../rules/proficiency-rules';
+import { CUSTOM_BACKGROUND_PROFICIENCY_OWNER, deriveProficiencyGrants } from '../rules/proficiency-rules';
 import { deriveOptionalSlots } from '../rules/optional-progression';
 import { deriveSpellGrants, SpellGrantOwner } from '../rules/spell-rules';
 import { deriveSpecies } from '../rules/species-rules';
@@ -22,14 +22,14 @@ import { sizeName } from '../size-names';
 import { DEFENSE_ABILITIES } from './basic-info';
 import { spellSnapshot } from './spell-selection';
 import { PrefillValue, WizardState, mergeWizardPrefill } from './wizard-prefill';
-import { averageClassHp, contentReference, sourceAbilityFlags, speciesSnapshot, spellUseTrackers } from './editor-content-helpers';
+import { wizardLevelHp, contentReference, sourceAbilityFlags, speciesSnapshot, spellUseTrackers } from './editor-content-helpers';
 import { isCompleteSelection } from '../rules/spell-choice';
 import { createFeatureEntry } from './feature-selection';
 import { applyAbilityBonuses } from '../models/ability-score-bonuses';
 import { wizardBackgroundFeats } from './wizard-background-feats';
 
 export interface WizardChoice { ownerKey?: string; scope?: 'features' | 'spells' | 'species' | 'proficiencies'; id: string; label: string; count: number; searchable?: boolean; candidates: { value: string; label: string }[]; }
-export interface WizardHpContribution { label: string; level: number; hitDie: number; starting: boolean; constitutionModifier: number; total: number; }
+export interface WizardHpContribution { label: string; level: number; constitutionModifier: number; rolls: number[]; total: number; }
 export const WIZARD_SECTIONS = [
   { key: 'hp', label: 'Maximum HP' }, { key: 'dice', label: 'Hit Dice' },
   { key: 'proficiencies', label: 'Proficiencies' }, { key: 'features', label: 'Features' },
@@ -117,8 +117,9 @@ export function previewClassWizard(sheet: ExportedCharacter, state: WizardState,
       }
     }
   };
-  // 1. Classes determine sources, average HP, hit dice and available spell levels.
+  // 1. Classes determine sources, HP, hit dice and available spell levels.
   let maxHp = 0;
+  const hpErrors: string[] = [];
   const hpContributions: WizardHpContribution[] = [];
   const conModifier = Math.floor(((sheet.character?.abilityScores?.constitution ?? 10) - 10) / 2);
   const normalCasters = features.classInputs.filter(entry => entry.caster !== 'none' && entry.caster !== 'pact');
@@ -152,10 +153,19 @@ export function previewClassWizard(sheet: ExportedCharacter, state: WizardState,
       applyHp: false, applyHitDice: false, manualPools: [] }, { currentHp: 0, annotations: {}, resources: {} });
     const maxSpellLevel = Math.max(0, ...singleLevel.pools.filter(pool => pool.kind === 'spell-slots').map(pool => pool.rank));
     spellLevels.set(selection.selectionId, maxSpellLevel);
-    const total = averageClassHp(classInput.hitDie, selection.level, conModifier, position === 0);
+    const rolls = Array.from({ length: selection.level }, (_, index) => {
+      const setting = selection.hpLevels?.[index + 1];
+      if (setting?.mode === 'custom') {
+        if (Number.isSafeInteger(setting.value) && setting.value! >= 1 && setting.value! <= classInput.hitDie) return setting.value!;
+        if (state.options['hp'] !== false) hpErrors.push(`Enter a custom HP roll between 1 and ${classInput.hitDie} for ${parent.name} level ${index + 1}.`);
+      }
+      const mode = setting?.mode ?? (position === 0 && index === 0 ? 'max' : state.hpMode ?? 'average');
+      return wizardLevelHp(classInput.hitDie, mode);
+    });
+    const total = rolls.reduce((sum, roll) => sum + roll + conModifier, 0);
     maxHp += total;
     hpContributions.push({ label: `${parent.name} (${parent.publication})`, level: selection.level,
-      hitDie: classInput.hitDie, starting: position === 0, constitutionModifier: conModifier, total });
+      constitutionModifier: conModifier, rolls, total });
     for (const owner of [parent, ...(subclass ? [subclass] : [])]) {
       if (owner.kind === 'subclass' && usesLegacySubclass(parent, owner) && selection.level < 3) continue;
       addOwner(selection.selectionId, owner, selection.level, sourceNames.get(`${selection.selectionId}:${owner.key}`)!, castingAbility, maxSpellLevel);
@@ -280,16 +290,25 @@ export function previewClassWizard(sheet: ExportedCharacter, state: WizardState,
     }
   }
   const proficiencyRecords = new Map(records);
-  const proficiencies = deriveProficiencyGrants(state.classes, { ...index, records: proficiencyRecords }, state.answers, state.speciesKey, [], {}, sourceBooks, backgroundKey);
+  const proficiencies = deriveProficiencyGrants(state.classes, { ...index, records: proficiencyRecords },
+    state.answers, state.speciesKey, [], {}, sourceBooks, backgroundKey, state.customBackgroundName);
   if (state.options['proficiencies'] !== false) warnings.push(...proficiencies.diagnostics.filter(message => !message.startsWith('Select ')));
-  choices.push(...proficiencies.choices.map(choice => ({ scope: 'proficiencies' as const, ownerKey: choice.ownerKey, id: choice.id, label: `${proficiencyRecords.get(choice.ownerKey)?.name ?? 'Character'}: ${choice.kind} proficiencies`, count: choice.count, searchable: false,
-    candidates: choice.candidates.map(value => ({ value, label: records.has(value) ? `${records.get(value)!.name} (${records.get(value)!.publication})` : value })) })));
+  choices.push(...proficiencies.choices.map(choice => {
+    const custom = choice.ownerKey === CUSTOM_BACKGROUND_PROFICIENCY_OWNER;
+    return {
+      scope: 'proficiencies' as const, ownerKey: custom ? undefined : choice.ownerKey, id: choice.id,
+      label: `${custom ? state.customBackgroundName!.trim() : proficiencyRecords.get(choice.ownerKey)?.name ?? 'Character'}: ${choice.kind} proficiencies`,
+      count: choice.count, searchable: custom,
+      candidates: choice.candidates.map(value => ({ value, label: records.has(value) ? `${records.get(value)!.name} (${records.get(value)!.publication})` : value })),
+    };
+  }));
   choices.push(...proficiencies.packages.map(choice => ({ scope: 'proficiencies' as const, ownerKey: choice.ownerKey, id: choice.id, label: `${proficiencyRecords.get(choice.ownerKey)?.name ?? 'Character'}: ${choice.kind} options`, count: 1, searchable: false,
     candidates: choice.options.map(option => ({ value: option.value, label: `Option ${Number(option.value) + 1}: ${Object.keys(option.data).join(', ')}` })) })));
   for (const entry of proficiencies.generated) {
     const ownerKey = proficiencies.owners.get(entry.origin);
     const owner = ownerKey ? records.get(ownerKey) : undefined;
-    const origin = owner ? `${owner.name} (${owner.publication})` : undefined;
+    const origin = ownerKey === CUSTOM_BACKGROUND_PROFICIENCY_OWNER ? state.customBackgroundName?.trim()
+      : owner ? `${owner.name} (${owner.publication})` : undefined;
     const proficiency = (label: string, path: string[], value: unknown) => put('proficiencies', label, path, value, origin);
     if (entry.kind === 'save') proficiency(`${entry.target.toUpperCase()} saving throw`, ['saves', entry.target.toUpperCase()], entry.target.toUpperCase());
     else if (entry.kind === 'skill') proficiency(`${entry.target} proficiency`, ['character', 'proficiencies', 'skills', entry.target.toUpperCase().replace(/\s+/g, '_')], entry.rank === 2 ? 'EXPERTISE' : entry.rank === .5 ? 'HALF' : 'PROFICIENT');
@@ -369,7 +388,7 @@ export function previewClassWizard(sheet: ExportedCharacter, state: WizardState,
       uniqueChoices.filter(choice => choice.ownerKey === state.speciesKey), state.answers);
   }
   applyAbilityBonuses(proposal.sheet);
-  return { ...proposal, resourceColumns, values, hpContributions, errors: [...new Set(errors)], warnings: [...new Set(warnings)], choices: uniqueChoices, unresolved,
-    summary: { level: proposal.sheet.character?.level ?? state.classes.reduce((sum, entry) => sum + entry.level, 0), maxHp: Math.max(0, maxHp),
+  return { ...proposal, resourceColumns, values, hpContributions, hpErrors, errors: [...new Set(errors)], warnings: [...new Set(warnings)], choices: uniqueChoices, unresolved,
+    summary: { level: proposal.sheet.character?.level ?? state.classes.reduce((sum, entry) => sum + entry.level, 0), maxHp: state.options['hp'] === false ? sheet.character?.maxHp ?? 0 : Math.max(0, maxHp),
       features: values.filter(entry => entry.path[0] === 'features').length, spells: spells.size } };
 }

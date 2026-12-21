@@ -13,7 +13,7 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { IndexedDbContentCache } from '../content/content-cache';
 import { ContentRecord, ImportRevision, normalize } from '../content/content.model';
-import { ExportedCharacter } from '../models/character.model';
+import { ExportedCharacter, WizardHpMode } from '../models/character.model';
 import { CatalogDialogComponent } from './catalog-dialog.component';
 import { SourceBookFilterComponent } from './source-book-filter.component';
 import { SourceBookFilterService } from './source-book-filter.service';
@@ -63,6 +63,36 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
   readonly choiceEditorPages = WIZARD_CHOICE_PAGES;
   readonly keptEntries = computed(() => this.proposal()?.changes.filter(change => change.action === 'Keep').length ?? 0);
   readonly sections = WIZARD_SECTIONS;
+  readonly hpModes = [
+    { value: 'average', label: 'Average' },
+    { value: 'max', label: 'Max' },
+    { value: 'max-minus-two', label: 'Max − 2' },
+  ] as const;
+
+  get hpMode() { return this.state.options['hp'] === false ? 'keep' : this.state.hpMode ?? 'average'; }
+
+  setHpMode(mode: typeof this.hpMode) {
+    this.state.options['hp'] = mode !== 'keep';
+    if (mode !== 'keep') this.state.hpMode = mode;
+    this.rebuild();
+  }
+
+  hpLevelNumbers(selection: WizardClass) {
+    return Array.from({ length: Math.min(20, selection.level) }, (_, index) => index + 1);
+  }
+
+  setHpLevelMode(selection: WizardClass, level: number, mode: WizardHpMode | '') {
+    if (mode) {
+      (selection.hpLevels ??= {})[level] = { mode, value: selection.hpLevels?.[level]?.value };
+    } else delete selection.hpLevels?.[level];
+    this.rebuild();
+  }
+
+  setHpLevelValue(selection: WizardClass, level: number, value: number | null) {
+    const setting = selection.hpLevels?.[level];
+    if (setting) setting.value = value ?? undefined;
+    this.rebuild();
+  }
   readonly sourceBooks = inject(SourceBookFilterService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
@@ -221,6 +251,7 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
     this.rebuild();
   }
   selectClass(selection: WizardClass, key: string) {
+    if (selection.classKey !== key) delete selection.hpLevels;
     selection.classKey = key; selection.subclassKey = undefined;
     const record = this.records.get(key);
     selection.spellList = record && this.spellLists.includes(record.name) ? record.name : '';
@@ -266,10 +297,9 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
   changeValues(path: string[]) { return this.reviewValues().get(JSON.stringify(path)); }
   hpExplanation(part: WizardHpContribution) {
     const modifier = part.constitutionModifier < 0 ? `− ${Math.abs(part.constitutionModifier)}` : `+ ${part.constitutionModifier}`;
-    const average = Math.ceil((part.hitDie + 1) / 2);
-    const later = part.level - (part.starting ? 1 : 0);
-    return [part.starting ? `First Level: ${part.hitDie} ${modifier} CON` : '',
-      later ? `${later} ${part.starting ? 'Further ' : ''}Level${later === 1 ? '' : 's'}: ${later} × (${average} ${modifier} CON)` : ''].filter(Boolean).join(' · ');
+    const counts = new Map<number, number>();
+    for (const roll of part.rolls) counts.set(roll, (counts.get(roll) ?? 0) + 1);
+    return [...counts].map(([roll, count]) => `${count} × (${roll} ${modifier} CON)`).join(' + ');
   }
   goToStage(stage: number) {
     if (stage < 0 || stage > 2 || stage === 1 && !this.canSelect || stage === 2 && !this.canReview) return;
@@ -296,7 +326,7 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
     this.rebuild();
   }
   get canSelect() { return !!this.proposal() && !this.proposal()!.errors.length; }
-  get canReview() { return this.canSelect && (this.leaveManual || (!this.proposal()!.unresolved.length && !this.proposal()!.warnings.length)); }
+  get canReview() { return this.canSelect && !this.proposal()!.hpErrors.length && (this.leaveManual || (!this.proposal()!.unresolved.length && !this.proposal()!.warnings.length)); }
   advance() { this.rebuild(); this.goToStage(this.stage + 1); }
   apply(page?: EditorPage) {
     this.rebuild();

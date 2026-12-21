@@ -3,7 +3,7 @@
     @for (label of ['Classes & Species', 'Choices', 'Review']; track label; let position = $index) {
       <button type="button" class="spell-filter-chip" [class.spell-filter-active]="stage === position" [attr.aria-current]="stage === position ? 'step' : null" [disabled]="loading() || (position === 1 && !canSelect) || (position === 2 && !canReview)" (click)="goToStage(position)">{{ position + 1 }}. {{ label }}</button>
     }
-  </nav><app-info-button title="Class setup and leveling"><p>This is the existing class wizard, also used for leveling. Choose your classes and levels, finish the choices, then review proposed changes before applying them to your draft. Save the character to keep those changes.</p><p>The first class determines starting proficiencies and first-level HP. Later levels use average HP plus your current Constitution modifier.</p><p>Choose a background beside Species here to include its proficiency choices. Your current library classes, levels, subclasses, species, and background prefill this wizard whenever it opens. Custom class text stays outside wizard selections. Applying replaces the displayed background and library classes, while keeping custom class text; its declared feats are included under Features. Ability scores, equipment, and background spells remain manual. The wizard is optional; you can also edit the character yourself.</p></app-info-button></div>
+  </nav><app-info-button title="Class setup and leveling"><p>This is the existing class wizard, also used for leveling. Choose your classes and levels, finish the choices, then review proposed changes before applying them to your draft. Save the character to keep those changes.</p><p>The first class determines starting proficiencies and first-level HP. Later levels use your chosen HP method plus your current Constitution modifier.</p><p>Choose a background beside Species here to include its proficiency choices. Your current library classes, levels, subclasses, species, and background prefill this wizard whenever it opens. Custom class text stays outside wizard selections. Applying replaces the displayed background and library classes, while keeping custom class text; its declared feats are included under Features. Ability scores, equipment, and background spells remain manual. The wizard is optional; you can also edit the character yourself.</p></app-info-button></div>
   @if (loading()) { <p role="status" class="text-sm">Loading your imported class library…</p> }
   @if (error()) { <p role="alert" class="rounded border border-error bg-error-container text-on-error-container p-3 text-sm mb-3">{{ error() }}</p> }
   @if (!revision() && !loading()) { <a routerLink="/content" class="text-primary underline" (click)="closed.emit()">Open content imports</a> }
@@ -64,10 +64,52 @@
       <p class="mb-3 text-xs text-on-surface-variant">Enabled sections add or update wizard entries while preserving your manual edits and removals. Turn a section off to handle it yourself. Override Edits replaces manual values in that section; notes and usage counters are preserved.</p>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">@for (section of sections; track section.key) {
         <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg border border-outline-variant p-2">
+          @if (section.key === 'hp') {
+            <label class="block min-w-0 flex-1 text-sm font-medium">
+              Maximum HP
+              <select class="editor-input" name="wizard-hp-mode" [ngModel]="hpMode" (ngModelChange)="setHpMode($event)">
+                @for (method of hpModes; track method.value) { <option [value]="method.value">{{ method.label }}</option> }
+                <option value="keep">Don't Override</option>
+              </select>
+            </label>
+          } @else {
           <label class="flex items-center gap-2 text-sm"><input type="checkbox" [name]="'wizard-scope-' + section.key" [ngModel]="state.options[section.key] !== false" (ngModelChange)="state.options[section.key] = $event; rebuild()" /><span>{{ section.label }}<span class="mt-0.5 block text-[11px] text-on-surface-variant">{{ sectionStatus(section.key) }}</span></span></label>
+          }
           <label class="flex items-center gap-1.5 text-xs text-on-surface-variant"><input type="checkbox" [name]="'wizard-override-' + section.key" [attr.aria-label]="'Override manual edits for ' + section.label" [disabled]="state.options[section.key] === false" [(ngModel)]="overrideEdits[section.key]" (ngModelChange)="rebuild()" />Override edits</label>
         </div>
       }</div>
+      @if (hpMode !== 'keep') {
+        <details class="mb-4 rounded-lg border border-outline-variant bg-surface-container p-3">
+          <summary class="cursor-pointer text-sm font-semibold">HP per Level</summary>
+          <p class="my-2 text-xs text-on-surface-variant">Level 1 starts at Max. Other levels use the selected method. Custom is the die result before Constitution.</p>
+          @for (selection of state.classes; track selection.selectionId; let position = $index) {
+            @if (selection.classKey) {
+              <h4 class="mt-3 text-sm font-semibold">{{ label(selection.classKey) }}</h4>
+              <div class="mt-1 grid gap-2 sm:grid-cols-2">
+                @for (level of hpLevelNumbers(selection); track level) {
+                  <div class="flex min-w-0 items-end gap-2">
+                    <label class="min-w-0 flex-1 text-xs">Level {{ level }}
+                      <select class="editor-input" [name]="'wizard-hp-level-' + position + '-' + level"
+                        [ngModel]="selection.hpLevels?.[level]?.mode ?? ''" (ngModelChange)="setHpLevelMode(selection, level, $event)">
+                        <option value="">{{ position === 0 && level === 1 ? 'Default (Max)' : 'Default' }}</option>
+                        @for (method of hpModes; track method.value) { <option [value]="method.value">{{ method.label }}</option> }
+                        <option value="custom">Custom</option>
+                      </select>
+                    </label>
+                    @if (selection.hpLevels?.[level]?.mode === 'custom') {
+                      <label class="w-20 text-xs">Die Result
+                        <input class="editor-input" type="number" min="1" step="1" [name]="'wizard-hp-roll-' + position + '-' + level"
+                          [ngModel]="selection.hpLevels?.[level]?.value" (ngModelChange)="setHpLevelValue(selection, level, $event)" />
+                      </label>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          }
+        </details>
+      }
+      @for (message of proposal()?.hpErrors ?? []; track message) { <p role="alert" class="mb-2 text-sm text-error">{{ friendlyMessage(message) }}</p> }
       <app-wizard-resources [sheet]="sheet()" [state]="state" [columns]="proposal()?.resourceColumns ?? []"
         (enabledChanged)="state.options['resourceReminders'] = $event; rebuild()" (edited)="rebuild()" />
       @if (proposal()?.unresolved?.length) {
@@ -107,7 +149,7 @@
           </div>
         }
       </div>
-      @if (proposal()?.hpContributions?.length) {
+      @if (hpMode !== 'keep' && proposal()?.hpContributions?.length) {
         <details class="mb-3 rounded-lg border border-outline-variant bg-surface-container text-xs" aria-label="Wizard HP calculation">
           <summary class="cursor-pointer px-3 py-2 font-semibold">Wizard HP Calculation: {{ proposal()!.summary.maxHp }} <span class="font-normal text-on-surface-variant">· {{ sectionStatus('hp') }}</span></summary>
           <dl class="divide-y divide-outline-variant border-t border-outline-variant px-3">
@@ -115,7 +157,7 @@
               <div class="py-2"><div class="flex items-baseline justify-between gap-2"><dt class="font-semibold">{{ part.label }} · Level {{ part.level }}</dt><dd class="font-semibold">{{ part.total }} HP</dd></div><p class="mt-1 text-on-surface-variant">{{ hpExplanation(part) }}</p></div>
             }
           </dl>
-          <p class="border-t border-outline-variant px-3 py-2 text-on-surface-variant">Uses your current Constitution score and average HP after the starting class's first level. Custom class text does not contribute to this calculation. The Maximum HP card above shows what will actually be kept.</p>
+          <p class="border-t border-outline-variant px-3 py-2 text-on-surface-variant">Uses your current Constitution modifier and the chosen die result at each level. Custom class text does not contribute to this calculation. The Maximum HP card above shows what will actually be kept.</p>
         </details>
       }
       <div class="mb-3 rounded-lg border border-outline-variant p-2.5 text-xs">

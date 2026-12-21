@@ -883,6 +883,12 @@ export interface Note {
 
 export type ConditionName = string;
 
+export type WizardHpMode = 'average' | 'max' | 'max-minus-two' | 'custom';
+export interface WizardHpLevel {
+  mode: WizardHpMode;
+  value?: number;
+}
+
 export interface ExportedCharacter {
   resources?: import('./source-resources').SourceResource[];
   abilityBonuses?: import('./ability-score-bonuses').AbilityBonusState;
@@ -894,12 +900,13 @@ export interface ExportedCharacter {
   background?: Background;
   creatorWizard?: {
     revisionId: string;
-    classes: { selectionId: string; classKey: string; subclassKey?: string; level: number; spellList?: string; useSpellbook?: boolean }[];
+    classes: { selectionId: string; classKey: string; subclassKey?: string; level: number; spellList?: string; useSpellbook?: boolean; hpLevels?: Record<number, WizardHpLevel> }[];
     speciesKey?: string;
     backgroundKey?: string;
     customBackgroundName?: string;
     answers: Record<string, string[]>;
     options: Record<string, boolean>;
+    hpMode?: Exclude<WizardHpMode, 'custom'>;
     resourceImports?: Record<string, { enabled: boolean; kind?: 'counter' | 'note'; name?: string; reminderId?: string; recovery?: string }>;
     baseline: { path: string[]; fingerprint: string; editFingerprint?: string; fieldFingerprints?: Record<string, string>; scope: string; label: string }[];
     protectedPaths: string[][];

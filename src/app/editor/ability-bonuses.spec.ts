@@ -187,7 +187,7 @@ describe('Ability bonuses in editor, viewer and saved characters', () => {
     fixture.destroy();
   });
 
-  for (const variant of ['one', 'two', 'fixed', 'three', 'two-one', 'background-fixed']) {
+  for (const variant of ['one-plus-one', 'one', 'two', 'fixed', 'three', 'two-one', 'background-fixed']) {
     it(`edits and retains the maximum for the ${variant} manual bonus`, async () => {
       const preset = variant === 'background-fixed' ? 'fixed' : variant;
       const sheet = emptyBasicCharacter();
@@ -217,7 +217,7 @@ describe('Ability bonuses in editor, viewer and saved characters', () => {
       expect(sheet.character!.abilityScores!.strength).toBe(20);
       const maximum = root.querySelector<HTMLInputElement>('.bonus-maximum input')!;
       maximum.value = '24'; maximum.dispatchEvent(new Event('input')); await fixture.whenStable();
-      const expected = preset === 'two' || preset === 'three' ? 21 : 22;
+      const expected = ['one-plus-one', 'two', 'three'].includes(preset) ? 21 : 22;
       expect(sheet.character!.abilityScores!.strength).toBe(expected);
       for (const invalid of ['0', '31', '22.5']) {
         maximum.value = invalid; maximum.dispatchEvent(new Event('input')); await fixture.whenStable();

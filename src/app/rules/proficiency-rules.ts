@@ -10,9 +10,10 @@ import { ProficiencyContribution, SKILL_ABILITIES } from './derived-stats';
 export interface ProficiencyChoice { id: string; count: number; candidates: string[]; kind: ProficiencyContribution['kind']; ownerKey: string }
 export interface ProficiencyPackageChoice { id: string; kind: ProficiencyContribution['kind']; ownerKey: string; options: { value: string; data: Record<string, unknown> }[] }
 export type ProficiencyCatalogs = Partial<Record<ProficiencyContribution['kind'], Record<string, readonly string[]>>>;
+export const CUSTOM_BACKGROUND_PROFICIENCY_OWNER = 'custom-background';
 /** Generate an origin-tagged proficiency ledger; manual entries remain separate from generated grants. */
 export function deriveProficiencyGrants(selections: ContentClassSelection[], index: ContentRulesIndex,
-  answers: Readonly<Record<string, readonly string[]>> = {}, speciesKey?: string, manual: ProficiencyContribution[] = [], catalogs: ProficiencyCatalogs = {}, sourceBooks: readonly string[] = [], backgroundKey?: string) {
+  answers: Readonly<Record<string, readonly string[]>> = {}, speciesKey?: string, manual: ProficiencyContribution[] = [], catalogs: ProficiencyCatalogs = {}, sourceBooks: readonly string[] = [], backgroundKey?: string, customBackgroundName?: string) {
   const generated: ProficiencyContribution[] = []; const choices: ProficiencyChoice[] = []; const packages: ProficiencyPackageChoice[] = []; const diagnostics: string[] = [];
   const ids = new Set<string>();
   const ownerKeys = new Map<string, string>();
@@ -163,6 +164,11 @@ export function deriveProficiencyGrants(selections: ContentClassSelection[], ind
         parsePackages(grants.weapons, 'weapon', origin, 'weaponProficiencies');
       } catch (error) { diagnostics.push(String(error)); }
     }
+  }
+  if (!backgroundKey && customBackgroundName?.trim()) {
+    const origin = JSON.stringify(['background-proficiency', CUSTOM_BACKGROUND_PROFICIENCY_OWNER]);
+    ownerKeys.set(origin, CUSTOM_BACKGROUND_PROFICIENCY_OWNER);
+    choice(Object.keys(SKILL_ABILITIES).sort(), 2, 'skill', origin, 'skillProficiencies');
   }
   return {
     canAccept: diagnostics.length === 0, diagnostics, choices, packages, owners: ownerKeys, manual: structuredClone(manual), generated,

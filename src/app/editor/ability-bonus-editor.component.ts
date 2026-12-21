@@ -34,6 +34,7 @@ import { AbilityBonusSelection, abilityBonusSources, resolveAbilityBonus, abilit
                   <option value="three">+1 to three abilities</option>
                   <option value="two-one">+2 and +1 to two abilities</option>
                 } @else {
+                  <option value="one-plus-one">+1 to one ability</option>
                   <option value="one">+2 to one ability</option>
                   <option value="two">+1 to two abilities</option>
                 }
@@ -121,6 +122,7 @@ export class AbilityBonusEditorComponent {
     const choice = custom[0]?.choice;
     if (!choice) return 'fixed';
     if (choice.kind === 'weighted' && choice.weights.length === 2 && choice.weights[0] === 2 && choice.weights[1] === 1) return 'two-one';
+    if (choice.kind === 'uniform' && choice.count === 1 && choice.amount === 1) return 'one-plus-one';
     return choice.kind === 'uniform' && choice.count === 3 ? 'three' : choice.kind === 'uniform' && choice.count === 2 ? 'two' : 'one';
   }
   private change(value: Partial<AbilityBonusSelection>) {
@@ -146,6 +148,10 @@ export class AbilityBonusEditorComponent {
     }
     if (preset === 'content') delete state.custom[this.sourceId()];
     else if (preset === 'three' || preset === 'two-one') state.custom[this.sourceId()] = [backgroundBonusOptions()[preset === 'three' ? 0 : 1]];
+    else if (preset === 'one-plus-one') state.custom[this.sourceId()] = [{
+      fixed: {}, maximum: 20, hidden: false,
+      choice: { kind: 'uniform', from: BONUS_ABILITIES.map(ability => ability.key), count: 1, amount: 1 },
+    }];
     else state.custom[this.sourceId()] = preset === 'fixed' ? [{ fixed: {}, maximum: 20, hidden: false }] : [asiBonusOptions()[preset === 'two' ? 1 : 0]];
     this.change({ optionIndex: undefined, chosen: [], disabled: false });
   }
