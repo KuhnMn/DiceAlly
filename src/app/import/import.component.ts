@@ -16,6 +16,7 @@ import { ThemePickerComponent } from '../theme-picker.component';
 import { ExportOptionsModalComponent } from './export-options-modal.component';
 import { RemoveEntryDialogComponent } from '../editor/remove-entry-dialog.component';
 import { LibraryNavigationComponent } from '../library-navigation.component';
+import { hasOpenedTutorial } from '../tutorial/tutorial-visit';
 
 @Component({
   selector: 'app-import',
@@ -55,11 +56,13 @@ import { LibraryNavigationComponent } from '../library-navigation.component';
         </a>
       </section>
       @if (copyMessage(); as message) { <p role="status" class="mb-4 rounded-lg bg-secondary-container p-3 text-sm text-on-secondary-container">{{ message }}</p> }
-      <a routerLink="/tutorial" class="mb-6 flex items-center gap-3 rounded-xl border border-outline-variant bg-surface-container p-3 hover:bg-surface-container-high">
-        <app-ui-icon name="book" class="shrink-0 text-xl text-primary" />
-        <span class="min-w-0 flex-1"><strong class="block">Tutorial</strong><span class="text-sm text-on-surface-variant">Practice with a character or browse topics.</span></span>
-        <app-ui-icon name="right" class="shrink-0 text-primary" />
-      </a>
+      @if (!tutorialOpened) {
+        <a routerLink="/tutorial" class="mb-6 flex items-center gap-3 rounded-xl border border-outline-variant bg-surface-container p-3 hover:bg-surface-container-high">
+          <app-ui-icon name="book" class="shrink-0 text-xl text-primary" />
+          <span class="min-w-0 flex-1"><strong class="block">Tutorial</strong><span class="text-sm text-on-surface-variant">Practice with a character or browse topics.</span></span>
+          <app-ui-icon name="right" class="shrink-0 text-primary" />
+        </a>
+      }
       @if (library.error()) { <p role="alert" class="mb-4 text-error">{{ library.error() }}</p> }
       @for (issue of library.migrationIssues(); track issue) { <p role="alert" class="text-error">{{ issue }}</p> }
       <!-- Saved Characters Section -->
@@ -70,9 +73,16 @@ import { LibraryNavigationComponent } from '../library-navigation.component';
             <div class="library-heading flex flex-col items-start justify-between">
               <h2 id="character-library-title" class="text-3xl font-bold mb-2">Your Characters</h2>
               <p class="text-on-surface-variant mb-4">Saved on this device and synced with your account</p>
-              @if (creatorAvailable) {
+              @if (creatorAvailable || tutorialOpened) {
                 <nav aria-label="Character library actions" class="flex flex-wrap gap-2 mb-4">
-                  <a routerLink="/characters/new" class="px-4 py-2 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:opacity-90 transition-opacity">Create Character</a>
+                  @if (creatorAvailable) {
+                    <a routerLink="/characters/new" class="px-4 py-2 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:opacity-90 transition-opacity">Create Character</a>
+                  }
+                  @if (tutorialOpened) {
+                    <a routerLink="/tutorial" class="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant px-3 py-2 text-sm font-medium hover:bg-surface-container-high focus-visible:outline-2 focus-visible:outline-primary">
+                      <app-ui-icon name="book" class="text-primary" />Tutorial
+                    </a>
+                  }
                 </nav>
               }
             </div>
@@ -324,6 +334,7 @@ import { LibraryNavigationComponent } from '../library-navigation.component';
   styleUrl: './import.component.css',
 })
 export class ImportComponent {
+  protected readonly tutorialOpened = hasOpenedTutorial();
   readonly gameDataStatus = signal<'unknown' | 'missing' | 'outdated' | 'ready'>('unknown');
   protected library = inject(CharacterLibraryService);
   readonly creatorAvailable = true;

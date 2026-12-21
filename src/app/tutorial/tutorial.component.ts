@@ -6,6 +6,7 @@ import { UiIconComponent } from '../ui-icon.component';
 import { LibraryNavigationComponent } from '../library-navigation.component';
 import { tutorialSteps, tutorialTopics } from './tutorial-content';
 import { TutorialService } from './tutorial.service';
+import { markTutorialOpened } from './tutorial-visit';
 
 @Component({
   selector: 'app-tutorial',
@@ -75,6 +76,7 @@ export class TutorialComponent {
   readonly practiceRoute = computed(() => this.steps[this.tutorial.step()].route);
 
   constructor() {
+    markTutorialOpened();
     afterRenderEffect(() => {
       const fragment = this.fragment();
       if (fragment) this.document.getElementById(fragment)?.scrollIntoView?.();
