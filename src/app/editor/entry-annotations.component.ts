@@ -1,6 +1,6 @@
 import { RecoveryIndicatorComponent } from '../recovery-indicator.component';
 import { UiIconComponent } from '../ui-icon.component';
-import { afterNextRender, Component, ElementRef, Injector, inject, input, output, viewChildren } from '@angular/core';
+import { Component, inject, input, output } from '@angular/core';
 import { AppDialogService } from '../services/app-dialog.service';
 import type { FeatureNotes } from '../models/character.model';
 import { FormsModule } from '@angular/forms';
@@ -32,18 +32,18 @@ export class EntryAnnotationsComponent extends EntryAnnotationsEditor {
   activePanel: 'uses' | 'notes' | 'bonus' | 'resources' | null = null;
   togglePanel(panel: 'uses' | 'notes' | 'bonus' | 'resources') { this.activePanel = this.activePanel === panel ? null : panel; }
   override addUses(entry: AnnotatedEntry) { super.addUses(entry); this.activePanel = 'uses'; }
-  private readonly injector = inject(Injector);
   private readonly dialogs = inject(AppDialogService);
-  private readonly groupNames = viewChildren<ElementRef<HTMLInputElement>>('groupName');
+  // Undefined opens the first group by default. Null keeps all groups collapsed.
+  expandedGroup?: FeatureNotes | null;
+
+  groupOpen(group: FeatureNotes) {
+    return this.expandedGroup === undefined ? this.entry().notes?.[0] === group : this.expandedGroup === group;
+  }
 
   override addNote(entry: AnnotatedEntry) {
     super.addNote(entry);
     this.activePanel = 'notes';
-    afterNextRender(() => {
-      const field = this.groupNames().at(-1)?.nativeElement;
-      field?.focus();
-      queueMicrotask(() => field?.select());
-    }, { injector: this.injector });
+    this.expandedGroup = entry.notes?.at(-1);
   }
 
   leaveDraft(event: FocusEvent) {
@@ -58,7 +58,9 @@ export class EntryAnnotationsComponent extends EntryAnnotationsEditor {
       `Remove “${group.tag || 'Notes'}” and all its entries?`, 'Remove Note Group', 'Remove Group'
     )) return;
     const index = this.entry().notes?.indexOf(group) ?? -1;
-    if (index >= 0) this.removeNote(this.entry(), index);
+    if (index < 0) return;
+    if (this.groupOpen(group)) this.expandedGroup = undefined;
+    this.removeNote(this.entry(), index);
   }
 
   readonly edited = output<void>();

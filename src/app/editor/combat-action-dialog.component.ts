@@ -15,7 +15,11 @@ import { COMBAT_TYPES, COMBAT_SNAPSHOT_FIELDS } from './combat-actions';
           @for (option of suggestions(); track $index) { <option [ngValue]="$index">{{ option.label }}</option> }
         </select></label>
       }
-      @if (draft.linkedResource; as link) { <p class="text-xs text-on-surface-variant mb-2">For {{ link.name }}</p> }
+      @if (draft.linkedResource; as link) {
+        <div class="flex items-center justify-between gap-2 mb-2 text-xs text-on-surface-variant">
+          <span>For {{ link.name }}</span><ng-content />
+        </div>
+      }
       @if (customizedFields.length) {
         <section aria-label="Customized values" class="mb-3 space-y-2 rounded-lg border border-outline-variant bg-surface-container p-3 text-xs">
           <p class="font-semibold">Your customized values are kept in the form below.</p>

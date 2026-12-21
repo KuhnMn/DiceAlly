@@ -97,6 +97,25 @@ describe('Compact entry tools', () => {
     expect(entry.uses![0].used).toBe(3);
   });
 
+  it('opens the newest group without selecting text and keeps other groups intact', async () => {
+    const fixture = TestBed.createComponent(EntryAnnotationsComponent);
+    const entry: AnnotatedEntry = { notes: [{ tag: 'Original', notes: ['Keep'] }] };
+    fixture.componentRef.setInput('entry', entry);
+    fixture.componentInstance.activePanel = 'notes';
+    await fixture.whenStable();
+    const host: HTMLElement = fixture.nativeElement;
+    const expanded = () => [...host.querySelectorAll('.group-toggle')].map(button => button.getAttribute('aria-expanded'));
+    host.querySelector<HTMLButtonElement>('[aria-label="Add note group"]')!.click();
+    await fixture.whenStable();
+    expect(expanded()).toEqual(['false', 'true']);
+    expect(document.activeElement?.tagName).not.toBe('INPUT');
+    host.querySelector<HTMLButtonElement>('.group-toggle')!.click();
+    await fixture.whenStable();
+    expect(expanded()).toEqual(['true', 'false']);
+    expect(entry.notes![0]).toEqual({ tag: 'Original', notes: ['Keep'] });
+    fixture.destroy();
+  });
+
   it('keeps the original note when tabbing to Cancel and autosaves when leaving the editor', async () => {
     const fixture = TestBed.createComponent(EntryAnnotationsComponent);
     const group = { tag: 'Tactics', notes: ['Original'] };

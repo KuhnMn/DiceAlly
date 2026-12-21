@@ -75,3 +75,73 @@ app-entry-annotations-editor .annotation-panel {
   .entry-tools app-info-button > button, .annotation-panel .entry-remove { min-width: 2.75rem; }
   .entry-tools > label > input[type="number"] { min-height: 2.75rem !important; font-size: 1rem !important; }
 }
+
+.entry-tools .tool-count {
+  padding: .0625rem .3rem;
+  border-radius: 1rem;
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+}
+.entry-tools .extra-label { display: none; }
+/* Size the controls to the expanded row, including narrow desktop columns. */
+.entry-layout { container: entry / inline-size; }
+@container entry (max-width: 39rem) {
+  .entry-layout .entry-tools {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+    gap: .25rem;
+    padding: .25rem;
+    border-radius: .75rem;
+    background: var(--md-sys-color-surface-container-low);
+  }
+  .entry-tools > :is(app-combat-bookmark, app-item-container-controls),
+  .entry-tools app-combat-bookmark > .combat-tools { display: contents; }
+  .entry-layout .entry-tools :is(.annotation-button, button.dense-description, button.combat-tool-button) {
+    position: relative;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    min-height: 3.25rem;
+    padding: .375rem .125rem;
+    gap: .25rem;
+    font-size: .75rem;
+    font-weight: 500;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+    border: 0;
+    background: transparent;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+  .entry-layout .entry-tools button[aria-pressed="true"] {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+  }
+  .entry-tools button.dense-description > app-ui-icon:last-child,
+  .entry-tools .sheet-suffix { display: none; }
+  .entry-tools button > app-ui-icon { font-size: 1.0625rem; }
+  .entry-tools .tool-count {
+    position: absolute;
+    top: .25rem;
+    right: .25rem;
+    font-size: .625rem;
+  }
+  .entry-tools .combat-extra .extra-label { display: inline; }
+  .entry-tools > label { grid-column: 1 / -1; justify-content: center; }
+  .entry-layout section.annotation-panel {
+    border: 0;
+    padding: 0;
+    margin-top: .5rem;
+  }
+  .entry-layout .annotation-panel h3 { font-size: .875rem; }
+  .entry-layout .annotation-panel button.annotation-button {
+    border: 0;
+    font-weight: 600;
+    color: var(--md-sys-color-primary);
+  }
+  .entry-layout .annotation-panel button.bg-primary { color: var(--md-sys-color-on-primary); }
+}
+@container entry (max-width: 14rem) {
+  .entry-layout .entry-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

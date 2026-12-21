@@ -1,11 +1,11 @@
-<div class="min-w-0">
+<div class="entry-layout min-w-0">
   <div role="group" aria-label="Entry tools" class="entry-tools flex flex-wrap items-center gap-1.5">
     <ng-content select="[annotation-description]" />
     @if (showUses()) {
-      <button type="button" class="annotation-button disabled:opacity-50" [disabled]="!annotationsEnabled()" [title]="annotationsEnabled() ? 'Edit use trackers' : 'Prepare this spell to edit uses'" [attr.aria-expanded]="activePanel === 'uses' && annotationsEnabled()" [attr.aria-pressed]="activePanel === 'uses'" [attr.aria-controls]="'uses-panel-' + i" [class.bg-secondary-container]="activePanel === 'uses'" (click)="togglePanel('uses')"><app-ui-icon name="tally" /> Uses @if (entry().uses?.length) { <span>({{ entry().uses?.length }})</span> }</button>
+      <button type="button" class="annotation-button disabled:opacity-50" [disabled]="!annotationsEnabled()" [title]="annotationsEnabled() ? 'Edit use trackers' : 'Prepare this spell to edit uses'" [attr.aria-expanded]="activePanel === 'uses' && annotationsEnabled()" [attr.aria-pressed]="activePanel === 'uses'" [attr.aria-controls]="'uses-panel-' + i" [class.bg-secondary-container]="activePanel === 'uses'" (click)="togglePanel('uses')"><app-ui-icon name="tally" /> Uses @if (entry().uses?.length) { <span class="tool-count">{{ entry().uses?.length }}</span> }</button>
     }
     @if (showNotes()) {
-    <button type="button" class="annotation-button disabled:opacity-50" [disabled]="!annotationsEnabled()" [title]="annotationsEnabled() ? 'Edit notes' : 'Prepare this spell to edit notes'" [attr.aria-expanded]="activePanel === 'notes' && annotationsEnabled()" [attr.aria-pressed]="activePanel === 'notes'" [attr.aria-controls]="'notes-panel-' + i" [class.bg-secondary-container]="activePanel === 'notes'" (click)="togglePanel('notes')"><app-ui-icon name="file" /> Notes @if (entry().notes?.length) { <span>({{ entry().notes?.length }})</span> }</button>
+    <button type="button" class="annotation-button disabled:opacity-50" [disabled]="!annotationsEnabled()" [title]="annotationsEnabled() ? 'Edit notes' : 'Prepare this spell to edit notes'" [attr.aria-expanded]="activePanel === 'notes' && annotationsEnabled()" [attr.aria-pressed]="activePanel === 'notes'" [attr.aria-controls]="'notes-panel-' + i" [class.bg-secondary-container]="activePanel === 'notes'" (click)="togglePanel('notes')"><app-ui-icon name="file" /> Notes @if (entry().notes?.length) { <span class="tool-count">{{ entry().notes?.length }}</span> }</button>
     }
     @if (showBonus()) {
       <button type="button" class="annotation-button bg-surface-container-low hover:bg-surface-container-high disabled:opacity-50" [title]="activePanel === 'bonus' ? 'Hide stat bonuses' : 'Show stat bonuses'" [disabled]="!annotationsEnabled()" [attr.aria-expanded]="activePanel === 'bonus' && annotationsEnabled()" [attr.aria-controls]="'bonus-panel-' + i" [attr.aria-pressed]="activePanel === 'bonus'" (click)="togglePanel('bonus')"><app-ui-icon name="sparkles" /> Stat Bonuses</button>
@@ -97,62 +97,66 @@
   <section class="annotation-panel notes-panel" [hidden]="!showNotes() || activePanel !== 'notes' || !annotationsEnabled()" [id]="'notes-panel-' + i" aria-label="Notes editor">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <h3 class="font-semibold">Note groups</h3>
-      <button type="button" class="annotation-button" (click)="addNote(entry())"><app-ui-icon name="plus" /> Add note group</button>
+      <button type="button" class="annotation-button" aria-label="Add note group" (click)="addNote(entry())"><app-ui-icon name="plus" /> Add group</button>
     </div>
     @for (group of entry().notes ?? []; track group; let n = $index) {
-      <section class="note-group entry-card mt-2" [attr.aria-label]="group.tag || 'Notes'">
-        <div class="group-settings">
-          <label class="min-w-0">
-            <span class="field-label">Group name</span>
-            <input #groupName class="editor-input" [name]="'note-label-' + i + '-' + n" [(ngModel)]="group.tag"
-              (ngModelChange)="change()" placeholder="Notes" />
-          </label>
-          <label class="sheet-access flex items-center gap-2 cursor-pointer text-xs">
-            <input type="checkbox" [name]="'note-editable-' + i + '-' + n" [ngModel]="group.isEditable ?? true"
-              (ngModelChange)="group.isEditable = $event; change()" />
-            Allow editing on the character sheet
-          </label>
-          <button type="button" class="entry-remove" title="Remove note group" [attr.aria-label]="'Remove note group: ' + group.tag"
-            (click)="requestRemoveGroup(group)"><app-ui-icon name="trash" /></button>
-        </div>
-        <div class="mt-2 border-t border-outline-variant pt-1">
-          <div class="flex flex-wrap items-center justify-between gap-1">
-            <h4 class="text-xs font-semibold">Entries ({{ group.notes.length }})</h4>
-            @if (editingNoteGroup !== group) {
-              <button type="button" class="annotation-button bg-secondary-container text-on-secondary-container" (click)="addNoteEntry(group)">
-                <app-ui-icon name="plus" /> Add entry
-              </button>
+      <section class="note-group mt-1" [attr.aria-label]="group.tag || 'Notes'">
+        <button type="button" class="group-toggle" [attr.aria-expanded]="groupOpen(group)"
+          [attr.aria-controls]="i + '-group-' + n" (click)="expandedGroup = groupOpen(group) ? null : group">
+          <app-ui-icon name="chevron" [class.rotate-90]="groupOpen(group)" />
+          <span class="truncate">{{ group.tag || 'Notes' }}</span>
+          <span class="ml-auto shrink-0 text-xs text-on-surface-variant">{{ group.notes.length }} {{ group.notes.length === 1 ? 'entry' : 'entries' }}</span>
+        </button>
+        <div class="group-body" [hidden]="!groupOpen(group)" [id]="i + '-group-' + n">
+          <div class="group-settings">
+            <label class="min-w-0">
+              <span class="field-label">Group name</span>
+              <input class="editor-input" [name]="'note-label-' + i + '-' + n" [(ngModel)]="group.tag"
+                (ngModelChange)="change()" placeholder="Notes" />
+            </label>
+            <label class="sheet-access flex items-center gap-2 cursor-pointer text-xs">
+              <input type="checkbox" [name]="'note-editable-' + i + '-' + n" [ngModel]="group.isEditable ?? true"
+                (ngModelChange)="group.isEditable = $event; change()" />
+              Editable on sheet
+            </label>
+            <button type="button" class="entry-remove" title="Remove note group" [attr.aria-label]="'Remove note group: ' + group.tag"
+              (click)="requestRemoveGroup(group)"><app-ui-icon name="trash" /></button>
+          </div>
+          <div class="border-t border-outline-variant pt-1">
+            <div class="flex flex-wrap items-center justify-between gap-1">
+
+              @if (editingNoteGroup !== group) {
+                <button type="button" class="annotation-button w-full text-primary" (click)="addNoteEntry(group)">
+                  <app-ui-icon name="plus" /> Add entry
+                </button>
+              }
+            </div>
+            @for (note of group.notes; track $index; let e = $index) {
+              <div class="flex items-start gap-1 mt-1 rounded bg-surface-container">
+                <button type="button" class="note-entry-text flex items-start gap-2 text-left flex-1 min-w-0 p-2"
+                  [attr.aria-label]="'Edit note: ' + note" (click)="editNoteEntry(group, e)">
+                  <app-ui-icon name="edit" class="shrink-0 text-primary" /><span>{{ note }}</span>
+                </button>
+                <button type="button" class="entry-remove" title="Remove entry" [attr.aria-label]="'Remove note: ' + note"
+                  (click)="removeNoteEntry(group, e)"><app-ui-icon name="close" /></button>
+              </div>
+            }
+            @if (editingNoteGroup === group) {
+              <div class="mt-2 space-y-1" (focusout)="leaveDraft($event)">
+                <label>
+                  <span class="field-label">{{ editingNoteIndex === group.notes.length ? 'New entry' : 'Edit entry ' + (editingNoteIndex + 1) }}</span>
+                  <textarea #noteEditor class="editor-input resize-y" [name]="'note-draft-' + i + '-' + n"
+                    rows="3" [(ngModel)]="noteDraft" placeholder="Write a note…" (keydown)="noteKeydown($event)"></textarea>
+                </label>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" class="annotation-button bg-primary text-on-primary disabled:opacity-50" [disabled]="!noteDraft.trim()"
+                    (mousedown)="$event.preventDefault()" (click)="commitNote()">Save entry</button>
+                  <button type="button" class="annotation-button"
+                    (mousedown)="$event.preventDefault()" (click)="cancelNote()">Cancel</button>
+                </div>
+              </div>
             }
           </div>
-          @for (note of group.notes; track $index; let e = $index) {
-            <div class="flex items-start gap-1 mt-1 rounded bg-surface-container">
-              <button type="button" class="note-entry-text flex items-start gap-2 text-left flex-1 min-w-0 p-2"
-                [attr.aria-label]="'Edit note: ' + note" (click)="editNoteEntry(group, e)">
-                <app-ui-icon name="edit" class="shrink-0 text-primary" /><span>{{ note }}</span>
-              </button>
-              <button type="button" class="entry-remove" title="Remove entry" [attr.aria-label]="'Remove note: ' + note"
-                (click)="removeNoteEntry(group, e)"><app-ui-icon name="close" /></button>
-            </div>
-          } @empty {
-            @if (editingNoteGroup !== group) {
-              <p class="text-xs text-on-surface-variant mt-1">Add your first entry to this group.</p>
-            }
-          }
-          @if (editingNoteGroup === group) {
-            <div class="mt-2 space-y-1" (focusout)="leaveDraft($event)">
-              <label>
-                <span class="field-label">{{ editingNoteIndex === group.notes.length ? 'New entry' : 'Edit entry ' + (editingNoteIndex + 1) }}</span>
-                <textarea #noteEditor class="editor-input resize-y" [name]="'note-draft-' + i + '-' + n"
-                  rows="3" [(ngModel)]="noteDraft" placeholder="Write a note…" (keydown)="noteKeydown($event)"></textarea>
-              </label>
-              <div class="flex flex-wrap gap-2">
-                <button type="button" class="annotation-button bg-primary text-on-primary disabled:opacity-50" [disabled]="!noteDraft.trim()"
-                  (mousedown)="$event.preventDefault()" (click)="commitNote()">Save entry</button>
-                <button type="button" class="annotation-button"
-                  (mousedown)="$event.preventDefault()" (click)="cancelNote()">Cancel</button>
-              </div>
-            </div>
-          }
         </div>
       </section>
     } @empty {
