@@ -1,0 +1,32 @@
+.use-tracker .tracker-fields select.tracker-recovery { padding-left: 3.25rem; }
+.tracker-limit .compact-limit { display: none; }
+@container (max-width: 32rem) {
+  .annotation-panel .tracker-fields {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: .375rem;
+  }
+  .use-tracker .tracker-fields .editor-input {
+    min-height: 2.75rem;
+    padding-inline: .375rem;
+    font-size: 1rem;
+  }
+  .use-tracker .tracker-fields select.editor-input { font-size: .8125rem; }
+}
+@container (max-width: 26rem) {
+  /* Preserve full option names in the native picker. */
+  .tracker-limit .compact-limit {
+    display: flex;
+    align-items: center;
+    position: absolute;
+    inset: 2px 1.25rem 2px 2px;
+    background: var(--md-sys-color-surface);
+    padding-left: .375rem;
+    pointer-events: none;
+    font-size: .8125rem;
+  }
+  .tracker-fields app-recovery-indicator { display: none; }
+  .use-tracker .tracker-fields select.tracker-recovery { padding-left: .25rem; }
+}
+@container (max-width: 14rem) {
+  .annotation-panel .tracker-fields { grid-template-columns: minmax(0, 1fr); }
+}

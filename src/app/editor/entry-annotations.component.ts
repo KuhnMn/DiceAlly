@@ -2,7 +2,7 @@ import { RecoveryIndicatorComponent } from '../recovery-indicator.component';
 import { UiIconComponent } from '../ui-icon.component';
 import { Component, inject, input, output } from '@angular/core';
 import { AppDialogService } from '../services/app-dialog.service';
-import type { FeatureNotes } from '../models/character.model';
+import type { FeatureNotes, FeatureUses } from '../models/character.model';
 import { FormsModule } from '@angular/forms';
 import { AnnotatedEntry, EntryAnnotationsEditor } from './entry-annotations-editor';
 import { EntryVisibilityComponent } from './entry-visibility.component';
@@ -12,7 +12,7 @@ import type { ViewerEntryVisibility } from '../models/entry-visibility';
   selector: 'app-entry-annotations-editor',
   imports: [EntryVisibilityComponent, RecoveryIndicatorComponent, UiIconComponent, FormsModule],
   templateUrl: './entry-annotations.component.html',
-  styleUrls: ['./editor.css', './editor-annotations.css', './entry-notes.css'],
+  styleUrls: ['./editor.css', './editor-annotations.css', './entry-notes.css', './entry-trackers.css'],
   host: { class: 'block min-w-0' },
   styles: [`
     .annotation-panel { border: 1px solid var(--md-sys-color-outline-variant); border-radius: .5rem; padding: .5rem; margin-top: .5rem; }
@@ -31,10 +31,25 @@ export class EntryAnnotationsComponent extends EntryAnnotationsEditor {
   readonly visibilityEntries = input<readonly ViewerEntryVisibility[]>();
   activePanel: 'uses' | 'notes' | 'bonus' | 'resources' | null = null;
   togglePanel(panel: 'uses' | 'notes' | 'bonus' | 'resources') { this.activePanel = this.activePanel === panel ? null : panel; }
-  override addUses(entry: AnnotatedEntry) { super.addUses(entry); this.activePanel = 'uses'; }
   private readonly dialogs = inject(AppDialogService);
-  // Undefined opens the first group by default. Null keeps all groups collapsed.
+  // Undefined opens the first item by default. Null keeps all items collapsed.
+  expandedTracker?: FeatureUses | null;
   expandedGroup?: FeatureNotes | null;
+
+  trackerOpen(tracker: FeatureUses) {
+    return this.expandedTracker === undefined ? this.entry().uses?.[0] === tracker : this.expandedTracker === tracker;
+  }
+
+  override addUses(entry: AnnotatedEntry) {
+    super.addUses(entry);
+    this.activePanel = 'uses';
+    this.expandedTracker = entry.uses?.at(-1);
+  }
+
+  override removeUses(entry: AnnotatedEntry, index: number) {
+    if (this.expandedTracker === entry.uses?.[index]) this.expandedTracker = undefined;
+    super.removeUses(entry, index);
+  }
 
   groupOpen(group: FeatureNotes) {
     return this.expandedGroup === undefined ? this.entry().notes?.[0] === group : this.expandedGroup === group;

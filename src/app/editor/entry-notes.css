@@ -12,7 +12,7 @@
   .group-settings { grid-template-columns: minmax(0, 1fr) auto; column-gap: .25rem; }
   .sheet-access { grid-row: 2; grid-column: 1 / -1; }
 }
-.note-group {
+.note-group, .use-tracker {
   border-radius: .5rem;
   background: var(--md-sys-color-surface-container-low);
 }

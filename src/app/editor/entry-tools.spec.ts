@@ -22,6 +22,35 @@ class VisibilityToolsHost {
 }
 
 describe('Compact entry tools', () => {
+  it('shows the tracker name and spent count while switching, collapsing and adding trackers', async () => {
+    const fixture = TestBed.createComponent(EntryAnnotationsComponent);
+    const entry: AnnotatedEntry = { uses: [{ tag: 'Charges', total: { kind: 'fixed', value: 5 }, used: 2 }] };
+    fixture.componentRef.setInput('entry', entry);
+    fixture.componentInstance.activePanel = 'uses';
+    await fixture.whenStable();
+    const host: HTMLElement = fixture.nativeElement;
+    const toggles = () => [...host.querySelectorAll<HTMLButtonElement>('.use-tracker .group-toggle')];
+    const expanded = () => toggles().map(button => button.getAttribute('aria-expanded'));
+    expect(expanded()).toEqual(['true']);
+    const name = host.querySelector<HTMLInputElement>('.tracker-fields input:not([type="number"])')!;
+    name.value = 'Focus';
+    name.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    host.querySelector<HTMLButtonElement>('[aria-label="Add use tracker"]')!.click();
+    await fixture.whenStable();
+    expect(expanded()).toEqual(['false', 'true']);
+    expect(toggles()[0].textContent).toContain('Focus');
+    expect(toggles()[0].textContent).toContain('Used 2 of 5');
+    toggles()[0].click();
+    await fixture.whenStable();
+    expect(expanded()).toEqual(['true', 'false']);
+    toggles()[0].click();
+    await fixture.whenStable();
+    expect(expanded()).toEqual(['false', 'false']);
+    expect(entry.uses![0]).toEqual({ tag: 'Focus', total: { kind: 'fixed', value: 5 }, used: 2 });
+    fixture.destroy();
+  });
+
   it('edits explicit uses calculations and retains the fixed total and spent count', async () => {
     const fixture = TestBed.createComponent(EntryAnnotationsComponent);
     const entry: AnnotatedEntry = { uses: [{ total: { kind: 'fixed', value: 7 }, used: 3 }] };
