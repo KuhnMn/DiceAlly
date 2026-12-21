@@ -1,5 +1,6 @@
 .use-tracker .tracker-fields select.tracker-recovery { padding-left: 3.25rem; }
 .tracker-limit .compact-limit { display: none; }
+.use-tracker .group-toggle { font-size: .8125rem; }
 @container (max-width: 32rem) {
   .annotation-panel .tracker-fields {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
@@ -9,6 +10,11 @@
     min-height: 2.75rem;
     padding-inline: .375rem;
     font-size: 1rem;
+  }
+  .use-tracker .tracker-fields input.tracker-name { font-size: .9375rem; }
+  /* Keep the focused field at 16px on iOS to prevent automatic zoom. */
+  @supports (-webkit-touch-callout: none) {
+    .use-tracker .tracker-fields input.tracker-name:focus { font-size: 1rem; }
   }
   .use-tracker .tracker-fields select.editor-input { font-size: .8125rem; }
 }

@@ -27,8 +27,8 @@ export const tutorialSteps: readonly TutorialStep[] = [
   ] },
   { id: 'configure-feature', title: 'Configure Rallying Signal', route: '/tutorial/creator', page: 'Species & Features', actions: [
     { icon: 'chevron', control: 'Rallying Signal', detail: 'Tap its row under Features to reveal the entry tools.' },
-    { icon: 'tally', control: 'Uses', detail: 'On the Signal counter, set Total to 3 and Recovery to Long Rest.' },
-    { icon: 'file', control: 'Notes', detail: 'In the existing note group, tap + Entry, enter a short reminder, and tap Save Entry.' },
+    { icon: 'tally', control: 'Uses', detail: 'Open the Signal tracker if collapsed. Set Maximum to 3 and Recovery to Long Rest.' },
+    { icon: 'file', control: 'Notes', detail: 'Expand the Notes group if needed. Tap Add entry, type a reminder, then tap Save entry.' },
   ] },
   { id: 'use-feature', title: 'Spend a Feature Use', route: '/tutorial/sheet', sheetPage: 'Features', actions: [
     { icon: 'chevron', control: 'Rallying Signal', detail: 'Tap its name on the Features tab to open the details.' },
@@ -44,7 +44,7 @@ export const tutorialSteps: readonly TutorialStep[] = [
   ] },
   { id: 'link-resource', title: 'Link the Pool to Signal Flare', route: '/tutorial/creator', page: 'Spells', actions: [
     { icon: 'chevron', control: 'Signal Flare', detail: 'Tap its row to reveal the entry tools.' },
-    { icon: 'link', control: 'Resources → Link Resource', detail: 'Select Signal Charges and set Cost to 1. If the pool is already linked, edit the existing cost.' },
+    { icon: 'link', control: 'Resources → Link Resource', detail: 'Select Signal Charges and set Cost per use to 1. If it is already linked, edit the existing cost.' },
   ] },
   { id: 'cast-resource', title: 'Cast with Signal Charges', route: '/tutorial/sheet', sheetPage: 'Spells', actions: [
     { icon: 'chevron', control: 'Signal Flare', detail: 'Open the spell again. Under Casting Resource, choose Signal Training · Signal Charges.' },
@@ -52,11 +52,11 @@ export const tutorialSteps: readonly TutorialStep[] = [
   ] },
   { id: 'background-bonus', title: 'Add a Background Bonus', route: '/tutorial/creator', page: 'Basic Info', actions: [
     { icon: 'book', control: 'Background', detail: 'Keep your current background or enter Trail Guide as a custom name. Under Stat Bonus Settings, keep Use Feature Stat Bonuses set to Yes.' },
-    { icon: 'chevron', control: 'Stat Bonuses', detail: 'Open this tool below the background name. Set Bonus Type to +2 and +1 to two abilities. Choose Constitution for +2 and Wisdom for +1.' },
+    { icon: 'sparkles', control: 'Stat Bonuses', detail: 'Open this tool below the background name. Set Bonus Type to +2 and +1 to two abilities. Choose Constitution for +2 and Wisdom for +1.' },
   ] },
   { id: 'feat-bonus', title: 'Add a Feat Bonus', route: '/tutorial/creator', page: 'Species & Features', actions: [
     { icon: 'list', control: 'Feats', detail: 'Switch from Class Features to Feats, then expand Trail Training with the arrow on its row.' },
-    { icon: 'chevron', control: 'Stat Bonuses', detail: 'Set Bonus Type to +2 to one ability and choose Intelligence. Keep the suggested maximum score.' },
+    { icon: 'sparkles', control: 'Stat Bonuses', detail: 'Set Bonus Type to +2 to one ability and choose Intelligence. Keep the suggested maximum score. Look for the sparkle icon beside Trail Training.' },
   ] },
   { id: 'check-bonuses', title: 'Check the Ability Score Formula', route: '/tutorial/sheet', sheetPage: 'Sheet', actions: [
     { icon: 'info', control: 'Constitution', detail: 'Tap the score on mobile or hover over it on desktop. The formula shows the base score and the bonus from your background.' },
@@ -89,7 +89,7 @@ export const tutorialTopics = [
   ] },
   { id: 'features', title: 'Features, Species & Background', entries: [
     ['Find or create an entry', 'Use Species & Features to add entries from your selected books or create a custom feature. Edit the background under Basic Info. Open a row to inspect its rules and configuration.'],
-    ['Uses and notes', 'Set a fixed total or choose a supported calculation. Set when uses recover and add notes that should follow the entry to the sheet. Use spends a charge when a tracker or linked resource is configured.'],
+    ['Uses and notes', 'Under Uses, tap Add tracker. Name it, choose how to calculate the limit and set Recovery. Tap the tracker name to collapse it and see the spent count. Under Notes, tap Add group, then Add entry. Editable on sheet lets you change the notes during play.'],
     ['Stat bonuses', 'Configure stat bonuses on the entry. From Content is available when supported by the source. Use manual choices for your own values or No Bonus to remove the configuration. The Ability Scores section shows the base and total, and the sheet shows the formula on the score.'],
   ] },
   { id: 'bonuses', title: 'Stat Bonuses from Backgrounds & Feats', entries: [
@@ -105,7 +105,7 @@ export const tutorialTopics = [
   { id: 'resources', title: 'Feature (Re-)Sources', entries: [
     ['Sources and spell slots', 'Add a feature source and choose whether it is general, spellcasting, or both. Configure casting statistics and the slot levels, totals, and recovery for its slot group.'],
     ['Trackers and reminders', 'Add a resource to a source. Counter tracks spending, Note is a reminder, and Both combines them. Choose Features, Spells, or both for its display and set its recovery.'],
-    ['Linking and spending', 'Open a feature or spell, use its resource link control, and set the cost. The list tag shows the link and cost. Use or Cast deducts the selected resource when enough remains. Use a resource for a shared pool and Uses for a charge specific to one entry.'],
+    ['Linking and spending', 'Open a feature or spell, tap Resources, then Link Resource. Set Cost per use. The list tag shows the link and cost. Use or Cast deducts the selected resource when enough remains. Use a resource for a shared pool and Uses for a charge specific to one entry.'],
   ] },
   { id: 'spells', title: 'Spells & Casting', entries: [
     ['Add and manage spells', 'Choose a casting source and use the book, level, ritual, and concentration filters to find spells. Prepared and Spellbook are separate statuses. Clear those statuses before removing a protected entry from its list.'],

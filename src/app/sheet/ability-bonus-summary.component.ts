@@ -11,7 +11,7 @@ import { BONUS_ABILITIES, calculateAbilityBonuses, abilityBonusSources, resolveA
   template: `
     @if (visible) {
       @if (indicator()) {
-        <span role="img" [attr.aria-label]="'Stat bonuses: ' + indicatorDescription" [title]="'Stat bonuses: ' + indicatorDescription" class="inline-flex items-center text-primary"><app-ui-icon name="plus" /></span>
+        <span role="img" [attr.aria-label]="'Stat bonuses: ' + indicatorDescription" [title]="'Stat bonuses: ' + indicatorDescription" class="inline-flex items-center text-primary"><app-ui-icon name="sparkles" /></span>
       } @else if (sourceId()) {
         @if (source; as value) {
           @if (value.options.length || value.error) {
