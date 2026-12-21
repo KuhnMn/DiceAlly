@@ -14,7 +14,13 @@ import { markTutorialOpened } from './tutorial-visit';
   template: `
     <app-library-navigation />
     <main class="mx-auto max-w-[900px] space-y-6 p-4 sm:p-6">
-      <h1 class="text-3xl font-bold">DiceAlly Tutorial</h1>
+      <header class="flex items-center gap-3">
+        <a routerLink="/" aria-label="Back to Characters" title="Back to Characters"
+          class="inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-surface-container text-xl hover:bg-surface-container-high focus-visible:outline-2 focus-visible:outline-primary">
+          <app-ui-icon name="left" />
+        </a>
+        <h1 class="text-3xl font-bold">DiceAlly Tutorial</h1>
+      </header>
       <section class="overflow-hidden rounded-xl border border-outline-variant bg-surface-container shadow-sm" aria-labelledby="practice-title">
         <div class="space-y-3 bg-primary-container p-4 text-on-primary-container sm:p-5">
           <h2 id="practice-title" class="flex items-center gap-2 text-xl font-bold"><app-ui-icon name="book" /> Practice with Rowan</h2>
@@ -46,8 +52,11 @@ import { markTutorialOpened } from './tutorial-visit';
       </section>
       <section aria-labelledby="tutorial-topics" class="space-y-3">
         <h2 id="tutorial-topics" class="text-xl font-bold">Browse Topics</h2>
-        <label class="block text-sm font-semibold">Search Topics
-          <input type="search" class="mt-1 w-full rounded-lg border border-outline-variant bg-surface-container p-2 text-base" (input)="query.set($any($event.target).value)" />
+        <label class="relative block">
+          <span class="sr-only">Search tutorial topics</span>
+          <app-ui-icon name="search" class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant" />
+          <input type="search" placeholder="Search tutorial topics…" (input)="query.set($any($event.target).value)"
+            class="min-h-11 w-full rounded-lg border border-outline-variant bg-surface-container py-2 pl-9 pr-3 text-base placeholder:text-on-surface-variant focus-visible:outline-2 focus-visible:outline-primary" />
         </label>
         @for (topic of topics(); track topic.id) {
           <details class="group rounded-lg border border-outline-variant bg-surface-container" [open]="!!query().trim() || fragment() === topic.id" [id]="topic.id">
