@@ -1,14 +1,18 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { CharacterLibraryService } from '../characters/character-library.service';
 import { emptyBasicCharacter, validateBasicInfo } from '../editor/basic-info';
 import { applyAbilityBonuses } from '../models/ability-score-bonuses';
 import type { ExportedCharacter } from '../models/character.model';
 import { tutorialSteps } from './tutorial-content';
 
-const storageKey = 'diceally.tutorial.v1';
+const storageKey = 'diceally.tutorial.v2';
+const previousStorageKey = 'diceally.tutorial.v1';
+const previousSteps = ['scores', 'scores', 'wizard', 'configure-feature', 'cast-slot', 'inspect-resource', 'rest'];
 
 @Injectable({ providedIn: 'root' })
 export class TutorialService {
+  private readonly router = inject(Router);
   private readonly library = inject(CharacterLibraryService);
   private readonly state = signal(this.restore());
   readonly step = computed(() => this.state().step);
@@ -16,6 +20,23 @@ export class TutorialService {
 
   goTo(step: number) {
     if (Number.isInteger(step) && step >= 0 && step < tutorialSteps.length) this.update({ ...this.state(), step });
+  }
+
+  async navigate(step: number | null) {
+    if (step === null) return this.router.navigateByUrl('/tutorial');
+    const destination = tutorialSteps[step];
+    if (!destination) return false;
+    const previous = this.step();
+    this.goTo(step);
+    try {
+      if (this.router.url.split(/[?#]/)[0] === destination.route) return true;
+      if (await this.router.navigateByUrl(destination.route)) return true;
+    } catch (error) {
+      this.goTo(previous);
+      throw error;
+    }
+    this.goTo(previous);
+    return false;
   }
 
   practiceSheet() {
@@ -39,7 +60,12 @@ export class TutorialService {
 
   private restore(): { step: number; sheet: ExportedCharacter | null } {
     try {
-      const state = JSON.parse(sessionStorage.getItem(storageKey) ?? 'null');
+      const saved = sessionStorage.getItem(storageKey);
+      const state = JSON.parse(saved ?? sessionStorage.getItem(previousStorageKey) ?? 'null');
+      if (!saved && Number.isInteger(state?.step)) {
+        const previous = previousSteps[state.step];
+        state.step = Math.max(0, tutorialSteps.findIndex(step => step.id === previous));
+      }
       if (Number.isInteger(state?.step) && state.step >= 0 && state.step < tutorialSteps.length) {
         return { step: state.step, sheet: state.sheet?.character?.characterUuid ? state.sheet : null };
       }

@@ -1,21 +1,60 @@
 import type { EditorPage } from '../editor/editor-pages';
 
+interface TutorialAction {
+  icon: string;
+  control: string;
+  detail: string;
+}
+
 interface TutorialStep {
+  id: string;
   title: string;
-  instruction: string;
-  route: string;
+  route: '/tutorial/creator' | '/tutorial/sheet';
   page?: EditorPage;
-  sheetPage?: string;
+  sheetPage?: 'Sheet' | 'Features' | 'Spells';
+  actions: readonly TutorialAction[];
 }
 
 export const tutorialSteps: readonly TutorialStep[] = [
-  { title: 'Find Your Rules', instruction: 'Open Manage Game Data to install your rules and check which books are enabled. In the Compendium, open an entry and check its source.', route: '/content' },
-  { title: 'Set Your Base Scores', instruction: 'On Basic Info, enter a name and change Constitution. The Class Wizard uses the current modifier in its HP preview.', route: '/tutorial/creator', page: 'Basic Info' },
-  { title: 'Try the Class Wizard', instruction: 'Open Class Wizard and choose a class and level from your installed books. Resolve the open choices, review the proposal, then apply it. You can continue with the prefilled example if you have no books installed.', route: '/tutorial/creator', page: 'Basic Info' },
-  { title: 'Configure a Feature', instruction: 'Open Rallying Signal. Change its Uses or recovery, then add a note. On the sheet, open Features and spend one use.', route: '/tutorial/creator', page: 'Species & Features', sheetPage: 'Features' },
-  { title: 'Cast a Spell', instruction: 'Review Signal Flare on the Spells page. Save and View, open the spell, select Spell Slots in its casting controls, and cast it. Watch the slot tracker change.', route: '/tutorial/creator', page: 'Spells', sheetPage: 'Spells' },
-  { title: 'Link a Resource', instruction: 'Open Feature (Re-)Sources and inspect Signal Charges. Give Rallying Signal or Signal Flare a resource link and set its cost. On the sheet, choose the linked resource when using the feature or casting the spell.', route: '/tutorial/creator', page: 'Feature (Re-)Sources', sheetPage: 'Features' },
-  { title: 'Rest and Save', instruction: 'Change HP and take a Long Rest. Check which uses, resources, and spell slots recovered. Quick Save keeps this practice session. Keep a Copy adds a separate character to your library.', route: '/tutorial/sheet', sheetPage: 'Sheet' },
+  { id: 'scores', title: 'Set Your Base Scores', route: '/tutorial/creator', page: 'Basic Info', actions: [
+    { icon: 'edit', control: 'Character Name', detail: 'Keep Rowan or enter another name.' },
+    { icon: 'plus', control: 'Constitution', detail: 'In Ability Scores, enter 16 in the Constitution field. Check that the modifier changes to +3.' },
+  ] },
+  { id: 'wizard', title: 'Try the Class Wizard', route: '/tutorial/creator', page: 'Basic Info', actions: [
+    { icon: 'wand', control: 'Class Wizard', detail: 'Tap the wand in the Creator toolbar. Under Classes & Species, choose a class and set Level to 1.' },
+    { icon: 'list', control: 'Choices', detail: 'Make the selections shown for your class. If you have no rules installed, close the wizard and continue with Rowan’s example entries.' },
+    { icon: 'check', control: 'Review → Apply to Draft', detail: 'Open Wizard HP Calculation and find your Constitution modifier. Then apply the proposal. Leave Override Edits off for this exercise.' },
+  ] },
+  { id: 'configure-feature', title: 'Configure Rallying Signal', route: '/tutorial/creator', page: 'Species & Features', actions: [
+    { icon: 'chevron', control: 'Rallying Signal', detail: 'Tap its row under Features to reveal the entry tools.' },
+    { icon: 'tally', control: 'Uses', detail: 'On the Signal counter, set Total to 3 and Recovery to Long Rest.' },
+    { icon: 'file', control: 'Notes', detail: 'In the existing note group, tap + Entry, enter a short reminder, and tap Save Entry.' },
+  ] },
+  { id: 'use-feature', title: 'Spend a Feature Use', route: '/tutorial/sheet', sheetPage: 'Features', actions: [
+    { icon: 'chevron', control: 'Rallying Signal', detail: 'Tap its name on the Features tab to open the details.' },
+    { icon: 'tally', control: 'Signal', detail: 'Mark one use as spent in its counter. Check that the remaining count drops by one, then close the details.' },
+  ] },
+  { id: 'cast-slot', title: 'Cast with a Spell Slot', route: '/tutorial/sheet', sheetPage: 'Spells', actions: [
+    { icon: 'chevron', control: 'Signal Flare', detail: 'Tap the spell on the Spells tab. Under Casting Resource, select Signal Training · Spell Slots.' },
+    { icon: 'wand', control: 'Cast', detail: 'Choose level 1 and tap Cast. Check that one slot was spent, then close the details.' },
+  ] },
+  { id: 'inspect-resource', title: 'Inspect the Resource Pool', route: '/tutorial/creator', page: 'Feature (Re-)Sources', actions: [
+    { icon: 'chevron', control: 'Signal Charges · Signal Training', detail: 'Find Resources & Reminders and tap Signal Charges · Signal Training to expand it.' },
+    { icon: 'tally', control: 'Signal Charges', detail: 'Check the counter, note, and Long Rest recovery. Keep Features and Spells enabled so you can see the same pool on both tabs.' },
+  ] },
+  { id: 'link-resource', title: 'Link the Pool to Signal Flare', route: '/tutorial/creator', page: 'Spells', actions: [
+    { icon: 'chevron', control: 'Signal Flare', detail: 'Tap its row to reveal the entry tools.' },
+    { icon: 'link', control: 'Resources → Link Resource', detail: 'Select Signal Charges and set Cost to 1. If the pool is already linked, edit the existing cost.' },
+  ] },
+  { id: 'cast-resource', title: 'Cast with Signal Charges', route: '/tutorial/sheet', sheetPage: 'Spells', actions: [
+    { icon: 'chevron', control: 'Signal Flare', detail: 'Open the spell again. Under Casting Resource, choose Signal Training · Signal Charges.' },
+    { icon: 'wand', control: 'Cast (1)', detail: 'Cast and check that one charge is spent. The spell slot count stays where it was after your previous cast.' },
+  ] },
+  { id: 'rest', title: 'Rest and Save', route: '/tutorial/sheet', sheetPage: 'Sheet', actions: [
+    { icon: 'heart', control: 'Health', detail: 'On mobile, tap Health, enter 3, then tap Damage. On desktop, use the HP controls.' },
+    { icon: 'moon', control: 'Rest → Long Rest', detail: 'On mobile, open Rest first. Select Long Rest and tap Apply Rest. Check the recovery report for HP, uses, resources, and slots.' },
+    { icon: 'save', control: 'Save changes', detail: 'Tap the save icon to keep your practice progress. Finish Tutorial returns to the topics page, where Keep a Copy saves Rowan to Your Characters.' },
+  ] },
 ];
 
 export const tutorialTopics = [

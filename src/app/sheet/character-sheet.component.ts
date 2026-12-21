@@ -54,7 +54,7 @@ import { NotesPageComponent } from './notes-page.component';
   template: `
     <main class="sheet-main max-w-[1200px] mx-auto my-2 sm:my-6 px-2 py-2 sm:p-4">
       @if (characterData()) {
-        @if (tutorial) { <app-tutorial-progress class="mb-3 block" [inSheet]="true" /> }
+        @if (tutorial) { <app-tutorial-progress class="mb-3 block" [busy]="isSaving() || tutorialMoving()" (move)="moveTutorial($event)" /> }
         <div #sheetChrome class="sheet-chrome bg-surface">
         <div #sheetIdentity class="sheet-identity bg-surface">
         <header class="flex items-center gap-2 min-w-0 mb-2 sm:mb-3">
@@ -459,6 +459,25 @@ export class CharacterSheetComponent implements OnDestroy {
   }
 
   onCharacterRested(restType: 'short' | 'long') { return this.confirmRest(restType); }
+
+  readonly tutorialMoving = signal(false);
+  async moveTutorial(step: number | null) {
+    if (!this.tutorial || this.tutorialMoving() || this.isSaving()) return;
+    this.tutorialMoving.set(true);
+    try {
+      if (this.hasUnsavedChanges()) {
+        await this.quickSave();
+        if (!this.saveStatus()) return;
+      }
+      if (await this.tutorial.navigate(step) && typeof window !== 'undefined') {
+        this.revealPhoneStatus();
+        window.scrollTo({ top: 0, behavior: 'instant' });
+        this.lastHeaderScroll = Math.max(0, window.scrollY);
+      }
+    } catch (error) {
+      void this.dialogs.alert(String(error));
+    } finally { this.tutorialMoving.set(false); }
+  }
 
   async editCharacter() {
     if (this.viewOnly() || this.isSaving() || this.isOpeningEditor() || !this.characterData()) return;

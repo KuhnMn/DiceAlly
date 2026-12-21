@@ -28,7 +28,7 @@ import { TutorialService } from './tutorial.service';
         @if (message()) { <p role="status" class="text-sm">{{ message() }}</p> }
         <ol class="grid gap-1 sm:grid-cols-2">
           @for (step of steps; track step.title; let index = $index) {
-            <li><a [routerLink]="index === 0 ? '/tutorial/creator' : step.route" (click)="tutorial.goTo(index)"
+            <li><a [routerLink]="step.route" (click)="tutorial.goTo(index)"
               [attr.aria-current]="tutorial.step() === index ? 'step' : null"
               class="flex min-h-9 items-center rounded px-2 text-sm hover:bg-surface-container hover:text-on-surface"
               [class.font-bold]="tutorial.step() === index">{{ index + 1 }}. {{ step.title }}</a></li>
@@ -62,7 +62,7 @@ export class TutorialComponent {
   readonly message = signal('');
   readonly fragment = toSignal(inject(ActivatedRoute).fragment);
   private readonly document = inject(DOCUMENT);
-  readonly practiceRoute = computed(() => this.tutorial.step() === 0 ? '/tutorial/creator' : this.steps[this.tutorial.step()].route);
+  readonly practiceRoute = computed(() => this.steps[this.tutorial.step()].route);
 
   constructor() {
     afterRenderEffect(() => {

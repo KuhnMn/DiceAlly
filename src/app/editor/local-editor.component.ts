@@ -82,6 +82,7 @@ export class LocalEditorComponent implements OnInit {
   readonly abilities = new AbilityScoresEditorModel(this.formContext, this.helpers);
   readonly proficiencies = new ProficienciesEditorModel(this.formContext, this.helpers);
   readonly busy = signal(false);
+  readonly tutorialMoving = signal(false);
   readonly refreshingDescriptions = signal(false);
   readonly descriptionRefreshSkipped = signal<{ name: string; reason: string }[]>([]);
   readonly message = signal('');
@@ -245,6 +246,20 @@ export class LocalEditorComponent implements OnInit {
       this.message.set(this.tutorial ? 'Practice progress saved.' : key ? 'Shared character saved.' : 'Character saved on this device.');
     } catch (error) { this.error.set(error instanceof Error ? error.message : String(error)); }
     finally { this.busy.set(false); }
+  }
+
+  async moveTutorial(step: number | null) {
+    if (!this.tutorial || this.tutorialMoving() || this.busy()) return;
+    this.tutorialMoving.set(true);
+    try {
+      if (this.unsaved) await this.save();
+      else this.error.set('');
+      if (!this.error() && await this.tutorial.navigate(step)) {
+        if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+    } catch (error) {
+      this.error.set(String(error));
+    } finally { this.tutorialMoving.set(false); }
   }
 
   async viewSheet() {

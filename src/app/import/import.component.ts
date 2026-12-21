@@ -1,3 +1,6 @@
+import { IndexedDbContentCache } from '../content/content-cache';
+import { activeContentRevision } from '../editor/active-content-revision';
+import { requiresContentReimport } from '../content/content-compatibility';
 import { SHARE_ROLE_LABEL, SharedCharacterKey } from '../characters/sync/firebase-character-shares';
 import { UiIconComponent } from '../ui-icon.component';
 import { Component, inject, signal, effect, computed } from '@angular/core';
@@ -25,9 +28,27 @@ import { LibraryNavigationComponent } from '../library-navigation.component';
           <app-ui-icon name="book" class="mt-1 shrink-0 text-2xl" />
           <div><h2 class="text-lg font-bold">Explore the Compendium</h2><p class="mt-1 text-sm">Look up classes, spells, species and rules from your library.</p><span class="mt-3 inline-flex items-center gap-1 text-sm font-semibold">Browse Categories <app-ui-icon name="right" /></span></div>
         </a>
-        <a routerLink="/content" class="flex min-w-0 items-start gap-3 rounded-xl border border-outline-variant bg-surface-container p-4 hover:bg-surface-container-high focus-visible:outline-2 focus-visible:outline-primary">
-          <app-ui-icon name="stack" class="mt-1 shrink-0 text-2xl text-primary" />
-          <div><h2 class="text-lg font-bold">Manage Game Data</h2><p class="mt-1 text-sm text-on-surface-variant">Install or update your rules library and add homebrew files.</p><span class="mt-3 inline-flex items-center gap-1 text-sm font-semibold text-primary">Manage Library <app-ui-icon name="right" /></span></div>
+        <a routerLink="/content" class="flex min-w-0 items-start gap-3 rounded-xl border p-4 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-primary"
+          [class.border-outline-variant]="gameDataStatus() !== 'missing' && gameDataStatus() !== 'outdated'"
+          [class.bg-surface-container]="gameDataStatus() !== 'missing' && gameDataStatus() !== 'outdated'"
+          [class.border-tertiary]="gameDataStatus() === 'missing' || gameDataStatus() === 'outdated'"
+          [class.bg-tertiary-container]="gameDataStatus() === 'missing' || gameDataStatus() === 'outdated'"
+          [class.text-on-tertiary-container]="gameDataStatus() === 'missing' || gameDataStatus() === 'outdated'">
+          <app-ui-icon [name]="gameDataStatus() === 'missing' || gameDataStatus() === 'outdated' ? 'info' : 'stack'" class="mt-1 shrink-0 text-2xl" />
+          <div>
+            <h2 class="text-lg font-bold">Manage Game Data</h2>
+            <p class="mt-1 text-sm">
+              @switch (gameDataStatus()) {
+                @case ('missing') { No game data installed. Import the rules to use the Class Wizard and add classes, spells, and features from the library. }
+                @case ('outdated') { Update your installed game data to use it in the Creator and Class Wizard. }
+                @default { Install or update your rules library and add homebrew files. }
+              }
+            </p>
+            <span class="mt-3 inline-flex items-center gap-1 text-sm font-semibold">
+              {{ gameDataStatus() === 'missing' ? 'Import Game Data' : gameDataStatus() === 'outdated' ? 'Update Game Data' : 'Manage Library' }}
+              <app-ui-icon name="right" />
+            </span>
+          </div>
         </a>
       </section>
       @if (copyMessage(); as message) { <p role="status" class="mb-4 rounded-lg bg-secondary-container p-3 text-sm text-on-secondary-container">{{ message }}</p> }
@@ -300,6 +321,7 @@ import { LibraryNavigationComponent } from '../library-navigation.component';
   styleUrl: './import.component.css',
 })
 export class ImportComponent {
+  readonly gameDataStatus = signal<'unknown' | 'missing' | 'outdated' | 'ready'>('unknown');
   protected library = inject(CharacterLibraryService);
   readonly creatorAvailable = true;
   private reloadVersion = 0;
@@ -340,6 +362,11 @@ export class ImportComponent {
   deleting = signal(false);
 
   constructor() {
+    if (typeof indexedDB !== 'undefined') {
+      void activeContentRevision(new IndexedDbContentCache()).then(revision => {
+        this.gameDataStatus.set(!revision ? 'missing' : requiresContentReimport(revision) ? 'outdated' : 'ready');
+      }).catch(() => { /* Keep the general card when storage cannot be read. */ });
+    }
     this.router.events.pipe(takeUntilDestroyed()).subscribe(event => {
       if (event instanceof NavigationStart) {
         const segments = this.router.parseUrl(event.url).root.children['primary']?.segments ?? [];

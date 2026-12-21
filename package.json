@@ -1,6 +1,6 @@
 {
   "name": "ally-sheet-viewer",
-  "version": "2.18.0-beta.1",
+  "version": "2.18.0-beta.2",
   "scripts": {
     "schemas:snapshot": "node scripts/snapshot-content-schemas.mjs",
     "schemas:generate": "node scripts/generate-content-schemas.mjs",
