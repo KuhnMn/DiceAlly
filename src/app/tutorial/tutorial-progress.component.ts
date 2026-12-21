@@ -19,7 +19,9 @@ import { tutorialSteps } from './tutorial-content';
       <ol class="divide-y divide-outline-variant px-3 sm:px-4">
         @for (action of step().actions; track action.control) {
           <li class="flex items-start gap-2.5 py-2 text-xs leading-relaxed sm:text-sm">
-            <app-ui-icon [name]="action.icon" class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary-container text-base text-on-secondary-container" />
+            <span class="grid size-8 shrink-0 place-items-center rounded-lg bg-secondary-container text-base text-on-secondary-container">
+              <app-ui-icon [name]="action.icon" />
+            </span>
             <span class="min-w-0"><strong class="block text-on-surface">{{ action.control }}</strong><span class="block text-on-surface-variant">{{ action.detail }}</span></span>
           </li>
         }
