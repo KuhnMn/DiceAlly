@@ -12,11 +12,12 @@
       <p data-wizard-stage tabindex="-1" class="mb-3 text-sm text-on-surface-variant">Choose the classes and levels you want after setup or leveling. Nothing changes until you apply the review to your draft.</p>
       <app-source-book-filter />
       <div class="flex justify-end mb-3"><button type="button" class="secondary-button compact-button" (click)="loadContent(true)">Use Current Library</button></div>
-      <div class="space-y-3">
+      <section aria-labelledby="wizard-classes-title" class="space-y-3 rounded-lg border-2 border-primary bg-surface-container-low p-3 sm:p-4">
+        <h3 id="wizard-classes-title" class="text-base font-semibold">Classes</h3>
         @for (selection of state.classes; track selection.selectionId; let position = $index) {
           <article class="rounded-lg border-2 border-outline-variant bg-surface-container p-3">
             <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
-              <h3 class="font-semibold">{{ position === 0 ? 'Starting Class' : 'Additional Class' }}</h3>
+              <h4 class="font-semibold">{{ position === 0 ? 'Starting Class' : 'Additional Class' }}</h4>
               <div class="flex gap-1">
                 <button type="button" class="secondary-button compact-button" [disabled]="position === 0" aria-label="Move class earlier" (click)="moveClass(position, -1)"><app-ui-icon name="up" /></button>
                 <button type="button" class="secondary-button compact-button" [disabled]="position === state.classes.length - 1" aria-label="Move class later" (click)="moveClass(position, 1)"><app-ui-icon name="down" /></button>
@@ -36,8 +37,9 @@
             }
           </article>
         } @empty { <p class="text-sm text-on-surface-variant">Add your starting class to begin.</p> }
-      </div>
-      <button type="button" class="action-button mt-3" (click)="addClass()">+ Add Class</button>
+        <button type="button" class="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary hover:brightness-110 sm:w-auto"
+          (click)="addClass()"><app-ui-icon name="plus" /> Add Class</button>
+      </section>
       <details class="mt-4 rounded-lg border-2 border-outline-variant p-3">
         <summary class="cursor-pointer font-semibold text-sm">Species &amp; Background (optional)</summary>
         <div class="space-y-2 mt-3">
