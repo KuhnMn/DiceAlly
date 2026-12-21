@@ -97,6 +97,33 @@ describe('Compact entry tools', () => {
     expect(entry.uses![0].used).toBe(3);
   });
 
+  it('keeps the original note when tabbing to Cancel and autosaves when leaving the editor', async () => {
+    const fixture = TestBed.createComponent(EntryAnnotationsComponent);
+    const group = { tag: 'Tactics', notes: ['Original'] };
+    fixture.componentRef.setInput('entry', { notes: [group] });
+    const tools = fixture.componentInstance;
+    tools.activePanel = 'notes';
+    const host: HTMLElement = fixture.nativeElement;
+    await fixture.whenStable();
+    for (const cancel of [true, false]) {
+      host.querySelector<HTMLButtonElement>('.note-entry-text')!.click();
+      await fixture.whenStable();
+      const draft = host.querySelector('textarea')!;
+      draft.value = 'Updated';
+      draft.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      const buttons = [...host.querySelectorAll('button')];
+      const action = buttons.find(button => button.textContent.trim() === 'Cancel')!;
+      action.focus();
+      expect(group.notes).toEqual(['Original']);
+      if (cancel) action.click();
+      else host.querySelector<HTMLInputElement>('.group-settings input')!.focus();
+      await fixture.whenStable();
+      expect(group.notes).toEqual([cancel ? 'Original' : 'Updated']);
+    }
+    fixture.destroy();
+  });
+
   it('allows resource linking before preparation while leaving Uses and Notes gated', () => {
     const fixture=TestBed.createComponent(EntryAnnotationsComponent);
     fixture.componentRef.setInput('entry',{});fixture.componentRef.setInput('annotationsEnabled',false);fixture.componentRef.setInput('showResources',true);fixture.detectChanges();

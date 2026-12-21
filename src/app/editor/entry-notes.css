@@ -1,0 +1,33 @@
+.notes-panel { container-type: inline-size; }
+.note-group { border-inline-start: 3px solid var(--md-sys-color-primary); }
+.group-settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: end;
+  column-gap: .75rem;
+}
+.sheet-access { min-height: 2rem; }
+.note-remove {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: .375rem;
+  color: var(--md-sys-color-on-surface-variant);
+}
+.note-remove:hover { color: var(--md-sys-color-error); }
+.note-entry-text { font-size: .8125rem; line-height: 1.4; }
+.note-entry-text span { white-space: pre-wrap; overflow-wrap: anywhere; }
+.note-entry-text:hover { background: var(--md-sys-color-surface-container-high); }
+@container (max-width: 32rem) {
+  .group-settings { grid-template-columns: minmax(0, 1fr) auto; column-gap: .25rem; }
+  .sheet-access { grid-row: 2; grid-column: 1 / -1; }
+  .annotation-panel.notes-panel .editor-input { font-size: 1rem; min-height: 2.75rem; }
+  .notes-panel button, .sheet-access { min-height: 2.75rem; }
+  .note-remove { width: 2.75rem; }
+}
+@media (pointer: coarse) {
+  .notes-panel button, .sheet-access, button[aria-controls^="notes-panel-"] { min-height: 2.75rem; }
+  .note-remove { width: 2.75rem; }
+}
