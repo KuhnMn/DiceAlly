@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { vi } from 'vitest';
 import { CharacterLibraryService } from '../characters/character-library.service';
 import { validateBasicInfo } from '../editor/basic-info';
+import { tutorialSteps } from './tutorial-content';
 import { TutorialService } from './tutorial.service';
 
 describe('Tutorial practice', () => {
@@ -34,4 +35,20 @@ describe('Tutorial practice', () => {
     await resumed.keepCopy();
     expect(duplicate).toHaveBeenCalledWith(expect.objectContaining({ character: expect.objectContaining({ name: 'Practice Draft' }) }), 'Practice Draft');
   });
+
+  it('resumes a previous beta draft at the same lesson and adds the practice feat', () => {
+    sessionStorage.setItem('diceally.tutorial.v2', JSON.stringify({
+      step: 8,
+      sheet: { character: { characterUuid: 'practice', name: 'Existing Rowan' }, features: [{ name: 'Keep my feature' }] },
+    }));
+    TestBed.configureTestingModule({ providers: [
+      { provide: CharacterLibraryService, useValue: {} },
+      { provide: Router, useValue: {} },
+    ] });
+    const practice = TestBed.inject(TutorialService);
+    expect(tutorialSteps[practice.step()].id).toBe('rest');
+    expect(practice.practiceSheet().character?.name).toBe('Existing Rowan');
+    expect(practice.practiceSheet().features?.map(feature => feature.name)).toEqual(['Keep my feature', 'Trail Training']);
+  });
+
 });

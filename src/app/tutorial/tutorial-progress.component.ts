@@ -7,28 +7,33 @@ import { tutorialSteps } from './tutorial-content';
   selector: 'app-tutorial-progress',
   imports: [UiIconComponent],
   template: `
-    <aside class="space-y-2 rounded-lg border border-outline-variant bg-secondary-container p-3 text-on-secondary-container" aria-label="Practice tutorial">
-      <div class="flex flex-wrap items-baseline justify-between gap-2">
-        <p class="text-sm font-bold" aria-live="polite">{{ tutorial.step() + 1 }} / {{ steps.length }} · {{ step().title }}</p>
-        <button type="button" class="text-xs font-semibold underline" [disabled]="busy()" (click)="move.emit(null)">Tutorial &amp; Topics</button>
-      </div>
-      <ol class="space-y-1.5">
+    <aside class="overflow-hidden rounded-xl border border-outline-variant bg-surface-container shadow-sm" aria-label="Practice tutorial">
+      <header class="flex flex-wrap items-start justify-between gap-2 bg-primary-container px-3 py-2.5 text-on-primary-container sm:px-4">
+        <div class="min-w-0" aria-live="polite">
+          <p class="text-xs font-medium">Step {{ tutorial.step() + 1 }} of {{ steps.length }}</p>
+          <h2 class="text-base font-bold">{{ step().title }}</h2>
+        </div>
+        <button type="button" class="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-semibold hover:bg-surface-container hover:text-on-surface disabled:opacity-50"
+          [disabled]="busy()" (click)="move.emit(null)"><app-ui-icon name="book" /> Topics</button>
+      </header>
+      <ol class="divide-y divide-outline-variant px-3 sm:px-4">
         @for (action of step().actions; track action.control) {
-          <li class="flex items-start gap-2 text-xs leading-relaxed">
-            <app-ui-icon [name]="action.icon" class="mt-0.5 shrink-0 text-sm" />
-            <span><strong>{{ action.control }}</strong><span class="block">{{ action.detail }}</span></span>
+          <li class="flex items-start gap-2.5 py-2 text-xs leading-relaxed sm:text-sm">
+            <app-ui-icon [name]="action.icon" class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-secondary-container text-base text-on-secondary-container" />
+            <span class="min-w-0"><strong class="block text-on-surface">{{ action.control }}</strong><span class="block text-on-surface-variant">{{ action.detail }}</span></span>
           </li>
         }
       </ol>
-      <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-xs font-semibold">
+      <footer class="flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant px-3 py-2 sm:px-4">
         @if (tutorial.step() > 0) {
-          <button type="button" class="inline-flex min-h-9 items-center gap-1 underline" [disabled]="busy()" (click)="move.emit(tutorial.step() - 1)"><app-ui-icon name="left" /> Previous Step</button>
+          <button type="button" class="inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-sm font-medium hover:bg-surface-container-high disabled:opacity-50"
+            [disabled]="busy()" (click)="move.emit(tutorial.step() - 1)"><app-ui-icon name="left" /> Previous</button>
         }
-        <button type="button" class="ml-auto inline-flex min-h-9 items-center gap-1 rounded-lg bg-primary px-3 text-on-primary disabled:opacity-50"
+        <button type="button" class="ml-auto inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-semibold text-on-primary hover:brightness-110 disabled:opacity-50"
           [disabled]="busy()" (click)="move.emit(next() ? tutorial.step() + 1 : null)">
           {{ nextLabel() }} <app-ui-icon [name]="next() ? 'right' : 'check'" />
         </button>
-      </div>
+      </footer>
     </aside>
   `,
 })

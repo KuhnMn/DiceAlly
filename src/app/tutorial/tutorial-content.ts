@@ -11,7 +11,7 @@ interface TutorialStep {
   title: string;
   route: '/tutorial/creator' | '/tutorial/sheet';
   page?: EditorPage;
-  sheetPage?: 'Sheet' | 'Features' | 'Spells';
+  sheetPage?: 'Sheet' | 'Features' | 'Spells' | 'Combat';
   actions: readonly TutorialAction[];
 }
 
@@ -50,6 +50,25 @@ export const tutorialSteps: readonly TutorialStep[] = [
     { icon: 'chevron', control: 'Signal Flare', detail: 'Open the spell again. Under Casting Resource, choose Signal Training · Signal Charges.' },
     { icon: 'wand', control: 'Cast (1)', detail: 'Cast and check that one charge is spent. The spell slot count stays where it was after your previous cast.' },
   ] },
+  { id: 'background-bonus', title: 'Add a Background Bonus', route: '/tutorial/creator', page: 'Basic Info', actions: [
+    { icon: 'book', control: 'Background', detail: 'Keep your current background or enter Trail Guide as a custom name. Under Stat Bonus Settings, keep Use Feature Stat Bonuses set to Yes.' },
+    { icon: 'chevron', control: 'Stat Bonuses', detail: 'Open this tool below the background name. Set Bonus Type to +2 and +1 to two abilities. Choose Constitution for +2 and Wisdom for +1.' },
+  ] },
+  { id: 'feat-bonus', title: 'Add a Feat Bonus', route: '/tutorial/creator', page: 'Species & Features', actions: [
+    { icon: 'list', control: 'Feats', detail: 'Switch from Class Features to Feats, then expand Trail Training with the arrow on its row.' },
+    { icon: 'chevron', control: 'Stat Bonuses', detail: 'Set Bonus Type to +2 to one ability and choose Intelligence. Keep the suggested maximum score.' },
+  ] },
+  { id: 'check-bonuses', title: 'Check the Ability Score Formula', route: '/tutorial/sheet', sheetPage: 'Sheet', actions: [
+    { icon: 'info', control: 'Constitution', detail: 'Tap the score on mobile or hover over it on desktop. The formula shows the base score and the bonus from your background.' },
+    { icon: 'info', control: 'Intelligence', detail: 'Check this score the same way to see the contribution from Trail Training.' },
+  ] },
+  { id: 'bookmark-combat', title: 'Bookmark a Combat Action', route: '/tutorial/creator', page: 'Species & Features', actions: [
+    { icon: 'chevron', control: 'Class Features → Rallying Signal', detail: 'Switch to Class Features if needed. Use the arrow on Rallying Signal to show its entry tools.' },
+    { icon: 'swords', control: 'Combat', detail: 'Tap Combat to prefill a reminder. Choose an Action Type, review the effect text, then tap Save Combat Entry. If it is already bookmarked, continue to the sheet.' },
+  ] },
+  { id: 'review-combat', title: 'Find Your Action in Combat', route: '/tutorial/sheet', sheetPage: 'Combat', actions: [
+    { icon: 'swords', control: 'Rallying Signal', detail: 'Find the reminder under its action type. Use the linked feature to see its rules and track any uses there.' },
+  ] },
   { id: 'rest', title: 'Rest and Save', route: '/tutorial/sheet', sheetPage: 'Sheet', actions: [
     { icon: 'heart', control: 'Health', detail: 'On mobile, tap Health, enter 3, then tap Damage. On desktop, use the HP controls.' },
     { icon: 'moon', control: 'Rest → Long Rest', detail: 'On mobile, open Rest first. Select Long Rest and tap Apply Rest. Check the recovery report for HP, uses, resources, and slots.' },
@@ -72,6 +91,16 @@ export const tutorialTopics = [
     ['Find or create an entry', 'Use Species & Features to add entries from your selected books or create a custom feature. Edit the background under Basic Info. Open a row to inspect its rules and configuration.'],
     ['Uses and notes', 'Set a fixed total or choose a supported calculation. Set when uses recover and add notes that should follow the entry to the sheet. Use spends a charge when a tracker or linked resource is configured.'],
     ['Stat bonuses', 'Configure stat bonuses on the entry. From Content is available when supported by the source. Use manual choices for your own values or No Bonus to remove the configuration. The Ability Scores section shows the base and total, and the sheet shows the formula on the score.'],
+  ] },
+  { id: 'bonuses', title: 'Stat Bonuses from Backgrounds & Feats', entries: [
+    ['Background allocation', 'Under Basic Info, open Stat Bonuses below the background. Use From Content if the imported background provides bonus data. For a manual allocation, choose +1 to three abilities or +2 and +1 to two distinct abilities.'],
+    ['Feat allocation and limits', 'Under Species & Features → Feats, open a feat and select Stat Bonuses. Use the content configuration or a manual bonus with a maximum score. No bonus clears the configuration for that entry.'],
+    ['Check the result', 'Keep Use Feature Stat Bonuses enabled under Basic Info. Compare the base and total in the Creator, then tap or hover over an ability score on the sheet to see its formula.'],
+  ] },
+  { id: 'combat', title: 'Combat Actions', entries: [
+    ['Bookmark an entry', 'Open a feature, spell, item, or companion in the Creator and tap the swords icon marked Combat. Review the suggested action type, range, attack or save, and effect. Save Combat Entry adds a linked reminder.'],
+    ['Create or refresh a reminder', 'In the Creator’s Combat tab, use Add Custom Entry for an independent action. For linked entries, review changes with Update when source values change, and choose which suggested values to apply.'],
+    ['Use the Combat tab', 'Find the reminder under its action type in the sheet. Use its original entry to track spending. Removing a Combat reminder keeps its source.'],
   ] },
   { id: 'resources', title: 'Feature (Re-)Sources', entries: [
     ['Sources and spell slots', 'Add a feature source and choose whether it is general, spellcasting, or both. Configure casting statistics and the slot levels, totals, and recovery for its slot group.'],

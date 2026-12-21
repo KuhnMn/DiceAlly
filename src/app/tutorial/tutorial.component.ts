@@ -2,36 +2,44 @@ import { Component, afterRenderEffect, computed, inject, signal } from '@angular
 import { DOCUMENT } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
+import { UiIconComponent } from '../ui-icon.component';
 import { LibraryNavigationComponent } from '../library-navigation.component';
 import { tutorialSteps, tutorialTopics } from './tutorial-content';
 import { TutorialService } from './tutorial.service';
 
 @Component({
   selector: 'app-tutorial',
-  imports: [RouterLink, LibraryNavigationComponent],
+  imports: [RouterLink, LibraryNavigationComponent, UiIconComponent],
   template: `
     <app-library-navigation />
     <main class="mx-auto max-w-[900px] space-y-6 p-4 sm:p-6">
       <h1 class="text-3xl font-bold">DiceAlly Tutorial</h1>
-      <section class="space-y-3 rounded-xl border border-outline-variant bg-primary-container p-4 text-on-primary-container sm:p-5" aria-labelledby="practice-title">
-        <h2 id="practice-title" class="text-xl font-bold">Practice with Rowan</h2>
-        <p class="text-sm">Build and play an example character. Progress stays in this browser tab. Use Keep a Copy to add your practice character to Your Characters.</p>
-        <div class="flex flex-wrap gap-2">
-          <a [routerLink]="practiceRoute()" class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary">
-            {{ tutorial.draft() ? 'Continue Tutorial' : 'Start Tutorial' }}
-          </a>
-          @if (tutorial.draft()) {
-            <button type="button" [disabled]="copying()" (click)="keepCopy()"
-              class="rounded-lg bg-secondary-container px-4 py-2 text-sm font-semibold text-on-secondary-container">{{ copying() ? 'Saving…' : 'Keep a Copy' }}</button>
-          }
+      <section class="overflow-hidden rounded-xl border border-outline-variant bg-surface-container shadow-sm" aria-labelledby="practice-title">
+        <div class="space-y-3 bg-primary-container p-4 text-on-primary-container sm:p-5">
+          <h2 id="practice-title" class="flex items-center gap-2 text-xl font-bold"><app-ui-icon name="book" /> Practice with Rowan</h2>
+          <p class="max-w-prose text-sm">Build and play an example character. Progress stays in this browser tab. Use Keep a Copy to add your practice character to Your Characters.</p>
+          <div class="flex flex-wrap gap-2">
+            <a [routerLink]="practiceRoute()" class="rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary">
+              {{ tutorial.draft() ? 'Continue Tutorial' : 'Start Tutorial' }}
+            </a>
+            @if (tutorial.draft()) {
+              <button type="button" [disabled]="copying()" (click)="keepCopy()"
+                class="rounded-lg bg-secondary-container px-4 py-2 text-sm font-semibold text-on-secondary-container">{{ copying() ? 'Saving…' : 'Keep a Copy' }}</button>
+            }
+          </div>
+          @if (message()) { <p role="status" class="text-sm">{{ message() }}</p> }
         </div>
-        @if (message()) { <p role="status" class="text-sm">{{ message() }}</p> }
-        <ol class="grid gap-1 sm:grid-cols-2">
+        <ol class="grid gap-1.5 p-3 sm:grid-cols-2 sm:p-4">
           @for (step of steps; track step.title; let index = $index) {
             <li><a [routerLink]="step.route" (click)="tutorial.goTo(index)"
               [attr.aria-current]="tutorial.step() === index ? 'step' : null"
-              class="flex min-h-9 items-center rounded px-2 text-sm hover:bg-surface-container hover:text-on-surface"
-              [class.font-bold]="tutorial.step() === index">{{ index + 1 }}. {{ step.title }}</a></li>
+              class="flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm hover:bg-surface-container-high"
+              [class.bg-secondary-container]="tutorial.step() === index" [class.text-on-secondary-container]="tutorial.step() === index"
+              [class.font-semibold]="tutorial.step() === index">
+              <span class="w-5 shrink-0 text-right text-xs tabular-nums">{{ index + 1 }}</span>
+              <span class="min-w-0 flex-1">{{ step.title }}</span>
+              @if (tutorial.step() === index) { <app-ui-icon name="right" class="shrink-0" /> }
+            </a></li>
           }
         </ol>
       </section>
@@ -41,8 +49,10 @@ import { TutorialService } from './tutorial.service';
           <input type="search" class="mt-1 w-full rounded-lg border border-outline-variant bg-surface-container p-2 text-base" (input)="query.set($any($event.target).value)" />
         </label>
         @for (topic of topics(); track topic.id) {
-          <details class="rounded-lg border border-outline-variant bg-surface-container" [open]="!!query().trim() || fragment() === topic.id" [id]="topic.id">
-            <summary class="cursor-pointer px-4 py-3 font-semibold">{{ topic.title }}</summary>
+          <details class="group rounded-lg border border-outline-variant bg-surface-container" [open]="!!query().trim() || fragment() === topic.id" [id]="topic.id">
+            <summary class="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 font-semibold [&::-webkit-details-marker]:hidden">
+              {{ topic.title }} <app-ui-icon name="chevron-down" class="shrink-0 text-primary group-open:rotate-180" />
+            </summary>
             <dl class="space-y-3 border-t border-outline-variant px-4 py-3 text-sm">
               @for (entry of topic.entries; track entry[0]) {
                 <div><dt class="font-semibold">{{ entry[0] }}</dt><dd class="text-on-surface-variant">{{ entry[1] }}</dd></div>

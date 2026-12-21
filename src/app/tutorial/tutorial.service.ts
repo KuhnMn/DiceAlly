@@ -6,9 +6,11 @@ import { applyAbilityBonuses } from '../models/ability-score-bonuses';
 import type { ExportedCharacter } from '../models/character.model';
 import { tutorialSteps } from './tutorial-content';
 
-const storageKey = 'diceally.tutorial.v2';
-const previousStorageKey = 'diceally.tutorial.v1';
-const previousSteps = ['scores', 'scores', 'wizard', 'configure-feature', 'cast-slot', 'inspect-resource', 'rest'];
+const storageKey = 'diceally.tutorial.v3';
+const previousTutorials = [
+  { key: 'diceally.tutorial.v2', steps: ['scores', 'wizard', 'configure-feature', 'use-feature', 'cast-slot', 'inspect-resource', 'link-resource', 'cast-resource', 'rest'] },
+  { key: 'diceally.tutorial.v1', steps: ['scores', 'scores', 'wizard', 'configure-feature', 'cast-slot', 'inspect-resource', 'rest'] },
+];
 
 @Injectable({ providedIn: 'root' })
 export class TutorialService {
@@ -61,10 +63,13 @@ export class TutorialService {
   private restore(): { step: number; sheet: ExportedCharacter | null } {
     try {
       const saved = sessionStorage.getItem(storageKey);
-      const state = JSON.parse(saved ?? sessionStorage.getItem(previousStorageKey) ?? 'null');
-      if (!saved && Number.isInteger(state?.step)) {
-        const previous = previousSteps[state.step];
-        state.step = Math.max(0, tutorialSteps.findIndex(step => step.id === previous));
+      const previous = saved ? undefined : previousTutorials.find(version => sessionStorage.getItem(version.key));
+      const state = JSON.parse(saved ?? (previous ? sessionStorage.getItem(previous.key) : null) ?? 'null');
+      if (previous && Number.isInteger(state?.step)) {
+        state.step = Math.max(0, tutorialSteps.findIndex(step => step.id === previous.steps[state.step]));
+        if (state.sheet?.character?.characterUuid && !state.sheet.features?.some((feature: { editorId?: string }) => feature.editorId === 'tutorial-trail-training')) {
+          (state.sheet.features ??= []).push(practiceFeat());
+        }
       }
       if (Number.isInteger(state?.step) && state.step >= 0 && state.step < tutorialSteps.length) {
         return { step: state.step, sheet: state.sheet?.character?.characterUuid ? state.sheet : null };
@@ -88,7 +93,7 @@ function exampleCharacter(): ExportedCharacter {
     featureEntity: { name: 'Rallying Signal', source: 'Tutorial', className: 'Signal Training', classSource: 'Tutorial', level: 1, entries: ['Give a harmless practice signal.'] },
     uses: [{ tag: 'Signal', total: { kind: 'fixed', value: 2 }, used: 0, freeUsesRegainCondition: 'LONG_REST' }],
     notes: [{ notes: ['Practice spending a use from this feature.'], isEditable: true }],
-  }];
+  }, practiceFeat()];
   sheet.resources = [{
     id: 'tutorial-charges', sourceId: 'tutorial-signal', name: 'Signal Charges', mode: 'both',
     note: 'Link this pool to a feature or spell in the Creator.',
@@ -100,4 +105,12 @@ function exampleCharacter(): ExportedCharacter {
       range: { type: 'self' }, components: { v: true }, duration: [{ type: 'instant' }], entries: ['Create a brief harmless flash for practice.'] },
   }];
   return sheet;
+}
+
+function practiceFeat(): NonNullable<ExportedCharacter['features']>[number] {
+  return {
+    editorId: 'tutorial-trail-training', name: 'Trail Training', featureType: 'FEAT', featureSourceName: 'Signal Training',
+    userAdded: true, source: 'Tutorial',
+    featEntity: { name: 'Trail Training', source: 'Tutorial', entries: ['A practice feat for trying manual stat bonuses.'] },
+  };
 }
