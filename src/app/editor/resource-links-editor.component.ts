@@ -6,11 +6,23 @@ import { ResourceCost } from '../models/source-resources';
 @Component({
   selector: 'app-resource-links-editor',
   imports: [FormsModule, UiIconComponent],
-  styleUrl: './editor.css',
+  styleUrls: ['./editor.css', './editor-annotations.css'],
   styles: [`.editor-input { min-height: 2rem; padding: .25rem .5rem; font-size: .8125rem; } .field-label { margin-bottom: .125rem; font-size: .6875rem; }`],
   template: ` <div class="space-y-2">
+    @if (availablePool) {
+      <button
+        type="button"
+        class="annotation-button"
+        (click)="add()"
+      >
+        <app-ui-icon name="plus" /> Link Resource
+      </button>
+    }
+    @if (pools.length && !entry().resourceLinks?.length) {
+      <p class="text-sm text-on-surface-variant">Link a shared resource and set how much each use costs.</p>
+    }
     @for (link of entry().resourceLinks ?? []; track $index; let i = $index) {
-      <div class="grid grid-cols-[minmax(0,1fr)_4rem_auto] items-end gap-2">
+      <div class="entry-card resource-fields">
         <label
           ><span class="field-label">Resource</span
           ><select
@@ -30,7 +42,7 @@ import { ResourceCost } from '../models/source-resources';
           </select></label
         >
         <label
-          ><span class="field-label">Cost</span
+          ><span class="field-label">Cost per use</span
           ><input
             class="editor-input"
             type="number"
@@ -42,22 +54,13 @@ import { ResourceCost } from '../models/source-resources';
         /></label>
         <button
           type="button"
-          class="secondary-button compact-button"
+          class="entry-remove" title="Remove resource link"
           aria-label="Remove resource link"
           (click)="remove(i)"
         >
-          <app-ui-icon name="close" />
+          <app-ui-icon name="trash" />
         </button>
       </div>
-    }
-    @if (availablePool) {
-      <button
-        type="button"
-        class="secondary-button compact-button"
-        (click)="add()"
-      >
-        <app-ui-icon name="link" /> Link Resource
-      </button>
     }
     @if (!pools.length) {
       <p class="text-xs text-on-surface-variant">

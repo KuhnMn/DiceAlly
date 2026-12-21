@@ -2,6 +2,7 @@
 @import 'tailwindcss' source('./');
 @source not './**/*.spec.ts';
 @import '@angular/cdk/overlay-prebuilt.css';
+@import './app/editor/entry-tools.css';
 
 /* Register error colors so Tailwind also generates container and border utilities. */
 @theme inline {

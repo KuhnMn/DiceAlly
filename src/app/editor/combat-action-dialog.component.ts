@@ -26,16 +26,16 @@ import { COMBAT_TYPES, COMBAT_SNAPSHOT_FIELDS } from './combat-actions';
           }
         </section>
       }
-      <div class="combat-form space-y-2">
+      <div class="combat-form space-y-2 rounded-lg bg-surface-container-low p-2 border-l-[3px] border-primary">
         <label class="block"><span class="field-label">Name</span><input class="editor-input" name="combat-name" [(ngModel)]="draft.name" /></label>
-        <div class="grid grid-cols-2 gap-2">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <label><span class="field-label">Action Type</span><select class="editor-input" name="combat-type" [(ngModel)]="draft.actionType">@for (type of types; track type.value) { <option [value]="type.value">{{ type.label }}</option> }</select></label>
           <label><span class="field-label">Range (Optional)</span><input class="editor-input" name="combat-range" [(ngModel)]="draft.range" placeholder="Melee, 60 ft.…" /></label>
         </div>
         <label class="block"><span class="field-label">To Hit / Saving Throw (Optional)</span><input class="editor-input" name="combat-hit" [(ngModel)]="draft.hitOrDc" placeholder="+5 to hit or DC 14 Dexterity" /></label>
         <label class="block"><span class="field-label">Damage, Healing, or Effect</span><textarea class="editor-input" rows="2" name="combat-effect" [(ngModel)]="draft.damageOrHeal" placeholder="1d8 + 3 Slashing, heal 1d6, or a brief effect…"></textarea></label>
       </div>
-      <div catalog-footer class="flex justify-end gap-2 [&>button]:min-h-11"><button type="button" class="secondary-button" (click)="cancelled.emit()">Cancel</button><button type="button" class="action-button" [disabled]="!draft.name?.trim()" (click)="save()">{{ sourceUpdate() ? 'Save Update' : 'Save Combat Entry' }}</button></div>
+      <div catalog-footer class="flex flex-wrap justify-end gap-2 [&>button]:min-h-11"><button type="button" class="secondary-button" (click)="cancelled.emit()">Cancel</button><button type="button" class="action-button" [disabled]="!draft.name?.trim()" (click)="save()">{{ sourceUpdate() ? 'Save Update' : 'Save Combat Entry' }}</button></div>
     </app-catalog-dialog>
   `,
   styles: [`.combat-form .editor-input { padding: .375rem .5rem; font-size: 1rem; } @media (min-width: 640px) { .combat-form .editor-input { font-size: .8125rem; } } .combat-form .field-label { margin-bottom: .125rem; }`],

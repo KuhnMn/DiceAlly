@@ -13,9 +13,10 @@ import { UiIconComponent } from '../ui-icon.component';
     '[class.bg-secondary-container]': 'hidden()',
     '(click)': 'toggle($event)',
   },
-  template: `<app-ui-icon [name]="hidden() ? 'eye-off' : 'eye'" />`,
+  template: `<app-ui-icon [name]="hidden() ? 'eye-off' : 'eye'" /> @if (labelled()) { {{ hidden() ? 'Hidden on sheet' : 'Visible on sheet' }} }`,
 })
 export class EntryVisibilityComponent {
+  readonly labelled = input(false);
   readonly entries = input.required<readonly ViewerEntryVisibility[]>();
   readonly edited = output<void>();
   hidden() { return this.entries().length > 0 && this.entries().every(entry => entry.hidden === true); }

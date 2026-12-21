@@ -1,0 +1,77 @@
+/* Projected controls belong to several components. Scope shared rules to the Creator toolbar and panels. */
+.entry-tools {
+  gap: .375rem;
+  padding-block: .25rem;
+}
+.entry-tools :is(.annotation-button, button.dense-description, button.combat-tool-button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .375rem;
+  min-height: 2.25rem;
+  padding: .375rem .625rem;
+  font-size: .8125rem;
+  border: 1px solid var(--md-sys-color-outline-variant);
+  border-radius: .5rem;
+}
+.entry-tools button[aria-pressed="true"] {
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  border-color: var(--md-sys-color-secondary);
+}
+.entry-tools button:disabled { opacity: .5; }
+.entry-tools button:focus-visible, .annotation-panel button:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: 2px;
+}
+app-entry-annotations-editor .annotation-panel {
+  container-type: inline-size;
+}
+.annotation-panel .entry-card {
+  border-inline-start: 3px solid var(--md-sys-color-primary);
+  border-radius: .5rem;
+  background: var(--md-sys-color-surface-container-low);
+  padding: .5rem;
+}
+.annotation-panel .tracker-fields, .annotation-panel .resource-fields {
+  display: grid;
+  align-items: end;
+  gap: .5rem;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, .8fr) minmax(0, 1.2fr);
+}
+.annotation-panel .resource-fields { grid-template-columns: minmax(0,1fr) 6rem auto; }
+.resource-fields label { min-width: 0; }
+.entry-remove {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: .375rem;
+  color: var(--md-sys-color-on-surface-variant);
+}
+.entry-remove:hover { color: var(--md-sys-color-error); }
+
+@container (max-width: 44rem) {
+  .annotation-panel .tracker-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .annotation-panel .bonus-fixed { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@container (max-width: 32rem) {
+  .annotation-panel .tracker-fields { grid-template-columns: minmax(0, 1fr); }
+  .annotation-panel .resource-fields { grid-template-columns: minmax(0, 1fr) auto; }
+  .resource-fields label:first-child { grid-column: 1 / -1; }
+  .annotation-panel .bonus-configuration { flex-wrap: wrap; }
+  .annotation-panel .entry-card .bonus-configuration .bonus-config-field { flex-basis: 100%; }
+  app-entry-annotations-editor .annotation-panel :is(button, summary, .sheet-access) { min-height: 2.75rem; }
+  .annotation-panel .entry-remove { width: 2.75rem; }
+  app-entry-annotations-editor section.annotation-panel .entry-card .editor-input:where(input, select, textarea) {
+    min-height: 2.75rem !important;
+    font-size: 1rem !important;
+  }
+}
+@media (max-width: 640px), (pointer: coarse) {
+  .entry-tools :is(.annotation-button, button.dense-description, button.combat-tool-button, app-info-button > button),
+  app-entry-annotations-editor .annotation-panel :is(button, summary, .sheet-access) { min-height: 2.75rem; }
+  .entry-tools app-info-button > button, .annotation-panel .entry-remove { min-width: 2.75rem; }
+  .entry-tools > label > input[type="number"] { min-height: 2.75rem !important; font-size: 1rem !important; }
+}
