@@ -1,0 +1,1 @@
+function e(r){return r.split(":").map(n=>n.trim()).filter(Boolean)}function s(r){return[...new Set(r.flatMap(e))]}function i(r,n){if(!n.length)return!0;if(!r.includes(":"))return n.includes(r);let t=e(r);return t.length>0&&t.every(o=>n.includes(o))}export{s as a,i as b};
