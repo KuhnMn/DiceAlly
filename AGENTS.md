@@ -33,6 +33,12 @@
 - A Git tag alone is not a GitHub Release. If GitHub authentication or network access prevents release creation, report the incomplete step explicitly and retain the correct tag/source identity for retrying it.
 - After each release, always tell the user the **current version**, along with the published URL and any incomplete release step.
 
+## Beta deployment
+
+- Publish compatible UI changes directly to the `beta` source branch and the separate GitHub Pages beta. Publish breaking changes only when the user explicitly requests it.
+- Beta shares the live Firebase project, accounts, and cloud character data. Keep pending changes that need approval out of automatic beta releases and build from a clean checkout of the intended release commit.
+- Use `npm run deploy -- --beta` and a SemVer prerelease such as `2.18.0-beta.5`. Verify the deployment in `KuhnMn/DiceAlly-Beta` and the prerelease in `KuhnMn/DiceAlly`. The [Pages deployment guide](docs/migration/GITHUB_PAGES_DEPLOYMENT.md#beta) contains the setup.
+
 ## Keep verification proportional
 
 - `npm test` runs the small core safety group. It is not full product coverage.
