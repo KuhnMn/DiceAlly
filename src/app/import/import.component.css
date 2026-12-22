@@ -1,3 +1,4 @@
+app-library-navigation { margin-top: 0; padding-top: .75rem; }
 /* Import component styles */
 
 .upload-mobile {
@@ -6,21 +7,14 @@
 
 @media (max-width: 639px) {
 	.home-screen {
-		margin-block: 1rem;
+		margin-block: .25rem 1rem;
 		padding: .75rem;
 	}
-
-	.library-shortcuts { gap: .5rem; margin-bottom: 1.25rem; }
-	.library-shortcuts > a { padding: .75rem; gap: .75rem; }
-	.library-shortcuts h2 { font-size: 1rem; }
-	.library-shortcuts p { font-size: .75rem; }
-	.library-shortcuts a > div > span { margin-top: .5rem; font-size: .75rem; }
 
 	.character-library { margin-bottom: 1.5rem; }
 	.library-header { gap: .75rem; }
 	.library-heading { width: 100%; gap: .5rem; }
 	.library-heading > h2 { font-size: 1.5rem; margin: 0; }
-	.library-heading > p { margin: 0; font-size: .75rem; }
 	.library-heading nav { width: 100%; margin: 0; }
 	.library-heading nav a {
 		display: inline-flex;
@@ -74,20 +68,4 @@
 	.upload-mobile {
 		display: block;
 	}
-}
-
-.game-data-setup {
-	order: -1;
-	grid-column: 1 / -1;
-	border: 2px solid var(--md-sys-color-error);
-	background: var(--md-sys-color-error-container);
-	color: var(--md-sys-color-on-error-container);
-}
-
-.game-data-setup-action {
-	min-height: 2.5rem;
-	padding-inline: .75rem;
-	border-radius: .5rem;
-	background: var(--md-sys-color-on-error-container);
-	color: var(--md-sys-color-error-container);
 }

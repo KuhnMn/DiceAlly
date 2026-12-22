@@ -52,6 +52,7 @@ export class App {
     this.scrollLock.unlock();
   }
 
+  readonly homeOpen = signal(false);
   readonly sheetOpen = signal(false);
   private hadAccess = false;
   constructor() {
@@ -61,6 +62,7 @@ export class App {
       if (!(event instanceof NavigationEnd)) return;
       const path = event.urlAfterRedirects.split('?')[0];
       this.aboutPage.set(path === '/about');
+      this.homeOpen.set(path.split('#')[0] === '/');
       this.sheetOpen.set(/^\/(?:sheet|tutorial\/sheet|characters\/(?!new(?:\/|$))[^/]+|shared-characters\/[^/]+\/[^/]+)\/?$/.test(path));
       if (this.characterStore.practiceCharacter() && path !== '/tutorial/sheet') {
         this.characterStore.clearNativeContext();

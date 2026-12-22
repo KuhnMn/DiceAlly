@@ -6,39 +6,66 @@ import { CharacterLibraryService } from '../character-library.service';
 
 @Component({
   selector: 'app-sync-status',
-  host: { '[class.compact]': 'compact()', '[class.details-open]': 'detailsOpen()' },
+  host: {
+    '[class.compact]': 'compact()', '[class.details-open]': 'detailsOpen()',
+    '(window:online)': 'offline.set(false)', '(window:offline)': 'offline.set(true)',
+  },
   styles: [`
-    .sync-details.details-hidden { display: none; }
-    @media (min-width: 1280px) {
-      .sync-details.details-hidden { display: block; }
-      .sync-summary { display: none; }
+    .sync-summary { display: none; }
+    .sync-details { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+    .sync-details button { min-height: 2.75rem; }
+    .sync-state { display: flex; align-items: center; gap: .5rem; min-width: 0; font-weight: 600; }
+    .sync-state app-ui-icon { font-size: 1.125rem; color: var(--md-sys-color-primary); }
+    .sync-error, .sync-error app-ui-icon { color: var(--md-sys-color-error); }
+    @media (max-width: 1279px) {
+      :host(.compact) .sync-summary { display: flex; }
+      :host(.compact) .sync-details .sync-state,
+      :host(.compact:not(.details-open)) .sync-details { display: none; }
+      :host(.compact) .sync-details { padding-block: .5rem; border-top: 1px solid var(--md-sys-color-outline-variant); }
+    }
+    @media (max-width: 639px) {
+      .sync-details .account { order: -1; width: 100%; }
+      .sync-details button { flex: 1 0 auto; }
     }
   `],
   imports: [UiIconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="mx-3 mb-3 rounded-lg bg-secondary-container text-on-secondary-container px-3 py-2 text-sm" aria-label="Character synchronization">
+    <section class="mx-3 rounded-xl border border-outline-variant bg-surface-container-low px-3 text-sm text-on-surface"
+      [class.mb-3]="!compact()" aria-label="Character synchronization">
+      @let state = status();
       @if (compact()) {
-        <button type="button" class="sync-summary flex min-h-9 w-full items-center justify-between gap-2 text-left text-xs" [attr.aria-expanded]="detailsOpen()" (click)="detailsOpen.set(!detailsOpen())">
-          <span role="status" [title]="lastSyncTitle()">{{ sync.busy() || sync.settings.busy() ? 'Syncing…' : sync.conflicts().length ? 'Sync conflicts: ' + sync.conflicts().length : sync.error() || sync.settings.error() ? 'Saved locally · Sync needs attention' : sync.pending() + sync.settings.pending() ? 'Pending changes: ' + (sync.pending() + sync.settings.pending()) : lastSyncText() }}</span>
-          <span>{{ detailsOpen() ? 'Hide' : 'Details' }}</span>
+        <button type="button" class="sync-summary min-h-12 w-full items-center justify-between gap-2 text-left text-[.8125rem]"
+          [attr.aria-expanded]="detailsOpen()" aria-controls="sync-controls" (click)="detailsOpen.set(!detailsOpen())">
+          <span role="status" class="sync-state" [class.sync-error]="attention()" [title]="lastSyncTitle()">
+            <app-ui-icon [name]="state.icon" [class.animate-spin]="state.icon === 'loader'" />{{ state.text }}
+          </span>
+          <span class="flex items-center gap-1 text-xs text-on-surface-variant">{{ detailsOpen() ? 'Hide' : 'Details' }}
+            <app-ui-icon name="chevron-down" [class.rotate-180]="detailsOpen()" />
+          </span>
         </button>
       }
-      <div [class.details-hidden]="compact() && !detailsOpen()" class="sync-details">
-      <div class="flex flex-wrap items-center gap-2">
-        @if (sync.busy() || sync.settings.busy()) { <app-ui-icon name="loader" class="animate-spin sm:!inline-flex" [class.hidden]="compact()" /> }
-        <span role="status" [title]="lastSyncTitle()" [class.hidden]="compact()" class="sm:!inline">{{ sync.busy() || sync.settings.busy() ? 'Syncing…' : sync.error() || sync.settings.error() ? 'Saved Locally · Sync Needs Attention' : sync.pending() + sync.settings.pending() ? 'Pending Changes: ' + (sync.pending() + sync.settings.pending()) : lastSyncText() }}</span>
-        <button class="rounded-lg px-3 py-1 bg-primary text-on-primary disabled:opacity-50" [disabled]="sync.busy()" (click)="sync.sync()">Sync Now</button>
+      <div class="sync-details py-1.5" id="sync-controls">
+        <span role="status" class="sync-state" [class.sync-error]="attention()" [title]="lastSyncTitle()">
+          <app-ui-icon [name]="state.icon" [class.animate-spin]="state.icon === 'loader'" />{{ state.text }}
+        </span>
+        <button class="rounded-lg px-3 py-1 bg-secondary-container text-on-secondary-container disabled:opacity-50" [disabled]="busy() || offline()" (click)="sync.sync()">{{ failed() ? 'Retry Sync' : 'Sync Now' }}</button>
         @if (sync.conflicts().length) {
           <button class="rounded-lg px-3 py-1 bg-surface text-on-surface" (click)="expanded.set(!expanded())">{{ expanded() ? 'Hide Conflicts' : 'Resolve Conflicts' }} ({{ sync.conflicts().length }})</button>
         }
-        <span class="min-w-0 truncate text-xs sm:ml-auto" [title]="account.user()?.email || ''">{{ account.user()?.email }}</span>
+        <span class="account min-w-0 truncate text-xs text-on-surface-variant sm:ml-auto" [title]="account.user()?.email || ''">{{ account.user()?.email }}</span>
         <button class="shrink-0 rounded-lg px-3 py-1 bg-surface text-on-surface" (click)="signOut.emit()">Sign Out</button>
+        @if (pending() || attention() || offline()) {
+          <p class="w-full text-xs text-on-surface-variant">
+            @if (pending()) { Pending · Characters {{ sync.pending() }} · Settings {{ sync.settings.pending() }} }
+            @if (offline()) { Sync resumes when you reconnect. }
+            @if (sync.lastSuccessfulSync() !== null) { <span class="block">{{ lastSyncTitle() }}</span> }
+          </p>
+        }
       </div>
-      </div>
-      @if (sync.error()) { <p class="mt-2 text-xs" role="alert">{{ sync.error() }}</p> }
-      @if (sync.settings.error()) { <p class="mt-2 text-xs" role="alert">{{ sync.settings.error() }}</p> }
-      @if (expanded()) {
+      @if (sync.error()) { <p class="pb-2 text-xs text-error wrap-anywhere" role="alert">{{ sync.error() }}</p> }
+      @if (sync.settings.error()) { <p class="pb-2 text-xs text-error wrap-anywhere" role="alert">{{ sync.settings.error() }}</p> }
+      @if (expanded() && sync.conflicts().length) {
         <p class="mt-3 text-xs">Both versions remain stored until you choose. Reopen an already open sheet or editor after choosing a version.</p>
         @for (record of sync.conflicts(); track record.id) {
           <article class="mt-2 rounded-lg bg-surface p-3 text-on-surface">
@@ -63,6 +90,20 @@ export class SyncStatusComponent implements OnDestroy {
   readonly signOut = output<void>();
   readonly sync = inject(CharacterSyncService);
   readonly expanded = inject(CharacterLibraryService).showSyncConflicts;
+  readonly offline = signal(typeof navigator !== 'undefined' && navigator.onLine === false);
+  readonly busy = computed(() => this.sync.busy() || this.sync.settings.busy());
+  readonly pending = computed(() => this.sync.pending() + this.sync.settings.pending());
+  readonly failed = computed(() => !!(this.sync.error() || this.sync.settings.error()));
+  readonly attention = computed(() => !!this.sync.conflicts().length || this.failed());
+  readonly status = computed(() => {
+    const conflicts = this.sync.conflicts().length;
+    if (conflicts) return { icon: 'info', text: conflicts === 1 ? '1 sync conflict' : conflicts + ' sync conflicts' };
+    if (this.offline()) return { icon: 'info', text: this.pending() ? 'Offline · ' + this.pending() + ' pending' : 'Offline · Sync paused' };
+    if (this.failed()) return { icon: 'info', text: 'Sync needs attention' };
+    if (this.busy()) return { icon: 'loader', text: 'Syncing…' };
+    if (this.pending()) return { icon: 'info', text: this.pending() === 1 ? '1 change pending' : this.pending() + ' changes pending' };
+    return { icon: this.sync.lastSuccessfulSync() === null ? 'info' : 'circle-check', text: this.lastSyncText() };
+  });
   private readonly now = signal(Date.now());
   private readonly clock = setInterval(() => this.now.set(Date.now()), 10_000);
   readonly lastSyncTitle = computed(() => {
@@ -71,9 +112,9 @@ export class SyncStatusComponent implements OnDestroy {
   });
   readonly lastSyncText = computed(() => {
     const time = this.sync.lastSuccessfulSync();
-    if (time === null) return 'Not Synced Yet';
+    if (time === null) return 'Waiting for first sync';
     const minutes = Math.floor(Math.max(0, this.now() - time) / 60_000);
-    return minutes < 1 ? 'Last Synced Just Now' : minutes < 60 ? `Last Synced ${minutes} Min Ago` : `Last Synced at ${new Date(time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+    return minutes < 1 ? 'Synced just now' : minutes < 60 ? `Synced ${minutes} min ago` : `Synced ${new Date(time).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`;
   });
   ngOnDestroy() { clearInterval(this.clock); }
 }

@@ -119,7 +119,7 @@ export const tutorialTopics = [
     ['Bastions', 'Configure a bastion and its entries in the Creator. Open the Bastions tab during play if it is enabled in Sheet Settings.'],
   ] },
   { id: 'library', title: 'Game Data, Library & Sharing', entries: [
-    ['Game data', 'Install or update rules under Manage Game Data. Review the progress and any file warnings there. Homebrew and prerelease supplements can be added by link or file. Use the book filter to control which sources appear.'],
+    ['Game data', 'Open the Game Data tab to install or update rules. Review the progress and any file warnings there. Homebrew and prerelease supplements can be added by link or file. Use the book filter to control which sources appear.'],
     ['Import and export', 'Import a JSON file from the character library. Share / Export downloads JSON or duplicates a character. Copy on a shared card creates your own independent character.'],
     ['Share codes and sync', 'Manage Access creates one-time codes and changes active permissions. View Only allows temporary sheet changes, Can Edit allows shared saves, and Import as New creates an independent copy. Use Reload Latest when a newer shared version is available.'],
   ] },

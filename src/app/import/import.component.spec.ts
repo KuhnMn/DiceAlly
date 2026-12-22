@@ -43,6 +43,21 @@ describe('Character library loading indicators', () => {
     return { fixture, component: fixture.componentInstance, library, router: TestBed.inject(Router) };
   }
 
+  it('keeps one navigation link per library and offers setup only when needed', () => {
+    const { fixture, component } = setup();
+    const root: HTMLElement = fixture.nativeElement;
+    component.gameDataStatus.set('ready');
+    fixture.detectChanges();
+    expect(root.querySelectorAll('a[href="/compendium"]')).toHaveLength(1);
+    expect(root.querySelectorAll('a[href="/content"]')).toHaveLength(1);
+    for (const status of ['missing', 'outdated'] as const) {
+      component.gameDataStatus.set(status);
+      fixture.detectChanges();
+      expect(root.querySelector('.home-screen a[href="/content"]')?.textContent)
+        .toContain(status === 'missing' ? 'Import Game Data' : 'Update Game Data');
+    }
+  });
+
   it('shows loading instead of an empty library until summaries arrive', async () => {
     let finish!: (value: typeof character[]) => void;
     const { fixture, component } = setup(vi.fn(() => new Promise<typeof character[]>(resolve => finish = resolve)));

@@ -25,36 +25,16 @@ import { hasOpenedTutorial } from '../tutorial/tutorial-visit';
     <app-library-navigation />
     <main class="home-screen max-w-[1000px] mx-auto mb-8 p-4">
       @let dataStatus = gameDataStatus();
-      @let setupNeeded = dataStatus === 'missing' || dataStatus === 'outdated';
-      <section aria-label="Explore your library" class="library-shortcuts mb-6 grid gap-3 sm:grid-cols-2">
-        <a routerLink="/compendium" class="flex min-w-0 items-start gap-3 rounded-xl border border-outline-variant bg-primary-container p-4 text-on-primary-container hover:brightness-110 focus-visible:outline-2 focus-visible:outline-primary">
-          <app-ui-icon name="book" class="mt-1 shrink-0 text-2xl" />
-          <div><h2 class="text-lg font-bold">Explore the Compendium</h2><p class="mt-1 text-sm">Look up classes, spells, species and rules from your library.</p><span class="mt-3 inline-flex items-center gap-1 text-sm font-semibold">Browse Categories <app-ui-icon name="right" /></span></div>
+      @if (dataStatus === 'missing' || dataStatus === 'outdated') {
+        <a routerLink="/content" class="mb-4 flex items-center gap-3 rounded-xl bg-primary-container p-3 text-on-primary-container hover:brightness-110 focus-visible:outline-2 focus-visible:outline-primary">
+          <app-ui-icon name="stack" class="text-xl" />
+          <span class="min-w-0 flex-1">
+            <strong class="block text-sm">{{ dataStatus === 'missing' ? 'Import Game Data' : 'Update Game Data' }}</strong>
+            <span class="block text-xs">{{ dataStatus === 'missing' ? 'Add rules for the Class Wizard, spells and features.' : 'Refresh your library to use it in the Creator.' }}</span>
+          </span>
+          <app-ui-icon name="right" />
         </a>
-        <a routerLink="/content" class="flex min-w-0 items-start gap-3 rounded-xl border p-4 hover:brightness-110 focus-visible:outline-2 focus-visible:outline-primary"
-          [class.game-data-setup]="setupNeeded"
-          [class.border-outline-variant]="!setupNeeded"
-          [class.bg-surface-container]="!setupNeeded">
-          <app-ui-icon [name]="setupNeeded ? 'info' : 'stack'" class="mt-1 shrink-0 text-2xl" />
-          <div class="min-w-0 flex-1">
-            <h2 class="text-lg font-bold">
-              {{ dataStatus === 'missing' ? 'Game Data Required' : dataStatus === 'outdated' ? 'Game Data Update Required' : 'Manage Game Data' }}
-            </h2>
-            <p class="mt-1 text-sm">
-              @switch (dataStatus) {
-                @case ('missing') { No game data installed. Import the rules to use the Class Wizard and add classes, spells, and features from the library. }
-                @case ('outdated') { Update your installed game data to use it in the Creator and Class Wizard. }
-                @default { Install or update your rules library and add homebrew files. }
-              }
-            </p>
-            <span class="mt-3 inline-flex items-center gap-1 text-sm font-semibold"
-              [class.game-data-setup-action]="setupNeeded">
-              {{ dataStatus === 'missing' ? 'Import Game Data' : dataStatus === 'outdated' ? 'Update Game Data' : 'Manage Library' }}
-              <app-ui-icon name="right" />
-            </span>
-          </div>
-        </a>
-      </section>
+      }
       @if (copyMessage(); as message) { <p role="status" class="mb-4 rounded-lg bg-secondary-container p-3 text-sm text-on-secondary-container">{{ message }}</p> }
       @if (!tutorialOpened) {
         <a routerLink="/tutorial" class="mb-6 flex items-center gap-3 rounded-xl border border-outline-variant bg-surface-container p-3 hover:bg-surface-container-high">
@@ -72,7 +52,6 @@ import { hasOpenedTutorial } from '../tutorial/tutorial-visit';
           <div class="library-header flex flex-col sm:flex-row justify-between items-start mb-4">
             <div class="library-heading flex flex-col items-start justify-between">
               <h2 id="character-library-title" class="text-3xl font-bold mb-2">Your Characters</h2>
-              <p class="text-on-surface-variant mb-4">Saved on this device and synced with your account</p>
               @if (creatorAvailable || tutorialOpened) {
                 <nav aria-label="Character library actions" class="flex flex-wrap gap-2 mb-4">
                   @if (creatorAvailable) {
@@ -109,7 +88,7 @@ import { hasOpenedTutorial } from '../tutorial/tutorial-visit';
             </div>
           } @else if (!loadingCharacters()) {
             <div class="bg-surface-container-low p-6 rounded-lg text-center">
-              <p class="text-on-surface-variant">No saved characters yet. Import or create one below.</p>
+              <p class="text-on-surface-variant">No saved characters yet. Create one above or import one below.</p>
             </div>
           }
         </section>
@@ -379,7 +358,7 @@ export class ImportComponent {
     if (typeof indexedDB !== 'undefined') {
       void activeContentRevision(new IndexedDbContentCache()).then(revision => {
         this.gameDataStatus.set(!revision ? 'missing' : requiresContentReimport(revision) ? 'outdated' : 'ready');
-      }).catch(() => { /* Keep the general card when storage cannot be read. */ });
+      }).catch(() => { /* Keep the Game Data tab available without guessing the installation state. */ });
     }
     this.router.events.pipe(takeUntilDestroyed()).subscribe(event => {
       if (event instanceof NavigationStart) {
