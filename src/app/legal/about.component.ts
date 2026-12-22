@@ -37,7 +37,7 @@ export class AboutComponent implements OnInit {
 
   readNotices(open: boolean) {
     if (!open || this.notices()) return;
-    fetch('3rdpartylicenses.txt?v=' + version)
+    fetch('third-party-notices.txt?v=' + version)
       .then(response => response.ok ? response.text() : '')
       .then(text => this.notices.set(text))
       .catch(() => this.notices.set(''));

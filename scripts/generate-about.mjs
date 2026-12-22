@@ -41,4 +41,4 @@ const notices = [
   read('schemas/5etools/NOTICE.md'),
   'Icon notices — Lucide and Feather\nhttps://lucide.dev/license\n\n' + read('scripts/notices/lucide.txt'),
 ];
-writeFileSync(join(root, 'public/3rdpartylicenses.txt'), notices.join('\n\n' + '-'.repeat(72) + '\n\n') + '\n');
+writeFileSync(join(root, 'public/third-party-notices.txt'), notices.join('\n\n' + '-'.repeat(72) + '\n\n') + '\n');

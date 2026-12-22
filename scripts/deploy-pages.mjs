@@ -35,7 +35,8 @@ run('scripts/generate-content-schemas.mjs');
 run('scripts/generate-about.mjs', ['--release']);
 run('node_modules/@angular/cli/bin/ng.js', ['build', '--configuration=production', `--base-href=${baseHref}`, `--output-path=${outputRoot}`]);
 // Ship the CLI's actual dependency report alongside supplemental notices.
-appendFileSync(`${output}/3rdpartylicenses.txt`, '\nAngular build report\n' + readFileSync(`${outputRoot}/3rdpartylicenses.txt`, 'utf8'));
+if (!readFileSync(`${output}/third-party-notices.txt`, 'utf8').includes('Firebase JavaScript SDK')) throw new Error('Missing supplemental license notices');
+appendFileSync(`${output}/third-party-notices.txt`, '\nAngular build report\n' + readFileSync(`${outputRoot}/3rdpartylicenses.txt`, 'utf8'));
 // Keep assets from prior releases for still-open tabs. Only a new beta can start without gh-pages.
 const preparingBeta = beta && args.includes('--prepare-only');
 const previousRef = beta && !preparingBeta ? spawnSync('git', ['ls-remote', '--exit-code', target, 'refs/heads/gh-pages'], { cwd: root, stdio: 'inherit' }) : undefined;
