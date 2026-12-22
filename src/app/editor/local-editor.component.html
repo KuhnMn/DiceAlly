@@ -67,9 +67,21 @@
     </app-info-button>
     <app-scroll-to-top class="in-navigation" [target]="tabContent" [navigation]="pageNavigation" [page]="page" />
   </div>
-  <nav [appScrollableTabs]="page" class="max-lg:!hidden mb-3 sm:border-b-2 border-outline-variant" aria-label="Character editor pages">
-    @for (title of pages; track title; let i = $index) {
-      <button type="button" class="px-3 py-3 text-sm font-semibold border-b-4 -mb-0.5 transition-colors hover:bg-surface-container" [class.border-primary]="page === i" [class.text-primary]="page === i" [class.border-transparent]="page !== i" [class.text-on-surface-variant]="page !== i" [attr.aria-current]="page === i ? 'page' : null" (click)="setPage(i)">{{ title }}@if (title === 'Proficiencies & More') { <span class="block text-[10px] font-normal mt-1">Languages &amp; Advantages</span> }@if (title === 'Feature (Re-)Sources') { <span class="block text-[10px] font-normal mt-1">Spell Slots</span> }</button>
+  <nav class="creator-register" aria-label="Character editor pages">
+    @for (group of register(); track group.title) {
+      <div class="register-group">
+        <h2>{{ group.title }}</h2>
+        @for (row of group.rows; track row.page) {
+          <button type="button" [attr.aria-current]="page === row.index ? 'page' : null"
+            [disabled]="busy()" [title]="row.page" [attr.aria-label]="row.page"
+            (click)="selectRegisterPage(row.index)">
+            <app-ui-icon [name]="row.icon" />
+            <span class="short-name">{{ row.short }}</span>
+            <span class="full-name">{{ row.page }}</span>
+            @if (row.total !== '') { <span class="total">{{ row.total }}</span> }
+          </button>
+        }
+      </div>
     }
   </nav>
 

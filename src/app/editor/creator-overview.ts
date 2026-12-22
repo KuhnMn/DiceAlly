@@ -9,49 +9,49 @@ import { readWizardValue } from './wizard-prefill';
 
 export interface CreatorTarget { page: EditorPage; section?: string; field?: 'name' | 'maxHp'; }
 
-export const PAGE_GUIDE: Record<EditorPage, { icon: string; edit: string; wizard: string }> = {
+export const PAGE_GUIDE: Record<EditorPage, { short: string; icon: string; edit: string; wizard: string }> = {
   'Basic Info': {
-    icon: 'head', edit: 'Enter a name and base scores. Open Class, Level & HP to edit classes or health. Values shows how bonuses and equipment affect your totals.',
+    short: 'Basic Info', icon: 'head', edit: 'Enter a name and base scores. Open Class, Level & HP to edit classes or health. Values shows how bonuses and equipment affect your totals.',
     wizard: 'The wizard uses your scores for its preview. Applying it can replace displayed library classes and background, and prefill HP and hit dice. Review the changes before applying.'
   },
   'Proficiencies & More': {
-    icon: 'tally', edit: 'Tap a skill circle to change training. Enter only extra modifiers under Manual bonus. Saving throws can include equipped items.',
+    short: 'Proficiencies', icon: 'tally', edit: 'Tap a skill circle to change training. Enter only extra modifiers under Manual bonus. Saving throws can include equipped items.',
     wizard: 'Review suggested skills, saves and languages. You can adjust them here after applying the wizard.'
   },
   'Feature (Re-)Sources': {
-    icon: 'stack', edit: 'Group features and spells by source. Choose their abilities, set up shared resources and manage spell slots here.',
+    short: 'Sources', icon: 'stack', edit: 'Group features and spells by source. Choose their abilities, set up shared resources and manage spell slots here.',
     wizard: 'Check the proposed sources and slot pools before applying. Review custom resources and their links separately.'
   },
   'Species & Features': {
-    icon: 'list', edit: 'Choose a species, then browse the feature types. Open an entry to add trackers, notes or a combat shortcut.',
+    short: 'Features', icon: 'sparkles', edit: 'Choose a species, then browse the feature types. Open an entry to add trackers, notes or a combat shortcut.',
     wizard: 'The wizard can prefill species and features. Check any remaining choices and set up stat bonuses in Basic Info.'
   },
   'Spells': {
-    icon: 'book', edit: 'Add spells to your list, then prepare them from Available spells. Use the spellbook control for sources with a spellbook.',
+    short: 'Spells', icon: 'book', edit: 'Add spells to your list, then prepare them from Available spells. Use the spellbook control for sources with a spellbook.',
     wizard: 'The wizard can suggest a spell list and slots. Check your prepared selection separately.'
   },
   'Items': {
-    icon: 'box', edit: 'Add equipment and set quantity, equipped status and attunement. Check Values for the effect on armor class and saves.',
+    short: 'Items', icon: 'backpack', edit: 'Add equipment and set quantity, equipped status and attunement. Check Values for the effect on armor class and saves.',
     wizard: 'Choose starting equipment yourself after class setup.'
   },
   'Companions': {
-    icon: 'head', edit: 'Add creatures and objects you want to track on the sheet. Open an entry to customize it.',
+    short: 'Companions', icon: 'hand', edit: 'Add creatures and objects you want to track on the sheet. Open an entry to customize it.',
     wizard: 'Add companions here when relevant to your character.'
   },
   'Bastions': {
-    icon: 'stack', edit: 'Add facilities or a floor plan if your campaign uses bastions.',
+    short: 'Bastions', icon: 'crown', edit: 'Add facilities or a floor plan if your campaign uses bastions.',
     wizard: 'Bastions are optional and managed separately from class setup.'
   },
   'Combat': {
-    icon: 'swords', edit: 'Bookmark entries from other pages or create custom actions. Review changed suggestions before updating linked actions.',
+    short: 'Combat', icon: 'swords', edit: 'Bookmark entries from other pages or create custom actions. Review changed suggestions before updating linked actions.',
     wizard: 'After a level change, check your shortcuts and add the actions you use most.'
   },
   'Notes': {
-    icon: 'file', edit: 'Keep general notes here. For a note about a specific spell or feature, open that entry and choose Notes.',
+    short: 'Notes', icon: 'file', edit: 'Keep general notes here. For a note about a specific spell or feature, open that entry and choose Notes.',
     wizard: 'You manage these notes independently of the wizard.'
   },
   'Sheet Settings': {
-    icon: 'eye', edit: 'Choose which pages you see during play. Hiding a page keeps its contents.',
+    short: 'Settings', icon: 'eye', edit: 'Choose which pages you see during play. Hiding a page keeps its contents.',
     wizard: 'You control the sheet layout independently of your class choices.'
   }
 };
@@ -76,7 +76,7 @@ export function creatorPages(sheet: ExportedCharacter, helpers: CharacterHelpers
     'Notes': sheet.notes?.length ?? 0,
     'Sheet Settings': ''
   };
-  const rows = EDITOR_PAGES.map((page, index) => ({ page, index, icon: PAGE_GUIDE[page].icon, total: totals[page] }));
+  const rows = EDITOR_PAGES.map((page, index) => ({ page, index, icon: PAGE_GUIDE[page].icon, short: PAGE_GUIDE[page].short, total: totals[page] }));
   return [
     { title: 'Character', rows: rows.slice(0, 3) },
     { title: 'Abilities & equipment', rows: rows.slice(3, 7) },

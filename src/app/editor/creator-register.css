@@ -1,0 +1,87 @@
+.creator-register { display: none; }
+@media (min-width: 1024px) {
+  .creator-register {
+    display: grid;
+    grid-template-columns: 1fr 1.25fr repeat(4, 1fr) 1.25fr repeat(4, 1fr);
+    gap: 3px;
+    margin-bottom: .875rem;
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  }
+  .register-group { display: contents; }
+  .register-group h2, .full-name, .total { display: none; }
+  .creator-register button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .3rem;
+    min-height: 3.75rem;
+    padding: .375rem .125rem;
+    background: var(--md-sys-color-surface-container-low);
+    color: var(--md-sys-color-on-surface-variant);
+    border-radius: .75rem .75rem 0 0;
+    border: 1px solid var(--md-sys-color-outline-variant);
+    border-bottom: 0;
+    font-size: .75rem;
+    font-weight: 600;
+    line-height: 1.25;
+    cursor: pointer;
+  }
+  .creator-register app-ui-icon { font-size: 1.125rem; flex-shrink: 0; }
+  .creator-register button:hover { background: var(--md-sys-color-surface-container-high); }
+  .creator-register button:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: -3px; }
+  .creator-register button[aria-current] {
+    background: var(--md-sys-color-secondary-container);
+    color: var(--md-sys-color-on-secondary-container);
+    border-color: var(--md-sys-color-primary);
+    box-shadow: inset 0 3px var(--md-sys-color-primary);
+  }
+}
+@media (min-width: 1500px) {
+  main { display: flow-root; }
+  /* A negative outer margin keeps the register entirely outside the centered sheet. */
+  .creator-register {
+    display: block;
+    position: sticky;
+    top: 1rem;
+    float: left;
+    width: 230px;
+    margin: -3.75rem 0 0 -242px;
+    max-height: calc(100dvh - 5rem);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    border: 0;
+    border-right: 2px solid var(--md-sys-color-outline-variant);
+  }
+  .register-group { display: grid; gap: .25rem; }
+  .register-group + .register-group { margin-top: .875rem; }
+  .register-group h2 {
+    display: block;
+    padding: .3rem 0 .25rem 1.25rem;
+    color: var(--md-sys-color-primary);
+    font-size: .6875rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .075em;
+  }
+  .creator-register button {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: .5rem;
+    margin-left: .625rem;
+    min-height: 2.75rem;
+    padding: .375rem .625rem;
+    border-radius: .75rem 0 0 .75rem;
+    border-bottom: 1px solid var(--md-sys-color-outline-variant);
+    border-right: 0;
+    font-size: .8125rem;
+    text-align: left;
+  }
+  .creator-register button[aria-current] {
+    margin-left: 0;
+    box-shadow: inset 4px 0 var(--md-sys-color-primary);
+  }
+  .short-name { display: none; }
+  .full-name { display: block; overflow-wrap: anywhere; }
+  .total { display: block; margin-left: auto; font-size: .75rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+}

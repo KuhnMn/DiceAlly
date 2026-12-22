@@ -213,9 +213,15 @@ describe('Basic Info editor', () => {
   it('groups the editor into content pages with notes and sheet settings', async () => {
     const fixture = TestBed.createComponent(LocalEditorComponent); await fixture.whenStable();
     const editor = fixture.componentInstance;
-    expect(fixture.nativeElement.querySelectorAll('nav[aria-label="Character editor pages"] button')).toHaveLength(11);
+    const tabs = fixture.nativeElement.querySelectorAll('nav[aria-label="Character editor pages"] button') as NodeListOf<HTMLButtonElement>;
+    expect(Array.from(tabs, tab => tab.title)).toEqual(editor.pages);
+    editor.sheet.notes = [{ id: 1, title: 'Map', body: 'North' }];
+    editor.changed();
+    await fixture.whenStable();
+    expect(tabs[9].querySelector('.total')?.textContent).toBe('1');
     expect(fixture.nativeElement.querySelector('#new-hit-dice-total')).not.toBeNull();
-    editor.setPage(editor.pages.indexOf('Proficiencies & More')); fixture.changeDetectorRef.markForCheck(); await fixture.whenStable();
+    tabs[1].click(); await fixture.whenStable();
+    expect(tabs[1].getAttribute('aria-current')).toBe('page');
     expect(fixture.nativeElement.querySelector('#skill-PERCEPTION')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('#save-wis')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('app-other-proficiencies')).not.toBeNull();

@@ -1,5 +1,5 @@
 import { CreatorOverviewComponent, OverviewView } from './creator-overview.component';
-import { CreatorTarget, PAGE_GUIDE } from './creator-overview';
+import { creatorPages, CreatorTarget, PAGE_GUIDE } from './creator-overview';
 import { InfoButtonComponent } from '../info-button.component';
 import { CreatorSections, SectionPage } from './creator-section.component';
 import { BastionsEditorComponent } from './bastions-editor.component';
@@ -19,7 +19,6 @@ import { SharedCharacterBannerComponent } from '../characters/shared-character-b
 import { CharacterUpdateNoticeComponent } from '../characters/character-update-notice.component';
 import { ThemePickerComponent } from '../theme-picker.component';
 import { MobileSheetActionsComponent } from '../sheet/mobile-sheet-actions.component';
-import { ScrollableTabsDirective } from '../scrollable-tabs.directive';
 import { SwipePagesDirective } from '../sheet/swipe-pages.directive';
 import { AppDialogService } from '../services/app-dialog.service';
 import { MonstersEditorComponent } from './monsters-editor.component';
@@ -57,9 +56,9 @@ import { applyAbilityBonuses } from '../models/ability-score-bonuses';
 @Component({
   selector: 'app-local-editor',
   providers: [CreatorSections],
-  imports: [CreatorOverviewComponent, InfoButtonComponent, TutorialProgressComponent, BastionsEditorComponent, SheetSettingsEditorComponent, NotesEditorComponent, ScrollToTopComponent, SwipePagesDirective, CombatEditorComponent, CharacterUpdateNoticeComponent, SharedCharacterBannerComponent, UiIconComponent, ThemePickerComponent, MobileSheetActionsComponent, ScrollableTabsDirective, FormsModule, RouterLink, BasicInfoEditorComponent, AbilityScoresEditorComponent, ProficienciesEditorComponent, OtherProficienciesComponent, FeaturesEditorComponent, SpellsEditorComponent, SourceBookFilterComponent, ClassWizardComponent, SpeciesEditorComponent, ItemsEditorComponent, MonstersEditorComponent],
+  imports: [CreatorOverviewComponent, InfoButtonComponent, TutorialProgressComponent, BastionsEditorComponent, SheetSettingsEditorComponent, NotesEditorComponent, ScrollToTopComponent, SwipePagesDirective, CombatEditorComponent, CharacterUpdateNoticeComponent, SharedCharacterBannerComponent, UiIconComponent, ThemePickerComponent, MobileSheetActionsComponent, FormsModule, RouterLink, BasicInfoEditorComponent, AbilityScoresEditorComponent, ProficienciesEditorComponent, OtherProficienciesComponent, FeaturesEditorComponent, SpellsEditorComponent, SourceBookFilterComponent, ClassWizardComponent, SpeciesEditorComponent, ItemsEditorComponent, MonstersEditorComponent],
   templateUrl: './local-editor.component.html',
-  styleUrl: './editor.css',
+  styleUrls: ['./editor.css', './creator-register.css'],
 })
 export class LocalEditorComponent implements OnInit {
   private readonly dialogs = inject(AppDialogService);
@@ -96,6 +95,18 @@ export class LocalEditorComponent implements OnInit {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly sections = inject(CreatorSections);
   readonly sectionPages: readonly SectionPage[] = ['basic', 'proficiencies', 'sources'];
+  // Editor models mutate the draft in place. Refresh totals on edits and replacements only.
+  private readonly draftRevision = signal(0);
+  readonly register = computed(() => {
+    this.draftRevision();
+    return creatorPages(this.sheet, this.helpers);
+  });
+  selectRegisterPage(index: number) {
+    if (this.busy()) return;
+    this.setPage(index);
+    const form = this.host.nativeElement.querySelector<HTMLElement>('#basic-info');
+    if (form && form.getBoundingClientRect().top < 0) form.scrollIntoView?.({ block: 'start' });
+  }
   overview: OverviewView | null = null;
   get guide() { return PAGE_GUIDE[EDITOR_PAGES[this.page]]; }
   jumpTo(target: CreatorTarget) {
@@ -172,7 +183,7 @@ export class LocalEditorComponent implements OnInit {
     });
   }
 
-  changed() { applyAbilityBonuses(this.sheet); this.character.description = characterDescription(this.sheet, true); this.view.markForCheck(); this.message.set(''); this.error.set(''); }
+  changed() { this.draftRevision.update(n => n + 1); applyAbilityBonuses(this.sheet); this.character.description = characterDescription(this.sheet, true); this.view.markForCheck(); this.message.set(''); this.error.set(''); }
   canLeave() { return !this.unsaved || this.dialogs.confirm('You have unsaved changes. Leave without saving?', 'Unsaved Changes', 'Leave Without Saving'); }
   updateSharedAccess(role: AccessRole | null) {
     this.sharedRole.set(role);
@@ -233,6 +244,7 @@ export class LocalEditorComponent implements OnInit {
   }
 
   private resetInputs() {
+    this.draftRevision.update(n => n + 1);
     this.page = 0;
     this.sections.reset();
     this.proficiencies.trainedOnly = false;

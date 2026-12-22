@@ -78,7 +78,7 @@ export const tutorialSteps: readonly TutorialStep[] = [
 
 export const tutorialTopics = [
   { id: 'basics', title: 'Creator & Character Sheet', entries: [
-    ['Character overview', 'Tap the current page on mobile or Character overview on desktop. Pages shows your entries. Values explains calculations and compares tracked wizard suggestions. Review links to optional next steps. Use the info icon beside the page menu for help.'],
+    ['Character overview', 'Tap the current page on mobile or Character overview on desktop. On desktop, switch pages with the icon tabs above the form or the index on the left on wide screens. Pages shows your entries. Values explains calculations and compares tracked wizard suggestions. Review links to optional next steps. Use the info icon beside the page menu for help.'],
     ['Unsaved changes', 'Open Character overview → Review to compare the draft with your last save or the starting character. Expand Unsaved changes to see changed values and list counts. Edited means a section changed without a change in count. Saving starts a new comparison.'],
     ['Where values come from', 'Level follows the classes you enter. Set Armor Class manually or turn on automatic calculation to use equipment and defense settings. A temporary sheet override can change what you see during play. Check Values for the base and override.'],
     ['Basic Info', 'Enter a name and open a section to edit its values. Open Class, Level & HP for class and health settings. Stat Bonus Settings controls how configured bonuses contribute to the displayed totals.'],
