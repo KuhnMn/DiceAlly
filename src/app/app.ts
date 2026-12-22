@@ -5,7 +5,7 @@ import { ContentImportStatusComponent } from './content/content-import-status.co
 import { NavigationLoadingService } from './loading/navigation-loading.service';
 import { AppDialogComponent } from './app-dialog.component';
 import { AppDialogService } from './services/app-dialog.service';
-import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, signal, viewChild } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
 import { NavigationEnd } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -53,6 +53,8 @@ export class App {
   }
 
   readonly libraryOpen = signal(false);
+  private readonly syncStatus = viewChild(SyncStatusComponent);
+  readonly creatorOpen = signal(false);
   readonly sheetOpen = signal(false);
   private hadAccess = false;
   constructor() {
@@ -64,6 +66,8 @@ export class App {
       this.aboutPage.set(path === '/about');
       const libraryPath = path.split('#')[0];
       this.libraryOpen.set(['/', '/content', '/compendium', '/tutorial'].includes(libraryPath) || libraryPath.startsWith('/compendium/'));
+      this.creatorOpen.set(/^\/(?:characters\/new|characters\/[^/]+\/edit|shared-characters\/[^/]+\/[^/]+\/edit|tutorial\/creator)\/?$/.test(libraryPath));
+      this.syncStatus()?.detailsOpen.set(false);
       this.sheetOpen.set(/^\/(?:sheet|tutorial\/sheet|characters\/(?!new(?:\/|$))[^/]+|shared-characters\/[^/]+\/[^/]+)\/?$/.test(path));
       if (this.characterStore.practiceCharacter() && path !== '/tutorial/sheet') {
         this.characterStore.clearNativeContext();

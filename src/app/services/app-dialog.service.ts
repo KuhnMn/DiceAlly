@@ -23,8 +23,8 @@ export class AppDialogService {
     return this.open({ title: 'Notice', message, confirmLabel: 'OK', cancellable: false });
   }
   /** True acknowledges the notice; false selects the explicit secondary action. Dismissal acknowledges it. */
-  alertWithAction(message: string, title: string, secondaryLabel: string): Promise<boolean> {
-    return this.open({ title, message, confirmLabel: 'Okay', secondaryLabel, cancellable: false });
+  alertWithAction(message: string, title: string, secondaryLabel: string, confirmLabel = 'Okay'): Promise<boolean> {
+    return this.open({ title, message, confirmLabel, secondaryLabel, cancellable: false });
   }
   showCopy(message: string, value: string): Promise<boolean> {
     return this.open({ title: 'Copy Manually', message, copyValue: value, confirmLabel: 'Close', cancellable: false });

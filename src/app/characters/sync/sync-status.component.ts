@@ -17,6 +17,10 @@ import { CharacterLibraryService } from '../character-library.service';
     .sync-state { display: flex; align-items: center; gap: .5rem; min-width: 0; font-weight: 600; }
     .sync-state app-ui-icon { font-size: 1.125rem; color: var(--md-sys-color-primary); }
     .sync-error, .sync-error app-ui-icon { color: var(--md-sys-color-error); }
+    :host(.creator) .sync-summary { display: flex; }
+    :host(.creator) .sync-details .sync-state,
+    :host(.creator:not(.details-open)) .sync-details { display: none; }
+    :host(.creator) .sync-details { padding-block: .5rem; border-top: 1px solid var(--md-sys-color-outline-variant); }
     @media (max-width: 1279px) {
       :host(.compact) .sync-summary { display: flex; }
       :host(.compact) .sync-details .sync-state,

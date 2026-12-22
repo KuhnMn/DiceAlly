@@ -14,7 +14,7 @@
     </div>
   </header>
   @if (account.accessible()) {
-    <app-sync-status [compact]="sheetOpen() || libraryOpen()" (signOut)="signOut()" />
+    <app-sync-status [compact]="sheetOpen() || libraryOpen() || creatorOpen()" [class.creator]="creatorOpen()" (signOut)="signOut()" />
   }
 
   @if (contentImports.busy()) {

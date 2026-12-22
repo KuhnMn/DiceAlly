@@ -34,6 +34,23 @@ describe('App', () => {
       expect(fixture.componentInstance.sheetOpen()).toBe(sheet);
     }
   });
+  it('starts each Creator route with collapsed sync controls', async () => {
+    vi.spyOn(TestBed.inject(AccountService), 'accessible').mockReturnValue(true);
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    router.resetConfig([{ path: '**', component: RoutePlaceholder }]);
+    fixture.detectChanges();
+    for (const url of ['/characters/new', '/characters/hero/edit?tab=2', '/shared-characters/a/b/edit', '/tutorial/creator']) {
+      await router.navigateByUrl(url);
+      fixture.detectChanges();
+      const summary = fixture.nativeElement.querySelector('app-sync-status.creator .sync-summary');
+      expect(summary.getAttribute('aria-expanded')).toBe('false');
+      summary.click();
+      fixture.detectChanges();
+      expect(summary.getAttribute('aria-expanded')).toBe('true');
+    }
+  });
+
   it('uses the same compact sync layout across the library and its category pages', async () => {
     const fixture = TestBed.createComponent(App);
     const router = TestBed.inject(Router);
