@@ -3,7 +3,7 @@ import { SpellSlotsComponent } from './spell-slots.component';
 import { SourceResourcesEditorComponent } from './source-resources-editor.component';
 import { featureSourceStats } from './feature-source-stats';
 import { CharacterHelpersService } from '../sheet/character-helpers.service';
-import { CreatorSections, SourceTab, CreatorSectionComponent } from './creator-section.component';
+import { compactList, CreatorSections, SourceTab, CreatorSectionComponent } from './creator-section.component';
 import { UiIconComponent } from '../ui-icon.component';
 import { AppDialogService } from '../services/app-dialog.service';
 import { newEditorId } from './editor-identity';
@@ -146,7 +146,8 @@ export class OtherProficienciesComponent implements OnInit {
     return this.availableTools.map(tool => ({ value: tool.key, label: `${tool.name} (${tool.publication})` }));
   }
   change() { this.edited.emit(); }
-  get combatSummary() { return this.combatOptions.filter(o => this.combatValue(o.key)).map(o => o.label).join(', ') || 'None'; }
+  readonly compactList = compactList;
+  get combatSummary() { return compactList(this.combatOptions.filter(o => this.combatValue(o.key)).map(o => o.label)); }
   combatValue(key: 'simpleWeapons' | 'martialWeapons' | 'initiative') { return this.character.proficiencies?.[key] ?? false; }
   setCombat(key: 'simpleWeapons' | 'martialWeapons' | 'initiative', value: boolean) {
     (this.character.proficiencies ??= {})[key] = value; this.change();

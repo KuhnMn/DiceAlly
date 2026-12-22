@@ -1,5 +1,7 @@
 import { EditorPageModel, EditorFormContext } from './editor-page-model';
 import { CharacterHelpersService } from '../sheet/character-helpers.service';
+import { compactList } from './creator-section.component';
+import { wizardStatus } from './wizard-bookkeeping';
 import { DEFENSE_ABILITIES } from './basic-info';
 import { AbilityScores, HitDieEntry } from '../models/character.model';
 import { AppDialogService } from '../services/app-dialog.service';
@@ -30,13 +32,26 @@ export class BasicInfoEditorModel extends EditorPageModel {
   readonly dieTypes = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20'];
   portraitFailed = false;
   get classSummary() {
-    const names = this.sheet.classes?.map(entry => entry.name).filter(Boolean).join(' / ');
-    return [names, 'Level ' + this.character.level, (this.character.maxHp ?? 0) + ' HP'].filter(Boolean).join(' · ');
+    const classes = this.sheet.classes ?? [];
+    const levels = classes.length && classes.every(entry => entry.name)
+      ? classes.map(entry => entry.name + ' ' + entry.level).join(' / ')
+      : 'Level ' + (this.character.level ?? '–');
+    return levels + ' · ' + (this.character.maxHp ?? '–') + ' HP';
   }
+  get hpSource() {
+    const history = this.sheet.creatorWizard;
+    const isHp = (path: string[]) => path[0] === 'character' && path[1] === 'maxHp';
+    const entry = history?.baseline?.find(row => isHp(row.path));
+    if (!entry || this.character.maxHp == null) return 'Editable base';
+    const status = wizardStatus(entry, this.character.maxHp, !!history?.protectedPaths?.some(isHp));
+    if (status === 'Changed') return 'Differs from wizard';
+    return status === 'Kept existing' ? 'Kept by wizard' : status;
+  }
+  get resistanceSummary() { return compactList(this.resistances); }
   get diceSummary() { return this.legacyHitDice || this.hitDice.map(d => d.total + d.dieType).join(' · ') || 'None'; }
-  get senseSummary() { return this.senses.map(([name, range]) => name + ' ' + range + ' ft.').join(' · ') || 'None'; }
+  get senseSummary() { return compactList(this.senses.map(([name, range]) => name + ' ' + range + ' ft.')); }
   get speedSummary() {
-    return this.speeds.map(speed => speed.type.charAt(0).toUpperCase() + speed.type.slice(1) + ' ' + (speed.value.kind === 'fixed' ? speed.value.feet + ' ft.' : 'as walk')).join(' · ');
+    return compactList(this.speeds.map(speed => speed.type.charAt(0).toUpperCase() + speed.type.slice(1) + ' ' + (speed.value.kind === 'fixed' ? speed.value.feet + ' ft.' : 'as walk')));
   }
   get resistances() { return this.character.resistances!; }
   get senses() { return Object.entries(this.character.senses ?? {}); }

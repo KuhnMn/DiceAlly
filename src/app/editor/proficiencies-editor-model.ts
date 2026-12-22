@@ -13,7 +13,11 @@ export class ProficienciesEditorModel extends EditorPageModel {
   get trainedSkills() { return this.skills.filter(skill => this.skillLevel(skill.key) !== 'NONE'); }
   get visibleSkills() { return this.trainedOnly ? this.trainedSkills : this.skills; }
   get trainedCount() { return this.trainedSkills.length; }
-  get savingThrowsCount() { return this.savingThrows.filter(ability => this.saveProficient(ability.abbreviation)).length; }
+  get saveSummary() {
+    const saves = this.savingThrows.filter(ability => this.saveProficient(ability.abbreviation))
+      .map(ability => ability.abbreviation.toUpperCase());
+    return saves.length ? saves.join(', ') + ' · ' + saves.length + ' proficient' : 'None';
+  }
   skillLevel(key: string) { return this.helpers.skillProficiencyLevel(this.character.proficiencies?.skills?.[key]); }
   cycleSkillLevel(key: string) {
     const position = this.proficiencyLevels.findIndex(level => level.value === this.skillLevel(key));

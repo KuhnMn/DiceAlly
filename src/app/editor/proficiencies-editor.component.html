@@ -32,7 +32,7 @@
   </ul>
 </section>
 
-<section appCreatorSection="saves" area="proficiencies" heading="Saving Throws" icon="check" [summary]="editor.savingThrowsCount + ' / 6 proficient'">
+<section appCreatorSection="saves" area="proficiencies" heading="Saving Throws" icon="check" [summary]="editor.saveSummary">
 
   <div class="automatic-calculation-control mb-3">
     <label><span>Add Item Bonuses Automatically</span><input name="calculate-save-bonuses" type="checkbox" [ngModel]="editor.character.calculateSavingThrowBonuses ?? false" (ngModelChange)="editor.setAutomaticSaveBonuses($event)" /></label>

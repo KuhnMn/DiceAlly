@@ -79,6 +79,8 @@ export const tutorialSteps: readonly TutorialStep[] = [
 export const tutorialTopics = [
   { id: 'basics', title: 'Creator & Character Sheet', entries: [
     ['Character overview', 'Tap the current page on mobile or Character overview on desktop. Pages shows your entries. Values explains calculations and compares tracked wizard suggestions. Review links to optional next steps. Use the info icon beside the page menu for help.'],
+    ['Unsaved changes', 'Open Character overview → Review to compare the draft with your last save or the starting character. Expand Unsaved changes to see changed values and list counts. Edited means a section changed without a change in count. Saving starts a new comparison.'],
+    ['Where values come from', 'Level follows the classes you enter. Set Armor Class manually or turn on automatic calculation to use equipment and defense settings. A temporary sheet override can change what you see during play. Check Values for the base and override.'],
     ['Basic Info', 'Enter a name and open a section to edit its values. Open Class, Level & HP for class and health settings. Stat Bonus Settings controls how configured bonuses contribute to the displayed totals.'],
     ['Proficiencies & Combat', 'Open Skills and choose Trained to see half, full, and expert proficiencies. Choose All to train another skill. Add situational bonuses where applicable. Combat organizes the actions you want within reach.'],
     ['Playing the Sheet', 'Track HP, temporary HP, hit dice, inspiration, and your entries’ usage. Preview a Short or Long Rest to see what it changes, then Quick Save when ready. Notes and Sheet Settings manage session notes and visible sheet tabs.'],
@@ -86,6 +88,8 @@ export const tutorialTopics = [
   { id: 'wizard', title: 'Class Wizard & Level-Ups', entries: [
     ['Classes and choices', 'Open Class Wizard after entering your scores. Order multiclass selections, set levels, and choose a subclass, species, or background when relevant. The first class affects starting HP and proficiencies.'],
     ['Review before applying', 'Check the proposed HP, proficiencies, features, spells, slots, and resources. Resolve the listed decisions or leave them for manual editing. Optional variants can be added manually in the Creator.'],
+    ['What happens to HP?', 'Changing Constitution updates your modifier. Your Max HP stays editable until you apply a new HP proposal or enter a value yourself. Open Wizard HP Calculation during Review to see the breakdown.'],
+    ['Reading wizard labels', 'Matches wizard means your value equals the last tracked suggestion. Differs from wizard means it has changed. Kept by wizard means an existing value was protected. Editable base appears when there is no comparison. Check Values for other tracked entries.'],
     ['Level up', 'Reopen the Wizard on your saved character, change the class level, and review the new proposal. Enabled sections update their wizard-managed entries. Override Edits replaces eligible manual values in the selected section. Apply updates your draft, then Save persists it.'],
   ] },
   { id: 'features', title: 'Features, Species & Background', entries: [

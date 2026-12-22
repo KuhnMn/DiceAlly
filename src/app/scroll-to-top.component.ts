@@ -19,6 +19,12 @@ import { UiIconComponent } from './ui-icon.component';
       border: 1px solid var(--md-sys-color-outline-variant); border-radius: 50%;
       background: var(--md-sys-color-secondary-container); color: var(--md-sys-color-on-secondary-container);
       box-shadow: 0 .125rem .5rem rgb(0 0 0 / .25); font-size: 1.25rem; cursor: pointer; }
+    @media (max-width: 1023px) {
+      :host(.in-navigation) { height: auto; flex-shrink: 0; }
+      :host(.in-navigation:empty) { display: none; }
+      :host(.in-navigation) button { position: static; box-shadow: none; background: transparent;
+        color: var(--md-sys-color-on-surface); border-radius: .5rem; font-size: 1rem; }
+    }
     button:hover { border-color: var(--md-sys-color-primary); }
     button:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 3px; }
   `],

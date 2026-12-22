@@ -9,6 +9,14 @@ export interface WizardBaselineEntry {
   fieldFingerprints?: Record<string, string>;
 }
 
+export function wizardStatus(entry: WizardBaselineEntry, current: unknown, protectedValue: boolean) {
+  if (current === undefined) return 'Removed';
+  if (protectedValue) return 'Kept existing';
+  const definition = ['features', 'spells', 'species'].includes(entry.path[0]);
+  return wizardFingerprint(current, definition) === (entry.editFingerprint ?? entry.fingerprint)
+    ? 'Matches wizard' : 'Changed';
+}
+
 export function createWizardBaseline(entry: {
   path: string[]; scope: string; label: string; value: unknown;
 }): WizardBaselineEntry {

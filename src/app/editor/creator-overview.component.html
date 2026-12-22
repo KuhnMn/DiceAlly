@@ -84,7 +84,15 @@
       </div>
     }
     @case ('Review') {
-      <p>Suggestions only. Choose one to jump to the relevant page, or skip it and keep editing.</p>
+      @if (changes().length) {
+        <details class="changes">
+          <summary>Unsaved changes · {{ changes().length }}</summary>
+          @for (change of changes(); track change.label) {
+            <div class="entry"><strong>{{ change.label }}</strong><span>{{ change.detail }}</span></div>
+          }
+        </details>
+      }
+      <p>Choose a suggestion to open its page. All suggestions are optional.</p>
       <div class="columns">
         @for (group of review(); track group.title) {
           <section>

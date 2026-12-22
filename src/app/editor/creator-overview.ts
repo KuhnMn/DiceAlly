@@ -2,9 +2,9 @@ import { calculateAbilityBonuses } from '../models/ability-score-bonuses';
 import { ExportedCharacter } from '../models/character.model';
 import { CharacterHelpersService } from '../sheet/character-helpers.service';
 import { EDITOR_PAGES, EditorPage } from './editor-pages';
-import { spellIdentity } from './spell-selection';
+import { uniqueSpellCount } from './spell-selection';
 import { wizardFollowUps } from './wizard-guidance';
-import { wizardFingerprint } from './wizard-fingerprint';
+import { wizardStatus } from './wizard-bookkeeping';
 import { readWizardValue } from './wizard-prefill';
 
 export interface CreatorTarget { page: EditorPage; section?: string; field?: 'name' | 'maxHp'; }
@@ -68,7 +68,7 @@ export function creatorPages(sheet: ExportedCharacter, helpers: CharacterHelpers
     'Proficiencies & More': count,
     'Feature (Re-)Sources': c.featureSources?.length ?? 0,
     'Species & Features': sheet.features?.length ?? 0,
-    'Spells': new Set(sheet.spells?.map(spellIdentity)).size,
+    'Spells': uniqueSpellCount(sheet.spells),
     'Items': sheet.inventory?.length ?? 0,
     'Companions': (sheet.monsters?.length ?? 0) + (sheet.objects?.length ?? 0),
     'Bastions': sheet.bastion?.facilities?.length ?? 0,
@@ -96,7 +96,7 @@ export function creatorReview(sheet: ExportedCharacter) {
     label: 'Stat bonuses', detail: bonusChoices.map(entry => entry.source.name + ' · ' + entry.status).join(', ') });
   const spells = sheet.spells ?? [];
   const sources = new Set(sheet.character?.featureSources?.filter(source => source.isSpellcastingSource).map(source => source.name));
-  const missing = new Set(spells.filter(spell => !spell.castingSourceName || !sources.has(spell.castingSourceName)).map(spellIdentity)).size;
+  const missing = uniqueSpellCount(spells.filter(spell => !spell.castingSourceName || !sources.has(spell.castingSourceName)));
   if (missing) checks.push({ id: 'casting', page: 'Spells', label: 'Casting source',
     detail: missing === 1 ? 'One spell has no matching casting source.' : missing + ' spells have no matching casting source.' });
   return [
@@ -120,10 +120,7 @@ export function wizardComparison(sheet: ExportedCharacter) {
   const protectedKeys = new Set(history?.protectedPaths?.map(path => JSON.stringify(path)));
   return (history?.baseline ?? []).map(entry => {
     const current = readWizardValue(sheet, entry.path);
-    const definition = ['features', 'spells', 'species'].includes(entry.path[0]);
-    const status = current === undefined ? 'Removed'
-      : protectedKeys.has(JSON.stringify(entry.path)) ? 'Kept existing'
-      : wizardFingerprint(current, definition) === (entry.editFingerprint ?? entry.fingerprint) ? 'Matches wizard' : 'Changed';
+    const status = wizardStatus(entry, current, protectedKeys.has(JSON.stringify(entry.path)));
     return { label: entry.label, page: wizardPage(entry.path), status, path: entry.path };
   });
 }

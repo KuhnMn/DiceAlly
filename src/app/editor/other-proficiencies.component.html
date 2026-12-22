@@ -6,7 +6,7 @@
       <label class="flex items-center gap-3 text-sm"><input type="checkbox" [name]="option.key" [ngModel]="combatValue(option.key)" (ngModelChange)="setCombat(option.key, $event)" />{{ option.label }}</label>
     }</div>
   </section>
-  <section appCreatorSection="tools" area="proficiencies" heading="Tools" icon="box" [summary]="toolNames.join(', ') || 'None'">
+  <section appCreatorSection="tools" area="proficiencies" heading="Tools" icon="box" [summary]="compactList(toolNames)">
     <button type="button" class="secondary-button mb-3" [disabled]="loadingTools()" (click)="loadTools()">{{ loadingTools() ? 'Loading…' : 'Refresh tools' }}</button>
     @if (toolMessage()) { <p class="text-sm text-on-surface-variant mb-3" role="status">{{ toolMessage() }} <a routerLink="/content" class="text-primary underline">Content imports</a></p> }
     @if (tools().length) {
@@ -15,7 +15,7 @@
     }
     <div class="flex flex-wrap gap-2 mt-3">@for (name of toolNames; track name) { <button type="button" class="rounded-full border border-secondary px-3 py-1 text-sm bg-secondary-container text-on-secondary-container hover:bg-secondary hover:text-on-secondary transition-colors" [attr.aria-label]="'Remove tool ' + name" (click)="removeTool(name)">{{ name }} <span aria-hidden="true"><app-ui-icon name="close" /></span></button> }</div>
   </section>
-  <section appCreatorSection="languages" area="proficiencies" heading="Languages" icon="book" [summary]="languages.join(', ') || 'None'">
+  <section appCreatorSection="languages" area="proficiencies" heading="Languages" icon="book" [summary]="compactList(languages)">
 
     <div class="flex gap-2"><label class="flex-1 min-w-0"><span class="sr-only">Language</span><input class="editor-input" name="new-language" [(ngModel)]="languageInput" placeholder="Add a language" (keydown.enter)="$event.preventDefault(); addLanguage()" /></label><button type="button" class="action-button" [disabled]="!languageInput.trim()" (click)="addLanguage()">Add</button></div>
     <div class="flex flex-wrap gap-2 mt-3">@for (language of languages; track $index; let i = $index) { <button type="button" class="rounded-full border border-secondary px-3 py-1 text-sm bg-secondary-container text-on-secondary-container hover:bg-secondary hover:text-on-secondary transition-colors" [attr.aria-label]="'Remove language ' + language" (click)="removeLanguage(i)">{{ language }} <span aria-hidden="true"><app-ui-icon name="close" /></span></button> }</div>

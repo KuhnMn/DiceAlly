@@ -16,12 +16,25 @@
   @if (editor.character.maxHpOverride != null) { <p class="mb-3 text-sm text-on-surface-variant">Temporary maximum HP override: {{ editor.character.maxHpOverride }}. Edit the base below; manage the override on the sheet.</p> }
   <div class="divide-y divide-outline-variant">
     @for (field of editor.combatFields; track field.key) {
-      <div class="stepper-field flex items-center justify-between gap-3 py-3">
-        <label [for]="field.key" class="font-medium">{{ field.label }}</label>
+      <div class="flex flex-wrap items-center justify-between gap-2 py-2">
+        <div class="flex items-center gap-1">
+          <div>
+            <label [for]="field.key" class="font-medium">{{ field.label }}</label>
+            <span class="block text-xs text-on-surface-variant" [id]="field.key + '-source'">
+              {{ field.key === 'level' ? (editor.sheet.classes?.length ? 'From classes' : 'Manual') : editor.hpSource }}
+            </span>
+          </div>
+          @if (field.key === 'maxHp') {
+            <app-info-button title="Maximum HP">
+              <p>Max HP is editable. Changing Constitution or class levels here leaves it in place.</p>
+              <p>Open Class Wizard and review Wizard HP Calculation for a new proposal. Values compares tracked HP with the last proposal.</p>
+            </app-info-button>
+          }
+        </div>
         @if (field.key === 'level' && editor.sheet.classes?.length) { <strong class="text-xl tabular-nums">{{ editor.character.level }}</strong> } @else {
         <div class="stat-stepper">
           <button type="button" class="stepper-button" [attr.aria-label]="'Decrease ' + field.label" (click)="editor.adjust(field.key, -1)"><app-ui-icon name="minus" /></button>
-          <input [id]="field.key" [name]="field.key" type="number" required [min]="field.minimum" step="1" class="editor-input text-center" [(ngModel)]="editor.character[field.key]" (ngModelChange)="editor.changed()" />
+          <input [id]="field.key" [attr.aria-describedby]="field.key + '-source'" [name]="field.key" type="number" required [min]="field.minimum" step="1" class="editor-input text-center" [(ngModel)]="editor.character[field.key]" (ngModelChange)="editor.changed()" />
           <button type="button" class="stepper-button" [attr.aria-label]="'Increase ' + field.label" (click)="editor.adjust(field.key, 1)"><app-ui-icon name="plus" /></button>
         </div>
         }
@@ -36,13 +49,13 @@
   @if (editor.character.armorClassOverride != null) { <p class="mb-3 text-sm text-on-surface-variant">Temporary AC override: {{ editor.character.armorClassOverride }}. Edit the base below; manage the override on the sheet.</p> }
   <div class="automatic-calculation-control"><label><span>Calculate Automatically</span><input name="calculate-ac" type="checkbox" [ngModel]="editor.character.calculateAC" (ngModelChange)="editor.setAutomaticAc($event)" /></label><app-info-button title="Calculated armor class"><p>The preview compares 10 + Dexterity modifier with equipped armor and enabled Unarmored Defense, then adds the best equipped shield and numeric AC bonuses from other equipped items.</p><p>Light armor uses Dexterity; medium armor caps its Dexterity bonus at +2; heavy armor adds none. Unarmored Defense uses 10 + Dexterity modifier + the selected ability modifier.</p><p>Use manual AC for other effects or special formulas. Conditions and reminders do not add automatic modifiers.</p></app-info-button></div>
   @if (!editor.character.calculateAC) {
-    <div class="stepper-field flex flex-wrap items-center justify-between gap-3 mt-4"><label for="manual-ac" class="font-medium">Armor Class</label>
+    <div class="flex flex-wrap items-center justify-between gap-2 mt-3"><label for="manual-ac" class="font-medium">Armor Class<span class="block text-xs font-normal text-on-surface-variant">Manual</span></label>
       <div class="stat-stepper"><button type="button" class="stepper-button" aria-label="Decrease Armor Class" (click)="editor.adjust('armorClass', -1)"><app-ui-icon name="minus" /></button>
         <input id="manual-ac" name="armor-class" type="number" required min="0" step="1" class="editor-input text-center" [(ngModel)]="editor.character.armorClass" (ngModelChange)="editor.changed()" />
         <button type="button" class="stepper-button" aria-label="Increase Armor Class" (click)="editor.adjust('armorClass', 1)"><app-ui-icon name="plus" /></button></div>
     </div>
   } @else {
-    <div class="mt-3 flex items-center justify-between gap-2 rounded-lg border border-secondary bg-secondary-container px-2.5 py-2 text-on-secondary-container">
+    <div class="mt-3 flex items-center justify-between gap-2 rounded-lg bg-surface-container px-2.5 py-2">
       <div class="min-w-0 flex-1"><p class="text-xs font-semibold">Calculated AC</p><p class="mt-0.5 text-xs leading-snug break-words">{{ editor.calculatedAc.source }}</p></div>
       <strong class="shrink-0 whitespace-nowrap text-xl leading-none tabular-nums">{{ editor.calculatedAc.ac }}</strong>
     </div>
@@ -61,7 +74,7 @@
     } @else {
       <div class="space-y-3">
         @for (die of editor.hitDice; track $index; let i = $index) {
-          <div class="rounded-lg border-2 border-outline-variant bg-surface-container p-3 space-y-3">
+          <div class="rounded-lg bg-surface-container p-3 space-y-3">
             <div class="flex items-center justify-between gap-3">
               <h3 class="font-semibold">{{ die.total }}{{ die.dieType }}</h3>
               <button type="button" class="secondary-button" [attr.aria-label]="'Remove ' + die.dieType + ' hit dice'" (click)="editor.removeHitDice(i)">Remove</button>
@@ -89,7 +102,7 @@
     }
   </section>
 
-<section appCreatorSection="resistances" area="basic" heading="Resistances" icon="flame" [summary]="editor.resistances.join(', ') || 'None'">
+<section appCreatorSection="resistances" area="basic" heading="Resistances" icon="flame" [summary]="editor.resistanceSummary">
 
   <div>
 

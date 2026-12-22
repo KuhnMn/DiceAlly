@@ -184,8 +184,12 @@ try {
     await until(()=>evaluate(session,`!document.querySelector('${ownerSelector} app-scroll-to-top button')`));
     await evaluate(session, `window.scrollTo(0,scrollStart.getBoundingClientRect().top+scrollY+350)`);
     await until(()=>evaluate(session,`!!document.querySelector('${ownerSelector} app-scroll-to-top button')`));
-    const placement=await evaluate(session,`(()=>{const button=document.querySelector('${ownerSelector} app-scroll-to-top button'),box=button.getBoundingClientRect(),nav=scrollControl.navigation(),offset=getComputedStyle(nav).position==='sticky'?Math.max(0,nav.getBoundingClientRect().bottom):0;return {top:box.top,offset,width:box.width,height:box.height}})()`);
-    assert(placement.top >= placement.offset && placement.top < placement.offset+60,JSON.stringify(placement));
+    const placement=await evaluate(session,`(()=>{const button=document.querySelector('${ownerSelector} app-scroll-to-top button'),box=button.getBoundingClientRect(),nav=scrollControl.navigation(),offset=getComputedStyle(nav).position==='sticky'?Math.max(0,nav.getBoundingClientRect().bottom):0;return {top:box.top,navTop:nav.getBoundingClientRect().top,offset,width:box.width,height:box.height}})()`);
+    if (ownerSelector === 'app-local-editor' && width < 1024) {
+      assert(placement.top >= placement.navTop && placement.top + placement.height <= placement.offset, JSON.stringify(placement));
+    } else {
+      assert(placement.top >= placement.offset && placement.top < placement.offset+60,JSON.stringify(placement));
+    }
     assert(placement.width>=44&&placement.height>=44);
     const shot=await send('Page.captureScreenshot',{format:'png'},session);await writeFile(`tmp/scroll-top-${ownerSelector}-${width}.png`,Buffer.from(shot.data,'base64'));
     await evaluate(session,`document.querySelector('${ownerSelector} app-scroll-to-top button').click()`);

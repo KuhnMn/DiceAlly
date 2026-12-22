@@ -60,6 +60,9 @@ export function matchesSpell(record: ContentRecord, filter: SpellCatalogFilter):
 export function spellIdentity(spell: SpellEntryFull): string {
   return JSON.stringify([spell.name, spell.source ?? '', spell.castingSourceName ?? '']);
 }
+export function uniqueSpellCount(spells?: SpellEntryFull[]) {
+  return new Set(spells?.map(spellIdentity)).size;
+}
 export function spellPublication(spell: SpellEntryFull): string {
   return spell.source?.trim() || spell.entity?.source?.trim() || 'Unknown';
 }

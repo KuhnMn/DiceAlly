@@ -9,10 +9,37 @@ import { By } from '@angular/platform-browser';
 import { SwipePagesDirective } from '../sheet/swipe-pages.directive';
 import { NgForm } from '@angular/forms';
 import { walkingSpeedFeet, walkingSpeedEntry } from '../models/character-speed';
+import { createWizardBaseline } from './wizard-bookkeeping';
 import { ClassWizardComponent } from './class-wizard.component';
 
 describe('Basic Info editor', () => {
   beforeEach(async () => { await TestBed.configureTestingModule({ imports: [LocalEditorComponent], providers: [provideRouter([])] }).compileComponents(); });
+
+  it('keeps wizard HP comparisons separate from the last save and reflects draft edits in summaries', async () => {
+    const fixture = TestBed.createComponent(LocalEditorComponent);
+    await fixture.whenStable();
+    const editor = fixture.componentInstance;
+    const root = fixture.nativeElement as HTMLElement;
+    expect(editor.basicInfo.hpSource).toBe('Editable base');
+    const path = ['character', 'maxHp'];
+    editor.sheet.creatorWizard = { revisionId: 'test', classes: [], answers: {}, options: {}, protectedPaths: [],
+      baseline: [createWizardBaseline({ path, value: 20, scope: 'hp', label: 'Maximum HP' })] };
+    editor.character.maxHp = 20;
+    editor.changed();
+    await fixture.whenStable();
+    expect(root.querySelector('#maxHp-source')?.textContent).toContain('Matches wizard');
+    editor.basicInfo.adjust('maxHp', 1);
+    await fixture.whenStable();
+    expect(root.querySelector('#maxHp-source')?.textContent).toContain('Differs from wizard');
+    expect(root.querySelector('[data-section="combat"] h2')?.textContent).toContain('21 HP');
+    editor.sheet.creatorWizard.protectedPaths = [path];
+    expect(editor.basicInfo.hpSource).toBe('Kept by wizard');
+    editor.character.proficiencies = { savingThrows: ['INT', 'CON'], languages: ['Common', 'Draconic', 'Elvish', 'Dwarvish'] };
+    editor.setPage(1);
+    await fixture.whenStable();
+    expect(root.querySelector('[data-section="saves"] h2')?.textContent).toContain('CON, INT · 2 proficient');
+    expect(root.querySelector('[data-section="languages"] h2')?.textContent).toContain('Common, Draconic +2');
+  });
 
   it('retains sections across page switches and filters trained skills without losing levels', async () => {
     const fixture = TestBed.createComponent(LocalEditorComponent);

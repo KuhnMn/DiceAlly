@@ -127,7 +127,7 @@ export class LocalEditorComponent implements OnInit {
     this.sheet = sheet; this.wizardOpen = false; this.changed();
     this.message.set(this.wizardAppliedMessage);
   }
-  private savedState = canonicalDocument(this.sheet);
+  protected savedState = canonicalDocument(this.sheet);
 
   get character() { return this.sheet.character!; }
   setPage(page: number) {

@@ -3,10 +3,32 @@ import { CharacterHelpersService } from '../sheet/character-helpers.service';
 import { emptyBasicCharacter } from './basic-info';
 import { creatorPages, creatorReview, wizardComparison } from './creator-overview';
 import { CreatorOverviewComponent } from './creator-overview.component';
+import { creatorChanges } from './creator-changes';
+import { canonicalDocument } from '../rules/canonical-document';
 import { EDITOR_PAGES } from './editor-pages';
 import { mergeWizardPrefill, WizardState } from './wizard-prefill';
 
 describe('Character overview', () => {
+  it('distinguishes changes in counts from edits, ignoring duplicate spell copies and reverted fields', () => {
+    const sheet = emptyBasicCharacter();
+    sheet.notes = [{ id: 1, title: 'Map', body: 'Old' }];
+    sheet.spells = [{ name: 'Light', castingSourceName: 'Cleric', listType: 'KNOWN' }];
+    const saved = canonicalDocument(sheet);
+    sheet.character!.maxHp = 24;
+    sheet.notes[0].body = 'Updated';
+    sheet.spells.push({ ...sheet.spells[0], listType: 'PREPARED' });
+    expect(creatorChanges(saved, sheet)).toEqual([
+      { label: 'Max HP', detail: '0 → 24' }, { label: 'Spells', detail: 'Edited' }, { label: 'Notes', detail: 'Edited' }
+    ]);
+    sheet.character!.maxHp = 0;
+    sheet.spells.push({ ...sheet.spells[0], castingSourceName: 'Wizard' });
+    sheet.notes = [];
+    expect(creatorChanges(saved, sheet)).toEqual([
+      { label: 'Spells', detail: '1 → 2' }, { label: 'Notes', detail: '1 → 0' }
+    ]);
+    expect(creatorChanges(canonicalDocument(sheet), sheet)).toEqual([]);
+  });
+
   it('counts unique spells per casting source and keeps optional empty pages neutral', () => {
     const sheet = emptyBasicCharacter();
     sheet.spells = [

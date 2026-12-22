@@ -6,6 +6,7 @@ import { UiIconComponent } from '../ui-icon.component';
 import { DEFENSE_ABILITIES } from './basic-info';
 import { CatalogDialogComponent } from './catalog-dialog.component';
 import { creatorPages, creatorReview, CreatorTarget, wizardComparison } from './creator-overview';
+import { creatorChanges } from './creator-changes';
 import { EDITOR_PAGES } from './editor-pages';
 
 export type OverviewView = 'Pages' | 'Values' | 'Review';
@@ -35,6 +36,11 @@ export class CreatorOverviewComponent implements OnInit {
     return [sheet.character?.name, sheet.species?.name, sheet.classes?.map(entry => entry.name).join(' / ')].filter(Boolean).join(' · ');
   });
   readonly groups = computed(() => creatorPages(this.sheet(), this.helpers));
+  readonly saved = input<string>();
+  readonly changes = computed(() => {
+    const saved = this.saved();
+    return saved ? creatorChanges(saved, this.sheet()) : [];
+  });
   readonly review = computed(() => creatorReview(this.sheet()));
   readonly history = computed(() => wizardComparison(this.sheet()));
   readonly wizardGroups = computed(() => EDITOR_PAGES.map(page => ({

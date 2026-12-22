@@ -19,6 +19,9 @@ small { display: block; margin-top: .2rem; }
 p { padding: .5rem; }
 .entry { justify-content: space-between; }
 .entry span:last-child { flex-shrink: 0; color: var(--md-sys-color-primary); }
+.changes { margin-top: .75rem; background: var(--md-sys-color-surface-container); border: 0; border-radius: .625rem; }
+.changes .entry { padding-block: .375rem; }
+.changes .entry span { min-width: 0; flex-shrink: 1; text-align: right; overflow-wrap: anywhere; }
 details { border-top: 1px solid var(--md-sys-color-outline-variant); }
 summary { padding: .75rem .5rem; }
 @media (min-width: 46rem) {
