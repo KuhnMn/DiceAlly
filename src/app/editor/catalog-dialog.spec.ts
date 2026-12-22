@@ -13,6 +13,27 @@ import { ADAPTER_VERSION, DEFAULT_CONTENT_SOURCE, ImportRevision, sourceIdentity
 describe('Creator catalog dialogs', () => {
   beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([])] }));
 
+  it('keeps the spell search and draft intact when closing configuration help', async () => {
+    const fixture = TestBed.createComponent(SpellsEditorComponent);
+    const sheet = emptyBasicCharacter();
+    fixture.componentRef.setInput('sheet', sheet);
+    await fixture.whenStable();
+    const editor = fixture.componentInstance;
+    editor.listSearch = 'Flare';
+    const before = JSON.stringify(sheet);
+    const root = fixture.nativeElement as HTMLElement;
+    root.querySelector<HTMLButtonElement>('app-configuration-help button')!.click();
+    await fixture.whenStable();
+    const dialog = root.querySelector<HTMLElement>('[role="dialog"]')!;
+    expect(dialog.textContent).toContain('Available spells');
+    expect(editor.catalogOpen).toBe(false);
+    dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await fixture.whenStable();
+    expect(root.querySelector('[role="dialog"]')).toBeNull();
+    expect(editor.listSearch).toBe('Flare');
+    expect(JSON.stringify(sheet)).toBe(before);
+  });
+
   it('opens the feature catalog separately, retains edits and filters, and closes on Escape', async () => {
     const fixture = TestBed.createComponent(FeaturesEditorComponent);
     const sheet = emptyBasicCharacter();
@@ -22,7 +43,7 @@ describe('Creator catalog dialogs', () => {
     editor.sourceFilter = 'Fighter'; editor.search = 'training';
     expect(fixture.nativeElement.querySelector('[role="dialog"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('input[name="feature-search"]')).toBeNull();
-    const trigger = fixture.nativeElement.querySelector('button[aria-haspopup="dialog"]') as HTMLButtonElement;
+    const trigger = fixture.nativeElement.querySelector('.list-heading > button[aria-haspopup="dialog"]') as HTMLButtonElement;
     trigger.focus(); trigger.click(); await fixture.whenStable();
     const dialog = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
     expect(dialog.getAttribute('aria-label')).toBe('Add Features');
@@ -56,7 +77,7 @@ describe('Creator catalog dialogs', () => {
     const editor = fixture.componentInstance;
     await editor.refreshContent();
     editor.filter = { search: 'shield', classes: ['Wizard', 'Artificer'], levels: [0, 1, 9] };
-    const trigger = fixture.nativeElement.querySelector('button[aria-haspopup="dialog"]') as HTMLButtonElement;
+    const trigger = fixture.nativeElement.querySelector('.list-heading > button[aria-haspopup="dialog"]') as HTMLButtonElement;
     trigger.click(); await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe('Add Spells');
     const close = Array.from(fixture.nativeElement.querySelectorAll('[role="dialog"] button'))

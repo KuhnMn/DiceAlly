@@ -1,3 +1,4 @@
+import { ConfigurationHelpComponent } from './configuration-help.component';
 import { ResourceLinksEditorComponent } from './resource-links-editor.component';
 import { higherLevelEntries } from '../entries/entry-compatibility';
 import { spellDefinition, spellRecordClasses } from '../content/spell-adapter';
@@ -11,7 +12,6 @@ import { individualSourceBooks, matchesSourceBooks } from '../content/source-boo
 import { SPELL_SCHOOLS, SpellSchool, matchesSpellSchool, shortSpellSchoolLabel, SpellCastingTime, matchesCastingTime } from '../models/spell-metadata';
 import { spellSourceCounts, spellListLabel, copySpellToList, SpellCatalogFilter, SpellList, matchesSpell, matchesSpellTraits, spellIdentity, spellPublication, spellRequiresConcentration, spellSnapshot } from './spell-selection';
 import { ListControlsComponent } from '../list-controls.component';
-import { EditorListHeaderComponent } from './editor-list-header.component';
 import { DescriptionDialogComponent } from './description-dialog.component';
 import { CombatBookmarkComponent } from './combat-bookmark.component';
 import { UiIconComponent } from '../ui-icon.component';
@@ -40,7 +40,7 @@ import { spellCastingStats } from './spell-source-stats';
 @Component({
   providers: [EditorCombatIndex],
   selector: 'app-editor-spells',
-  imports: [NgTemplateOutlet, ResourceLinksEditorComponent, SpellFilterSectionComponent, SpellFiltersComponent, SpellDetailsComponent, EditorEntryRowComponent, CatalogResultRowComponent, ListControlsComponent, EditorListHeaderComponent, DescriptionDialogComponent, CombatBookmarkComponent, UiIconComponent, FormsModule, RouterLink, EntryRendererComponent, EntryAnnotationsComponent, CatalogDialogComponent, SourceBookFilterComponent, RemoveEntryDialogComponent, FeatureSourcePickerComponent],
+  imports: [ConfigurationHelpComponent, NgTemplateOutlet, ResourceLinksEditorComponent, SpellFilterSectionComponent, SpellFiltersComponent, SpellDetailsComponent, EditorEntryRowComponent, CatalogResultRowComponent, ListControlsComponent, DescriptionDialogComponent, CombatBookmarkComponent, UiIconComponent, FormsModule, RouterLink, EntryRendererComponent, EntryAnnotationsComponent, CatalogDialogComponent, SourceBookFilterComponent, RemoveEntryDialogComponent, FeatureSourcePickerComponent],
   templateUrl: './spells-editor.component.html',
   styleUrls: ['./editor.css', './editor-feature-fields.css', './editor-spell-filters.css'],
 })
@@ -220,6 +220,9 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
     if (name === '' || this.sources.some(source => source.name === name)) this.selectedSource = name;
   }
   hasList(spell: SpellEntryFull, list: SpellList) { return this.spellIndex.memberships.get(spellIdentity(spell))?.has(list) ?? false; }
+  hasBookRows(rows: readonly SpellEntryFull[]) {
+    return this.showSpellbook && rows.some(spell => this.usesSpellbook(spell));
+  }
   usesSpellbook(spell: SpellEntryFull) {
     return this.hasList(spell, 'SPELLBOOK') || this.sources.some(source => source.name === spell.castingSourceName && source.useSpellbook);
   }
@@ -227,7 +230,7 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
   removalHint(spell: SpellEntryFull): string {
     const prepared = this.hasList(spell, 'PREPARED'), book = this.hasList(spell, 'SPELLBOOK');
     if (prepared && book) return 'Unprepare this spell and remove it from the Spellbook first';
-    if (prepared) return 'Unprepare this spell before removing it from Spelllist';
+    if (prepared) return 'Unprepare this spell before removing it from your spell list';
     if (book) return 'Remove this spell from the Spellbook first';
     return '';
   }
@@ -298,7 +301,7 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
       (sheet.spells ??= []).push(...additions);
       this.catalogAdded += additions.length;
       if (additions.length) this.change();
-      this.message.set(`Added ${additions.length} spells to Spelllist${source ? ` · ${source}` : ''}. ${result.total - additions.length} already available.`);
+      this.message.set(`Added ${additions.length} spells to your spell list${source ? ` · ${source}` : ''}. ${result.total - additions.length} already available.`);
     } catch (error) { this.message.set(`Could not add spells: ${String(error)}`); }
     finally { this.adding.set(false); }
   }

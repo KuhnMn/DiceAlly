@@ -8,7 +8,10 @@ import { UiIconComponent } from '../ui-icon.component';
   styleUrl: './editor.css',
   template: `
     <div class="list-heading">
-      <h2>{{ title() }} <span class="list-count">{{ count() }}</span></h2>
+      <div class="flex items-center gap-1">
+        <h2>{{ title() }} <span class="list-count">{{ count() }}</span></h2>
+        <ng-content />
+      </div>
       <button type="button" class="action-button" aria-haspopup="dialog"
         (click)="add.emit()"><app-ui-icon name="plus" /> Add {{ title() }}</button>
     </div>

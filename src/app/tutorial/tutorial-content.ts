@@ -108,7 +108,8 @@ export const tutorialTopics = [
     ['Linking and spending', 'Open a feature or spell, tap Resources, then Link Resource. Set Cost per use. The list tag shows the link and cost. Use or Cast deducts the selected resource when enough remains. Use a resource for a shared pool and Uses for a charge specific to one entry.'],
   ] },
   { id: 'spells', title: 'Spells & Casting', entries: [
-    ['Add and manage spells', 'Choose a casting source and use the book, level, ritual, and concentration filters to find spells. Prepared and Spellbook are separate statuses. Clear those statuses before removing a protected entry from its list.'],
+    ['Build your spell list', 'Choose Add to Spell List, select a casting source and add spells from the catalog. Available spells shows the spells already on your list that match your search and filters.'],
+    ['Prepare spells and manage your spellbook', 'Use the clipboard beside a spell to prepare or unprepare it. The book adds it to or removes it from your spellbook when the source uses one. These choices are independent. Clear both before removing a spell from your list.'],
     ['Configuring a spell', 'Open the spell in the Creator to inspect its rules and adjust available per-entry settings such as uses, notes, or a resource link. Spell slots belong to the casting source.'],
     ['Casting', 'Select a casting source, then a slot level or linked resource. The lower field shows remaining uses and Cast shows the resource cost. Cantrips can spend linked resources and do not spend spell slots.'],
   ] },

@@ -256,7 +256,7 @@ describe('Spell creator and playing sheet', () => {
     const description = row.querySelector('[aria-label="View description for Bard only"]');
     expect(description.getAttribute('aria-haspopup')).toBe('dialog');
     expect(sheet.spells ?? []).toHaveLength(0);
-    row.querySelector('[aria-label="Add Bard only to Spelllist"]').click(); fixture.detectChanges();
+    row.querySelector('[aria-label="Add Bard only to Spell List"]').click(); fixture.detectChanges();
     expect(sheet.spells!.map(spell => spell.name)).toEqual(['Bard only']);
     expect(row.querySelector('button[title="Already added"]').disabled).toBe(true);
     await editor.addMatching(); expect(sheet.spells).toHaveLength(1);

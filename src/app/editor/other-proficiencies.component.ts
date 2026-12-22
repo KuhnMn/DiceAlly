@@ -1,10 +1,10 @@
+import { ConfigurationHelpComponent } from './configuration-help.component';
 import { SpellSlotsComponent } from './spell-slots.component';
 import { SourceResourcesEditorComponent } from './source-resources-editor.component';
 import { featureSourceStats } from './feature-source-stats';
 import { CharacterHelpersService } from '../sheet/character-helpers.service';
 import { CreatorSections, SourceTab, CreatorSectionComponent } from './creator-section.component';
 import { UiIconComponent } from '../ui-icon.component';
-import { InfoButtonComponent } from '../info-button.component';
 import { AppDialogService } from '../services/app-dialog.service';
 import { newEditorId } from './editor-identity';
 import { Component, OnInit, inject, input, output, signal } from '@angular/core';
@@ -22,7 +22,7 @@ import { SOURCE_ABILITIES, SourceAbility, SourceUsage } from '../models/feature-
 import { SOURCE_ABILITY_STATE_LABELS, cycleSourceAbility, editableSourceAbilities, sourceAbilityState } from './source-ability-selection';
 
 @Component({
-  selector: 'app-other-proficiencies', imports: [SourceResourcesEditorComponent, SpellSlotsComponent, CreatorSectionComponent, InfoButtonComponent, UiIconComponent, FormsModule, RouterLink, SearchableSelectComponent, EntryRendererComponent],
+  selector: 'app-other-proficiencies', imports: [ConfigurationHelpComponent, SourceResourcesEditorComponent, SpellSlotsComponent, CreatorSectionComponent, UiIconComponent, FormsModule, RouterLink, SearchableSelectComponent, EntryRendererComponent],
   templateUrl: './other-proficiencies.component.html', styleUrls: ['./editor.css', './editor-proficiencies.css', './source-category-options.css'],
   styles: [`
     .source-editor { container-type: inline-size; }

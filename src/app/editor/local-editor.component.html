@@ -87,13 +87,10 @@
         <app-editor-proficiencies [model]="proficiencies" />
       } @else if (pages[page] === 'Feature (Re-)Sources') {
         <app-other-proficiencies [sheet]="sheet" panel="sources" (edited)="changed()" />
-        <a routerLink="/tutorial" fragment="resources" class="inline-block text-xs text-primary underline">Resource Configuration Help</a>
       } @else if (pages[page] === 'Species & Features') {
         <app-editor-species [sheet]="sheet" (edited)="changed()" />
-        <a routerLink="/tutorial" fragment="features" class="inline-block text-xs text-primary underline">Feature Configuration Help</a>
         <app-editor-features [sheet]="sheet" (edited)="changed()" (openSources)="setPage(pages.indexOf('Feature (Re-)Sources'))" />
       } @else if (pages[page] === 'Spells') {
-        <a routerLink="/tutorial" fragment="spells" class="inline-block text-xs text-primary underline">Spell Configuration Help</a>
         <app-editor-spells [sheet]="sheet" (edited)="changed()" (openSources)="setPage(pages.indexOf('Feature (Re-)Sources'))" />
       }
       @if (pages[page] === 'Companions') {
