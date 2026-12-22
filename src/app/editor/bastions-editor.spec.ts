@@ -38,7 +38,10 @@ describe('Bastion facility editor', () => {
   it('filters both saved and catalog facilities by order and preserves staffing alternatives in previews', async () => {
     const sheet = emptyBasicCharacter(), fixture = TestBed.createComponent(BastionsEditorComponent);
     fixture.componentRef.setInput('sheet', sheet); await fixture.whenStable();
-    const editor = fixture.componentInstance; editor.catalog.revision.set(revision);
+    const editor = fixture.componentInstance;
+    // Finish asynchronous catalog initialization before supplying the fixture revision.
+    await editor.refreshContent();
+    editor.catalog.revision.set(revision);
     const source = record(); editor.add(source); editor.toggle(editor.facilities[0]); fixture.detectChanges();
     editor.listFilters = { type: 'special', level: '5', order: 'research' }; expect(editor.selected).toHaveLength(1);
     editor.listFilters = { ...editor.listFilters, order: 'trade' }; expect(editor.selected).toHaveLength(0);

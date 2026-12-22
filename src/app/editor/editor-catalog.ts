@@ -25,33 +25,42 @@ export class EditorCatalog {
   offset = 0;
   private searchVersion = 0;
   private refreshVersion = 0;
-  private searchInFlight = false;
+  private preparing = false;
   private timer?: ReturnType<typeof setTimeout>;
 
   constructor(private readonly cache: IndexedDbContentCache) {}
 
-  resetSearch() {
+  private invalidateSearch() {
     clearTimeout(this.timer);
     this.searchVersion++;
-    this.searchInFlight = false;
     this.offset = 0;
+  }
+
+  private clearResults() {
     this.results.set([]);
     this.total.set(0);
+  }
+
+  resetSearch() {
+    this.invalidateSearch();
+    this.clearResults();
     this.loading.set(false);
   }
 
-  /** Delay typing-driven queries, while immediately invalidating the previous response. */
+  /** Keep rows mounted but disable selection until the latest query completes. */
   scheduleSearch(query: () => CatalogQuery) {
-    this.resetSearch();
+    this.invalidateSearch();
+    // Refresh reads the current filters once its metadata is ready.
+    if (this.preparing || !this.revision()) return;
+    this.loading.set(true);
     this.timer = setTimeout(() => void this.search(query()), 200);
   }
 
   async search(query: CatalogQuery) {
     clearTimeout(this.timer);
     const revision = this.revision();
-    if (!revision) return;
+    if (!revision || this.preparing) return;
     const version = ++this.searchVersion;
-    this.searchInFlight = true;
     this.loading.set(true);
     try {
       const page = await this.cache.searchCategory(
@@ -62,12 +71,12 @@ export class EditorCatalog {
       this.total.set(page.total);
       this.message.set('');
     } catch (error) {
-      if (version === this.searchVersion) this.message.set(String(error));
-    } finally {
       if (version === this.searchVersion) {
-        this.searchInFlight = false;
-        this.loading.set(false);
+        this.clearResults();
+        this.message.set(String(error));
       }
+    } finally {
+      if (version === this.searchVersion) this.loading.set(false);
     }
   }
 
@@ -79,22 +88,32 @@ export class EditorCatalog {
   ) {
     const version = ++this.refreshVersion;
     const isCurrent = () => version === this.refreshVersion;
-    this.resetSearch();
+    this.invalidateSearch();
+    this.preparing = true;
     this.loading.set(true);
     try {
       const revision = await activeContentRevision(this.cache);
       if (!isCurrent()) return;
+      // Never pair retained rows with a different library revision.
+      if (revision?.id !== this.revision()?.id) this.clearResults();
       this.revision.set(revision ?? null);
       if (!revision) {
+        this.preparing = false;
+        this.loading.set(false);
         this.message.set(emptyMessage);
         return;
       }
       await prepare?.(revision, isCurrent);
-      if (isCurrent()) await this.search(query());
+      if (!isCurrent()) return;
+      this.preparing = false;
+      await this.search(query());
     } catch (error) {
-      if (isCurrent()) this.message.set(String(error));
-    } finally {
-      if (isCurrent() && !this.searchInFlight) this.loading.set(false);
+      if (isCurrent()) {
+        this.preparing = false;
+        this.clearResults();
+        this.message.set(String(error));
+        this.loading.set(false);
+      }
     }
   }
 

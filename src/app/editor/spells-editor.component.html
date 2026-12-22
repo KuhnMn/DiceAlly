@@ -155,7 +155,7 @@
       </app-list-controls>
       <div class="flex flex-wrap items-center justify-between gap-2"><span class="text-xs text-on-surface-variant">{{ total() }} matching spells · bulk additions include every page</span><button type="button" class="action-button !py-1.5 !text-sm" [disabled]="!targetSource || loading() || adding() || !revision() || !total()" (click)="addMatching()">{{ adding() ? 'Adding…' : 'Add All Matching to Spell List' }}</button></div>
       @if (message()) { <p role="status" class="text-sm text-on-surface-variant">{{ message() }} @if (!revision()) { <a routerLink="/content" class="text-primary underline">Content imports</a> }</p> }
-      @if (loading()) { <p role="status" class="text-xs text-on-surface-variant">Searching…</p> }
+      @if (loading()) { <p role="status" [class.sr-only]="results().length > 0" class="text-xs text-on-surface-variant">Searching…</p> }
       <div class="overflow-hidden rounded-lg bg-surface-container">
         @for (record of results(); track record.key) {
           <app-catalog-result-row [name]="record.name" destination="Spell List" [selected]="isAdded(record)" [disabled]="!targetSource || loading() || adding()" (addRequested)="add(record)">

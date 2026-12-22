@@ -34,7 +34,7 @@
     </app-list-controls>
     @if (error) { <p role="alert" class="text-sm text-error mb-2">{{ error }}</p> }
     @if (catalog.message()) { <p role="status" class="text-sm mb-3">{{ catalog.message() }} <a routerLink="/content" class="text-primary underline">Manage Game Data</a></p> }
-    @if (catalog.loading()) { <p role="status" class="text-xs">Searching…</p> }
+    @if (catalog.loading()) { <p role="status" [class.sr-only]="catalog.results().length > 0" class="text-xs">Searching…</p> }
     <div class="overflow-hidden rounded-lg bg-surface-container">
       @for (record of catalog.results(); track record.key) {
         <app-catalog-result-row [name]="record.name" destination="inventory" [alreadyAdded]="hasExisting(record)" [disabled]="adding || catalog.loading()" (addRequested)="add(record)">

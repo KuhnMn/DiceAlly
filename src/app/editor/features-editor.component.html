@@ -89,7 +89,7 @@
       <app-feature-filters [kind]="selectedType" [categories]="catalogOptions().categories" [selectedCategories]="catalogCategories" (selectedCategoriesChange)="catalogCategories = $event; searchChanged()" [classes]="catalogOptions().classes" [levels]="catalogOptions().levels" [selectedClasses]="catalogClasses" (selectedClassesChange)="catalogClasses = $event; searchChanged()" [selectedLevels]="catalogLevels" (selectedLevelsChange)="catalogLevels = $event; searchChanged()" />
       </app-list-controls>
       @if (message()) { <p role="status" class="text-sm text-on-surface-variant">{{ message() }} <a routerLink="/content" class="text-primary underline">Content imports</a></p> }
-      @if (loading()) { <p role="status" class="text-xs text-on-surface-variant">Searching…</p> }
+      @if (loading()) { <p role="status" [class.sr-only]="results().length > 0" class="text-xs text-on-surface-variant">Searching…</p> }
       <div class="overflow-hidden rounded-lg bg-surface-container">@for (record of results(); track record.key) {
         <app-catalog-result-row [name]="record.name" [selected]="isSelected(record)" [alreadyAdded]="hasExisting(record)" [disabled]="!targetSource || loading()" (addRequested)="add(record)">
           <ng-container catalog-metadata>

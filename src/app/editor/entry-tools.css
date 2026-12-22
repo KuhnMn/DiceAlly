@@ -14,6 +14,18 @@
   border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: .5rem;
 }
+@container entry (width > 39rem) {
+  .entry-tools :is(.annotation-button, button.dense-description, button.combat-tool-button) {
+    font-weight: 500;
+    line-height: 1.25rem;
+    cursor: pointer;
+  }
+  .entry-tools :is(.annotation-button, button.dense-description, button.combat-tool-button):not([aria-pressed="true"]) {
+    background: transparent;
+    color: var(--md-sys-color-on-surface);
+    &:enabled:hover { background: var(--md-sys-color-surface-container-high); }
+  }
+}
 .entry-tools button[aria-pressed="true"] {
   background: var(--md-sys-color-secondary-container);
   color: var(--md-sys-color-on-secondary-container);

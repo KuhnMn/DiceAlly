@@ -10,7 +10,10 @@ const RESKIN_STORAGE_KEY = 'ally-hide-reskinned-content';
 /** A browsing preference shared by creator catalogs and compendium defaults, independent of the sheet. */
 @Injectable({ providedIn: 'root' })
 export class SourceBookFilterService {
-  readonly selected = signal<string[]>(this.readSelection());
+  readonly selected = signal<string[]>(this.readSelection(), {
+    // Account sync reapplies the same sorted, deduplicated books as a fresh array.
+    equal: (a, b) => a.length === b.length && a.every((book, index) => book === b[index]),
+  });
   readonly hideReprinted = signal(this.readHideReprinted());
   readonly hideReskinned = signal(this.readHideReskinned());
 

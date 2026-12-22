@@ -43,7 +43,7 @@
         <app-facility-filters [value]="{type, level, order}" [levels]="catalogLevels" (changed)="setCatalogFilters($event)" />
       </app-list-controls>
       @if (catalog.message()) { <p role="status" class="mb-2 text-sm text-on-surface-variant">{{ catalog.message() }} <a routerLink="/content" class="text-primary underline">Content Imports</a></p> }
-      @if (catalog.loading()) { <p role="status" class="text-sm text-on-surface-variant">Searching…</p> }
+      @if (catalog.loading()) { <p role="status" [class.sr-only]="catalog.results().length > 0" class="text-sm text-on-surface-variant">Searching…</p> }
       <div class="overflow-hidden rounded-lg bg-surface-container">
         @for (record of catalog.results(); track record.key) {
           <app-catalog-result-row [name]="record.name" [alreadyAdded]="hasExisting(record)" [disabled]="catalog.loading()" (addRequested)="add(record)">

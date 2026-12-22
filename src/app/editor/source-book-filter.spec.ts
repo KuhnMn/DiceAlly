@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import { vi } from 'vitest';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { SourceBookFilterComponent } from './source-book-filter.component';
@@ -27,6 +28,27 @@ describe('Shared creator Source Books filter', () => {
     localStorage.removeItem('ally-hide-reprinted-content');
     localStorage.removeItem('ally-hide-reskinned-content');
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
+  });
+
+  it('keeps both open catalogs stable when sync reapplies equivalent book selections', async () => {
+    const books = TestBed.inject(SourceBookFilterService);
+    books.setSelection(['XPHB', 'XDMG']);
+    const features = TestBed.createComponent(FeaturesEditorComponent);
+    const spells = TestBed.createComponent(SpellsEditorComponent);
+    for (const fixture of [features, spells]) {
+      fixture.componentRef.setInput('sheet', emptyBasicCharacter());
+      vi.spyOn(fixture.componentInstance, 'refreshContent').mockResolvedValue(undefined);
+    }
+    await features.whenStable();
+    for (const fixture of [features, spells]) {
+      vi.mocked(fixture.componentInstance.refreshContent).mockClear();
+    }
+    books.setSelection(['XDMG:XPHB', 'XPHB']);
+    await features.whenStable();
+    for (const fixture of [features, spells]) expect(fixture.componentInstance.refreshContent).not.toHaveBeenCalled();
+    books.setSelection(['XDMG']);
+    await features.whenStable();
+    for (const fixture of [features, spells]) expect(fixture.componentInstance.refreshContent).toHaveBeenCalledOnce();
   });
 
   it('offers the individual books from cached composite IDs and restores older selections', () => {

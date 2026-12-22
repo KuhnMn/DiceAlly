@@ -14,14 +14,14 @@ import { AppDialogService } from '../services/app-dialog.service';
   imports: [UiIconComponent, CombatActionDialogComponent, InfoButtonComponent],
   styleUrl: './editor.css',
   template: `
-    <span class="combat-tools inline-flex max-w-full items-center gap-1 rounded-lg"
+    <span class="combat-tools inline-flex max-w-full items-center gap-1.5 rounded-lg"
       role="group" [attr.aria-label]="resource().name + ' Combat Entries'">
-    <button type="button" class="combat-tool-button" [class.secondary-button]="!isBookmarked()" [class.action-button]="isBookmarked()"
+    <button type="button" class="combat-tool-button" [class.action-button]="isBookmarked()"
       [title]="isBookmarked() ? 'In Combat · Click to Remove' : 'Add to Combat'" [attr.aria-pressed]="isBookmarked()"
       [attr.aria-label]="(isBookmarked() ? 'Remove ' : 'Add ') + resource().name + (isBookmarked() ? ' from Combat' : ' to Combat')"
       aria-haspopup="dialog" (click)="toggle()"><app-ui-icon name="swords" /><span>Combat</span>@if (isBookmarked()) { <span class="tool-count tabular-nums">{{ linkedActions().length }}</span> }</button>
     @if (isBookmarked()) {
-      <button type="button" class="secondary-button combat-tool-button combat-extra" [title]="'Add Another Combat Entry for ' + resource().name" [attr.aria-label]="'Add another combat entry for ' + resource().name" (click)="open()"><app-ui-icon name="plus" /><span class="extra-label">Add combat</span></button>
+      <button type="button" class="combat-tool-button combat-extra" [title]="'Add Another Combat Entry for ' + resource().name" [attr.aria-label]="'Add another combat entry for ' + resource().name" (click)="open()"><app-ui-icon name="plus" /><span class="extra-label">Add combat</span></button>
     }
 
     </span>
@@ -29,7 +29,6 @@ import { AppDialogService } from '../services/app-dialog.service';
       <app-info-button title="Combat bookmarks"><p>Adding to Combat creates a separate, editable reminder with suggested name, action type, range, attack/save text, and damage or effect text. It keeps a link to the original entry for reference.</p><p>Saved text does not update automatically when your character changes. In Combat references, use Refresh from Source to review supported suggestions and choose which fields to replace. Unchecked fields keep your text; unsupported formulas stay manual.</p><p>Removing the Combat entry keeps the original feature, spell, item, or monster. A bookmark does not roll attacks, apply effects, or spend resources.</p></app-info-button>
     </app-combat-action-dialog> }
   `,
-  styles: [`button.combat-tool-button { display: inline-flex; align-items: center; justify-content: center; gap: .25rem; min-height: 2rem; padding: .25rem .5rem; border: 1px solid var(--md-sys-color-outline-variant); border-radius: .375rem; font-size: .75rem; }`],
 })
 export class CombatBookmarkComponent {
   readonly sheet = input.required<ExportedCharacter>();

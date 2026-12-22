@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 import { IndexedDbContentCache } from '../content/content-cache';
-import { ContentRecord, ImportRevision } from '../content/content.model';
+import { ContentRecord, DEFAULT_CONTENT_SOURCE, ImportRevision } from '../content/content.model';
 import { CatalogQuery, EditorCatalog } from './editor-catalog';
 
 function deferred<T>() {
@@ -44,6 +44,61 @@ describe('Shared editor catalog', () => {
     await catalog.nextPage(1, query);
     expect(search.mock.calls[1].slice(3, 5)).toEqual([30, 30]);
     catalog.dispose();
+  });
+
+  it('keeps the previous page visible and locked through debounce, then clears failed results', async () => {
+    vi.useFakeTimers();
+    const cache = new IndexedDbContentCache();
+    const catalog = new EditorCatalog(cache);
+    catalog.revision.set({ id: 'revision' } as ImportRevision);
+    const previous = [{ name: 'Light' } as ContentRecord];
+    catalog.results.set(previous); catalog.total.set(1);
+    const page = deferred<SearchPage>();
+    vi.spyOn(cache, 'searchCategory').mockReturnValueOnce(page.promise).mockRejectedValueOnce(new Error('Read failed'));
+    catalog.scheduleSearch(() => query);
+    expect(catalog.loading()).toBe(true);
+    expect(catalog.results()).toBe(previous);
+    await vi.advanceTimersByTimeAsync(200);
+    expect(catalog.results()).toBe(previous);
+    expect(catalog.total()).toBe(1);
+    page.resolve({ records: [{ name: 'Spark' } as ContentRecord], total: 1 });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(catalog.results()[0].name).toBe('Spark');
+    expect(catalog.loading()).toBe(false);
+    await catalog.search(query);
+    expect(catalog.results()).toEqual([]);
+    expect(catalog.total()).toBe(0);
+    expect(catalog.message()).toContain('Read failed');
+  });
+
+  it('uses the latest filters once after refresh preparation and drops rows from a removed library', async () => {
+    vi.useFakeTimers();
+    const cache = new IndexedDbContentCache();
+    const catalog = new EditorCatalog(cache);
+    const revision = { id: 'revision' } as ImportRevision;
+    catalog.revision.set(revision);
+    const rows = [{ name: 'Light' } as ContentRecord];
+    catalog.results.set(rows);
+    vi.spyOn(cache, 'savedSource').mockResolvedValue(DEFAULT_CONTENT_SOURCE);
+    vi.spyOn(cache, 'active').mockResolvedValueOnce(revision).mockResolvedValueOnce(undefined);
+    const search = vi.spyOn(cache, 'searchCategory').mockResolvedValue({ records: rows, total: 1 });
+    const ready = deferred<void>();
+    let text = '';
+    const filters = () => ({ ...query, search: text });
+    const refresh = catalog.refresh('No import', filters, () => ready.promise);
+    text = 'Light';
+    catalog.scheduleSearch(filters);
+    await vi.advanceTimersByTimeAsync(250);
+    expect(search).not.toHaveBeenCalled();
+    expect(catalog.results()).toBe(rows);
+    expect(catalog.loading()).toBe(true);
+    ready.resolve(); await refresh;
+    expect(search).toHaveBeenCalledOnce();
+    expect(search.mock.calls[0][2]).toBe('Light');
+    await catalog.refresh('No import', filters);
+    expect(catalog.results()).toEqual([]);
+    expect(catalog.loading()).toBe(false);
+    expect(catalog.message()).toBe('No import');
   });
 
   it('does not publish a refresh response after the editor has been destroyed', async () => {

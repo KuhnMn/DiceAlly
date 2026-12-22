@@ -46,7 +46,7 @@ import { characterDescription } from '../character-description';
         <app-list-controls label="Search backgrounds" searchName="background-search" [query]="search" (queryChange)="search = $event; searchChanged()" [hasFilters]="false" (cleared)="search = ''; searchChanged()" />
         @if (catalog.message()) { <p class="text-sm mb-3">{{ catalog.message() }} <a routerLink="/content" class="text-primary underline">Manage Game Data</a></p> }
         @if (catalog.revision() && catalog.revision()!.adapterVersion < 8) { <p class="text-xs mb-3">Refresh Game Data to include backgrounds from the original source.</p> }
-        @if (catalog.loading()) { <p role="status" class="text-xs">Loading backgrounds…</p> }
+        @if (catalog.loading()) { <p role="status" [class.sr-only]="catalog.results().length > 0" class="text-xs">Loading backgrounds…</p> }
         <div class="overflow-hidden rounded-lg bg-surface-container">
           @for (record of catalog.results(); track record.key) {
             <app-catalog-result-row [name]="record.name" [selection]="true" [selected]="sheet().background?.contentReference?.key === record.key && sheet().background?.contentReference?.revisionId === catalog.revision()?.id" [disabled]="catalog.loading()" (addRequested)="select(record)">

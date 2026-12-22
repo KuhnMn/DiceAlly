@@ -64,7 +64,7 @@ export class MonstersEditorComponent implements OnInit, OnDestroy, DoCheck {
   setType(type: CompanionType) {
     if (type === this.selectedType) return;
     this.selectedType = type; this.search = ''; this.listSearch = ''; this.catalogOpen = false; this.pendingRemoval = undefined;
-    this.membership.clear(); void this.refreshContent();
+    this.membership.clear(); this.catalog.resetSearch(); void this.refreshContent();
   }
   catalogOpen = false;
   listSearch = '';

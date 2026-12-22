@@ -38,6 +38,9 @@ describe('Account settings synchronization', () => {
 
   it('syncs theme and Source Books changes independently and isolates account preferences', async () => {
     localStorage.clear();
+    // Other catalog tests may have already installed a fake library in IndexedDB.
+    // Introduce the legacy library only at the migration step below.
+    const savedSource = vi.spyOn(IndexedDbContentCache.prototype, 'savedSource').mockResolvedValue(undefined);
     const user = signal({ uid: 'alice', getIdToken: async () => 'token' });
     const currentTheme = signal<Theme>('light-mc');
     const selected = signal<string[]>([]);
@@ -123,7 +126,7 @@ describe('Account settings synchronization', () => {
     vi.stubGlobal('indexedDB', {});
     const preexisting = { url: 'https://example.org/older.json', profile: 'brew' as const };
     const oldFile = { id: 'legacy', name: 'local.json', digest: 'digest', importedAt: '', sources: [], document: {} } satisfies HomebrewFile;
-    vi.spyOn(IndexedDbContentCache.prototype, 'savedSource').mockResolvedValue(source);
+    savedSource.mockResolvedValue(source);
     const activeLibrary = vi.spyOn(IndexedDbContentCache.prototype, 'active').mockResolvedValue({
       id: 'legacy-library', namespace: 'development-local', source, sourceIdentity: sourceIdentity(source),
       commit: 'a'.repeat(40), adapterVersion: ADAPTER_VERSION, createdAt: '', status: 'ready',
