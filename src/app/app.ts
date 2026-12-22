@@ -1,3 +1,5 @@
+import { AboutComponent, type AboutSection } from './legal/about.component';
+import { DialogScrollLockService } from './editor/dialog-scroll-lock.service';
 import { ContentImportService } from './content/content-import.service';
 import { ContentImportStatusComponent } from './content/content-import-status.component';
 import { NavigationLoadingService } from './loading/navigation-loading.service';
@@ -18,7 +20,7 @@ import { version as appVersion } from '../../package.json';
 
 @Component({
   selector: 'app-root',
-  imports: [ContentImportStatusComponent, RouterOutlet, NgOptimizedImage, AppDialogComponent, SyncStatusComponent],
+  imports: [AboutComponent, ContentImportStatusComponent, RouterOutlet, NgOptimizedImage, AppDialogComponent, SyncStatusComponent],
   templateUrl: './app.html',
   styleUrl: './app.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,6 +36,22 @@ export class App {
   private readonly characterStore = inject(CharacterStore);
   private readonly unsavedChanges = inject(UnsavedChangesGuard);
   readonly signingOut = signal(false);
+  readonly aboutPage = signal(false);
+  readonly info = signal<AboutSection | null>(null);
+  private readonly scrollLock = inject(DialogScrollLockService);
+
+  openInfo(dialog: HTMLDialogElement, section: AboutSection) {
+    this.info.set(section);
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    this.scrollLock.lock();
+  }
+
+  closeInfo() {
+    this.info.set(null);
+    this.scrollLock.unlock();
+  }
+
   readonly sheetOpen = signal(false);
   private hadAccess = false;
   constructor() {
@@ -42,6 +60,7 @@ export class App {
     this.router.events.pipe(takeUntilDestroyed()).subscribe(event => {
       if (!(event instanceof NavigationEnd)) return;
       const path = event.urlAfterRedirects.split('?')[0];
+      this.aboutPage.set(path === '/about');
       this.sheetOpen.set(/^\/(?:sheet|tutorial\/sheet|characters\/(?!new(?:\/|$))[^/]+|shared-characters\/[^/]+\/[^/]+)\/?$/.test(path));
       if (this.characterStore.practiceCharacter() && path !== '/tutorial/sheet') {
         this.characterStore.clearNativeContext();

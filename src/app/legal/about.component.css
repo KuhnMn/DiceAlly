@@ -1,0 +1,60 @@
+article {
+  max-width: 46rem;
+  margin: 1.25rem auto 2rem;
+  color: var(--md-sys-color-on-surface);
+  font-size: .9375rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+header, dl div { display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+header { flex-wrap: wrap; margin-bottom: 1rem; }
+h1 { font-size: 1.5rem; font-weight: 700; }
+h2 { font-size: 1.0625rem; font-weight: 650; }
+.badge {
+  display: inline-block;
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font-size: .75rem;
+  font-weight: 600;
+  padding: .2rem .625rem;
+  border-radius: 2rem;
+}
+nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .25rem; }
+nav button {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .375rem;
+  min-height: 2.75rem;
+  border-radius: .625rem;
+  font-size: .875rem;
+  font-weight: 600;
+}
+nav button:hover { background: var(--md-sys-color-surface-container-high); }
+nav button[aria-current] { background: var(--md-sys-color-primary); color: var(--md-sys-color-on-primary); }
+section {
+  margin-top: .875rem;
+  padding: 1.25rem;
+  border-radius: .875rem;
+  background: var(--md-sys-color-surface-container-low);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+p, ul, dl { margin-top: .625rem; color: var(--md-sys-color-on-surface-variant); }
+section a { color: var(--md-sys-color-primary); text-decoration: underline; text-underline-offset: .2em; }
+:is(a,button,summary):focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
+details:first-of-type { margin-top: .625rem; }
+details, dl div { border-top: 1px solid var(--md-sys-color-outline-variant); }
+summary, dl div { padding: .75rem 0; }
+summary { cursor: pointer; font-weight: 600; }
+summary .badge { margin-left: .5rem; }
+ul { padding-left: 1.25rem; list-style: disc; margin: 0 0 1rem; }
+li + li { margin-top: .5rem; }
+dd { flex-shrink: 0; color: var(--md-sys-color-primary); font-size: .8125rem; }
+@media (max-width: 36rem) {
+  article { margin-top: .75rem; font-size: .875rem; }
+  section { padding: .875rem; }
+  nav button { flex-direction: column; font-size: .75rem; gap: .125rem; padding: .375rem 0; }
+  app-ui-icon { font-size: 1rem; }
+}
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: .8125rem; }

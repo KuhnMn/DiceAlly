@@ -48,15 +48,33 @@
     </div>
   </section>
 
-<!--   <footer class="app-footer" aria-label="Legal links">
-    <nav class="app-footer__links" aria-label="Impressum und Datenschutz">
-      <a routerLink="/impressum">Impressum</a>
-      <span aria-hidden="true">|</span>
-      <a routerLink="/datenschutz">Datenschutz</a>
-    </nav>
-  </footer> -->
 </main>
 
-<footer class="app-version" aria-label="App version">v{{ version }}</footer>
+<footer class="app-version">
+  @if (aboutPage()) {
+    <a href="./">Back to DiceAlly</a>
+  } @else {
+    <nav aria-label="App information">
+      <button type="button" aria-haspopup="dialog" (click)="openInfo(panel, 'about')">About</button>
+      <button type="button" aria-haspopup="dialog" (click)="openInfo(panel, 'changelog')">Changelog <span>v{{ version }}</span></button>
+      <button type="button" aria-haspopup="dialog" (click)="openInfo(panel, 'privacy')">Privacy</button>
+      <button type="button" aria-haspopup="dialog" (click)="openInfo(panel, 'licenses')">Licenses</button>
+    </nav>
+  }
+</footer>
+
+<dialog #panel aria-labelledby="info-heading" class="info-panel" (close)="closeInfo()" (keydown.escape)="$event.stopPropagation()">
+  <header>
+    <h2 id="info-heading">About DiceAlly <span>v{{ version }}</span></h2>
+    <button type="button" autofocus (click)="panel.close()">Close</button>
+  </header>
+  @defer (when info()) {
+    @if (info(); as section) { <app-about [initial]="section" /> }
+  } @loading {
+    <p role="status">Loading…</p>
+  } @error {
+    <p role="alert">Could not load this page. Check your connection and try again.</p>
+  }
+</dialog>
 
 @if (dialogs.current(); as request) { <app-dialog [request]="request" /> }

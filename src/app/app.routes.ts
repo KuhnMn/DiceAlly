@@ -6,6 +6,9 @@ import { openTutorialSheet } from './tutorial/tutorial-route';
 import { requireApprovedAccount } from './auth/account.guard';
 
 export const routes: Routes = [
+  { path: 'about', loadComponent: () => loadWithRetry(() => import('./legal/about.component'), 'AboutComponent').then(m => m.AboutComponent) },
+  { path: 'impressum', redirectTo: 'about', pathMatch: 'full' },
+  { path: 'datenschutz', redirectTo: '/about?section=privacy', pathMatch: 'full' },
   { path: 'login', loadComponent: () => loadWithRetry(() => import('./auth/login.component'), 'LoginComponent').then(m => m.LoginComponent) },
   { path: '', canActivateChild: [requireApprovedAccount], children: [
     { path: 'tutorial', loadComponent: () => loadWithRetry(() => import('./tutorial/tutorial.component'), 'TutorialComponent').then(m => m.TutorialComponent) },
@@ -31,6 +34,4 @@ export const routes: Routes = [
   { path: 'characters/:id', loadComponent: () => loadWithRetry(() => import('./sheet/character-sheet.component'), 'CharacterSheetComponent').then(m => m.CharacterSheetComponent), canActivate: [openCharacterSheet], canDeactivate: [canDeactivateCharacterSheet] },
   { path: 'sheet', data: { preload: true }, loadComponent: () => loadWithRetry(() => import('./sheet/character-sheet.component'), 'CharacterSheetComponent').then(m => m.CharacterSheetComponent), canDeactivate: [canDeactivateCharacterSheet] },
   ] },
-	{ path: 'impressum', loadComponent: () => loadWithRetry(() => import('./legal/impressum.component'), 'ImpressumComponent').then(m => m.ImpressumComponent) },
-	{ path: 'datenschutz', loadComponent: () => loadWithRetry(() => import('./legal/datenschutz.component'), 'DatenschutzComponent').then(m => m.DatenschutzComponent) },
 ];

@@ -1,6 +1,6 @@
 {
   "name": "ally-sheet-viewer",
-  "version": "2.20.0",
+  "version": "2.21.0-beta.1",
   "scripts": {
     "schemas:snapshot": "node scripts/snapshot-content-schemas.mjs",
     "schemas:generate": "node scripts/generate-content-schemas.mjs",
@@ -9,9 +9,9 @@
     "test:schemas": "node --test scripts/content-schema-tooling.test.mjs",
     "pretest:schemas": "npm run schemas:generate",
     "config": "node scripts/generate-runtime-config.mjs",
-    "prestart": "npm run config && npm run schemas:generate",
-    "prebuild": "npm run config && npm run schemas:generate",
-    "prewatch": "npm run config && npm run schemas:generate",
+    "prestart": "npm run config && npm run schemas:generate && node scripts/generate-about.mjs",
+    "prebuild": "npm run config && npm run schemas:generate && node scripts/generate-about.mjs",
+    "prewatch": "npm run config && npm run schemas:generate && node scripts/generate-about.mjs",
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
