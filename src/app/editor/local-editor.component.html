@@ -1,4 +1,4 @@
-<main class="max-w-[1000px] mx-auto p-2 sm:p-4 my-2 sm:my-4 text-on-surface">
+<main [inert]="reloading()" class="max-w-[1000px] mx-auto p-2 sm:p-4 my-2 sm:my-4 text-on-surface">
   <ng-template #pageHelp>
     <app-info-button [title]="pages[page] + ' in the Creator'">
       <p>{{ guide.edit }}</p>
@@ -35,11 +35,11 @@
   </header>
   @if (tutorial) { <app-tutorial-progress class="mb-3 block" [busy]="busy() || tutorialMoving()" (move)="moveTutorial($event)" /> }
   @if (sharedCharacter; as shared) {
-    <app-shared-character-banner class="mb-3 block" [character]="shared" [loadedVersion]="version"
+    <app-shared-character-banner class="mb-3 block" [character]="shared" [dirty]="unsaved" [loadedVersion]="version"
       [busy]="busy()" [accessRevoked]="sharedRole() === null" [editAccessRemoved]="sharedRole() === 'view'"
       (accessChanged)="updateSharedAccess($event)" (refresh)="refreshCharacter()" />
   } @else {
-  <app-character-update-notice [characterId]="character.characterUuid" [characterName]="character.name || 'Unnamed Character'" [loadedVersion]="version" [busy]="busy()" (refresh)="refreshCharacter()" />
+  <app-character-update-notice [characterId]="character.characterUuid" [characterName]="character.name || 'Unnamed Character'" [dirty]="unsaved" [loadedVersion]="version" [busy]="busy()" (refresh)="refreshCharacter()" />
   }
   @if (overview; as initial) {
     <app-creator-overview [sheet]="sheet" [saved]="savedState" [current]="page" [initial]="initial" [canEdit]="!editingBlocked() && !busy()"

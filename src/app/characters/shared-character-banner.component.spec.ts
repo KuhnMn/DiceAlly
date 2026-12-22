@@ -23,27 +23,41 @@ describe('Shared character banner', () => {
     await fixture.whenStable();
     const banner: HTMLElement = fixture.nativeElement;
     expect(banner.textContent).toContain('View Only');
-    expect(banner.textContent).not.toContain('Updated Version Available');
+    expect(banner.textContent).not.toContain('New version available');
 
+    expect(banner.textContent).not.toContain('Reload');
+    banner.querySelector('button')?.click();
+    await fixture.whenStable();
+    expect(banner.textContent).toContain('Temporary changes');
+    expect(banner.textContent).toContain('Reload');
+    fixture.componentRef.setInput('viewOnly', false);
     sharedStatus.mockResolvedValue({ role: 'edit', version: 2 });
     syncCompleted.update(count => count + 1);
     await fixture.whenStable();
     expect(sharedStatus).toHaveBeenLastCalledWith(character);
     expect(accessChanged).toHaveBeenLastCalledWith('edit');
-    expect(banner.querySelector('[role="status"]')?.textContent).toContain('Updated Version Available');
+    expect(banner.querySelector('[role="status"]')?.textContent).toContain('New version available');
     expect(refresh).not.toHaveBeenCalled();
-    banner.querySelector('button')?.click();
+    banner.querySelector('app-character-notice button')?.dispatchEvent(new MouseEvent('click'));
     expect(refresh).toHaveBeenCalledOnce();
 
     fixture.componentRef.setInput('loadedVersion', 2);
     await fixture.whenStable();
-    expect(banner.textContent).not.toContain('Updated Version Available');
+    expect(banner.textContent).not.toContain('New version available');
 
     sharedStatus.mockRejectedValueOnce(new Error('Offline'));
     syncCompleted.update(count => count + 1);
     await fixture.whenStable();
     expect(accessChanged).toHaveBeenLastCalledWith('edit');
 
+    fixture.componentRef.setInput('editAccessRemoved', true);
+    await fixture.whenStable();
+    expect(banner.textContent).toContain('Open Sheet');
+    expect(banner.textContent).not.toContain('Saved changes sync');
+    fixture.componentRef.setInput('accessRevoked', true);
+    await fixture.whenStable();
+    expect(banner.textContent).toContain('Back to Characters');
+    expect(banner.textContent).not.toContain('Open Sheet');
     sharedStatus.mockResolvedValue(null);
     syncCompleted.update(count => count + 1);
     await fixture.whenStable();

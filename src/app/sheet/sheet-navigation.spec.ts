@@ -36,6 +36,21 @@ describe('Sheet navigation and mobile health integration', () => {
     expect(fixture.nativeElement.querySelector('app-notes-page')).toBeNull();
   });
 
+  it('protects temporary changes on manual reload without treating them as savable edits', async () => {
+    const { component, store, sheet } = setup(true);
+    const shared = { ownerUid: 'owner', characterId: 'hero', role: 'view' as const };
+    store.sharedCharacter.set(shared);
+    store.nativeSave = undefined;
+    store.setCharacter({ ...sheet, character: { ...sheet.character!, currentHp: 10 } });
+    const confirm = vi.spyOn(TestBed.inject(AppDialogService), 'confirm').mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+    expect(component.hasUnsavedChanges()).toBe(false);
+    await component.refreshCharacter();
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('temporary'), 'Reload character?', 'Reload');
+    expect(component.session.openShared).not.toHaveBeenCalled();
+    await component.refreshCharacter();
+    expect(component.session.openShared).toHaveBeenCalledWith(shared);
+  });
+
   it('keeps rest changes unsaved until an explicit save', async () => {
     const { component, store } = setup(true);
     store.nativeCharacterId.set(store.characterData()!.character!.characterUuid!);
@@ -77,7 +92,7 @@ describe('Sheet navigation and mobile health integration', () => {
     TestBed.configureTestingModule({ providers: [
       provideRouter([]),
       { provide: CharacterLibraryService, useValue: { changed: signal(0) } },
-      { provide: CharacterSessionService, useValue: { loadedVersion: signal(0) } },
+      { provide: CharacterSessionService, useValue: { loadedVersion: signal(0), openShared: vi.fn() } },
     ] });
     const store = TestBed.inject(CharacterStore);
     const sheet = emptyBasicCharacter();

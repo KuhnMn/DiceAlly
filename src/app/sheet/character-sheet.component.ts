@@ -52,7 +52,7 @@ import { NotesPageComponent } from './notes-page.component';
   ],
   styleUrl: './character-sheet-layout.css',
   template: `
-    <main class="sheet-main max-w-[1200px] mx-auto my-2 sm:my-6 px-2 py-2 sm:p-4">
+    <main [inert]="reloading()" class="sheet-main max-w-[1200px] mx-auto my-2 sm:my-6 px-2 py-2 sm:p-4">
       @if (characterData()) {
         @if (tutorial) { <app-tutorial-progress class="mb-3 block" [busy]="isSaving() || tutorialMoving()" (move)="moveTutorial($event)" /> }
         <div #sheetChrome class="sheet-chrome bg-surface">
@@ -85,12 +85,14 @@ import { NotesPageComponent } from './notes-page.component';
         <div #sheetStatus class="sheet-status bg-surface"
           [style.clip-path]="phoneStatusScroll() ? 'inset(var(--sheet-status-offset) 0 0)' : null"
           (focusin)="revealPhoneStatus()">
+        @let dirty = hasUnsavedChanges();
         @if (sharedCharacter(); as shared) {
           <app-shared-character-banner class="mb-2 block" [character]="shared" [loadedVersion]="session.loadedVersion()"
+            [dirty]="viewOnly() ? hasReloadChanges() : dirty" [editAccessRemoved]="shared.role === 'edit' && viewOnly()"
             [viewOnly]="viewOnly()" [accessRevoked]="sharedAccessRevoked()" [busy]="isSaving()"
             (accessChanged)="updateSharedAccess(shared, $event)" (refresh)="refreshCharacter()" />
         } @else {
-        <app-character-update-notice [characterId]="store.nativeCharacterId()" [characterName]="characterData()?.character?.name || 'Unnamed Character'" [loadedVersion]="session.loadedVersion()" [busy]="isSaving()" (refresh)="refreshCharacter()" />
+        <app-character-update-notice [dirty]="dirty" [characterId]="store.nativeCharacterId()" [characterName]="characterData()?.character?.name || 'Unnamed Character'" [loadedVersion]="session.loadedVersion()" [busy]="isSaving()" (refresh)="refreshCharacter()" />
         }
 
         <!-- Desktop action bar -->
@@ -100,7 +102,7 @@ import { NotesPageComponent } from './notes-page.component';
             <button type="button" (click)="quickSave()" [disabled]="isSaving()"
               class="min-h-10 flex-1 sm:flex-none whitespace-nowrap rounded-lg bg-secondary-container text-on-secondary-container px-3 py-2 text-sm font-semibold disabled:opacity-50">
               <span aria-hidden="true" class="inline-block mr-1" [class.animate-spin]="isSaving()"><app-ui-icon [name]="isSaving() ? 'loader' : 'save'" /></span>
-              {{ isSaving() ? 'Saving…' : hasUnsavedChanges() ? 'Save changes' : 'Saved' }}
+              {{ isSaving() ? 'Saving…' : dirty ? 'Save changes' : 'Saved' }}
             </button>
             }
           </div>
@@ -147,7 +149,7 @@ import { NotesPageComponent } from './notes-page.component';
         </ng-template>
 
 
-        <app-mobile-sheet-status #mobileStatus [viewOnly]="viewOnly()" [tablet]="layout.mode() === 'tablet'" [desktop]="!compact()" [sheet]="characterData()!" [openingEditor]="isOpeningEditor()" (edit)="editCharacter()" [saving]="isSaving()" [dirty]="hasUnsavedChanges()" (save)="quickSave()" (shortRest)="performShortRest()" (longRest)="performLongRest()" />
+        <app-mobile-sheet-status #mobileStatus [viewOnly]="viewOnly()" [tablet]="layout.mode() === 'tablet'" [desktop]="!compact()" [sheet]="characterData()!" [openingEditor]="isOpeningEditor()" (edit)="editCharacter()" [saving]="isSaving()" [dirty]="dirty" (save)="quickSave()" (shortRest)="performShortRest()" (longRest)="performLongRest()" />
         <ng-container [ngTemplateOutlet]="restReport" />
         </div>
         </div>
@@ -215,8 +217,10 @@ export class CharacterSheetComponent implements OnDestroy {
   private readonly dialogs = inject(AppDialogService);
   protected store = inject(CharacterStore);
   readonly session = inject(CharacterSessionService);
+  readonly reloading = signal(false);
+  hasReloadChanges() { return this.unsavedChangesGuard.hasUnsavedChanges(this.characterData(), true); }
   async refreshCharacter() {
-    if (this.isSaving()) return;
+    if (this.isSaving() || this.reloading()) return;
     if (this.sharedAccessRevoked()) {
       await this.router.navigateByUrl('/');
       return;
@@ -224,12 +228,15 @@ export class CharacterSheetComponent implements OnDestroy {
     const id = this.store.nativeCharacterId();
     const shared = this.sharedCharacter();
     if (!id) return;
-    if (this.unsavedChangesGuard.hasUnsavedChanges(this.characterData()) &&
-        !await this.dialogs.confirm('Refreshing replaces your open sheet with the saved version. Unsaved changes will be lost.', 'Updated Version Available', 'Refresh Now')) return;
+    if (this.hasReloadChanges() && !await this.dialogs.confirm(
+      this.viewOnly() ? 'Reloading will discard your temporary changes.' : 'Reloading will discard your unsaved changes.',
+      'Reload character?', 'Reload')) return;
+    this.reloading.set(true);
     try {
       if (shared) await this.session.openShared(shared);
       else await this.session.open(id);
     } catch (error) { await this.dialogs.alert(String(error)); }
+    finally { this.reloading.set(false); }
   }
   private library = inject(CharacterLibraryService);
   private router = inject(Router);

@@ -191,8 +191,9 @@ export class LocalEditorComponent implements OnInit {
     if (this.editingBlocked()) this.wizardOpen = false;
   }
 
+  readonly reloading = signal(false);
   async refreshCharacter() {
-    if (this.busy()) return;
+    if (this.busy() || this.reloading()) return;
     try {
       const key = this.sharedCharacter;
       if (key) {
@@ -204,17 +205,20 @@ export class LocalEditorComponent implements OnInit {
           await this.router.navigate(['/shared-characters', key.ownerUid, key.characterId]);
           return;
         }
-        if (!await this.canLeave()) return;
+      }
+      if (this.unsaved && !await this.dialogs.confirm('Reloading will discard your unsaved changes.', 'Reload character?', 'Reload')) return;
+      this.reloading.set(true);
+      if (key) {
         const { record, access } = await this.sharing.open(key);
         this.updateSharedAccess(access.role);
         if (access.role === 'edit') this.open(record, true);
         return;
       }
-      if (!await this.canLeave()) return;
       const record = await this.library.get(this.character.characterUuid!);
       if (!record) { await this.router.navigateByUrl('/'); return; }
       this.open(record, true);
     } catch (error) { this.error.set(String(error)); }
+    finally { this.reloading.set(false); }
   }
   @HostListener('window:beforeunload', ['$event']) beforeUnload(event: BeforeUnloadEvent) {
     if (this.unsaved) { event.preventDefault(); event.returnValue = ''; }

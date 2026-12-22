@@ -14,8 +14,8 @@ export class UnsavedChangesGuard {
     this.lastSavedState = JSON.stringify(data);
   }
 
-  hasUnsavedChanges(data: any): boolean {
-    if (!data || (this.store.sharedCharacter()?.role === 'view' && !this.store.nativeSave)) return false;
+  hasUnsavedChanges(data: any, includeTemporary = false): boolean {
+    if (!data || (!includeTemporary && this.store.sharedCharacter()?.role === 'view' && !this.store.nativeSave)) return false;
     return this.store.hasNoteDraftChanges() || JSON.stringify(data) !== this.lastSavedState;
   }
 

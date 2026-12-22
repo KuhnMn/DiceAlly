@@ -1,22 +1,23 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input, output, signal } from '@angular/core';
 import { CharacterLibraryService } from './character-library.service';
-import { UiIconComponent } from '../ui-icon.component';
+import { CharacterNoticeComponent } from './character-notice.component';
 
 /** Compare persisted edit versions, never the mutable sheet currently being played or edited. */
 @Component({
   selector: 'app-character-update-notice',
-  imports: [UiIconComponent],
+  imports: [CharacterNoticeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (available()) {
-      <aside class="mb-4 flex flex-wrap items-center gap-3 rounded-lg border-l-4 border-primary bg-primary-container p-3 text-on-primary-container shadow-sm" role="status" aria-label="Current character update">
-        <app-ui-icon name="info" class="text-xl shrink-0" />
-        <div class="flex-1 min-w-0 basis-48">
-          <p class="text-sm font-bold break-words">{{ conflicted() ? 'Conflicting Character Versions' : deleted() ? 'Character Deleted' : 'Updated Version Available' }} · {{ characterName() || 'This Character' }}</p>
-          <p class="mt-1 text-xs">{{ conflicted() ? 'This character has different local and cloud changes. Choose which version to keep using the account sync controls above.' : deleted() ? 'This character was deleted on another device or tab.' : 'Your open character is showing an older saved version. Refresh to load the latest changes.' }}</p>
-        </div>
-        <button type="button" class="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:opacity-50" [disabled]="busy()" (click)="act()"><app-ui-icon name="reset" />{{ conflicted() ? 'Review Conflict' : deleted() ? 'Back to Characters' : 'Refresh Now' }}</button>
-      </aside>
+      <div class="mb-2">
+        @if (conflicted() || deleted()) {
+          <app-character-notice [title]="(conflicted() ? 'Conflicting Character Versions' : 'Character Deleted') + ' · ' + (characterName() || 'This Character')"
+            [detail]="conflicted() ? 'Choose which local or cloud version to keep in account sync.' : 'This character was deleted on another device or tab.'"
+            [label]="conflicted() ? 'Review Conflict' : 'Back to Characters'" [busy]="busy()" (act)="act()" />
+        } @else {
+          <app-character-notice [revision]="characterId() + '/' + latest()" [busy]="busy()" [dirty]="dirty()" (act)="act()" />
+        }
+      </div>
     }
   `,
 })
@@ -24,6 +25,8 @@ export class CharacterUpdateNoticeComponent {
   readonly characterId = input<string | null | undefined>();
   readonly characterName = input('');
   readonly loadedVersion = input(0);
+  readonly latest = signal(0);
+  readonly dirty = input(false);
   readonly busy = input(false);
   readonly refresh = output<void>();
   readonly available = signal(false);
@@ -31,16 +34,19 @@ export class CharacterUpdateNoticeComponent {
   readonly conflicted = signal(false);
   private readonly library = inject(CharacterLibraryService);
   constructor() {
+    let previousId: string | null | undefined;
     effect(onCleanup => {
       const id = this.characterId();
       const version = this.loadedVersion();
       this.library.changed();
       let active = true;
       onCleanup(() => { active = false; });
-      this.available.set(false);
+      if (previousId !== id || !version) this.available.set(false);
+      previousId = id;
       if (!id || !version) return;
       void this.library.get(id).then(record => {
         if (!active) return;
+        this.latest.set(record?.version ?? 0);
         this.deleted.set(!record);
         this.conflicted.set(!!record?.conflict);
         this.available.set(!record || !!record.conflict || record.version > version);

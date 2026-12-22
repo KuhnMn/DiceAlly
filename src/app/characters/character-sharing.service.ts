@@ -144,7 +144,7 @@ export class CharacterSharingService {
   async open(key: SharedCharacterKey) { return this.openWith(this.session(), key); }
 
   async sharedStatus(key: SharedCharacterKey) {
-    if (!this.available()) return null;
+    if (!this.available()) throw new Error('Shared status unavailable.');
     const session = this.session();
     const status = await this.statusWith(session, key);
     if (!session.active()) throw new Error('Account changed. Try again.');
