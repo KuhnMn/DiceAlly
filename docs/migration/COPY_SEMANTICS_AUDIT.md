@@ -42,4 +42,4 @@ All 53 unit tests pass. Production build succeeds with the existing 520 kB initi
 
 The audit verifies supported records at the pinned commit. It cannot guarantee semantics for new upstream/homebrew operations. Modes such as `calculateProp`, `renameArr`, `replaceName`, `appendStr`, `replaceOrAppendArr` and save/all-skill additions remain unsupported and fail visibly. No Android runtime capture was produced; character calculation parity remains a later rules-engine acceptance gate.
 
-Sources: pinned [copy implementation and category policies](https://github.com/5etools-mirror-3/5etools-src/blob/8c026b807fac21862a309379a0c3228a0683198b/js/utils.js), and [species/variant transformations](https://github.com/5etools-mirror-3/5etools-src/blob/8c026b807fac21862a309379a0c3228a0683198b/js/render.js).
+Sources: pinned copy implementation and category policies (`8c026b807fac21862a309379a0c3228a0683198b/js/utils.js`), and species/variant transformations (`8c026b807fac21862a309379a0c3228a0683198b/js/render.js`).

@@ -52,3 +52,20 @@ a redirect for deep links under `/DiceAlly-Beta/`.
 
 Beta and live use the same Firebase project, accounts, and cloud character data. Publish
 compatible UI changes to beta directly. Publish breaking changes only when explicitly requested.
+
+## Optional rules repository
+
+Store a JSON object with string fields `owner`, `repository`, `branch` and `directory`
+at `config/defaultSource` in Realtime Database. Apply the corresponding subtree
+from `firebase/database.rules.json` without replacing unrelated rules or data.
+Only approved members may read this path. Client writes are disabled.
+Keep the actual values out of the repository, runtime config and build environment.
+
+The Game Data screen uses this suggestion only for accounts without saved or installed
+sources. If unavailable, enter repository settings manually. A successful import still
+saves the selected source. Members can see the address, including in network requests.
+Previously published releases and Git history cannot be made private by this change.
+
+For maintenance scripts that read remote content, set `ALLY_CONTENT_REPOSITORY` to an
+authorized GitHub owner/repository in the local shell. These tools still use pinned
+revisions where applicable. This variable is never needed for the app build.

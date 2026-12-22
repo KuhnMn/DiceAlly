@@ -1,3 +1,4 @@
+import { maintenanceSource } from './maintenance-source.mjs';
 // Run with the development server on localhost:4201. Uses an isolated Chrome profile.
 // Writes measurements/test outcomes only, never compendium or character data.
 import { spawn } from 'node:child_process';
@@ -13,7 +14,7 @@ const executable = process.env.ALLY_CHROME ?? 'C:/Program Files/Google/Chrome/Ap
 const temporaryRoot = await realpath(tmpdir());
 const profile = await mkdtemp(path.join(temporaryRoot, 'ally-browser-'));
 const bundle = await build({ stdin: { contents: `export { IndexedDbContentCache } from './src/app/content/content-cache';
-  export { DEFAULT_CONTENT_SOURCE, sourceIdentity } from './src/app/content/content.model';`, resolveDir: process.cwd() },
+  export { sourceIdentity } from './src/app/content/content.model';`, resolveDir: process.cwd() },
   bundle: true, write: false, format: 'esm', platform: 'browser' });
 const server = http.createServer((_req, res) => { res.writeHead(200, { 'Content-Type': 'text/javascript', 'Access-Control-Allow-Origin': '*' }); res.end(bundle.outputFiles[0].text); });
 await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -60,7 +61,7 @@ async function check(name, work) {
   catch (error) { report.checks.push({ name, passed: false, error: error.message }); throw error; }
 }
 async function start(session) {
-  await evaluate(session, `c.source.branch = ${JSON.stringify(commit)}; document.querySelector('button[type="submit"]').click();`);
+  await evaluate(session, `c.source = ${JSON.stringify({ ...maintenanceSource, branch: commit })}; c.start();`);
 }
 async function waitImport(session, label) {
   const started = Date.now(); let lastLog = 0; let workerSession; let mainHeap = 0; let workerHeap = 0;

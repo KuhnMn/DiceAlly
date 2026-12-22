@@ -222,7 +222,7 @@ describe('Content importer', () => {
     expect(monster?.monsterDefinition?.speed).toEqual({ walk: 40 });
     expect(monster?.monsterDefinition?.senses).toEqual(['darkvision 120 ft.']);
     expect(monster?.data['trait']).toEqual([{ name: 'Synthetic', entries: ['The variant has DC 12.'] }]);
-    expect(urls).toContain(`https://raw.githubusercontent.com/5etools-mirror-3/5etools-src/${commit}/data/bestiary/template.json`);
+    expect(urls).toContain(`https://raw.githubusercontent.com/example/fixture-rules/${commit}/data/bestiary/template.json`);
     expect(cache.active).toBe(revision.id);
   });
   it('reports a missing named template and retains the installed revision', async () => {

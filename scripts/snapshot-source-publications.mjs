@@ -3,9 +3,9 @@ import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
-// Maintenance only: node scripts/snapshot-source-publications.mjs E:/5etools-src
+// Maintenance only: node scripts/snapshot-source-publications.mjs E:/rules-checkout
 const checkout = process.argv[2];
-if (!checkout) throw new Error('Pass the reviewed local 5etools-src checkout.');
+if (!checkout) throw new Error('Pass the reviewed local rules checkout.');
 const root = path.resolve(checkout);
 const gitPath = root.replaceAll('\\', '/');
 const commit = execFileSync('git', ['-c', `safe.directory=${gitPath}`, '-C', root, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
@@ -23,7 +23,7 @@ for (const [file, kind] of [['books.json', 'book'], ['adventures.json', 'adventu
 }
 const dates = Object.fromEntries([...publications].sort(([first], [second]) => first < second ? -1 : first > second ? 1 : 0));
 await writeFile('src/app/content/source-publications.ts', [
-  `// Reviewed publication metadata from 5etools-src ${commit}.`, ...provenance,
+  `// Reviewed publication metadata from upstream commit ${commit}.`, ...provenance,
   '// Update from the same source revision when reviewing new publications. No runtime date lookup.',
   `export const SOURCE_PUBLICATION_DATES: Readonly<Record<string, string>> = ${JSON.stringify(dates, null, 2)};`, '',
 ].join('\n'));

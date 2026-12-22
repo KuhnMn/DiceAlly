@@ -14,6 +14,28 @@ import { ADAPTER_VERSION, HomebrewFile, sourceIdentity } from '../content/conten
 
 describe('Account settings synchronization', () => {
   afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); TestBed.resetTestingModule(); });
+  it('reads the protected repository only for members and validates the response', async () => {
+    let member = false;
+    const user = { uid: 'member', getIdToken: async () => 'token' };
+    TestBed.configureTestingModule({ providers: [
+      { provide: APP_RUNTIME_CONFIG, useValue: { firebase: { databaseURL: 'https://test.invalid' } } },
+      { provide: AccountService, useValue: { user: () => user, accessible: () => member } },
+      { provide: ThemeService, useValue: { currentTheme: () => 'light-mc' } },
+      { provide: SourceBookFilterService, useValue: { selected: () => [] } },
+    ] });
+    const service = TestBed.inject(AccountSettingsService);
+    const preset = { owner: 'demo', repository: 'rules', branch: 'main', directory: 'data' };
+    const request = vi.fn(async (url: string) => Response.json(url.includes('/config/') ? preset : {}));
+    vi.stubGlobal('fetch', request);
+    await expect(service.readDefaultSource()).resolves.toBeUndefined();
+    expect(request).not.toHaveBeenCalled();
+    member = true;
+    await expect(service.readDefaultSource()).resolves.toEqual(preset);
+    expect(request).toHaveBeenCalledWith('https://test.invalid/config/defaultSource.json?auth=token', expect.objectContaining({ cache: 'no-store' }));
+    preset.directory = '../invalid';
+    await expect(service.readDefaultSource()).rejects.toThrow(/directory/);
+  });
+
   it('syncs theme and Source Books changes independently and isolates account preferences', async () => {
     localStorage.clear();
     const user = signal({ uid: 'alice', getIdToken: async () => 'token' });

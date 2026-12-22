@@ -1,7 +1,8 @@
+import { repositoryPath } from './maintenance-source.mjs';
 // Inspect selector metadata from the pinned source; do not save source data.
 import { build } from 'esbuild';
 const commit = '8c026b807fac21862a309379a0c3228a0683198b';
-const root = `https://raw.githubusercontent.com/5etools-mirror-3/5etools-src/${commit}/data/`;
+const root = `https://raw.githubusercontent.com/${repositoryPath}/${commit}/data/`;
 async function get(file) { const response = await fetch(root + file); if (!response.ok) throw new Error(`${file}: ${response.status}`); return response.json(); }
 const queries = new Map(); const fields = new Set(); const levels = new Set();
 function scan(value) {

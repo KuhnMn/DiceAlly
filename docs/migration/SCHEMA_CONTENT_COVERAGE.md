@@ -58,7 +58,7 @@ generated code out of source reviews without removing any runtime validation.
 `schemas/content/generated-tables.json`. It reuses upstream field definitions and
 explicitly declares generated root groups, reprint/parent metadata, boolean flags,
 optional ordinal identifiers, and nested path/section metadata. These differences
-were checked against `5etools-src` commit
+were checked against the upstream commit
 `90d343cde64cf8dce1083ea0525a6b0b9e545f2e` and its table generator; they do not widen
 the ordinary table schema. Generated variant rules pass the ordinary rule schema.
 
@@ -114,8 +114,8 @@ npm run schemas:audit
 npm run test:schemas
 npm test -- --watch=false
 npm run build
-node scripts/probe-local-content.mjs <5etools-src/data> --baseline
-node scripts/probe-local-content.mjs <5etools-src/data>
+node scripts/probe-local-content.mjs <rules-checkout/data> --baseline
+node scripts/probe-local-content.mjs <rules-checkout/data>
 ```
 
 The baseline probe loads the content implementation from application `HEAD` through
@@ -488,7 +488,7 @@ Verification: 514 application tests, seven schema tooling tests, generated-schem
 
 Explicit publication references remain authoritative. When generated aliases under that publication collide, the linker prefers a unique base item from the requested publication's rules edition. Thus `+1 Lance|XDMG` selects the XPHB-based item, while `+1 Lance|DMG` selects the PHB-based item. Both versions remain stored. A sole older candidate remains usable; multiple candidates within the preferred edition remain ambiguous rather than being selected arbitrarily. Direct published identities still take precedence over generated aliases.
 
-Unqualified core-book defaults follow the referring record's edition, with the classic default retained when the revised target is missing. Explicit `edition` markers override publication-date classification for ordinary records. For generated variants, the recipe publication supplies reference context and the base publication supplies candidate edition. Known book/adventure dates are reviewed metadata pinned to source commit `90d343cde64cf8dce1083ea0525a6b0b9e545f2e`; the revised era starts with the XPHB publication on 2024-09-17. Unknown publications without an explicit edition do not acquire an invented date or edition. Refresh metadata intentionally with `node scripts/snapshot-source-publications.mjs E:/5etools-src`; the output records source commit and input checksums. No live date or source-name guessing is used.
+Unqualified core-book defaults follow the referring record's edition, with the classic default retained when the revised target is missing. Explicit `edition` markers override publication-date classification for ordinary records. For generated variants, the recipe publication supplies reference context and the base publication supplies candidate edition. Known book/adventure dates are reviewed metadata pinned to source commit `90d343cde64cf8dce1083ea0525a6b0b9e545f2e`; the revised era starts with the XPHB publication on 2024-09-17. Unknown publications without an explicit edition do not acquire an invented date or edition. Refresh metadata intentionally with `node scripts/snapshot-source-publications.mjs E:/rules-checkout`; the output records source commit and input checksums. No live date or source-name guessing is used.
 
 `itemEntry` is now a supported source kind under the existing full site/brew validation boundary. All 13 core definitions are stored. Explicit `{#itemEntry Name|Source}` references expand after item inheritance and variant generation, when item-specific resistance and detail fields are available. An omitted template publication defaults to DMG according to the source reference convention. Expansion preserves ordering and nested entry structure, substitutes `item.*` properties and the defined `getFullImmRes` formatter, and records template provenance. Missing definitions/properties, cycles, unsupported functions and excessive expansion fail finalization atomically. Raw installed homebrew documents remain available for replay; exported item snapshots carry expanded text. No new editor controls or rule automation are added.
 

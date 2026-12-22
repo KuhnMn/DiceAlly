@@ -1,3 +1,4 @@
+import { repositoryPath, maintenanceSource } from './maintenance-source.mjs';
 // Isolated headless browser acceptance with real, pinned class/species content.
 // No downloaded corpus or character payload is written to disk.
 import { spawn } from 'node:child_process';
@@ -14,11 +15,11 @@ const bundle = await build({ stdin: { contents: `
   export { IndexedDbContentCache } from './src/app/content/content-cache';
   export { mapContent } from './src/app/content/content-adapter';
   export { normalizeSpecies } from './src/app/content/content-materializer';
-  export { ADAPTER_VERSION, DEFAULT_CONTENT_SOURCE, sourceIdentity, entityKey } from './src/app/content/content.model';
+  export { ADAPTER_VERSION, sourceIdentity, entityKey } from './src/app/content/content.model';
 `, resolveDir: process.cwd() }, bundle: true, write: false, format: 'esm', platform: 'browser' });
 const raw = {};
 for (const file of ['class/class-fighter.json', 'class/class-wizard.json', 'races.json', 'optionalfeatures.json']) {
-  const response = await fetch(`https://raw.githubusercontent.com/5etools-mirror-3/5etools-src/${commit}/data/${file}`);
+  const response = await fetch(`https://raw.githubusercontent.com/${repositoryPath}/${commit}/data/${file}`);
   if (!response.ok) throw new Error(`${file}: ${response.status}`);
   raw[file] = await response.json();
 }
@@ -78,10 +79,10 @@ try {
       const dwarf = raw['races.json'].race.find(r => r.name === 'Dwarf' && r.source === 'XPHB');
       if (!dwarf) throw new Error('Pinned Dwarf not found');
       const data = h.normalizeSpecies(dwarf); records.push({ key: h.entityKey('species', data), kind: 'species', name: data.name, publication: data.source, file: 'races.json', data, links: [] });
-      globalThis.revision = { id: crypto.randomUUID(), namespace: 'development-local', source: h.DEFAULT_CONTENT_SOURCE,
-        sourceIdentity: h.sourceIdentity(h.DEFAULT_CONTENT_SOURCE), commit: '${commit}', adapterVersion: h.ADAPTER_VERSION,
+      globalThis.revision = { id: crypto.randomUUID(), namespace: 'development-local', source: ${JSON.stringify(maintenanceSource)},
+        sourceIdentity: h.sourceIdentity(${JSON.stringify(maintenanceSource)}), commit: '${commit}', adapterVersion: h.ADAPTER_VERSION,
         status: 'staging', createdAt: new Date().toISOString(), files: [], diagnostics: [], metrics: { bytes: 0, records: records.length, elapsedMs: 0, mappedBytes: 0 } };
-      const cache = new h.IndexedDbContentCache(); await cache.stage(revision); await cache.put(revision.id, records); await cache.activate(revision);
+      const cache = new h.IndexedDbContentCache(); await cache.stage(revision); await cache.put(revision.id, records); await cache.activate(revision, undefined, true);
       await c.ngOnInit(); await c.create(); return !!c.document;
     })()`);
     assert(result);

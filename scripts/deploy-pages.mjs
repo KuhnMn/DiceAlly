@@ -54,8 +54,9 @@ const previous = arguments_ => {
   return result.stdout;
 };
 const previousFiles = firstBeta ? [] : previous(['ls-tree', '-r', '--name-only', 'FETCH_HEAD']).toString('utf8').trim().split('\n');
+// Generation 1 excludes legacy bundles that embedded the repository address.
 const retained = retainReleaseAssets(new URL(`../${output}/`, import.meta.url), previousFiles,
-  file => previous(['show', `FETCH_HEAD:${file}`]));
+  file => previous(['show', `FETCH_HEAD:${file}`]), 1);
 console.log(`Retained ${retained} hashed assets from up to two previous releases for open tabs.`);
 const fallback = readFileSync(new URL('../public/404.html', import.meta.url), 'utf8');
 const redirect = beta ? fallback

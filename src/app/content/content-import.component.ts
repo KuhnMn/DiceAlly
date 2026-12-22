@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, computed, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { UiIconComponent } from '../ui-icon.component';
@@ -75,6 +75,11 @@ export class ContentImportComponent implements OnInit, OnDestroy {
   readonly removeRevision = this.imports.removeRevision.bind(this.imports);
   readonly mb = this.imports.mb.bind(this.imports);
 
-  ngOnInit(): Promise<void> { return this.imports.initialize(); }
+  readonly loadingDefault = this.imports.loadingDefault;
+  readonly showRepositoryForm = signal(false);
+  async ngOnInit(): Promise<void> {
+    await this.imports.prepareRepository();
+    this.showRepositoryForm.set(!this.source.owner || !this.source.repository);
+  }
   ngOnDestroy(): void { this.imports.cancelUpdateChecks(); }
 }

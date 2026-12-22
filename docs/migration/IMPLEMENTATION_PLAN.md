@@ -13,7 +13,7 @@ Deliver a web-only replacement for the Android app, including its current charac
 - Retain Angular and GitHub Pages hosting.
 - Every application feature requires an authenticated, approved account. Sign-in and legal pages remain accessible before authentication.
 - Compendium data is downloaded directly from the configured GitHub source and cached locally. We do not mirror, publish, or store the full compendium on our backend.
-- Default source: https://github.com/5etools-mirror-3/5etools-src, branch `main`, directory `data`. Repository, branch, and directory remain configurable per user; compatible structure is expected.
+- The optional default source comes from the member-only Firebase configuration. Repository, branch, and directory remain configurable per user; compatible structure is expected.
 - Source data is approximately 100 MB today and may grow. Import all supported Android content categories, rather than indiscriminately loading every book/adventure/fluff file in `data`.
 - Saved characters remain editable, including class/subclass changes, multiclassing, level application, and manual overrides.
 - Offline edits synchronize when connectivity returns. Conflicting versions require the user to choose which version to retain.
@@ -229,7 +229,7 @@ No application code, service provisioning, or deployment is authorized by creati
 
 ## Sources checked
 
-- Default repository structure: https://github.com/5etools-mirror-3/5etools-src/tree/main/data
+- Repository structure: the configured data directory (normally `data/`)
 - Supabase database: https://supabase.com/docs/guides/database/overview
 - Supabase pricing: https://supabase.com/pricing
 - Auth configuration: https://supabase.com/docs/guides/auth/general-configuration

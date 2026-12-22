@@ -59,4 +59,4 @@ Use `npm test -- --watch=false` and `npm run build`. Tests cover template suppor
 
 The fake-indexeddb development dependency verifies database behavior deterministically; it does not replace browser acceptance tests. No content corpus, personal character data, or credentials were added to the repository.
 
-Implementation references: [Angular workers](https://angular.dev/ecosystem/web-workers), [GitHub commits API](https://docs.github.com/en/rest/commits/commits#get-a-commit), and [upstream copy utilities](https://github.com/5etools-mirror-3/5etools-src/blob/main/js/utils.js). Consult the pinned upstream version when finalizing the adapter.
+Implementation references: [Angular workers](https://angular.dev/ecosystem/web-workers), [GitHub commits API](https://docs.github.com/en/rest/commits/commits#get-a-commit), and upstream copy utilities (`main/js/utils.js`). Consult the pinned upstream version when finalizing the adapter.

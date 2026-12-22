@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
 
 const dataDirectory = process.argv[2];
-if (!dataDirectory) throw new Error('Usage: node scripts/probe-local-content.mjs <5etools-src/data> [--baseline]');
+if (!dataDirectory) throw new Error('Usage: node scripts/probe-local-content.mjs <rules-checkout/data> [--baseline]');
 const baseline = process.argv.includes('--baseline');
 const repository = path.dirname(path.resolve(dataDirectory));
 const git = (cwd, ...args) => execFileSync('git', ['-c', `safe.directory=${cwd.replaceAll('\\', '/')}`, '-C', cwd, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();

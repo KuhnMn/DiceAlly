@@ -28,6 +28,38 @@ describe('Inactive revision cleanup feedback', () => {
     return { fixture, component: fixture.componentInstance };
   }
 
+  it('prefills only a blank repository and preserves saved and manually entered values', async () => {
+    const data = signal<GameDataSettings>({ supplements: [] });
+    const { component } = await setup(data, 'alice');
+    const read = vi.spyOn(TestBed.inject(AccountSettingsService), 'readDefaultSource').mockResolvedValue(DEFAULT_CONTENT_SOURCE);
+    await component.ngOnInit();
+    expect(component.source).toEqual(DEFAULT_CONTENT_SOURCE);
+    expect(data().source).toBeUndefined();
+    component.source = { ...component.source, owner: 'manual' };
+    await component.ngOnInit();
+    expect(component.source.owner).toBe('manual');
+    data.set({ source: { ...DEFAULT_CONTENT_SOURCE, owner: 'saved' }, supplements: [] });
+    TestBed.tick();
+    await component.ngOnInit();
+    expect(component.source.owner).toBe('saved');
+    expect(read).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps manual entry available on a denied preset and ignores late replies after edits', async () => {
+    const { component, fixture } = await setup(signal({ supplements: [] }), 'alice');
+    const read = vi.spyOn(TestBed.inject(AccountSettingsService), 'readDefaultSource').mockRejectedValue(new Error('denied'));
+    await component.ngOnInit();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('#rules-library details').open).toBe(true);
+    expect(component.source.owner).toBe('');
+    read.mockImplementation(async () => {
+      component.source.owner = 'mine';
+      return DEFAULT_CONTENT_SOURCE;
+    });
+    await component.ngOnInit();
+    expect(component.source.owner).toBe('mine');
+  });
+
   it('shows nonblocking warnings with their file and source field path', async () => {
     const {fixture, component} = await setup();
     component.diagnostics.set([{severity: 'warning', code: 'schema-metadata', file: 'spells/test.json', path: '/spell/0/miscTags', message: 'Unknown optional metadata tag. Stored unchanged.'}]);
@@ -88,6 +120,7 @@ describe('Inactive revision cleanup feedback', () => {
       createdAt: '', files: [], diagnostics: [], metrics: { bytes: 0, records: 1, mappedBytes: 0, elapsedMs: 0 },
       homebrewFiles: [file, { ...file, id: 'local', name: 'local.json', url: undefined }] };
     result.component.revision.set(base);
+    result.component.source = { ...base.source };
     vi.mocked(IndexedDbContentCache.prototype.active).mockResolvedValue(base);
     vi.mocked(IndexedDbContentCache.prototype.savedSource).mockResolvedValue(base.source);
     FakeWorker.instances = []; vi.stubGlobal('Worker', FakeWorker);

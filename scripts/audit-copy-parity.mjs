@@ -1,3 +1,4 @@
+import { repositoryPath, maintenanceSource } from './maintenance-source.mjs';
 // Developer-only parity check: execute pinned public upstream utilities in an isolated VM.
 // No source corpus is saved, and no upstream code enters the browser bundle.
 import vm from 'node:vm';
@@ -6,7 +7,7 @@ import { build } from 'esbuild';
 const commit = '8c026b807fac21862a309379a0c3228a0683198b';
 const context = vm.createContext({ console, setTimeout, clearTimeout });
 for (const file of ['parser.js', 'utils.js', 'render.js']) {
-  const response = await fetch(`https://raw.githubusercontent.com/5etools-mirror-3/5etools-src/${commit}/js/${file}`);
+  const response = await fetch(`https://raw.githubusercontent.com/${repositoryPath}/${commit}/js/${file}`);
   if (!response.ok) throw new Error(`${file}: ${response.status}`);
   vm.runInContext(await response.text(), context, { filename: file, timeout: 10000 });
 }
@@ -48,7 +49,7 @@ if (process.argv.includes('--full')) {
   const { discoverFiles, fetchContent, rawUrl } = await load('src/app/content/github-source.ts');
   const { mapContent } = await load('src/app/content/content-adapter.ts');
   const { entityKey } = await load('src/app/content/content.model.ts');
-  const source = { owner: '5etools-mirror-3', repository: '5etools-src', branch: commit, directory: 'data' };
+  const source = { ...maintenanceSource, branch: commit };
   const { files } = await discoverFiles(source, commit);
   const raw = new Map();
   for (const file of [...files, 'bestiary/template.json']) {

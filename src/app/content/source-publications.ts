@@ -1,4 +1,4 @@
-// Reviewed publication metadata from 5etools-src 90d343cde64cf8dce1083ea0525a6b0b9e545f2e.
+// Reviewed publication metadata from upstream commit 90d343cde64cf8dce1083ea0525a6b0b9e545f2e.
 // data/books.json SHA-256: 3799309248e3650e9a646937761f6ed79034a2199bbceacc0c0426bbd17091fe
 // data/adventures.json SHA-256: 03b7c161e36efca379325948d2bf506841aca3e5af0f737ddd6c4342a6ea172d
 // Update from the same source revision when reviewing new publications. No runtime date lookup.
@@ -160,7 +160,7 @@ export const SOURCE_PUBLICATION_DATES: Readonly<Record<string, string>> = {
   "wbtw": "2021-09-21",
   "wdh": "2018-09-18",
   "wdmm": "2018-11-13",
-  // data/books.json at 5etools-src 01b77a4f43acd1de2822250d1046f1a4d83334ec.
+  // data/books.json at upstream commit 01b77a4f43acd1de2822250d1046f1a4d83334ec.
   "wow": "2026-11-17",
   "wtthc": "2025-10-07",
   "xdmg": "2024-11-12",

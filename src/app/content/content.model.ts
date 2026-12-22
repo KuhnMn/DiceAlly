@@ -5,8 +5,9 @@ export interface ContentSource {
   branch: string;
   directory: string;
 }
+// Synthetic repository for adapter fixtures. Never use as an application default.
 export const DEFAULT_CONTENT_SOURCE: ContentSource = {
-  owner: '5etools-mirror-3', repository: '5etools-src', branch: 'main', directory: 'data',
+  owner: 'example', repository: 'fixture-rules', branch: 'main', directory: 'data',
 };
 export const ADAPTER_VERSION = 23;
 export interface ContentLink {

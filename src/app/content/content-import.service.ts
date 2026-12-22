@@ -1,11 +1,13 @@
 import { Injectable, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
 import { IndexedDbContentCache, RevisionRemovalProgress } from './content-cache';
-import { DEFAULT_CONTENT_SOURCE, ImportDiagnostic, ImportProgress, ImportRevision, SupplementProfile, validateSource } from './content.model';
+import { ContentSource, ImportDiagnostic, ImportProgress, ImportRevision, SupplementProfile, validateSource } from './content.model';
 import { ContentImportRequest } from './content-import-request';
 import { resolveCommit } from './github-source';
 import { requiresContentReimport } from './content-compatibility';
 import { AccountSettingsService } from '../settings/account-settings.service';
 import { installedSupplementLink, SupplementLink, supplementLinkKey, supplementUrl } from './game-data-settings';
+
+const emptySource: ContentSource = { owner: '', repository: '', branch: 'main', directory: 'data' };
 
 @Injectable({ providedIn: 'root' })
 export class ContentImportService implements OnDestroy {
@@ -15,7 +17,30 @@ export class ContentImportService implements OnDestroy {
     return this.initialization ??= this.loadInstalledLibrary();
   }
 
-  source = { ...DEFAULT_CONTENT_SOURCE };
+  source = { ...emptySource };
+  readonly loadingDefault = signal(false);
+  private presetRequest = 0;
+
+  // Fetch only on the protected Game Data screen. Never persist a suggestion on its own.
+  async prepareRepository() {
+    await this.initialize();
+    const uid = this.accountSettings.gameDataAccount;
+    if (!uid || this.accountGameData()?.source || this.revision() || this.source.owner || this.source.repository) return;
+    const request = ++this.presetRequest;
+    const initial = JSON.stringify(this.source);
+    this.loadingDefault.set(true);
+    try {
+      const preset = await this.accountSettings.readDefaultSource();
+      if (preset && request === this.presetRequest && uid === this.accountSettings.gameDataAccount &&
+          !this.accountGameData()?.source && !this.revision() && initial === JSON.stringify(this.source)) {
+        this.source = preset;
+      }
+    } catch {
+      // Unconfigured, offline or denied. The manual repository form remains usable.
+    } finally {
+      if (request === this.presetRequest) this.loadingDefault.set(false);
+    }
+  }
   private readonly accountSettings = inject(AccountSettingsService);
   readonly accountGameData = this.accountSettings.gameData;
   get canSyncGameData() { return !!this.accountSettings.gameDataAccount; }
@@ -28,8 +53,10 @@ export class ContentImportService implements OnDestroy {
       untracked(() => {
         if (uid !== this.sourceAccount) {
           this.sourceAccount = uid;
+          ++this.presetRequest;
+          this.loadingDefault.set(false);
           this.appliedAccountSource = undefined;
-          this.source = { ...(this.revision()?.source ?? DEFAULT_CONTENT_SOURCE) };
+          this.source = { ...(this.revision()?.source ?? emptySource) };
         }
         if (source && (!this.appliedAccountSource || JSON.stringify(this.source) === this.appliedAccountSource)) {
           this.source = { ...source };
@@ -107,14 +134,14 @@ export class ContentImportService implements OnDestroy {
     if (typeof indexedDB === 'undefined') return;
     this.busy.set(true);
     try {
-      const localSource = await this.cache.savedSource(this.namespace) ?? { ...DEFAULT_CONTENT_SOURCE };
-      this.source = { ...(this.accountGameData()?.source ?? localSource) };
+      const localSource = await this.cache.savedSource(this.namespace);
+      this.source = { ...(this.accountGameData()?.source ?? localSource ?? emptySource) };
       this.appliedAccountSource = this.accountGameData()?.source ? JSON.stringify(this.source) : undefined;
       try {
         const removed = await this.cache.recover(this.namespace);
         if (removed) this.message.set(`Removed ${removed} interrupted import(s). Installed content retained.`);
       } catch (error) { this.message.set(String(error)); }
-      this.revision.set(await this.cache.active(this.namespace, localSource));
+      this.revision.set(localSource ? await this.cache.active(this.namespace, localSource) : undefined);
       const revision = this.revision();
       if (revision && requiresContentReimport(revision)) {
         this.message.set('Reimport required: the installed library uses an older adapter or schema snapshot. Saved characters remain available.');

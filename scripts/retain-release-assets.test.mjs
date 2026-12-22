@@ -29,3 +29,17 @@ test('rejects paths outside the output directory in a deployed manifest', () => 
     assert.throws(() => retainReleaseAssets(directory, Object.keys(previous), name => previous[name]), /Invalid retained asset path/);
   } finally { rmSync(directory, { recursive: true, force: true }); }
 });
+
+test('drops embedded-source releases once, then retains clean assets', () => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'diceally-release-'));
+  try {
+    const manifest = { current: ['chunk-LEGACY.js'], previous: [] };
+    writeFileSync(path.join(directory, 'chunk-NEW.js'), 'new');
+    const previous = ['release-assets.json', 'chunk-LEGACY.js'];
+    assert.equal(retainReleaseAssets(directory, previous, () => Buffer.from(JSON.stringify(manifest)), 1), 0);
+    assert.deepEqual(readdirSync(directory).sort(), ['chunk-NEW.js', 'release-assets.json']);
+    const clean = JSON.parse(readFileSync(path.join(directory, 'release-assets.json'), 'utf8'));
+    assert.equal(clean.generation, 1);
+    assert.deepEqual(clean.previous, []);
+  } finally { rmSync(directory, { recursive: true, force: true }); }
+});

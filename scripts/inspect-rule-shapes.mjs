@@ -1,6 +1,7 @@
+import { repositoryPath } from './maintenance-source.mjs';
 // Report structural rule metadata from pinned public content; save no corpus.
 const commit = '8c026b807fac21862a309379a0c3228a0683198b';
-const root = `https://raw.githubusercontent.com/5etools-mirror-3/5etools-src/${commit}/data/`;
+const root = `https://raw.githubusercontent.com/${repositoryPath}/${commit}/data/`;
 async function get(file) { const r = await fetch(root + file); if (!r.ok) throw new Error(`${file}: ${r.status}`); return r.json(); }
 if (process.argv.includes('--abilities')) {
   const data = await get('races.json'); const shapes = new Map();

@@ -56,9 +56,9 @@ Secondary processing begins at `MainActivity.kt:566`; species copies at 772, sub
 
 Category discovery was checked against the actual upstream files:
 
-- [class/index.json](https://raw.githubusercontent.com/5etools-mirror-3/5etools-src/main/data/class/index.json): class slug -> relative file name.
-- [spells/index.json](https://raw.githubusercontent.com/5etools-mirror-3/5etools-src/main/data/spells/index.json): publication source -> relative file name.
-- [bestiary/index.json](https://raw.githubusercontent.com/5etools-mirror-3/5etools-src/main/data/bestiary/index.json): publication source -> relative file name.
+- `class/index.json`: class slug -> relative file name.
+- `spells/index.json`: publication source -> relative file name.
+- `bestiary/index.json`: publication source -> relative file name.
 
 These indexes do not constitute a complete root manifest. Fixed supported root files and secondary dependencies still need discovery/fallback configuration. Fetch at one resolved commit in M2; this audit read the current `main` indexes without pinning an implementation fixture.
 

@@ -1,4 +1,5 @@
 import { Injectable, OnDestroy, effect, inject, signal } from '@angular/core';
+import { FirebaseDatabaseClient } from '../characters/sync/firebase-database-client';
 import { APP_RUNTIME_CONFIG } from '../app.tokens';
 import { AccountService } from '../auth/account.service';
 import { Theme, ThemeService } from '../services/theme.service';
@@ -61,6 +62,15 @@ export class AccountSettingsService implements OnDestroy {
   get gameDataAccount(): string | undefined {
     return this.account.accessible() ? this.account.user()?.uid : undefined;
   }
+  async readDefaultSource() {
+    const user = this.account.user();
+    if (!user || !this.config || this.gameDataAccount !== user.uid) return;
+    const client = new FirebaseDatabaseClient(this.config.databaseURL, () => user.getIdToken(),
+      () => this.gameDataAccount === user.uid);
+    const value = await client.read('config/defaultSource');
+    return value == null ? undefined : parseRulesSource(value);
+  }
+
   changeGameData(uid: string | undefined, change: (settings: GameDataSettings) => GameDataSettings): boolean {
     if (!uid || uid !== this.gameDataAccount) return false;
     if (uid !== this.uid) this.activate(uid);

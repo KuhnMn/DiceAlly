@@ -9,13 +9,22 @@ const environment = await initializeTestEnvironment({
 });
 try {
   await environment.clearDatabase();
+  const presetPath = 'config/defaultSource';
+  const preset = { owner: 'demo', repository: 'rules', branch: 'main', directory: 'data' };
   await environment.withSecurityRulesDisabled(async context => {
+    await set(ref(context.database(), presetPath), preset);
     await set(ref(context.database(), 'members'), { alice: true, bob: true, carol: true });
   });
   const alice = environment.authenticatedContext('alice').database();
   const bob = environment.authenticatedContext('bob').database();
   const stranger = environment.authenticatedContext('stranger').database();
   const anonymous = environment.unauthenticatedContext().database();
+  await assertFails(get(ref(anonymous, presetPath)));
+  await assertFails(get(ref(stranger, presetPath)));
+  await assertFails(get(ref(alice, 'config')));
+  await assertSucceeds(get(ref(alice, presetPath)));
+  await assertFails(set(ref(alice, presetPath), null));
+  await assertFails(set(ref(alice, presetPath + '/repository'), 'other'));
   const path = 'users/alice/characters/hero';
   const record = { meta: { revision: 1, hash: 'a'.repeat(64), updatedAt: new Date().toISOString(), deleted: false }, body: '{}' };
   await assertFails(get(ref(anonymous, 'members/alice')));

@@ -1,4 +1,4 @@
-// Reviewed titles from 5etools-src 90d343cde64cf8dce1083ea0525a6b0b9e545f2e.
+// Reviewed titles from upstream commit 90d343cde64cf8dce1083ea0525a6b0b9e545f2e.
 // data/books.json SHA-256: 3799309248e3650e9a646937761f6ed79034a2199bbceacc0c0426bbd17091fe
 // data/adventures.json SHA-256: 03b7c161e36efca379325948d2bf506841aca3e5af0f737ddd6c4342a6ea172d
 // Keep in sync with the reviewed publication metadata in source-publications.ts.
@@ -181,7 +181,7 @@ export const SOURCE_PUBLICATION_NAMES: Readonly<Record<string, string>> = {
   "wbtw": "The Wild Beyond the Witchlight",
   "wdh": "Waterdeep: Dragon Heist",
   "wdmm": "Waterdeep: Dungeon of the Mad Mage",
-  // js/parser.js at 5etools-src 01b77a4f43acd1de2822250d1046f1a4d83334ec.
+  // js/parser.js at upstream commit 01b77a4f43acd1de2822250d1046f1a4d83334ec.
   "wow": "D&D: World of Warcraft",
   "wtthc": "Stranger Things: Welcome to the Hellfire Club",
   "xdmg": "Dungeon Master's Guide (2024)",

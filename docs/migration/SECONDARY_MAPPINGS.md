@@ -53,4 +53,4 @@ The latest adapter version 6 probe downloaded 24,058,503 bytes and estimated 47,
 
 No upstream descriptions or personal data were committed. The pinned-source [copy and mapping audit](COPY_SEMANTICS_AUDIT.md) now passes. Captured Android character calculation comparisons and browser/mobile acceptance remain separate tasks. This mapping step targets audited Android categories and the checked source, not every possible future/homebrew mechanic.
 
-References: Android `MainActivity.kt` secondary imports and `ItemViewModel.kt` display mapping; upstream [race/variant transformations](https://github.com/5etools-mirror-3/5etools-src/blob/main/js/render.js) and [qualified item UIDs](https://github.com/5etools-mirror-3/5etools-src/blob/main/js/utils.js).
+References: Android `MainActivity.kt` secondary imports and `ItemViewModel.kt` display mapping; upstream race/variant transformations (`main/js/render.js`) and qualified item UIDs (`main/js/utils.js`).

@@ -24,7 +24,7 @@
       <p class="text-sm text-on-surface-variant">Import the main game data or update your installed library.</p>
       <form (ngSubmit)="start()">
         <fieldset [disabled]="busy() || checkingRules()" class="min-w-0 space-y-3">
-          <details class="rounded-lg bg-surface-container-low p-3 mt-3">
+          <details class="rounded-lg bg-surface-container-low p-3 mt-3" [open]="showRepositoryForm()">
             <summary class="text-sm font-semibold cursor-pointer">Repository Settings</summary>
             <div class="grid sm:grid-cols-2 gap-3 mt-3">
               <label><span class="field-label">GitHub Owner</span><input name="owner" [(ngModel)]="source.owner" required class="editor-input" /></label>
@@ -36,10 +36,16 @@
               <button type="button" class="secondary-button mt-3" (click)="saveGameDataSettings()">Save Repository to Account</button>
             }
           </details>
-          <p class="text-xs text-on-surface-variant">{{ source.owner }}/{{ source.repository }} · {{ source.branch }}</p>
+          @if (source.owner && source.repository) {
+            <p class="text-xs text-on-surface-variant">{{ source.owner }}/{{ source.repository }} · {{ source.branch }}</p>
+          } @else if (loadingDefault()) {
+            <p role="status">Loading repository settings…</p>
+          } @else if (!busy()) {
+            <p role="status">Enter a GitHub owner and repository to import your library.</p>
+          }
           <div class="library-update-actions">
-            <button type="submit" class="action-button">{{ isSelectedLibraryInstalled() ? 'Update Library' : 'Import Library' }}</button>
-            <button type="button" (click)="check()" class="secondary-button">@if (checkingRules()) { <app-ui-icon name="loader" class="animate-spin" />Checking… } @else { Check for Updates }</button>
+            <button type="submit" [disabled]="!source.owner || !source.repository" class="action-button">{{ isSelectedLibraryInstalled() ? 'Update Library' : 'Import Library' }}</button>
+            <button type="button" (click)="check()" [disabled]="!source.owner || !source.repository" class="secondary-button">@if (checkingRules()) { <app-ui-icon name="loader" class="animate-spin" />Checking… } @else { Check for Updates }</button>
           </div>
           <p role="status" aria-live="polite" class="text-xs text-on-surface-variant">{{ updateMessage() }}</p>
         </fieldset>

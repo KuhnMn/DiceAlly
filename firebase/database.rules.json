@@ -2,6 +2,12 @@
   "rules": {
     ".read": false,
     ".write": false,
+    "config": {
+      "defaultSource": {
+        ".read": "auth != null && root.child('members').child(auth.uid).val() === true",
+        ".write": false
+      }
+    },
     "characterShares": {
       ".indexOn": [
         "ownerUid"

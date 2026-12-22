@@ -6,15 +6,15 @@ const manifestName = 'release-assets.json';
 const assetPattern = /^(?:chunk|main|worker|styles)-[A-Z0-9]+\.(?:js|css)$/;
 
 /** Keep two previous sets of hashed code assets for tabs opened before a deployment. HTML/config always stay current. */
-export function retainReleaseAssets(directory, previousFiles, readPrevious) {
+export function retainReleaseAssets(directory, previousFiles, readPrevious, generation = 0) {
   if (directory instanceof URL) directory = fileURLToPath(directory);
   const current = readdirSync(directory).filter(file => assetPattern.test(file)).sort();
-  let history;
+  let history = [];
   if (previousFiles.includes(manifestName)) {
     const manifest = JSON.parse(readPrevious(manifestName).toString('utf8'));
     if (!Array.isArray(manifest.current) || !Array.isArray(manifest.previous)) throw new Error('Invalid deployed asset manifest.');
-    history = [manifest.current, ...manifest.previous].slice(0, 2);
-  } else {
+    history = (manifest.generation ?? 0) === generation ? [manifest.current, ...manifest.previous].slice(0, 2) : [];
+  } else if (generation === 0) {
     // The first deployment with retention can adopt an existing release without a manifest.
     history = [previousFiles.filter(file => assetPattern.test(file))];
   }
@@ -26,6 +26,6 @@ export function retainReleaseAssets(directory, previousFiles, readPrevious) {
       if (!current.includes(file)) writeFileSync(path.join(directory, file), readPrevious(file));
     }
   }
-  writeFileSync(path.join(directory, manifestName), JSON.stringify({ current, previous: history }) + '\n');
+  writeFileSync(path.join(directory, manifestName), JSON.stringify({ generation, current, previous: history }) + '\n');
   return new Set(history.flat().filter(file => !current.includes(file))).size;
 }
