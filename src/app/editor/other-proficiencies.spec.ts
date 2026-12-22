@@ -113,12 +113,22 @@ describe('Other Proficiencies', () => {
     const fixture = TestBed.createComponent(OtherProficienciesComponent); const sheet = emptyBasicCharacter();
     fixture.componentRef.setInput('sheet', sheet); await fixture.whenStable();
     const page = fixture.componentInstance;
-    expect(fixture.nativeElement.textContent).not.toContain('Feature (Re-)Sources');
+    expect(fixture.nativeElement.textContent).not.toContain('Add Source');
     page.addAdvantage(); expect(page.advantages[0].appliesTo).toBe('');
     page.advantages[0].appliesTo = 'Stealth'; page.addAdvantage();
     expect(page.advantages[0].appliesTo).toBe('Stealth'); expect(page.advantages[1].appliesTo).toBe('');
     fixture.componentRef.setInput('panel', 'sources'); await fixture.whenStable();
-    expect([...fixture.nativeElement.querySelectorAll('h2')].map((heading: HTMLElement) => heading.textContent)).toEqual(['Sources (0)']);
+    expect(fixture.nativeElement.textContent).toContain('Add Source');
+    expect(fixture.nativeElement.textContent).toContain('Enable Spellcasting');
+    sheet.character!.featureSources = [{ name: 'Cleric', isSpellcastingSource: true }];
+    fixture.changeDetectorRef.markForCheck(); await fixture.whenStable();
+    const card = fixture.nativeElement.querySelector('[data-section]') as HTMLElement;
+    expect(card.querySelector('h2')?.textContent).toContain('0 spell slots');
+    card.querySelector('h2 button')?.dispatchEvent(new MouseEvent('click'));
+    await fixture.whenStable();
+    const slots = Array.from(card.querySelectorAll('button')).find(button => button.textContent.trim() === 'Spell Slots')!;
+    slots.click(); await fixture.whenStable();
+    expect(card.querySelector('app-editor-spell-slots')).not.toBeNull();
   });
 
   it('renames source links together and rejects duplicate source labels', async () => {

@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { CreatorOverviewComponent, OverviewView } from './creator-overview.component';
 import { creatorPages, CreatorTarget, PAGE_GUIDE } from './creator-overview';
 import { InfoButtonComponent } from '../info-button.component';
@@ -56,7 +57,7 @@ import { applyAbilityBonuses } from '../models/ability-score-bonuses';
 @Component({
   selector: 'app-local-editor',
   providers: [CreatorSections],
-  imports: [CreatorOverviewComponent, InfoButtonComponent, TutorialProgressComponent, BastionsEditorComponent, SheetSettingsEditorComponent, NotesEditorComponent, ScrollToTopComponent, SwipePagesDirective, CombatEditorComponent, CharacterUpdateNoticeComponent, SharedCharacterBannerComponent, UiIconComponent, ThemePickerComponent, MobileSheetActionsComponent, FormsModule, RouterLink, BasicInfoEditorComponent, AbilityScoresEditorComponent, ProficienciesEditorComponent, OtherProficienciesComponent, FeaturesEditorComponent, SpellsEditorComponent, SourceBookFilterComponent, ClassWizardComponent, SpeciesEditorComponent, ItemsEditorComponent, MonstersEditorComponent],
+  imports: [NgTemplateOutlet, CreatorOverviewComponent, InfoButtonComponent, TutorialProgressComponent, BastionsEditorComponent, SheetSettingsEditorComponent, NotesEditorComponent, ScrollToTopComponent, SwipePagesDirective, CombatEditorComponent, CharacterUpdateNoticeComponent, SharedCharacterBannerComponent, UiIconComponent, ThemePickerComponent, MobileSheetActionsComponent, FormsModule, RouterLink, BasicInfoEditorComponent, AbilityScoresEditorComponent, ProficienciesEditorComponent, OtherProficienciesComponent, FeaturesEditorComponent, SpellsEditorComponent, SourceBookFilterComponent, ClassWizardComponent, SpeciesEditorComponent, ItemsEditorComponent, MonstersEditorComponent],
   templateUrl: './local-editor.component.html',
   styleUrls: ['./editor.css', './creator-register.css'],
 })

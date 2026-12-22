@@ -64,7 +64,7 @@ import { ResourceCost } from '../models/source-resources';
     }
     @if (!pools.length) {
       <p class="text-xs text-on-surface-variant">
-        Add a resource with uses under Feature (Re-)Sources first.
+        Add a resource with uses under Sources & Spell Slots first.
       </p>
     }
   </div>`,

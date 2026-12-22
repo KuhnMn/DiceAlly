@@ -38,7 +38,7 @@ export const tutorialSteps: readonly TutorialStep[] = [
     { icon: 'chevron', control: 'Signal Flare', detail: 'Tap the spell on the Spells tab. Under Casting Resource, select Signal Training · Spell Slots.' },
     { icon: 'wand', control: 'Cast', detail: 'Choose level 1 and tap Cast. Check that one slot was spent, then close the details.' },
   ] },
-  { id: 'inspect-resource', title: 'Inspect the Resource Pool', route: '/tutorial/creator', page: 'Feature (Re-)Sources', actions: [
+  { id: 'inspect-resource', title: 'Inspect the Resource Pool', route: '/tutorial/creator', page: 'Sources & Spell Slots', actions: [
     { icon: 'chevron', control: 'Signal Charges · Signal Training', detail: 'Open Signal Training, choose Resources, then expand Signal Charges.' },
     { icon: 'tally', control: 'Signal Charges', detail: 'Check the counter, note, and Long Rest recovery. Keep Features and Spells enabled so you can see the same pool on both tabs.' },
   ] },
@@ -78,7 +78,7 @@ export const tutorialSteps: readonly TutorialStep[] = [
 
 export const tutorialTopics = [
   { id: 'basics', title: 'Creator & Character Sheet', entries: [
-    ['Character overview', 'Tap the current page on mobile or Character overview on desktop. On desktop, switch pages with the icon tabs above the form or the index on the left on wide screens. Pages shows your entries. Values explains calculations and compares tracked wizard suggestions. Review links to optional next steps. Use the info icon beside the page menu for help.'],
+    ['Character overview', 'Tap the current page on mobile or Overview beside Class Wizard on desktop. On desktop, switch pages with the icon tabs above the form or the index on the left on wide screens. Pages shows your entries. Values explains calculations and compares tracked wizard suggestions. Review links to optional next steps. Find page help beside the title on desktop or the page menu on mobile.'],
     ['Unsaved changes', 'Open Character overview → Review to compare the draft with your last save or the starting character. Expand Unsaved changes to see changed values and list counts. Edited means a section changed without a change in count. Saving starts a new comparison.'],
     ['Where values come from', 'Level follows the classes you enter. Set Armor Class manually or turn on automatic calculation to use equipment and defense settings. A temporary sheet override can change what you see during play. Check Values for the base and override.'],
     ['Basic Info', 'Enter a name and open a section to edit its values. Open Class, Level & HP for class and health settings. Stat Bonus Settings controls how configured bonuses contribute to the displayed totals.'],
@@ -107,8 +107,8 @@ export const tutorialTopics = [
     ['Create or refresh a reminder', 'In the Creator’s Combat tab, use Add Custom Entry for an independent action. For linked entries, review changes with Update when source values change, and choose which suggested values to apply.'],
     ['Use the Combat tab', 'Find the reminder under its action type in the sheet. Use its original entry to track spending. Removing a Combat reminder keeps its source.'],
   ] },
-  { id: 'resources', title: 'Feature (Re-)Sources', entries: [
-    ['Sources and spell slots', 'Add a feature source and choose whether it is general, spellcasting, or both. Open the source to edit Settings or Resources. Spellcasting sources also have a Slots tab for levels, totals, and recovery.'],
+  { id: 'resources', title: 'Sources & Spell Slots', entries: [
+    ['Sources and spell slots', 'Add a feature source and choose whether it is general, spellcasting, or both. Open the source to edit Settings or Resources. Spellcasting sources also have a Spell Slots tab for levels, totals, and recovery.'],
     ['Trackers and reminders', 'Add a resource to a source. Counter tracks spending, Note is a reminder, and Both combines them. Choose Features, Spells, or both for its display and set its recovery.'],
     ['Linking and spending', 'Open a feature or spell, tap Resources, then Link Resource. Set Cost per use. The list tag shows the link and cost. Use or Cast deducts the selected resource when enough remains. Use a resource for a shared pool and Uses for a charge specific to one entry.'],
   ] },

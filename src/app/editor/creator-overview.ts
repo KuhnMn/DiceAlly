@@ -18,8 +18,8 @@ export const PAGE_GUIDE: Record<EditorPage, { short: string; icon: string; edit:
     short: 'Proficiencies', icon: 'tally', edit: 'Tap a skill circle to change training. Enter only extra modifiers under Manual bonus. Saving throws can include equipped items.',
     wizard: 'Review suggested skills, saves and languages. You can adjust them here after applying the wizard.'
   },
-  'Feature (Re-)Sources': {
-    short: 'Sources', icon: 'stack', edit: 'Group features and spells by source. Choose their abilities, set up shared resources and manage spell slots here.',
+  'Sources & Spell Slots': {
+    short: 'Sources & Spell Slots', icon: 'stack', edit: 'Group features and spells by source. Choose their abilities, set up shared resources and manage spell slots here.',
     wizard: 'Check the proposed sources and slot pools before applying. Review custom resources and their links separately.'
   },
   'Species & Features': {
@@ -66,7 +66,7 @@ export function creatorPages(sheet: ExportedCharacter, helpers: CharacterHelpers
   const totals: Record<EditorPage, number | string> = {
     'Basic Info': 'Lv ' + (c.level ?? '–'),
     'Proficiencies & More': count,
-    'Feature (Re-)Sources': c.featureSources?.length ?? 0,
+    'Sources & Spell Slots': c.featureSources?.length ?? 0,
     'Species & Features': sheet.features?.length ?? 0,
     'Spells': uniqueSpellCount(sheet.spells),
     'Items': sheet.inventory?.length ?? 0,
@@ -108,7 +108,7 @@ export function creatorReview(sheet: ExportedCharacter) {
 function wizardPage([kind, field]: string[]): EditorPage {
   if (kind === 'spells') return 'Spells';
   if (kind === 'features' || kind === 'species') return 'Species & Features';
-  if (['slots', 'resources', 'sources'].includes(kind)) return 'Feature (Re-)Sources';
+  if (['slots', 'resources', 'sources'].includes(kind)) return 'Sources & Spell Slots';
   if (['languages', 'saves', 'custom'].includes(kind) || field === 'proficiencies') return 'Proficiencies & More';
   return 'Basic Info';
 }

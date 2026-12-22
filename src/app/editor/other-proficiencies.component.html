@@ -62,10 +62,8 @@
   @if (panel() === 'sources') {
   <section>
     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-      <div class="flex items-center gap-1"><h2 class="font-semibold">Sources ({{ sources.length }})</h2><app-configuration-help section="resources"><p>A source groups where your features or spells come from, such as Ranger, Cleric, a background, or a magic item. Enable Features, Spellcasting, or both, then choose that source when adding entries.</p><p>Associated abilities can apply to Features, Spellcasting, or both. Blue means Features, purple means Spellcasting, and the diagonal fill means both. With both enabled, click an ability to cycle through unused, Features, Spellcasting, and both. Each page shows only its assigned abilities; calculations use the highest applicable value. Custom attack/DC values can override those displayed values. Sources do not add features or spells automatically.</p><p>A spell's source and its spell-slot pool are separate. Record shared multiclass slots once under a source you choose; keep Pact Magic in a separate pool with its own recovery setting. Slot totals and pools are configured manually here.</p></app-configuration-help></div>
-      <div class="flex flex-wrap items-center gap-2">
-        <button type="button" class="action-button" (click)="addSource()">Add Source</button>
-      </div>
+      <div class="flex items-center gap-1"><button type="button" class="action-button" (click)="addSource()">Add Source</button><app-configuration-help section="resources"><p>A source groups where your features or spells come from, such as Ranger, Cleric, a background, or a magic item. Enable Features, Spellcasting, or both, then choose that source when adding entries.</p><p>Associated abilities can apply to Features, Spellcasting, or both. Blue means Features, purple means Spellcasting, and the diagonal fill means both. With both enabled, click an ability to cycle through unused, Features, Spellcasting, and both. Each page shows only its assigned abilities; calculations use the highest applicable value. Custom attack/DC values can override those displayed values. Sources do not add features or spells automatically.</p><p>A spell's source and its spell-slot pool are separate. Record shared multiclass slots once under a source you choose; keep Pact Magic in a separate pool with its own recovery setting. Slot totals and pools are configured manually here.</p></app-configuration-help></div>
+      <ng-content />
     </div>
     <div id="added-feature-sources">
     @if (sourceMessage()) { <p role="alert" class="text-sm text-error mb-3">{{ sourceMessage() }}</p> }
@@ -80,7 +78,7 @@
             @if (choice !== 'Slots' || source.isSpellcastingSource) {
               <button type="button" class="flex-1 rounded-md min-h-11 text-xs font-semibold" [attr.aria-pressed]="tab === choice"
                 [class.bg-secondary-container]="tab === choice" [class.text-on-secondary-container]="tab === choice"
-                (click)="sections.sourceTabs.set(key, choice)">{{ choice }}</button>
+                (click)="sections.sourceTabs.set(key, choice)">{{ choice === 'Slots' ? 'Spell Slots' : choice }}</button>
             }
           }
         </div>
@@ -100,7 +98,9 @@
                 <label class="source-option"><input type="checkbox" [name]="'source-general-' + i" [ngModel]="source.isGeneralFeatureSource" (ngModelChange)="setSourceProvides(source, 'features', $event)" /><app-ui-icon name="list" /><span>Features</span></label>
                 <label class="source-option source-casting"><input type="checkbox" [name]="'source-casting-' + i" [ngModel]="source.isSpellcastingSource" (ngModelChange)="setSourceProvides(source, 'spellcasting', $event)" /><app-ui-icon name="sparkles" /><span>Spellcasting</span></label>
               </div>
-              @if (source.isSpellcastingSource) {
+              @if (!source.isSpellcastingSource) {
+                <p class="mt-2 text-xs text-on-surface-variant">Enable Spellcasting to configure Spell Slots.</p>
+              } @else {
                 <label class="mt-2 flex items-center gap-2 text-xs"><input type="checkbox" [name]="'source-spellbook-' + i" [(ngModel)]="source.useSpellbook" (ngModelChange)="change()" /><app-ui-icon name="book" />Use Spellbook</label>
               }
             </fieldset>
@@ -124,7 +124,7 @@
           </div>
         }
       </section>
-    } @empty { <p class="text-sm text-on-surface-variant">Add a source to group your features, spells and resources.</p> }
+    } @empty { <p class="text-sm text-on-surface-variant">Add a source for features, spells or resources. Enable Spellcasting to unlock Spell Slots.</p> }
     </div>
     @if (hasDetachedResources) {
       <app-source-resources-editor [sheet]="sheet()" [detached]="true" (edited)="change()" />

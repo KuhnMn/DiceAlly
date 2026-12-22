@@ -52,10 +52,10 @@ describe('Spell Slots editor', () => {
     expect(() => validateBasicInfo(sheet)).toThrow(/Spell slot total/);
   });
 
-  it('offers slots inside Feature (Re-)Sources when casting sources or existing slots exist', async () => {
+  it('offers slots inside Sources & Spell Slots when casting sources or existing slots exist', async () => {
     const fixture = TestBed.createComponent(LocalEditorComponent); await fixture.whenStable();
     const editor = fixture.componentInstance;
-    expect(editor.pages).toEqual(['Basic Info', 'Proficiencies & More', 'Feature (Re-)Sources', 'Species & Features', 'Spells', 'Items', 'Companions', 'Bastions', 'Combat', 'Notes', 'Sheet Settings']);
+    expect(editor.pages).toEqual(['Basic Info', 'Proficiencies & More', 'Sources & Spell Slots', 'Species & Features', 'Spells', 'Items', 'Companions', 'Bastions', 'Combat', 'Notes', 'Sheet Settings']);
     expect(editor.hasCastingSources).toBe(false);
     editor.character.featureSources = [{ name: 'Wizard', isSpellcastingSource: true }];
     expect(editor.hasCastingSources).toBe(true);
@@ -63,7 +63,7 @@ describe('Spell Slots editor', () => {
     expect(editor.hasCastingSources).toBe(false);
     editor.character.spellSlots = { Wizard: [{ level: 1, total: 2, used: 0 }] };
     expect(editor.hasSpellSlots).toBe(true);
-    editor.setPage(editor.pages.indexOf('Feature (Re-)Sources')); fixture.changeDetectorRef.markForCheck(); await fixture.whenStable();
+    editor.setPage(editor.pages.indexOf('Sources & Spell Slots')); fixture.changeDetectorRef.markForCheck(); await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('app-editor-spell-slots')).not.toBeNull();
   });
 

@@ -64,7 +64,7 @@ export class OtherProficienciesComponent implements OnInit {
       source.isSpellcastingSource ? (source.isGeneralFeatureSource ? 'Features + spells' : 'Spells') : source.isGeneralFeatureSource ? 'Features' : 'Setup needed',
       ...stats.map(stat => [stat.ability, stat.modifier, stat.attack !== '—' ? 'Atk ' + stat.attack : '', stat.save != null ? 'DC ' + stat.save : ''].filter(Boolean).join(' ')),
       resources ? resources + (resources === 1 ? ' resource' : ' resources') : '',
-      total ? total + (total === 1 ? ' slot' : ' slots') : '',
+      source.isSpellcastingSource ? total + (total === 1 ? ' spell slot' : ' spell slots') : '',
     ].filter(Boolean).join(' · ');
   }
   get hasDetachedResources() {
