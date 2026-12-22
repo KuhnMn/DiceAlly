@@ -34,6 +34,19 @@ describe('App', () => {
       expect(fixture.componentInstance.sheetOpen()).toBe(sheet);
     }
   });
+  it('uses the same compact sync layout across the library and its category pages', async () => {
+    const fixture = TestBed.createComponent(App);
+    const router = TestBed.inject(Router);
+    router.resetConfig([{ path: '**', component: RoutePlaceholder }]);
+    for (const url of ['/', '/content', '/compendium', '/compendium/class', '/compendium/spells?q=ice', '/tutorial']) {
+      await router.navigateByUrl(url);
+      expect(fixture.componentInstance.libraryOpen()).toBe(true);
+      expect(fixture.componentInstance.sheetOpen()).toBe(false);
+    }
+    await router.navigateByUrl('/characters/new');
+    expect(fixture.componentInstance.libraryOpen()).toBe(false);
+  });
+
   it('signs out when already on the login page, despite same-URL navigation being skipped', async () => {
     const fixture = TestBed.createComponent(App);
     const router = TestBed.inject(Router);

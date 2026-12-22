@@ -102,7 +102,12 @@ describe('Usability state protection', () => {
 
   it.each(['desktop', 'mobile'])('shows the reminder after %s damage and supports both choices', async layout => {
     const sheet = emptyBasicCharacter();
-    Object.assign(sheet.character!, { maxHp: 20, currentHp: 20, tempHp: 10, concentrationEffect: 'Entangle' });
+    Object.assign(sheet.character!, { maxHp: 20, currentHp: 20, tempHp: 10, concentrationEffect: 'Entangle',
+      level: 5,
+      proficiencies: { savingThrows: ['CON'], saveMiscBonuses: { con: -1 } }, calculateSavingThrowBonuses: true });
+    sheet.abilityBonuses!.base.constitution = 16;
+    sheet.inventory = [{ name: 'Ring', source: 'TEST', isEquipped: true, isAttuned: true,
+      entity: { item: { name: 'Ring', source: 'TEST', bonusSavingThrow: '+2' } } }];
     const store = TestBed.inject(CharacterStore); store.setCharacter(sheet);
     const dialogs = TestBed.inject(AppDialogService);
     const fixture = layout === 'desktop' ? TestBed.createComponent(CharacterInfoPageComponent) : TestBed.createComponent(MobileSheetStatusComponent);
@@ -119,12 +124,23 @@ describe('Usability state protection', () => {
     damage();
     expect(store.characterData()!.character!.currentHp).toBe(20);
     expect(dialogs.current()?.title).toBe('Concentration Reminder');
+    expect(dialogs.current()?.message).toContain('Constitution saving throw (+7)');
     expect(dialogs.current()?.confirmLabel).toBe('Okay');
     expect(dialogs.current()?.secondaryLabel).toBe('End Concentration');
     dialogs.finish(true); await Promise.resolve();
     expect(store.characterData()!.character!.concentrationEffect).toBe('Entangle');
     damage(); dialogs.finish(false); await Promise.resolve();
     expect(store.characterData()!.character!.concentrationEffect).toBe('');
+  });
+
+  it.each([[8, '-1'], [10, '+0']])('formats the concentration save for Constitution %i', async (constitution, expected) => {
+    const sheet = emptyBasicCharacter();
+    Object.assign(sheet.character!, { concentrationEffect: 'Entangle', abilityScores: { constitution } });
+    const dialogs = TestBed.inject(AppDialogService);
+    const pending = TestBed.inject(ConcentrationService).remindAfterDamage(sheet, 1);
+    expect(dialogs.current()?.message).toContain('Constitution saving throw (' + expected + ')');
+    dialogs.finish(true);
+    await pending;
   });
 
   it('respects the per-character reminder toggle and ignores healing or invalid damage', async () => {

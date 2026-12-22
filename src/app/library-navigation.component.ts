@@ -17,7 +17,7 @@ import { UiIconComponent } from './ui-icon.component';
     </nav>
   `,
   styles: [`
-    :host { display: block; box-sizing: border-box; width: 100%; margin: 1.5rem auto 0; padding: 1rem .75rem 0; }
+    :host { display: block; box-sizing: border-box; width: 100%; margin: 0 auto; padding: .75rem .75rem 0; }
     @media (max-width: 32rem) {
       nav { grid-template-columns: 1fr 1.15fr 1fr; }
       nav a { flex-direction: column; flex-wrap: nowrap; gap: .25rem; padding: .375rem .125rem; text-align: center; }
