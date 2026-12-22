@@ -55,10 +55,12 @@ describe('Spell creator and playing sheet', () => {
     fixture.componentRef.setInput('sheet', sheet);
     fixture.componentInstance.toggle(spell);
     fixture.detectChanges();
-    fixture.nativeElement.querySelector('app-description-dialog button').click();
+    const row = fixture.nativeElement.querySelector('app-editor-entry-row') as HTMLElement;
+    expect(row.textContent).not.toMatch(/Time:|Range:|Components:|Duration:/);
+    row.querySelector<HTMLButtonElement>('app-description-dialog button')!.click();
     fixture.detectChanges();
     const dialog = fixture.nativeElement.querySelector('app-description-dialog dialog') as HTMLDialogElement;
-    for (const text of ['Casting Time', 'silver thread', '1 gp', 'Consumed', 'Spell rules', 'Higher-level rules']) {
+    for (const text of ['Casting Time', 'Range', 'Components', 'Duration', 'silver thread', '1 gp', 'Consumed', 'Spell rules', 'Higher-level rules']) {
       expect(dialog.textContent).toContain(text);
     }
     expect(dialog.textContent).not.toContain('Private note');

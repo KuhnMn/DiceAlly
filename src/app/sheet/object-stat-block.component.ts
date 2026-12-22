@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { forwardRef, Component, computed, input } from '@angular/core';
 import type { ObjectCompanion } from '../models/companions';
 import { formatSizeNames } from '../size-names';
 import { formatSourceMovement } from '../content/species-adapter';
@@ -9,7 +9,7 @@ import type { RuleDescriptionSnapshot } from '../models/character-references';
 
 @Component({
   selector: 'app-object-stat-block',
-  imports: [EntryRendererComponent, RuleReferenceComponent],
+  imports: [EntryRendererComponent, forwardRef(() => RuleReferenceComponent)],
   host: { '[class.compact]': 'compact()' },
   styleUrl: './stat-block.css',
   template: `

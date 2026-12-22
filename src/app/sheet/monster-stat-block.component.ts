@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { forwardRef, Component, input } from '@angular/core';
 import { Monster } from '../models/character.model';
 import { CapitalizeFirstPipe } from '../capitalize-first-pipe';
 import { EntryRendererComponent } from '../entries/entry-renderer.component';
@@ -8,7 +8,7 @@ import { RuleDescriptionSnapshot, STANDARD_SENSES } from '../models/character-re
 
 @Component({
   selector: 'app-monster-stat-block',
-  imports: [RuleReferenceComponent, CapitalizeFirstPipe, EntryRendererComponent],
+  imports: [forwardRef(() => RuleReferenceComponent), CapitalizeFirstPipe, EntryRendererComponent],
   templateUrl: './monster-stat-block.component.html',
   host: { '[class.compact]': 'compact()' },
   styleUrl: './stat-block.css',

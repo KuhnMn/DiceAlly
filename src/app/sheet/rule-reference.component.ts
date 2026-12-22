@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, DestroyRef, inject, input, signal } from '@angular/core';
+import { forwardRef, Component, DestroyRef, inject, input, signal } from '@angular/core';
 import { OverlayModule, ConnectedPosition } from '@angular/cdk/overlay';
 import { RuleDescriptionSnapshot } from '../models/character-references';
 import { EntryRendererComponent } from '../entries/entry-renderer.component';
@@ -11,7 +11,7 @@ let nextReferenceId = 0;
 /** Reference help; combat rows also open their description from the whole row. */
 @Component({
   selector: 'app-rule-reference',
-  imports: [NgTemplateOutlet, OverlayModule, EntryRendererComponent, SheetDetailDialogComponent, UiIconComponent],
+  imports: [NgTemplateOutlet, OverlayModule, EntryRendererComponent, forwardRef(() => SheetDetailDialogComponent), UiIconComponent],
   host: { class: 'inline-flex min-w-0 max-w-full', '[class.w-full]': "appearance() === 'row' || appearance() === 'combat'" },
   template: `
     <span cdkOverlayOrigin #origin="cdkOverlayOrigin" class="inline-flex min-w-0 max-w-full items-center gap-1 rounded focus-visible:outline-2 focus-visible:outline-primary"

@@ -66,15 +66,7 @@
         </ng-container>
         @if (expanded.has(spell)) {
           <div class="space-y-3">
-
             @if (prepared?.uses?.length) { <p class="text-xs text-on-surface-variant"><app-ui-icon name="lock" /> Use trackers keep this spell prepared during play. You can unprepare it here.</p> }
-            <div class="grid sm:grid-cols-2 gap-x-4 gap-y-1 text-xs text-on-surface-variant">
-              @if (spell.entity?.time?.length) { <app-entry-renderer [entry]="{text: 'Time: ' + helpers.spellTimeLabel(spell.entity?.time ?? [])}" [compact]="true" /> }
-              @if (spell.entity?.range) { <span>Range: {{ helpers.spellRangeLabel(spell.entity?.range ?? null) }}</span> }
-              @if (spell.entity?.components) { <span>Components: {{ helpers.spellComponentsLabel(spell.entity?.components ?? null) }}</span> }
-              @if (spell.entity?.duration?.length) { <span>Duration: {{ helpers.spellDurationLabel(spell.entity?.duration ?? []) }}</span> }
-            </div>
-
             <app-entry-annotations-editor [showResources]="true" [entry]="prepared ?? spell" [visibilityEntries]="visibilityEntries(spell)" [annotationsEnabled]="!!prepared" (edited)="change()">
               <app-resource-links-editor annotation-resources [sheet]="sheet()" [entry]="prepared ?? spell" (edited)="change()" />
               <app-combat-bookmark annotation-combat [sheet]="sheet()" [resource]="spell" type="SPELL" (edited)="change()" />

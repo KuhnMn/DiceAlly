@@ -1,5 +1,5 @@
 import { ClassFeatureLabelsComponent } from './class-feature-labels.component';
-import { Component, computed, input, output } from '@angular/core';
+import { forwardRef, Component, computed, input, output } from '@angular/core';
 import { RelatedEntriesListComponent } from './related-entries-list.component';
 import { ContentRecord, ImportRevision, JsonObject, object as asObject } from '../content/content.model';
 import { contentEntries, SourceEntries, tablePresentation } from '../content/content-entries';
@@ -37,7 +37,7 @@ import type { SpellCastingStats } from '../content/spell-effects';
     :host(.compact-reference) .gap-3 { gap: .5rem; }
     :host(.compact-reference) .text-base { font-size: .875rem; line-height: 1.4; }
   `],
-  imports: [ClassFeatureLabelsComponent, RelatedEntriesListComponent, VehicleItemDetailsComponent, EntryRendererComponent, SpellDetailsComponent, MonsterStatBlockComponent, ObjectStatBlockComponent, PrerequisiteDetailsComponent, FacilityInformationComponent, SpeciesDetailsComponent],
+  imports: [ClassFeatureLabelsComponent, RelatedEntriesListComponent, VehicleItemDetailsComponent, EntryRendererComponent, SpellDetailsComponent, forwardRef(() => MonsterStatBlockComponent), forwardRef(() => ObjectStatBlockComponent), PrerequisiteDetailsComponent, FacilityInformationComponent, SpeciesDetailsComponent],
   template: `
     @if (!overview()) {
     <app-class-feature-labels [record]="record()" />

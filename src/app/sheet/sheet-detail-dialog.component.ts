@@ -1,4 +1,4 @@
-import { afterNextRender, Component, effect, ElementRef, inject, Injector, input, OnDestroy, output, signal, TemplateRef, viewChild } from '@angular/core';
+import { forwardRef, afterNextRender, Component, effect, ElementRef, inject, Injector, input, OnDestroy, output, signal, TemplateRef, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { DialogScrollLockService } from '../editor/dialog-scroll-lock.service';
 import { UiIconComponent } from '../ui-icon.component';
@@ -13,7 +13,7 @@ let nextDialogId = 0;
 /** Native modal supplies focus containment, Escape dismissal and an inert background. */
 @Component({
   selector: 'app-sheet-detail-dialog',
-  imports: [UiIconComponent, NgTemplateOutlet, RelatedEntriesListComponent, CompendiumDetailsComponent],
+  imports: [UiIconComponent, NgTemplateOutlet, RelatedEntriesListComponent, forwardRef(() => CompendiumDetailsComponent)],
   template: `
     <dialog #dialog (close)="dismiss()" (click)="backdrop($event)" (keydown.escape)="$event.stopPropagation()" [attr.aria-labelledby]="titleId"
       class="fixed m-auto box-border min-w-0 max-w-none overflow-hidden whitespace-normal rounded-2xl border border-outline-variant bg-surface p-0 text-on-surface shadow-xl open:flex open:flex-col backdrop:bg-black/60"
