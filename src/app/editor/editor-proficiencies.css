@@ -10,7 +10,7 @@
 }
 .proficiency-layout > .editor-card, .proficiency-sections > .editor-card {
   break-inside: avoid;
-  margin-bottom: 1rem;
+  margin-bottom: .5rem;
 }
 .proficiency-layout app-other-proficiencies, .proficiency-sections {
   display: contents;

@@ -12,6 +12,19 @@ import { FeatureSourcePickerComponent } from './feature-source-picker.component'
 describe('Spell Slots editor', () => {
   beforeEach(async () => { await TestBed.configureTestingModule({ imports: [SpellSlotsComponent, LocalEditorComponent], providers: [provideRouter([])] }).compileComponents(); });
 
+  it('creates a slot in the selected pool without affecting another source', () => {
+    const fixture = TestBed.createComponent(SpellSlotsComponent);
+    const sheet = emptyBasicCharacter();
+    const sources = sheet.character!.featureSources = ['Wizard', 'Warlock'].map(name => ({ name, isSpellcastingSource: true }));
+    fixture.componentRef.setInput('sheet', sheet);
+    fixture.componentRef.setInput('source', sources[1]);
+    const editor = fixture.componentInstance;
+    editor.add();
+    expect(editor.visibleSources).toEqual([sources[1]]);
+    expect(editor.slots('Warlock')).toHaveLength(1);
+    expect(editor.slots('Wizard')).toHaveLength(0);
+  });
+
   it('keeps configured levels at one slot or more through buttons, typing and save validation', async () => {
     const fixture = TestBed.createComponent(SpellSlotsComponent);
     const sheet = emptyBasicCharacter();

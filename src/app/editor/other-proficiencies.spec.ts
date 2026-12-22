@@ -118,7 +118,7 @@ describe('Other Proficiencies', () => {
     page.advantages[0].appliesTo = 'Stealth'; page.addAdvantage();
     expect(page.advantages[0].appliesTo).toBe('Stealth'); expect(page.advantages[1].appliesTo).toBe('');
     fixture.componentRef.setInput('panel', 'sources'); await fixture.whenStable();
-    expect([...fixture.nativeElement.querySelectorAll('h2')].map((heading: HTMLElement) => heading.textContent)).toEqual(['Feature (Re-)Sources']);
+    expect([...fixture.nativeElement.querySelectorAll('h2')].map((heading: HTMLElement) => heading.textContent)).toEqual(['Sources (0)']);
   });
 
   it('renames source links together and rejects duplicate source labels', async () => {

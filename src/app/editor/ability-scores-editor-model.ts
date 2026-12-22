@@ -6,6 +6,10 @@ import { calculateAbilityBonuses, setAbilityBonusesEnabled } from '../models/abi
 /** Editing actions and transient form state for the ability scores page. */
 export class AbilityScoresEditorModel extends EditorPageModel {
   readonly defenseAbilities = DEFENSE_ABILITIES;
+  get scoreSummary() {
+    const scores = this.automatic ? this.bonusResult.effective : this.abilityScores;
+    return this.defenseAbilities.map(({ key }) => key.slice(0, 3).toUpperCase() + '\u00a0' + scores[key]).join(' · ');
+  }
   get automatic() { return !!this.sheet.abilityBonuses?.enabled; }
   get abilityScores() { return this.automatic ? this.sheet.abilityBonuses!.base : this.character.abilityScores!; }
   get bonusSources() { return this.bonusResult.sources.map(result => result.source); }

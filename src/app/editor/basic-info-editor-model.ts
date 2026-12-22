@@ -29,6 +29,15 @@ export class BasicInfoEditorModel extends EditorPageModel {
   hitDiceType = 'd8';
   readonly dieTypes = ['d4', 'd6', 'd8', 'd10', 'd12', 'd20'];
   portraitFailed = false;
+  get classSummary() {
+    const names = this.sheet.classes?.map(entry => entry.name).filter(Boolean).join(' / ');
+    return [names, 'Level ' + this.character.level, (this.character.maxHp ?? 0) + ' HP'].filter(Boolean).join(' · ');
+  }
+  get diceSummary() { return this.legacyHitDice || this.hitDice.map(d => d.total + d.dieType).join(' · ') || 'None'; }
+  get senseSummary() { return this.senses.map(([name, range]) => name + ' ' + range + ' ft.').join(' · ') || 'None'; }
+  get speedSummary() {
+    return this.speeds.map(speed => speed.type.charAt(0).toUpperCase() + speed.type.slice(1) + ' ' + (speed.value.kind === 'fixed' ? speed.value.feet + ' ft.' : 'as walk')).join(' · ');
+  }
   get resistances() { return this.character.resistances!; }
   get senses() { return Object.entries(this.character.senses ?? {}); }
   get speeds() { return this.character.speeds ??= [walkingSpeedEntry()]; }

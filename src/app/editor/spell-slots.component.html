@@ -1,16 +1,18 @@
-<section class="editor-card spell-slot-editor">
+<section class="spell-slot-editor" [class.editor-card]="!source()">
   <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
     <div class="flex items-center gap-1"><h2 class="!mb-0">Spell Slots</h2><app-info-button title="Spell-slot pools"><p>Slots track how many casts you have available at each slot level. The source assigned to a spell supplies its casting stats; it does not force that spell to use a particular slot pool.</p><p>For shared multiclass spellcasting, enter the combined slot totals once under one source. Keep Pact Magic in a separate pool, usually with Short Rest recovery. This panel edits the recorded pools; it does not enforce which pool a spell can use.</p><p>Set totals and recovery here; track spent slots on the sheet.</p></app-info-button></div>
+    @if (!detached()) {
     <div class="flex flex-wrap items-center gap-2">
-    <button type="button" class="secondary-button compact-button" [attr.aria-expanded]="listVisible" aria-controls="spell-slot-content" (click)="listVisible = !listVisible">{{ listVisible ? 'Hide List' : 'Show List' }}</button>
+    @if (!source()) { <button type="button" class="secondary-button compact-button" [attr.aria-expanded]="listVisible" [attr.aria-controls]="contentId" (click)="listVisible = !listVisible">{{ listVisible ? 'Hide List' : 'Show List' }}</button> }
     <button type="button" class="action-button compact-button" [disabled]="!sources.length" (click)="add()">Add Spell Slots</button>
     </div>
+    }
   </div>
-  <div id="spell-slot-content" [hidden]="!listVisible">
+  <div [id]="contentId" [hidden]="!listVisible">
   @if (error) { <p role="alert" class="text-sm text-error mb-3">{{ error }}</p> }
   <div class="space-y-3">
     @for (source of visibleSources; track source.editorId ?? source.name) {
-      <div><h3 class="font-semibold mb-2">{{ source.name }}</h3>
+      <div>@if (!this.source()) { <h3 class="font-semibold mb-2">{{ source.name }}</h3> }
         <div class="space-y-2">@for (slot of slots(source.name!); track $index; let i = $index) {
           <div class="rounded-lg border-2 border-outline-variant bg-surface-container p-2 space-y-2">
             <div class="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2"><label class="flex items-center gap-1.5 text-xs font-semibold">Level<select class="editor-input !w-14" [name]="'slot-level-' + source.name + '-' + i" [ngModel]="slot.level" (ngModelChange)="setLevel(source.name!, slot, $event)">@for (level of [1,2,3,4,5,6,7,8,9]; track level) { <option [ngValue]="level" [disabled]="hasCombination(source.name!, level, slot.regainCondition || 'LONG_REST', slot)">{{ level }}</option> }</select></label>
@@ -23,8 +25,8 @@
           </div>
         } @empty { <p class="text-sm text-on-surface-variant">No spell slots for this source.</p> }</div>
       </div>
-    } @empty { <p class="text-sm text-on-surface-variant">No spell slots added yet.</p> }
+    } @empty { @if (!detached()) { <p class="text-sm text-on-surface-variant">No spell slots added yet.</p> } }
   </div>
-  @if (retainedSources.length) { <p class="text-sm text-on-surface-variant mt-4">Slots for removed or noncasting sources are retained: {{ retainedSources.join(', ') }}.</p> }
+  @if (!source() && retainedSources.length) { <p class="text-sm text-on-surface-variant mt-4">Slots for removed or noncasting sources are retained: {{ retainedSources.join(', ') }}.</p> }
   </div>
 </section>

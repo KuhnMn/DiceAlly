@@ -71,6 +71,15 @@
   <form #tabContent id="basic-info" tabindex="-1" [attr.aria-label]="pages[page]" appSwipePages [swipePrevious]="page > 0 && !busy()" [swipeNext]="page < pages.length - 1 && !busy()" (pageSwipe)="setPage(page + $event)" (ngSubmit)="save()">
     <app-scroll-to-top [target]="tabContent" [navigation]="pageNavigation" [page]="page" />
     <fieldset [disabled]="busy() || editingBlocked()" [attr.inert]="editingBlocked() ? '' : null" class="min-w-0 space-y-4">
+      @if (sectionPages[page]; as area) {
+        <div class="flex flex-wrap items-center justify-between gap-1">
+          <h1 class="text-base font-semibold">{{ pages[page] }}</h1>
+          <div class="flex gap-3 text-xs font-semibold text-primary">
+            <button type="button" class="min-h-10" (click)="sections.setAll(area, true)">Expand all</button>
+            <button type="button" class="min-h-10" (click)="sections.setAll(area, false)">Collapse all</button>
+          </div>
+        </div>
+      }
       @if (pages[page] === 'Basic Info') {
         <ng-template #scores><app-editor-ability-scores [model]="abilities" /></ng-template>
         <app-editor-basic-info [model]="basicInfo" [scores]="scores" />
@@ -79,10 +88,6 @@
       } @else if (pages[page] === 'Feature (Re-)Sources') {
         <app-other-proficiencies [sheet]="sheet" panel="sources" (edited)="changed()" />
         <a routerLink="/tutorial" fragment="resources" class="inline-block text-xs text-primary underline">Resource Configuration Help</a>
-        <app-source-resources-editor [sheet]="sheet" (edited)="changed()" />
-        @if (hasCastingSources || hasSpellSlots) {
-          <app-editor-spell-slots [sheet]="sheet" (edited)="changed()" />
-        }
       } @else if (pages[page] === 'Species & Features') {
         <app-editor-species [sheet]="sheet" (edited)="changed()" />
         <a routerLink="/tutorial" fragment="features" class="inline-block text-xs text-primary underline">Feature Configuration Help</a>

@@ -3,7 +3,7 @@ import { UiIconComponent } from '../ui-icon.component';
 import { InfoButtonComponent } from '../info-button.component';
 import { Component, input, output } from '@angular/core';
 import { FormsModule, NgModel } from '@angular/forms';
-import { ExportedCharacter, SpellSlot } from '../models/character.model';
+import { ExportedCharacter, FeatureSource, SpellSlot } from '../models/character.model';
 
 import { RECOVERY_OPTIONS } from './recovery-options';
 import { FeatureSourcePickerComponent } from './feature-source-picker.component';
@@ -13,6 +13,9 @@ import { FeatureSourcePickerComponent } from './feature-source-picker.component'
   templateUrl: './spell-slots.component.html', styleUrls: ['./editor.css', './editor-slots.css', './editor-steppers.css'],
 })
 export class SpellSlotsComponent {
+  readonly source = input<FeatureSource>();
+  readonly detached = input(false);
+  readonly contentId = 'slots-' + crypto.randomUUID();
   readonly sheet = input.required<ExportedCharacter>();
   readonly edited = output<void>();
   readonly recoveryOptions = RECOVERY_OPTIONS;
@@ -26,7 +29,8 @@ export class SpellSlotsComponent {
   }
   change() { this.error = ''; this.edited.emit(); }
   get visibleSources() {
-    return this.sources.filter(source => this.slots(source.name!).length)
+    if (this.detached()) return [];
+    return this.sources.filter(source => (!this.source() || source === this.source()) && this.slots(source.name!).length)
       .sort((a, b) => Number(b.name === this.newestSource) - Number(a.name === this.newestSource));
   }
   hasCombination(source: string, level: number, recovery: string, except?: SpellSlot): boolean {
@@ -44,7 +48,7 @@ export class SpellSlotsComponent {
     slot.regainCondition = recovery; this.change();
   }
   add() {
-    const source = this.sources[0]?.name;
+    const source = (this.source() ?? this.sources[0])?.name;
     if (!source) { this.error = 'Add a spellcasting source first.'; return; }
     const groups = this.character.spellSlots ??= {};
     if (!Object.hasOwn(groups, source)) Object.defineProperty(groups, source, { value: [], enumerable: true, writable: true, configurable: true });

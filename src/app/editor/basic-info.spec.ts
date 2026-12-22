@@ -14,6 +14,28 @@ import { ClassWizardComponent } from './class-wizard.component';
 describe('Basic Info editor', () => {
   beforeEach(async () => { await TestBed.configureTestingModule({ imports: [LocalEditorComponent], providers: [provideRouter([])] }).compileComponents(); });
 
+  it('retains sections across page switches and filters trained skills without losing levels', async () => {
+    const fixture = TestBed.createComponent(LocalEditorComponent);
+    await fixture.whenStable();
+    const editor = fixture.componentInstance;
+    const root = fixture.nativeElement as HTMLElement;
+    const scores = () => root.querySelector<HTMLButtonElement>('[data-section="scores"] h2 button')!;
+    expect(scores().getAttribute('aria-expanded')).toBe('false');
+    scores().click();
+    await fixture.whenStable();
+    editor.setPage(1);
+    fixture.changeDetectorRef.markForCheck();
+    await fixture.whenStable();
+    editor.proficiencies.cycleSkillLevel('PERCEPTION');
+    editor.proficiencies.trainedOnly = true;
+    expect(editor.proficiencies.visibleSkills.map(skill => skill.key)).toEqual(['PERCEPTION']);
+    editor.setPage(0);
+    fixture.changeDetectorRef.markForCheck();
+    await fixture.whenStable();
+    expect(scores().getAttribute('aria-expanded')).toBe('true');
+    expect(editor.proficiencies.skillLevel('PERCEPTION')).toBe('HALF');
+  });
+
   it('hands an applied wizard draft to the requested manual editor page without saving it', async () => {
     TestBed.configureTestingModule({ deferBlockBehavior: DeferBlockBehavior.Manual });
     const fixture = TestBed.createComponent(LocalEditorComponent); await fixture.whenStable();
@@ -254,8 +276,8 @@ describe('Basic Info editor', () => {
     const fixture = TestBed.createComponent(LocalEditorComponent);
     await fixture.whenStable();
     const page = fixture.nativeElement as HTMLElement;
-    expect([...page.querySelectorAll('form#basic-info h2')].map(h => h.textContent?.trim())).toEqual([
-      'Basic Information', 'Ability Scores', 'Ability Bonuses', 'Combat Stats', 'Armor Class', 'Hit Dice', 'General Stats', 'Portrait',
+    expect([...page.querySelectorAll('form#basic-info .section-title')].map(h => h.textContent?.trim())).toEqual([
+      'Ability Scores', 'Stat Bonus Settings', 'Background', 'Class, Level & HP', 'Armor Class', 'Hit Dice', 'Resistances', 'Senses', 'Movement', 'Portrait',
     ]);
     expect(page.querySelector('#speed-walk')).toBeTruthy();
     expect(page.textContent).not.toMatch(/grant|structured editing/i);

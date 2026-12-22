@@ -39,7 +39,7 @@ export const tutorialSteps: readonly TutorialStep[] = [
     { icon: 'wand', control: 'Cast', detail: 'Choose level 1 and tap Cast. Check that one slot was spent, then close the details.' },
   ] },
   { id: 'inspect-resource', title: 'Inspect the Resource Pool', route: '/tutorial/creator', page: 'Feature (Re-)Sources', actions: [
-    { icon: 'chevron', control: 'Signal Charges · Signal Training', detail: 'Find Resources & Reminders and tap Signal Charges · Signal Training to expand it.' },
+    { icon: 'chevron', control: 'Signal Charges · Signal Training', detail: 'Open Signal Training, choose Resources, then expand Signal Charges.' },
     { icon: 'tally', control: 'Signal Charges', detail: 'Check the counter, note, and Long Rest recovery. Keep Features and Spells enabled so you can see the same pool on both tabs.' },
   ] },
   { id: 'link-resource', title: 'Link the Pool to Signal Flare', route: '/tutorial/creator', page: 'Spells', actions: [
@@ -78,8 +78,8 @@ export const tutorialSteps: readonly TutorialStep[] = [
 
 export const tutorialTopics = [
   { id: 'basics', title: 'Creator & Character Sheet', entries: [
-    ['Basic Info', 'Set name, base ability scores, background, HP, armor class, speed, senses, and hit dice. Stat Bonus Settings controls how configured bonuses contribute to the displayed totals.'],
-    ['Proficiencies & Combat', 'Set skill, save, language, tool, weapon, and armor proficiencies. Add situational bonuses where applicable. Combat organizes the actions you want within reach.'],
+    ['Basic Info', 'Enter a name and open a section to edit its values. Open Class, Level & HP for class and health settings. Stat Bonus Settings controls how configured bonuses contribute to the displayed totals.'],
+    ['Proficiencies & Combat', 'Open Skills and choose Trained to see half, full, and expert proficiencies. Choose All to train another skill. Add situational bonuses where applicable. Combat organizes the actions you want within reach.'],
     ['Playing the Sheet', 'Track HP, temporary HP, hit dice, inspiration, and your entries’ usage. Preview a Short or Long Rest to see what it changes, then Quick Save when ready. Notes and Sheet Settings manage session notes and visible sheet tabs.'],
   ] },
   { id: 'wizard', title: 'Class Wizard & Level-Ups', entries: [
@@ -103,7 +103,7 @@ export const tutorialTopics = [
     ['Use the Combat tab', 'Find the reminder under its action type in the sheet. Use its original entry to track spending. Removing a Combat reminder keeps its source.'],
   ] },
   { id: 'resources', title: 'Feature (Re-)Sources', entries: [
-    ['Sources and spell slots', 'Add a feature source and choose whether it is general, spellcasting, or both. Configure casting statistics and the slot levels, totals, and recovery for its slot group.'],
+    ['Sources and spell slots', 'Add a feature source and choose whether it is general, spellcasting, or both. Open the source to edit Settings or Resources. Spellcasting sources also have a Slots tab for levels, totals, and recovery.'],
     ['Trackers and reminders', 'Add a resource to a source. Counter tracks spending, Note is a reminder, and Both combines them. Choose Features, Spells, or both for its display and set its recovery.'],
     ['Linking and spending', 'Open a feature or spell, tap Resources, then Link Resource. Set Cost per use. The list tag shows the link and cost. Use or Cast deducts the selected resource when enough remains. Use a resource for a shared pool and Uses for a charge specific to one entry.'],
   ] },

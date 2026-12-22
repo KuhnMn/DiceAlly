@@ -9,6 +9,11 @@ export class ProficienciesEditorModel extends EditorPageModel {
     { value: 'NONE', label: 'None' }, { value: 'HALF', label: 'Half' },
     { value: 'PROFICIENT', label: 'Full' }, { value: 'EXPERTISE', label: 'Expertise' },
   ] as const;
+  trainedOnly = false;
+  get trainedSkills() { return this.skills.filter(skill => this.skillLevel(skill.key) !== 'NONE'); }
+  get visibleSkills() { return this.trainedOnly ? this.trainedSkills : this.skills; }
+  get trainedCount() { return this.trainedSkills.length; }
+  get savingThrowsCount() { return this.savingThrows.filter(ability => this.saveProficient(ability.abbreviation)).length; }
   skillLevel(key: string) { return this.helpers.skillProficiencyLevel(this.character.proficiencies?.skills?.[key]); }
   cycleSkillLevel(key: string) {
     const position = this.proficiencyLevels.findIndex(level => level.value === this.skillLevel(key));

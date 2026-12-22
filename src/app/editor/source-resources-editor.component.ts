@@ -1,7 +1,7 @@
 import { UsesTotalEditor } from './uses-total-editor';
 import { Component, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ExportedCharacter } from '../models/character.model';
+import { ExportedCharacter, FeatureSource } from '../models/character.model';
 import { RESOURCE_RECOVERY_OPTIONS, resourcePlacement, SourceResource } from '../models/source-resources';
 import { UiIconComponent } from '../ui-icon.component';
 import { RESOURCE_MODE_LABELS } from '../models/source-resource-labels';
@@ -10,9 +10,10 @@ import { USES_TOTAL_OPTIONS, USES_ABILITY_OPTIONS, USES_PB_MULTIPLIERS, usesTota
   selector: 'app-source-resources-editor',
   imports: [FormsModule, UiIconComponent],
   styleUrls: ['./editor.css', './source-category-options.css', './source-resources-editor.component.css'],
-  template: ` <section class="editor-card">
-    <div class="mb-3 flex items-center justify-between gap-2">
-      <h2 class="!mb-0">Resources &amp; Reminders</h2>
+  template: ` <section [class.editor-card]="!source()">
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <h2 class="!mb-0">{{ detached() ? 'Unassigned resources' : 'Resources & Reminders' }}</h2>
+      @if (!detached()) {
       <button
         type="button"
         class="action-button compact-button"
@@ -21,12 +22,14 @@ import { USES_TOTAL_OPTIONS, USES_ABILITY_OPTIONS, USES_PB_MULTIPLIERS, usesTota
       >
         <app-ui-icon name="plus" /> Add Entry
       </button>
+      }
     </div>
     @if (!sources.length) {
       <p class="text-sm text-on-surface-variant">Add a feature source first.</p>
     }
+
     <div class="space-y-2">
-      @for (resource of sheet().resources ?? []; track resource.id) {
+      @for (resource of visibleResources; track resource.id) {
         <details
           class="rounded-lg border border-outline-variant bg-surface-container"
           [open]="newest === resource.id"
@@ -38,7 +41,7 @@ import { USES_TOTAL_OPTIONS, USES_ABILITY_OPTIONS, USES_PB_MULTIPLIERS, usesTota
               >· {{ sourceName(resource.sourceId) }}</span
             >
           </summary>
-          <div class="resource-fields border-t border-outline-variant p-2">
+          <div class="pool-fields border-t border-outline-variant p-2">
             <div class="grid grid-cols-2 gap-2">
               <label
                 ><span class="field-label">{{ resource.mode === 'note' ? 'Reminder Name' : 'Resource Name' }}</span
@@ -174,7 +177,7 @@ import { USES_TOTAL_OPTIONS, USES_ABILITY_OPTIONS, USES_PB_MULTIPLIERS, usesTota
           </div>
         </details>
       } @empty {
-        <p class="text-sm text-on-surface-variant">No resources or reminders configured.</p>
+        <p class="text-sm text-on-surface-variant">{{ source() ? 'Add a counter or a reminder for ' + source()?.name + '.' : 'No resources or reminders configured.' }}</p>
       }
     </div>
   </section>`,
@@ -193,6 +196,14 @@ export class SourceResourcesEditorComponent {
   }
   readonly modes = RESOURCE_MODE_LABELS;
   readonly recoveries = RESOURCE_RECOVERY_OPTIONS;
+  readonly source = input<FeatureSource>();
+  readonly detached = input(false);
+  get visibleResources() {
+    const resources = this.sheet().resources ?? [];
+    if (this.detached()) return resources.filter(resource => !this.hasSource(resource.sourceId));
+    const source = this.source();
+    return source ? resources.filter(resource => resource.sourceId === source.editorId) : resources;
+  }
   readonly sheet = input.required<ExportedCharacter>();
   readonly edited = output<void>();
   newest = '';
@@ -209,7 +220,7 @@ export class SourceResourcesEditorComponent {
     this.edited.emit();
   }
   add() {
-    const source = this.sources[0];
+    const source = this.source() ?? this.sources[0];
     if (!source) return;
     for (const entry of this.sources) entry.editorId ??= crypto.randomUUID();
     const resource: SourceResource = {

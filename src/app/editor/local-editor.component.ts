@@ -1,4 +1,4 @@
-import { SourceResourcesEditorComponent } from './source-resources-editor.component';
+import { CreatorSections, SectionPage } from './creator-section.component';
 import { BastionsEditorComponent } from './bastions-editor.component';
 import { BasicInfoEditorComponent } from './basic-info-editor.component';
 import { SheetSettingsEditorComponent } from './sheet-settings-editor.component';
@@ -21,7 +21,7 @@ import { SwipePagesDirective } from '../sheet/swipe-pages.directive';
 import { AppDialogService } from '../services/app-dialog.service';
 import { MonstersEditorComponent } from './monsters-editor.component';
 import { ItemsEditorComponent } from './items-editor.component';
-import { ChangeDetectorRef, Component, computed, DestroyRef, effect, HostListener, Injector, OnInit, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectorRef, Component, computed, DestroyRef, effect, ElementRef, HostListener, Injector, OnInit, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -34,7 +34,6 @@ import { CharacterSharingService } from '../characters/character-sharing.service
 import type { AccessRole, SharedCharacterKey } from '../characters/sync/firebase-character-shares';
 import { DEFENSE_ABILITIES, emptyBasicCharacter, validateBasicInfo } from './basic-info';
 import { OtherProficienciesComponent } from './other-proficiencies.component';
-import { SpellSlotsComponent } from './spell-slots.component';
 import { FeaturesEditorComponent } from './features-editor.component';
 import { SpellsEditorComponent } from './spells-editor.component';
 import { SourceBookFilterComponent } from './source-book-filter.component';
@@ -54,7 +53,8 @@ import { applyAbilityBonuses } from '../models/ability-score-bonuses';
 
 @Component({
   selector: 'app-local-editor',
-  imports: [TutorialProgressComponent, SourceResourcesEditorComponent, BastionsEditorComponent, SheetSettingsEditorComponent, NotesEditorComponent, ScrollToTopComponent, SwipePagesDirective, CombatEditorComponent, CharacterUpdateNoticeComponent, SharedCharacterBannerComponent, UiIconComponent, ThemePickerComponent, MobileSheetActionsComponent, ScrollableTabsDirective, FormsModule, RouterLink, BasicInfoEditorComponent, AbilityScoresEditorComponent, ProficienciesEditorComponent, OtherProficienciesComponent, SpellSlotsComponent, FeaturesEditorComponent, SpellsEditorComponent, SourceBookFilterComponent, ClassWizardComponent, SpeciesEditorComponent, ItemsEditorComponent, MonstersEditorComponent],
+  providers: [CreatorSections],
+  imports: [TutorialProgressComponent, BastionsEditorComponent, SheetSettingsEditorComponent, NotesEditorComponent, ScrollToTopComponent, SwipePagesDirective, CombatEditorComponent, CharacterUpdateNoticeComponent, SharedCharacterBannerComponent, UiIconComponent, ThemePickerComponent, MobileSheetActionsComponent, ScrollableTabsDirective, FormsModule, RouterLink, BasicInfoEditorComponent, AbilityScoresEditorComponent, ProficienciesEditorComponent, OtherProficienciesComponent, FeaturesEditorComponent, SpellsEditorComponent, SourceBookFilterComponent, ClassWizardComponent, SpeciesEditorComponent, ItemsEditorComponent, MonstersEditorComponent],
   templateUrl: './local-editor.component.html',
   styleUrl: './editor.css',
 })
@@ -90,6 +90,9 @@ export class LocalEditorComponent implements OnInit {
   readonly pages: readonly string[] = EDITOR_PAGES;
   get hasCastingSources() { return this.character.featureSources?.some(source => source.isSpellcastingSource && source.name?.trim()) ?? false; }
   get hasSpellSlots() { return Object.values(this.character.spellSlots ?? {}).some(slots => slots.length > 0); }
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  readonly sections = inject(CreatorSections);
+  readonly sectionPages: readonly SectionPage[] = ['basic', 'proficiencies', 'sources'];
   page = 0;
   sheet = emptyBasicCharacter();
   version = 0;
@@ -118,7 +121,15 @@ export class LocalEditorComponent implements OnInit {
     if (this.tutorial) {
       effect(() => {
         const step = tutorialSteps[this.tutorial!.step()];
-        if (step.page) untracked(() => this.setPage(this.pages.indexOf(step.page!)));
+        if (step.page) untracked(() => {
+          this.setPage(this.pages.indexOf(step.page!));
+          if (step.id === 'scores') this.sections.show('basic', 'scores');
+          if (step.id === 'background-bonus') this.sections.show('basic', 'bonuses', 'background');
+          if (step.id === 'inspect-resource') {
+            this.sections.show('sources', 'tutorial-signal');
+            this.sections.sourceTabs.set('tutorial-signal', 'Resources');
+          }
+        });
       });
     }
   }
@@ -198,6 +209,8 @@ export class LocalEditorComponent implements OnInit {
 
   private resetInputs() {
     this.page = 0;
+    this.sections.reset();
+    this.proficiencies.trainedOnly = false;
     this.basicInfo.resetInputs();
     this.error.set(''); this.message.set('');
     this.descriptionRefreshSkipped.set([]);
@@ -244,7 +257,19 @@ export class LocalEditorComponent implements OnInit {
       this.view.markForCheck();
       this.savedState = canonicalDocument(snapshot);
       this.message.set(this.tutorial ? 'Practice progress saved.' : key ? 'Shared character saved.' : 'Character saved on this device.');
-    } catch (error) { this.error.set(error instanceof Error ? error.message : String(error)); }
+    } catch (error) {
+      this.error.set(error instanceof Error ? error.message : String(error));
+      const area = this.sectionPages[this.page];
+      const invalid = this.host.nativeElement.querySelector<HTMLElement>('#basic-info :is(input, select, textarea).ng-invalid');
+      const section = invalid?.closest<HTMLElement>('[data-section]')?.dataset['section'];
+      if (area && section && invalid) {
+        this.sections.show(area, section);
+        requestAnimationFrame(() => {
+          invalid.focus({ preventScroll: true });
+          invalid.scrollIntoView({ block: 'center' });
+        });
+      }
+    }
     finally { this.busy.set(false); }
   }
 

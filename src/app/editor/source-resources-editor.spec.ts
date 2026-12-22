@@ -9,6 +9,22 @@ import { ResourceUseComponent } from '../sheet/resource-use.component';
 import { CharacterStore } from '../stores/character.store';
 import { emptyBasicCharacter } from './basic-info';
 describe('Resource editing and tracking', () => {
+  it('adds resources to the selected source and retains them after source removal', () => {
+    const sheet = emptyBasicCharacter();
+    const sources = sheet.character!.featureSources = [{ name: 'First' }, { name: 'Second' }];
+    const fixture = TestBed.createComponent(SourceResourcesEditorComponent);
+    fixture.componentRef.setInput('sheet', sheet);
+    fixture.componentRef.setInput('source', sources[1]);
+    const editor = fixture.componentInstance;
+    editor.add();
+    expect(editor.visibleResources).toHaveLength(1);
+    fixture.componentRef.setInput('source', sources[0]);
+    expect(editor.visibleResources).toHaveLength(0);
+    sources.pop();
+    fixture.componentRef.setInput('detached', true);
+    expect(editor.visibleResources).toEqual(sheet.resources);
+  });
+
   it('replaces the total field with a stat or PB multiplier selector', async () => {
     const sheet = emptyBasicCharacter();
     sheet.character!.featureSources = [{ name: 'Source' }];

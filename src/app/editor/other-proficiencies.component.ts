@@ -1,3 +1,8 @@
+import { SpellSlotsComponent } from './spell-slots.component';
+import { SourceResourcesEditorComponent } from './source-resources-editor.component';
+import { featureSourceStats } from './feature-source-stats';
+import { CharacterHelpersService } from '../sheet/character-helpers.service';
+import { CreatorSections, SourceTab, CreatorSectionComponent } from './creator-section.component';
 import { UiIconComponent } from '../ui-icon.component';
 import { InfoButtonComponent } from '../info-button.component';
 import { AppDialogService } from '../services/app-dialog.service';
@@ -17,7 +22,7 @@ import { SOURCE_ABILITIES, SourceAbility, SourceUsage } from '../models/feature-
 import { SOURCE_ABILITY_STATE_LABELS, cycleSourceAbility, editableSourceAbilities, sourceAbilityState } from './source-ability-selection';
 
 @Component({
-  selector: 'app-other-proficiencies', imports: [InfoButtonComponent, UiIconComponent, FormsModule, RouterLink, SearchableSelectComponent, EntryRendererComponent],
+  selector: 'app-other-proficiencies', imports: [SourceResourcesEditorComponent, SpellSlotsComponent, CreatorSectionComponent, InfoButtonComponent, UiIconComponent, FormsModule, RouterLink, SearchableSelectComponent, EntryRendererComponent],
   templateUrl: './other-proficiencies.component.html', styleUrls: ['./editor.css', './editor-proficiencies.css', './source-category-options.css'],
   styles: [`
     .source-editor { container-type: inline-size; }
@@ -41,7 +46,34 @@ export class OtherProficienciesComponent implements OnInit {
   private readonly dialogs = inject(AppDialogService);
   readonly sheet = input.required<ExportedCharacter>();
   readonly panel = input<'proficiencies' | 'sources'>('proficiencies');
-  sourcesVisible = true;
+  readonly sections = inject(CreatorSections);
+  private readonly helpers = inject(CharacterHelpersService);
+  readonly tabs: readonly SourceTab[] = ['Settings', 'Resources', 'Slots'];
+
+  sourceKey(source: FeatureSource) { return this.sections.sourceKey(source); }
+  currentTab(source: FeatureSource) {
+    const tab = this.sections.sourceTabs.get(this.sourceKey(source));
+    return tab === 'Slots' && !source.isSpellcastingSource ? 'Settings' : tab ?? 'Settings';
+  }
+  sourceSummary(source: FeatureSource) {
+    const stats = featureSourceStats(source, this.character, this.helpers, source.isSpellcastingSource ? 'spellcasting' : 'features');
+    const resources = (this.sheet().resources ?? []).filter(r => r.sourceId === source.editorId).length;
+    const slots = this.character.spellSlots?.[source.name ?? ''];
+    const total = Array.isArray(slots) ? slots.reduce((sum, slot) => sum + slot.total, 0) : 0;
+    return [
+      source.isSpellcastingSource ? (source.isGeneralFeatureSource ? 'Features + spells' : 'Spells') : source.isGeneralFeatureSource ? 'Features' : 'Setup needed',
+      ...stats.map(stat => [stat.ability, stat.modifier, stat.attack !== '—' ? 'Atk ' + stat.attack : '', stat.save != null ? 'DC ' + stat.save : ''].filter(Boolean).join(' ')),
+      resources ? resources + (resources === 1 ? ' resource' : ' resources') : '',
+      total ? total + (total === 1 ? ' slot' : ' slots') : '',
+    ].filter(Boolean).join(' · ');
+  }
+  get hasDetachedResources() {
+    return this.sheet().resources?.some(resource => !this.sources.some(s => s.editorId === resource.sourceId));
+  }
+  get hasDetachedSlots() {
+    return Object.entries(this.character.spellSlots ?? {}).some(([name, slots]) =>
+      slots.length && !this.sources.some(s => s.isSpellcastingSource && s.name === name));
+  }
   private readonly customSources = new Set<FeatureSource>();
   usesCustomValues(source: FeatureSource) {
     return this.customSources.has(source) || source.customToHit != null || source.customDc != null;
@@ -114,6 +146,7 @@ export class OtherProficienciesComponent implements OnInit {
     return this.availableTools.map(tool => ({ value: tool.key, label: `${tool.name} (${tool.publication})` }));
   }
   change() { this.edited.emit(); }
+  get combatSummary() { return this.combatOptions.filter(o => this.combatValue(o.key)).map(o => o.label).join(', ') || 'None'; }
   combatValue(key: 'simpleWeapons' | 'martialWeapons' | 'initiative') { return this.character.proficiencies?.[key] ?? false; }
   setCombat(key: 'simpleWeapons' | 'martialWeapons' | 'initiative', value: boolean) {
     (this.character.proficiencies ??= {})[key] = value; this.change();
@@ -156,7 +189,9 @@ export class OtherProficienciesComponent implements OnInit {
     let name = 'New Source'; let suffix = 2;
     while (sources.some(source => source.name === name)) name = `New Source ${suffix++}`;
     sources.unshift({ editorId: newEditorId(), name, isGeneralFeatureSource: true, isSpellcastingSource: false,
-      associatedAbilities: { features: [], spellcasting: [] }, userAdded: true }); this.change();
+      associatedAbilities: { features: [], spellcasting: [] }, userAdded: true });
+    this.sections.show('sources', this.sourceKey(sources[0]));
+    this.change();
   }
   renameSource(source: FeatureSource, event: Event) {
     const field = event.target as HTMLInputElement;

@@ -1,17 +1,18 @@
 @let editor = model();
-<section class="editor-card">
-  <h2>Basic Information</h2>
+<section>
+
   <div class="space-y-4">
     <label class="block"><span class="field-label">Character Name</span><input class="editor-input" name="name" [(ngModel)]="editor.character.name" (ngModelChange)="editor.changed()" autocomplete="off" /></label>
   </div>
 </section>
+<div class="proficiency-layout" appMasonryCards>
 <ng-container [ngTemplateOutlet]="scores() ?? null" />
-<section class="editor-card">
+<section appCreatorSection="background" area="basic" heading="Background" icon="book" [summary]="editor.sheet.background?.name || 'Optional'">
   <app-editor-background class="block" [sheet]="editor.sheet" (edited)="editor.changed()" />
 </section>
 
-<section class="editor-card">
-  <h2>Combat Stats</h2>
+<section appCreatorSection="combat" area="basic" heading="Class, Level & HP" icon="heart" [summary]="editor.classSummary">
+
   @if (editor.character.maxHpOverride != null) { <p class="mb-3 text-sm text-on-surface-variant">Temporary maximum HP override: {{ editor.character.maxHpOverride }}. Edit the base below; manage the override on the sheet.</p> }
   <div class="divide-y divide-outline-variant">
     @for (field of editor.combatFields; track field.key) {
@@ -30,8 +31,8 @@
   </div>
 </section>
 
-<section class="editor-card">
-  <h2>Armor Class</h2>
+<section appCreatorSection="armor" area="basic" heading="Armor Class" icon="lock" [summary]="(editor.character.calculateAC ? editor.calculatedAc.ac + ' · Automatic' : (editor.character.armorClass ?? 0) + ' · Manual')">
+
   @if (editor.character.armorClassOverride != null) { <p class="mb-3 text-sm text-on-surface-variant">Temporary AC override: {{ editor.character.armorClassOverride }}. Edit the base below; manage the override on the sheet.</p> }
   <div class="automatic-calculation-control"><label><span>Calculate Automatically</span><input name="calculate-ac" type="checkbox" [ngModel]="editor.character.calculateAC" (ngModelChange)="editor.setAutomaticAc($event)" /></label><app-info-button title="Calculated armor class"><p>The preview compares 10 + Dexterity modifier with equipped armor and enabled Unarmored Defense, then adds the best equipped shield and numeric AC bonuses from other equipped items.</p><p>Light armor uses Dexterity; medium armor caps its Dexterity bonus at +2; heavy armor adds none. Unarmored Defense uses 10 + Dexterity modifier + the selected ability modifier.</p><p>Use manual AC for other effects or special formulas. Conditions and reminders do not add automatic modifiers.</p></app-info-button></div>
   @if (!editor.character.calculateAC) {
@@ -52,8 +53,8 @@
   }
 </section>
 
-  <section class="editor-card">
-    <h2>Hit Dice</h2>
+<section appCreatorSection="dice" area="basic" heading="Hit Dice" icon="box" [summary]="editor.diceSummary">
+
     @if (editor.legacyHitDice) {
       <p class="text-sm text-on-surface-variant mb-3">Imported hit dice: {{ editor.legacyHitDice }}</p>
       <button type="button" class="secondary-button" (click)="editor.replaceLegacyHitDice()">Replace with an editable list</button>
@@ -88,15 +89,17 @@
     }
   </section>
 
-<section class="editor-card space-y-6">
-  <h2 class="!mb-0">General Stats</h2>
+<section appCreatorSection="resistances" area="basic" heading="Resistances" icon="flame" [summary]="editor.resistances.join(', ') || 'None'">
+
   <div>
-    <h3 class="font-semibold mb-3">Resistances</h3>
+
     <div class="flex gap-2"><label class="flex-1 min-w-0"><span class="sr-only">Add Resistance</span><input name="resistance" class="editor-input" [(ngModel)]="editor.resistanceInput" placeholder="Add resistance" (keydown.enter)="$event.preventDefault(); editor.addResistance()" /></label><button type="button" class="secondary-button" (click)="editor.addResistance()" [disabled]="!editor.resistanceInput.trim()">Add</button></div>
     <div class="flex flex-wrap gap-2 mt-3">@for (resistance of editor.resistances; track $index; let i = $index) { <button type="button" class="rounded-full border border-secondary px-3 py-1.5 text-sm bg-secondary-container text-on-secondary-container hover:bg-secondary hover:text-on-secondary transition-colors" [attr.aria-label]="'Remove resistance ' + resistance" (click)="editor.removeResistance(i)">{{ resistance }} <span aria-hidden="true" class="ml-2"><app-ui-icon name="close" /></span></button> }</div>
   </div>
+</section>
+<section appCreatorSection="senses" area="basic" heading="Senses" icon="eye" [summary]="editor.senseSummary">
   <div>
-    <h3 class="font-semibold mb-3">Senses</h3>
+
     <div class="flex flex-wrap gap-2 items-end">
       <label class="flex-1 min-w-32"><span class="field-label">Sense name</span><input name="sense-name" class="editor-input" [(ngModel)]="editor.senseName" placeholder="e.g., Darkvision" (keydown.enter)="$event.preventDefault(); editor.addSense()" /></label>
       <label class="w-24"><span class="field-label">Range (ft)</span><input name="sense-range" type="number" min="0" step="1" class="editor-input" [(ngModel)]="editor.senseRange" (keydown.enter)="$event.preventDefault(); editor.addSense()" /></label>
@@ -109,8 +112,10 @@
       </div>
     }</div>
   </div>
+</section>
+<section appCreatorSection="movement" area="basic" heading="Movement" icon="walk" [summary]="editor.speedSummary">
   <div>
-    <div class="mb-3 flex flex-wrap items-center gap-2"><h3 class="mr-auto font-semibold">Speeds</h3>
+    <div class="mb-3 flex flex-wrap items-center justify-end gap-2">
       <button type="button" class="secondary-button compact-button" (click)="editor.addSpeed()"><app-ui-icon name="plus" /> Speed</button>
     </div>
     <p class="mb-3 text-xs text-on-surface-variant">Leave a non-walking value empty to use your walking speed. Conditions are displayed as written.</p>
@@ -129,8 +134,8 @@
   </div>
 </section>
 
-<section class="editor-card">
-  <div class="flex items-center gap-1 mb-3"><h2 class="!mb-0">Portrait</h2><app-info-button title="Portrait"><p>Use a link to an externally hosted image. You can change or remove it here; it is displayed on the character sheet.</p></app-info-button></div>
+<section appCreatorSection="portrait" area="basic" heading="Portrait" icon="image" [summary]="editor.sheet.portaitUrl ? 'Added' : 'Optional'">
+  <div class="flex items-center gap-1 mb-3"><span class="text-sm">Image settings</span><app-info-button title="Portrait"><p>Use a link to an externally hosted image. You can change or remove it here; it is displayed on the character sheet.</p></app-info-button></div>
   <div class="flex flex-wrap items-center gap-4">
     <div class="w-20 h-20 shrink-0 rounded-lg border-2 border-surface overflow-hidden bg-surface-container flex items-center justify-center text-on-surface-variant">
       @if (editor.sheet.portaitUrl && !editor.portraitFailed) { <img [src]="editor.sheet.portaitUrl" alt="Character portrait" class="h-full w-full object-cover" (error)="editor.portraitFailed = true" /> }
@@ -144,3 +149,4 @@
   @if (editor.sheet.portaitUrl?.startsWith('data:')) { <p class="text-sm text-error mt-2">This imported portrait is embedded. Remove it or replace it with an image URL before syncing.</p> }
   @if (editor.portraitFailed) { <p class="text-sm text-error mt-2">This image could not be displayed. Choose another image or check its URL.</p> }
 </section>
+</div>
