@@ -29,6 +29,10 @@
   } @else {
   <app-character-update-notice [characterId]="character.characterUuid" [characterName]="character.name || 'Unnamed Character'" [loadedVersion]="version" [busy]="busy()" (refresh)="refreshCharacter()" />
   }
+  @if (overview; as initial) {
+    <app-creator-overview [sheet]="sheet" [current]="page" [initial]="initial" [canEdit]="!editingBlocked() && !busy()"
+      (closed)="overview = null" (go)="jumpTo($event)" (wizard)="overview = null; wizardOpen = true" />
+  }
   @if (wizardOpen) {
     @defer (on immediate) {
       <app-class-wizard [sheet]="sheet" (applied)="applyWizard($event)" (editRequested)="setPage(pages.indexOf($event))" (closed)="wizardOpen = false" />
@@ -44,14 +48,23 @@
 
   <app-source-book-filter />
 
-  <div #pageNavigation class="sticky top-[var(--safe-top)] z-30 mb-3 flex min-w-0 items-center gap-2 border-b border-outline-variant bg-surface py-2 lg:hidden" role="navigation" aria-label="Character editor mobile pages">
-    <button type="button" (click)="setPage(page - 1)" [disabled]="busy() || page === 0" aria-label="Previous editor page" class="flex h-10 w-9 shrink-0 items-center justify-center rounded-lg border border-outline-variant disabled:opacity-35"><app-ui-icon name="left" /></button>
-    <label class="min-w-0 flex-1"><span class="sr-only">Character editor page</span>
-      <select aria-label="Character editor page" [value]="page" [disabled]="busy()" (change)="setPage(+$any($event.target).value)" class="min-h-10 w-full min-w-0 rounded-lg border border-outline-variant bg-surface-container px-2 text-base text-on-surface">
-        @for (title of pages; track title; let i = $index) { <option [value]="i">{{ i + 1 }} / {{ pages.length }} · {{ title }}</option> }
-      </select>
-    </label>
-    <button type="button" (click)="setPage(page + 1)" [disabled]="busy() || page === pages.length - 1" aria-label="Next editor page" class="flex h-10 w-9 shrink-0 items-center justify-center rounded-lg border border-outline-variant disabled:opacity-35"><app-ui-icon name="right" /></button>
+  <div #pageNavigation class="sticky top-[var(--safe-top)] z-30 mb-3 flex min-w-0 items-center gap-1 border-b border-outline-variant bg-surface py-2 lg:static lg:mb-0 lg:border-0" role="navigation" aria-label="Character editor navigation">
+    <button type="button" (click)="setPage(page - 1)" [disabled]="busy() || page === 0" aria-label="Previous editor page" class="grid size-11 shrink-0 place-items-center rounded-lg border border-outline-variant disabled:opacity-35 lg:hidden"><app-ui-icon name="left" /></button>
+    <button type="button" aria-label="Character editor page" [attr.aria-description]="pages[page]" aria-haspopup="dialog" [disabled]="busy()" (click)="overview = 'Pages'"
+      class="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-lg border border-outline-variant bg-surface-container px-2 text-sm font-semibold lg:flex-none lg:px-3">
+      <app-ui-icon name="layout-list" class="hidden lg:inline-flex" />
+      <span class="hidden lg:inline">Character overview</span>
+      <span class="min-w-0 flex-1 text-left leading-tight lg:hidden"><span class="block text-xs font-normal text-on-surface-variant">{{ page + 1 }} / {{ pages.length }} · Overview</span>{{ pages[page] }}</span>
+      <app-ui-icon name="chevron-down" />
+    </button>
+    <button type="button" (click)="setPage(page + 1)" [disabled]="busy() || page === pages.length - 1" aria-label="Next editor page" class="grid size-11 shrink-0 place-items-center rounded-lg border border-outline-variant disabled:opacity-35 lg:hidden"><app-ui-icon name="right" /></button>
+    <button type="button" class="hidden min-h-11 rounded-lg px-3 text-sm font-semibold text-primary hover:bg-surface-container lg:block" [disabled]="busy()" (click)="overview = 'Values'">Values</button>
+    <button type="button" class="hidden min-h-11 rounded-lg px-3 text-sm font-semibold text-primary hover:bg-surface-container lg:block" [disabled]="busy()" (click)="overview = 'Review'">Review</button>
+    <app-info-button class="lg:ml-auto" [title]="pages[page] + ' in the Creator'">
+      <p>{{ guide.edit }}</p>
+      <div><h3 class="font-semibold">Class Wizard</h3><p>{{ guide.wizard }}</p></div>
+      <p>Open the page menu for Values and Review. Suggestions are optional.</p>
+    </app-info-button>
   </div>
   <nav [appScrollableTabs]="page" class="max-lg:!hidden mb-3 sm:border-b-2 border-outline-variant" aria-label="Character editor pages">
     @for (title of pages; track title; let i = $index) {
@@ -59,7 +72,11 @@
     }
   </nav>
 
-  @if (message()) { <p role="status" class="mb-4 rounded-lg border-2 border-secondary bg-secondary-container text-on-secondary-container p-3">{{ message() }}</p> }
+  @if (message()) { <p role="status" class="mb-4 rounded-lg border-2 border-secondary bg-secondary-container text-on-secondary-container p-3">{{ message() }}
+    @if (message() === wizardAppliedMessage) {
+      <button type="button" class="min-h-11 px-2 font-semibold underline" aria-haspopup="dialog" [disabled]="busy()" (click)="overview = 'Review'">Review character</button>
+    }
+  </p> }
   @if (descriptionRefreshSkipped().length) {
     <details class="mb-4 rounded-lg border border-outline-variant p-3 text-sm">
       <summary class="cursor-pointer font-semibold">Skipped entries ({{ descriptionRefreshSkipped().length }})</summary>
@@ -68,7 +85,7 @@
   }
   @if (error()) { <p role="alert" class="mb-4 rounded-lg border-2 border-error bg-error-container text-on-error-container p-3">{{ error() }}</p> }
 
-  <form #tabContent id="basic-info" tabindex="-1" [attr.aria-label]="pages[page]" appSwipePages [swipePrevious]="page > 0 && !busy()" [swipeNext]="page < pages.length - 1 && !busy()" (pageSwipe)="setPage(page + $event)" (ngSubmit)="save()">
+  <form #tabContent class="scroll-mt-24" id="basic-info" tabindex="-1" [attr.aria-label]="pages[page]" appSwipePages [swipePrevious]="page > 0 && !busy()" [swipeNext]="page < pages.length - 1 && !busy()" (pageSwipe)="setPage(page + $event)" (ngSubmit)="save()">
     <app-scroll-to-top [target]="tabContent" [navigation]="pageNavigation" [page]="page" />
     <fieldset [disabled]="busy() || editingBlocked()" [attr.inert]="editingBlocked() ? '' : null" class="min-w-0 space-y-4">
       @if (sectionPages[page]; as area) {

@@ -78,6 +78,7 @@ export const tutorialSteps: readonly TutorialStep[] = [
 
 export const tutorialTopics = [
   { id: 'basics', title: 'Creator & Character Sheet', entries: [
+    ['Character overview', 'Tap the current page on mobile or Character overview on desktop. Pages shows your entries. Values explains calculations and compares tracked wizard suggestions. Review links to optional next steps. Use the info icon beside the page menu for help.'],
     ['Basic Info', 'Enter a name and open a section to edit its values. Open Class, Level & HP for class and health settings. Stat Bonus Settings controls how configured bonuses contribute to the displayed totals.'],
     ['Proficiencies & Combat', 'Open Skills and choose Trained to see half, full, and expert proficiencies. Choose All to train another skill. Add situational bonuses where applicable. Combat organizes the actions you want within reach.'],
     ['Playing the Sheet', 'Track HP, temporary HP, hit dice, inspiration, and your entries’ usage. Preview a Short or Long Rest to see what it changes, then Quick Save when ready. Notes and Sheet Settings manage session notes and visible sheet tabs.'],

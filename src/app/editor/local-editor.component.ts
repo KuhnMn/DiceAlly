@@ -1,3 +1,6 @@
+import { CreatorOverviewComponent, OverviewView } from './creator-overview.component';
+import { CreatorTarget, PAGE_GUIDE } from './creator-overview';
+import { InfoButtonComponent } from '../info-button.component';
 import { CreatorSections, SectionPage } from './creator-section.component';
 import { BastionsEditorComponent } from './bastions-editor.component';
 import { BasicInfoEditorComponent } from './basic-info-editor.component';
@@ -21,7 +24,7 @@ import { SwipePagesDirective } from '../sheet/swipe-pages.directive';
 import { AppDialogService } from '../services/app-dialog.service';
 import { MonstersEditorComponent } from './monsters-editor.component';
 import { ItemsEditorComponent } from './items-editor.component';
-import { ChangeDetectorRef, Component, computed, DestroyRef, effect, ElementRef, HostListener, Injector, OnInit, inject, signal, untracked } from '@angular/core';
+import { afterNextRender, ChangeDetectorRef, Component, computed, DestroyRef, effect, ElementRef, HostListener, Injector, OnInit, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -54,7 +57,7 @@ import { applyAbilityBonuses } from '../models/ability-score-bonuses';
 @Component({
   selector: 'app-local-editor',
   providers: [CreatorSections],
-  imports: [TutorialProgressComponent, BastionsEditorComponent, SheetSettingsEditorComponent, NotesEditorComponent, ScrollToTopComponent, SwipePagesDirective, CombatEditorComponent, CharacterUpdateNoticeComponent, SharedCharacterBannerComponent, UiIconComponent, ThemePickerComponent, MobileSheetActionsComponent, ScrollableTabsDirective, FormsModule, RouterLink, BasicInfoEditorComponent, AbilityScoresEditorComponent, ProficienciesEditorComponent, OtherProficienciesComponent, FeaturesEditorComponent, SpellsEditorComponent, SourceBookFilterComponent, ClassWizardComponent, SpeciesEditorComponent, ItemsEditorComponent, MonstersEditorComponent],
+  imports: [CreatorOverviewComponent, InfoButtonComponent, TutorialProgressComponent, BastionsEditorComponent, SheetSettingsEditorComponent, NotesEditorComponent, ScrollToTopComponent, SwipePagesDirective, CombatEditorComponent, CharacterUpdateNoticeComponent, SharedCharacterBannerComponent, UiIconComponent, ThemePickerComponent, MobileSheetActionsComponent, ScrollableTabsDirective, FormsModule, RouterLink, BasicInfoEditorComponent, AbilityScoresEditorComponent, ProficienciesEditorComponent, OtherProficienciesComponent, FeaturesEditorComponent, SpellsEditorComponent, SourceBookFilterComponent, ClassWizardComponent, SpeciesEditorComponent, ItemsEditorComponent, MonstersEditorComponent],
   templateUrl: './local-editor.component.html',
   styleUrl: './editor.css',
 })
@@ -93,14 +96,36 @@ export class LocalEditorComponent implements OnInit {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   readonly sections = inject(CreatorSections);
   readonly sectionPages: readonly SectionPage[] = ['basic', 'proficiencies', 'sources'];
+  overview: OverviewView | null = null;
+  get guide() { return PAGE_GUIDE[EDITOR_PAGES[this.page]]; }
+  jumpTo(target: CreatorTarget) {
+    this.overview = null;
+    if (this.busy()) return;
+    this.setPage(this.pages.indexOf(target.page));
+    const area = this.sectionPages[this.page];
+    if (target.section && area && !this.sections.isOpen(area, target.section)) {
+      this.sections.toggle(area, target.section);
+    }
+    afterNextRender(() => {
+      const root = this.host.nativeElement;
+      const field = target.field && root.querySelector<HTMLElement>(
+        target.field === 'maxHp' ? '#maxHp' : '#basic-info input[name="name"]'
+      );
+      const heading = target.section && root.querySelector<HTMLElement>('[data-section="' + target.section + '"] h2 button');
+      const destination = field || heading || root.querySelector<HTMLElement>('#basic-info');
+      destination?.focus({ preventScroll: true });
+      destination?.scrollIntoView?.({ block: field || heading ? 'center' : 'start' });
+    }, { injector: this.injector });
+  }
   page = 0;
   sheet = emptyBasicCharacter();
   version = 0;
   wizardOpen = false;
+  readonly wizardAppliedMessage = 'Wizard prefill applied. Save when ready.';
   applyWizard(sheet: ExportedCharacter) {
     if (this.editingBlocked()) return;
     this.sheet = sheet; this.wizardOpen = false; this.changed();
-    this.message.set('Wizard prefill applied. Review your character and save when ready.');
+    this.message.set(this.wizardAppliedMessage);
   }
   private savedState = canonicalDocument(this.sheet);
 

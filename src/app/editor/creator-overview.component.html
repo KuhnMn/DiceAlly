@@ -1,0 +1,103 @@
+<app-catalog-dialog title="Character overview" [subtitle]="subtitle()" (closed)="closed.emit()">
+  <div class="switch" role="group" aria-label="Character overview sections">
+    @for (tab of views; track tab) {
+      <button type="button" [attr.aria-pressed]="view() === tab" (click)="view.set(tab)">{{ tab }}</button>
+    }
+  </div>
+  @switch (view()) {
+    @case ('Pages') {
+      <div class="groups">
+        @for (group of groups(); track group.title) {
+          <section>
+            <h3>{{ group.title }}</h3>
+            @for (row of group.rows; track row.page) {
+              <button type="button" class="row" [attr.data-page]="row.index" [attr.aria-current]="row.index === current() ? 'page' : null"
+                (click)="go.emit(row)">
+                <app-ui-icon [name]="row.icon" /><span class="grow">{{ row.page }}</span>
+                <span class="count">{{ row.total }}</span><app-ui-icon name="chevron" />
+              </button>
+            }
+          </section>
+        }
+      </div>
+    }
+    @case ('Values') {
+      @let c = character();
+      <div class="columns">
+        <section>
+          <h3>Current values</h3>
+          <button type="button" class="row" (click)="go.emit({ page: 'Basic Info', section: 'combat', field: 'maxHp' })">
+            <span class="grow"><strong>Max HP · {{ c.maxHp ?? '–' }}</strong>
+              <small>{{ hpStatus() || 'Editable base' }} · Changes to scores do not recalculate HP here.</small>
+              @if (c.maxHpOverride != null) { <small>Sheet override · {{ c.maxHpOverride }}</small> }
+            </span><app-ui-icon name="chevron" />
+          </button>
+          <button type="button" class="row" (click)="go.emit({ page: 'Basic Info', section: 'armor' })">
+            <span class="grow"><strong>Armor Class · {{ c.calculateAC ? armor().ac : c.armorClass ?? '–' }}</strong>
+              @if (c.calculateAC) { <small>Automatic · {{ armor().source }}</small> }
+              @else { <small>Manual</small><small>Calculated preview · {{ armor().ac }} · {{ armor().source }}</small> }
+              @if (c.armorClassOverride != null) { <small>Sheet override · {{ c.armorClassOverride }}</small> }
+            </span><app-ui-icon name="chevron" />
+          </button>
+          <button type="button" class="row" (click)="go.emit({ page: 'Proficiencies & More', section: 'weapons' })">
+            <span class="grow"><strong>Initiative · {{ helpers.formatSigned(helpers.initiative(c)) }}</strong>
+              <small>{{ c.initiativeOverride != null ? 'Sheet override' : c.proficiencies?.initiative ? 'Dexterity modifier + proficiency' : 'Dexterity modifier' }}</small>
+            </span><app-ui-icon name="chevron" />
+          </button>
+          <details>
+            <summary>Ability scores · {{ sheet().abilityBonuses?.enabled ? 'Base + bonuses' : 'Manual' }}</summary>
+            @for (score of scores(); track score.label) {
+              <p><strong>{{ score.label }}</strong><small>{{ score.formula }}</small></p>
+            }
+            <button type="button" class="link" (click)="go.emit({page:'Basic Info',section:'scores'})">Base scores ›</button>
+            <button type="button" class="link" (click)="go.emit({page:'Basic Info',section:'bonuses'})">Stat bonuses ›</button>
+          </details>
+          <details>
+            <summary>Saving throws</summary>
+            @for (score of scores(); track score.label) {
+              <p><strong>{{ score.label }} {{ helpers.formatSigned(score.save.value) }}</strong><small>{{ score.save.source }}</small></p>
+            }
+            <button type="button" class="link" (click)="go.emit({page:'Proficiencies & More',section:'saves'})">Saving throw settings ›</button>
+          </details>
+        </section>
+        <section>
+          <h3>Class Wizard</h3>
+          @if (history().length) {
+            <p>Tracked entries compared with the wizard’s last suggestions. Notes, trackers and spent uses are separate.</p>
+            @for (group of wizardGroups(); track group.page) {
+              <details>
+                <summary>{{ group.page }} · {{ group.entries.length }}</summary>
+                @for (entry of group.entries; track $index) {
+                  <div class="entry"><span>{{ entry.label }}</span><span>{{ entry.status }}</span></div>
+                }
+                <button type="button" class="link" (click)="go.emit(group)">Open {{ group.page }} ›</button>
+              </details>
+            }
+          } @else {
+            <p>No tracked wizard entries. You can enter values yourself or preview class features, proficiencies and HP in the wizard.</p>
+          }
+          <p>Applying the wizard can replace library classes and background. Review its preview first.</p>
+          @if (canEdit()) {
+            <button type="button" class="link" (click)="wizard.emit()"><app-ui-icon name="wand" /> Open Class Wizard</button>
+          }
+        </section>
+      </div>
+    }
+    @case ('Review') {
+      <p>Suggestions only. Choose one to jump to the relevant page, or skip it and keep editing.</p>
+      <div class="columns">
+        @for (group of review(); track group.title) {
+          <section>
+            <h3>{{ group.title }}</h3>
+            @for (item of group.items; track item.id) {
+              <button type="button" class="row" (click)="go.emit(item)">
+                <span class="grow"><strong>{{ item.label }}</strong><small>{{ item.detail }}</small></span>
+                <app-ui-icon name="chevron" />
+              </button>
+            } @empty { <p>No suggestions here.</p> }
+          </section>
+        }
+      </div>
+    }
+  }
+</app-catalog-dialog>

@@ -171,10 +171,13 @@ describe('Basic Info editor', () => {
     const draft = fixture.nativeElement.querySelector('input[name="sense-name"]') as HTMLInputElement;
     draft.value = 'Unfinished sense'; draft.dispatchEvent(new Event('input', { bubbles: true }));
     await fixture.whenStable();
-    const select = fixture.nativeElement.querySelector('select[aria-label="Character editor page"]') as HTMLSelectElement;
-    select.value = '1'; select.dispatchEvent(new Event('change', { bubbles: true })); await fixture.whenStable();
-    expect(editor.page).toBe(1);
-    select.value = '0'; select.dispatchEvent(new Event('change', { bubbles: true })); await fixture.whenStable();
+    const select = fixture.nativeElement.querySelector('button[aria-label="Character editor page"]') as HTMLButtonElement;
+    for (const index of [1, 0]) {
+      select.click(); await fixture.whenStable();
+      expect(fixture.nativeElement.querySelectorAll('app-creator-overview [data-page]')).toHaveLength(11);
+      fixture.nativeElement.querySelector('[data-page="' + index + '"]').click(); await fixture.whenStable();
+      expect(editor.page).toBe(index);
+    }
     expect(fixture.nativeElement.querySelector('input[name="sense-name"]').value).toBe('Unfinished sense');
     editor.busy.set(true); await fixture.whenStable(); expect(select.disabled).toBe(true);
     fixture.nativeElement.querySelector('[aria-label="Next editor page"]').click(); expect(editor.page).toBe(0);

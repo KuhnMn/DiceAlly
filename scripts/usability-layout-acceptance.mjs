@@ -220,7 +220,7 @@ try {
     if(width===390){const shot=await send('Page.captureScreenshot',{format:'png'},session);await writeFile('tmp/usability-creator-mobile.png',Buffer.from(shot.data,'base64'));}
     if(width===390||width===1366) await checkScrollToTop('app-local-editor',width);
      {
-      await evaluate(session, `const select=document.querySelector('select[aria-label="Character editor page"]'); if(select && getComputedStyle(select).display!=='none') {select.value='1';select.dispatchEvent(new Event('change',{bubbles:true}));} else c.setPage(1);ng.applyChanges(c);`);
+      await evaluate(session, `const menu=document.querySelector('button[aria-label="Character editor page"]');menu.click();ng.applyChanges(c);document.querySelector('app-creator-overview [data-page="1"]').click();ng.applyChanges(c);`);
       assert.equal(await evaluate(session,'c.page'),1); await evaluate(session,'c.setPage(0);ng.applyChanges(c)');
       await evaluate(session,'c.busy.set(true);c.setPage(1);ng.applyChanges(c)'); assert.equal(await evaluate(session,'c.page'),0); await evaluate(session,'c.busy.set(false);ng.applyChanges(c)');
     }
