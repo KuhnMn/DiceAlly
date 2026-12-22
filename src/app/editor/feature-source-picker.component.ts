@@ -19,12 +19,7 @@ import { SpellSourceCount } from './spell-selection';
       @if (compact() && mode() === 'dropdown') {
         <span class="field-label compact-source-heading">{{ heading() }}</span>
       } @else {
-      <div class="flex justify-between items-center gap-2 mb-2">
-        <span class="selector-heading text-sm font-semibold" [class.field-label]="mode() === 'dropdown'">{{ heading() }}</span>
-        @if (mode() === 'cards' && showManage()) {
-          <button type="button" class="secondary-button compact-button" (click)="manageSources.emit()">Feature (Re-)Sources</button>
-        }
-      </div>
+        <span class="selector-heading block text-sm font-semibold mb-2" [class.field-label]="mode() === 'dropdown'">{{ heading() }}</span>
       }
       @if (mode() === 'dropdown') {
         <app-searchable-select [label]="heading()" placeholder="Select a Source" [options]="options"
@@ -68,7 +63,6 @@ export class FeatureSourcePickerComponent {
   readonly orphanNames = input<string[]>([]);
   readonly mode = input<'cards' | 'dropdown'>('cards');
   readonly compact = input(false);
-  readonly showManage = input(true);
   readonly allowUnassigned = input(false);
   readonly disabled = input(false);
   readonly disabledValues = input<string[]>([]);
@@ -78,7 +72,6 @@ export class FeatureSourcePickerComponent {
   readonly spellCounts = input<Record<string, SpellSourceCount> | null>(null);
   readonly showStats = input(true);
   readonly selected = output<string>();
-  readonly manageSources = output<void>();
   private readonly helpers = inject(CharacterHelpersService);
 
   get activeClasses() {

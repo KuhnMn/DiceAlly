@@ -248,7 +248,7 @@ import { referenceDescription } from '../models/character-references';
         <div>
         @if (characterData()?.character; as character) {
           <app-feature-source-picker [character]="character" [sources]="pickerSources()"
-            heading="Source" tone="features" [showManage]="false"
+            heading="Source" tone="features"
             [value]="featureSourceFilter()" [orphanNames]="featureSourcesList().slice(1)"
             (selected)="featureSourceFilter.set($event)" />
         }

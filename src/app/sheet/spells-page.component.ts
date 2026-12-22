@@ -167,7 +167,7 @@ type SpellRitualFilter = 'ALL' | 'RITUAL' | 'NON_RITUAL';
       <div class="mb-3">
         @if (characterData()?.character; as character) {
           <app-feature-source-picker [character]="character" [sources]="pickerSources()"
-            heading="Casting Source" tone="spells" [showManage]="false"
+            heading="Casting Source" tone="spells"
             [spellCounts]="spellView() === 'PREPARED' ? null : sourceSpellCounts()" [showStats]="spellView() === 'PREPARED'"
             [value]="spellCastingSourceFilter()" [orphanNames]="spellCastingSourcesList().slice(1)"
             (selected)="spellCastingSourceFilter.set($event)" />
