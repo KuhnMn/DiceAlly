@@ -67,7 +67,6 @@ export class MonstersEditorComponent implements OnInit, OnDestroy, DoCheck {
     this.membership.clear(); void this.refreshContent();
   }
   catalogOpen = false;
-  listVisible = true;
   listSearch = '';
   catalogAdded = 0;
   search = '';

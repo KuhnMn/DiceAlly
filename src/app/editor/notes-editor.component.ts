@@ -10,19 +10,19 @@ import { RemoveEntryDialogComponent } from './remove-entry-dialog.component';
   styleUrl: './editor.css',
   template: `
     <section class="editor-card" aria-labelledby="editor-notes-title">
-      <div class="mb-3 flex items-center justify-between gap-2">
-        <h2 id="editor-notes-title" class="!mb-0">Notes</h2>
-        <button type="button" class="secondary-button inline-flex items-center gap-1" (click)="add()"><app-ui-icon name="plus" /> Add Note</button>
+      <div class="list-heading">
+        <h2 id="editor-notes-title">Notes <span class="list-count">{{ sheet().notes?.length ?? 0 }}</span></h2>
+        <button type="button" class="action-button" (click)="add()"><app-ui-icon name="plus" /> Add Note</button>
       </div>
-      <p class="mb-4 text-sm text-on-surface-variant">Notes remain editable here even when their sheet page is hidden. Save the character to keep your changes.</p>
-      <div class="space-y-3">
+      <p class="mb-3 text-xs text-on-surface-variant">Save the character to keep your notes. Hidden notes stay editable here.</p>
+      <div class="grid gap-3 lg:grid-cols-2">
         @for (note of sheet().notes ?? []; track note.id) {
           <div class="min-w-0 rounded-lg border border-outline-variant bg-surface-container p-3">
             <div class="mb-2 flex items-end gap-2">
               <label class="min-w-0 flex-1"><span class="field-label">Title</span><input class="editor-input !text-base" [value]="note.title" (input)="update(note, 'title', $any($event.target).value)" /></label>
               <button type="button" class="secondary-button shrink-0" [attr.aria-label]="'Remove note ' + (note.title || 'Untitled')" (click)="pendingRemoval.set(note)"><app-ui-icon name="trash" /></button>
             </div>
-            <label class="block"><span class="field-label">Text (Markdown supported)</span><textarea rows="5" class="editor-input !text-base" [value]="note.body" (input)="update(note, 'body', $any($event.target).value)"></textarea></label>
+            <label class="block"><span class="field-label">Text (Markdown supported)</span><textarea rows="4" class="editor-input !text-base" [value]="note.body" (input)="update(note, 'body', $any($event.target).value)"></textarea></label>
           </div>
         } @empty {
           <p class="text-sm text-on-surface-variant">No notes yet.</p>

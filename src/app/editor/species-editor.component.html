@@ -1,6 +1,6 @@
 <section class="editor-card feature-editor">
-  <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-    <div><h2 class="!mb-0">Species</h2><p class="text-xs text-on-surface-variant mt-1">One species, with its own abilities, notes and uses.</p></div>
+  <div class="list-heading">
+    <h2>Species</h2>
     <button type="button" class="action-button" aria-haspopup="dialog" (click)="openCatalog()">{{ selected ? 'Change Species' : '+ Select Species' }}</button>
   </div>
   @if (selected; as species) {

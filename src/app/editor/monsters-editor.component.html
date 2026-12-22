@@ -1,17 +1,16 @@
 <section class="editor-card feature-editor">
-  <app-editor-list-header title="Companions" description="Manage companions, summons, and their tracking settings."
-    [count]="monsters.length" controlsId="added-monsters"
-    [(visible)]="listVisible" (add)="openCatalog()" />
+  @let shownRows = filteredMonsters;
+  <app-editor-list-header title="Companions" [count]="shownRows.length" (add)="openCatalog()" />
   <nav appHorizontalRow class="mb-4 flex flex-wrap gap-2" aria-label="Companion types">
     @for (type of types; track type.value) {
       <button type="button" class="editor-filter" [class.bg-secondary-container]="selectedType === type.value" [class.text-on-secondary-container]="selectedType === type.value" [class.border-secondary]="selectedType === type.value" [class.border-outline-variant]="selectedType !== type.value" [attr.aria-pressed]="selectedType === type.value" (click)="setType(type.value)">{{ type.label }}</button>
     }
   </nav>
-  <div id="added-monsters" class="space-y-2" [hidden]="!listVisible">
+  <div id="added-monsters" class="space-y-2">
 
     <app-list-controls [label]="'Search ' + label.toLowerCase()" searchName="selected-monster-search" [(query)]="listSearch" [hasFilters]="false" />
     <div class="rounded-lg bg-surface-container">
-    @for (monster of filteredMonsters; track monster.editorId ?? $index; let i = $index) {
+    @for (monster of shownRows; track monster.editorId ?? $index; let i = $index) {
       <app-editor-entry-row [sheet]="sheet()" [resource]="monster" [name]="monster.name || 'Unnamed monster'" [expanded]="expanded.has(monster)" (detailsRequested)="toggle(monster)" (removeRequested)="remove(monster)" [notesCount]="monster.notes?.length || 0" [usesCount]="monster.uses?.length || 0">
         <ng-container entry-metadata>
           <span class="shrink-0 rounded bg-secondary-container px-1 text-on-secondary-container">@if (health(monster).enabled) { Max HP {{ health(monster).maximum }} } @else { Stat Block Only }</span>

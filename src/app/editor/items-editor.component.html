@@ -1,16 +1,11 @@
 <section class="editor-card feature-editor">
-  <div class="flex flex-wrap justify-between items-center gap-2 mb-3">
-    <div><h2 class="!mb-0">Items</h2><p class="text-xs text-on-surface-variant mt-1">Equipment, quantities, uses, and notes.</p></div>
-    <div class="flex gap-2">
-      <button type="button" class="secondary-button" (click)="listVisible = !listVisible" [attr.aria-expanded]="listVisible">{{ listVisible ? 'Hide List' : 'Show List' }} ({{ items.length }})</button>
-      <button type="button" class="action-button" (click)="openCatalog()" aria-haspopup="dialog"><app-ui-icon name="plus" /> Add Items</button>
-    </div>
-  </div>
-  <div class="space-y-2" [hidden]="!listVisible">
+  @let shownRows = filteredItems;
+  <app-editor-list-header title="Items" [count]="shownRows.length" (add)="openCatalog()" />
+  <div class="space-y-2">
 
     <app-list-controls label="Search items" searchName="selected-item-search" [(query)]="listSearch" [hasFilters]="false" />
     <div class="rounded-lg bg-surface-container">
-    @for (item of filteredItems; track item.editorId ?? $index; let i = $index) {
+    @for (item of shownRows; track item.editorId ?? $index; let i = $index) {
       <app-editor-entry-row [sheet]="sheet()" [resource]="item" [name]="item.name" [expanded]="expanded.has(item)" (detailsRequested)="toggle(item)" (removeRequested)="remove(item)" [notesCount]="item.notes?.length || 0" [usesCount]="item.uses?.length || 0">
         <ng-container entry-indicator>
           @if (isContainer(item)) { <span role="img" aria-label="Container" title="Container" class="inline-flex items-center text-on-surface-variant"><app-ui-icon name="box" /></span> }

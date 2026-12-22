@@ -1,3 +1,4 @@
+import { EditorListHeaderComponent } from './editor-list-header.component';
 import { ItemContainerControlsComponent } from './item-container-controls.component';
 import { isContainer, removeInventoryLayoutItem } from '../models/inventory-layout';
 import { itemTypeUid } from '../content/item.model';
@@ -25,7 +26,7 @@ import { SourceBookFilterService } from './source-book-filter.service';
 @Component({
   providers: [EditorCombatIndex],
   selector: 'app-editor-items',
-  imports: [ItemContainerControlsComponent, EquipmentDetailsComponent, EditorEntryRowComponent, ListControlsComponent, DescriptionDialogComponent, CombatBookmarkComponent, FormsModule, EntryAnnotationsComponent, RemoveEntryDialogComponent, UiIconComponent, ItemCatalogComponent],
+  imports: [EditorListHeaderComponent, ItemContainerControlsComponent, EquipmentDetailsComponent, EditorEntryRowComponent, ListControlsComponent, DescriptionDialogComponent, CombatBookmarkComponent, FormsModule, EntryAnnotationsComponent, RemoveEntryDialogComponent, UiIconComponent, ItemCatalogComponent],
   templateUrl: './items-editor.component.html', styleUrls: ['./editor.css', './editor-feature-fields.css', './editor-annotations.css'],
 })
 export class ItemsEditorComponent implements DoCheck, OnInit, OnDestroy {
@@ -75,7 +76,6 @@ export class ItemsEditorComponent implements DoCheck, OnInit, OnDestroy {
   private readonly view = inject(ChangeDetectorRef);
   readonly expanded = new Set<InventoryItem>();
   catalogOpen = false;
-  listVisible = true;
   listSearch = '';
   pendingRemoval?: InventoryItem;
   isContainer(item: InventoryItem) { return isContainer(this.sheet(), item); }

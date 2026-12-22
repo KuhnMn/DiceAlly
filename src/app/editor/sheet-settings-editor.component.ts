@@ -8,9 +8,9 @@ import { OPTIONAL_SHEET_PAGES, OptionalSheetPage, isSheetPageVisible } from '../
   styleUrl: './editor.css',
   template: `
     <section class="editor-card" aria-labelledby="sheet-settings-title">
-      <h2 id="sheet-settings-title">Sheet Pages</h2>
-      <p class="mb-4 text-sm text-on-surface-variant">Choose which pages appear in this character's sheet. Hidden pages keep their content and remain editable here. Sheet and Features are always visible.</p>
-      <div class="space-y-2">
+      <h2 id="sheet-settings-title" class="!mb-2">Sheet Pages</h2>
+      <p class="mb-4 text-sm text-on-surface-variant">Sheet and Features are always visible. Hiding a page keeps its content editable in the Creator.</p>
+      <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         @for (page of pages; track page.key) {
           <label class="flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-lg border border-outline-variant bg-surface-container px-3 py-2">
             <span class="text-sm font-semibold">{{ page.label }}</span>

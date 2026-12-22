@@ -1,15 +1,11 @@
-<section class="editor-card mb-4">
-  <h2>Concentration</h2>
-  <label class="flex min-h-11 items-center justify-between gap-3">
+<section class="editor-card feature-editor">
+  @let shownRows = selected;
+  <app-editor-list-header title="Spells" [count]="shownRows.length" (add)="openCatalog()" />
+  <label class="mb-2 flex min-h-11 cursor-pointer items-center justify-between gap-3 text-sm">
     <span>Remind me to roll concentration after taking damage</span>
     <input type="checkbox" name="concentration-reminder" [ngModel]="sheet().character?.concentrationReminderEnabled !== false" (ngModelChange)="setConcentrationReminder($event)" />
   </label>
-</section>
-<section class="editor-card feature-editor">
-  <app-editor-list-header title="Spells"
-    [count]="selected.length" controlsId="added-spells"
-    [(visible)]="listVisible" (add)="openCatalog()" />
-  <div id="added-spells" [hidden]="!listVisible">
+  <div id="added-spells">
 
   <app-feature-source-picker heading="Casting Source" tone="spells" [character]="sheet().character!"
     [sources]="sources" [value]="sourceFilter" [orphanNames]="orphanSources" [spellCounts]="sourceSpellCounts"
@@ -42,7 +38,7 @@
     </app-spell-filters>
   </app-list-controls>
   <div class="rounded-lg bg-surface-container">
-    @for (spell of selected; track spell.editorId ?? $index) {
+    @for (spell of shownRows; track spell.editorId ?? $index) {
       @let prepared = preparedEntry(spell);
       @let tracked = prepared ?? spell;
       @let removal = removalHint(spell);
@@ -103,7 +99,7 @@
           </div>
         }
       </app-editor-entry-row>
-    } @empty { <p class="text-sm text-on-surface-variant py-2">No spells match this search, source and filters.</p> }
+    } @empty { <p class="text-sm text-on-surface-variant py-2">{{ managedSpells.length ? 'No spells match this search, source and filters.' : 'No spells selected yet.' }}</p> }
   </div>
   </div>
   @if (catalogOpen) {

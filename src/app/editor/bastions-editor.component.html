@@ -1,16 +1,12 @@
-<section class="editor-card mb-4">
-  <h2>Bastion Plan</h2>
-  <label class="block mb-3"><span class="field-label">Plan Image URL (Optional)</span><input class="editor-input !text-base" type="url" placeholder="https://…" [value]="sheet().bastion?.planUrl || ''" (input)="setPlan($any($event.target).value)" /></label>
-  <app-bastion-plan [value]="sheet().bastion?.planUrl" />
-</section>
 <section class="editor-card feature-editor">
-  <app-editor-list-header title="Facilities" [count]="facilities.length" controlsId="added-facilities" [(visible)]="listVisible" (add)="openCatalog()" />
-  <div id="added-facilities" [hidden]="!listVisible">
+  @let shownRows = selected;
+  <app-editor-list-header title="Facilities" [count]="shownRows.length" (add)="openCatalog()" />
+  <div id="added-facilities">
     <app-list-controls label="Search facilities" searchName="selected-facility-search" [(query)]="listSearch" [filterCount]="filterCount(listFilters)" (cleared)="clearListFilters()">
       <app-facility-filters [value]="listFilters" [levels]="listLevels" (changed)="listFilters = $event" />
     </app-list-controls>
     <div class="rounded-lg bg-surface-container">
-      @for (facility of selected; track facility.editorId) {
+      @for (facility of shownRows; track facility.editorId) {
         <app-editor-entry-row [name]="facility.name" [expanded]="expanded.has(facility)" [notesCount]="facility.notes?.length || 0" (detailsRequested)="toggle(facility)" (removeRequested)="remove(facility)">
           <ng-container entry-metadata>
             <span class="shrink-0 rounded bg-secondary-container px-1 text-on-secondary-container">{{ typeLabel(facility.entity) }}</span>
@@ -63,3 +59,9 @@
   }
 </section>
 @if (pendingRemoval; as facility) { <app-remove-entry-dialog [name]="facility.name" (cancelled)="pendingRemoval = undefined" (confirmed)="confirmRemoval()" /> }
+
+<section class="editor-card mt-4">
+  <h2 class="!mb-2">Bastion Plan</h2>
+  <label class="block mb-3"><span class="field-label">Plan Image URL (Optional)</span><input class="editor-input !text-base" type="url" placeholder="https://…" [value]="sheet().bastion?.planUrl || ''" (input)="setPlan($any($event.target).value)" /></label>
+  <app-bastion-plan [value]="sheet().bastion?.planUrl" />
+</section>

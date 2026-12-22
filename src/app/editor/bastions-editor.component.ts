@@ -42,7 +42,6 @@ export class BastionsEditorComponent implements OnInit, OnDestroy {
   private readonly previews = new WeakMap<ContentRecord, FacilityEntry>();
   readonly sourceBooks = inject(SourceBookFilterService);
   readonly typeLabel = facilityTypeLabel;
-  listVisible = true;
   listSearch = '';
   catalogOpen = false;
   catalogAdded = 0;

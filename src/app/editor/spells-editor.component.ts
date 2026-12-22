@@ -106,7 +106,6 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
   customLevel = 0;
   customDescription = '';
   catalogOpen = false;
-  listVisible = true;
   catalogAdded = 0;
   pendingRemoval?: SpellEntryFull;
 

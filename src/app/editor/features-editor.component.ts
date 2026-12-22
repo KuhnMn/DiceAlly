@@ -91,7 +91,6 @@ export class FeaturesEditorComponent implements OnInit, OnDestroy, DoCheck {
   customName = '';
   customDescription = '';
   catalogOpen = false;
-  listVisible = true;
   catalogAdded = 0;
   readonly expanded = new Set<FeatureEntryFull>();
   pendingRemoval?: FeatureEntryFull;
