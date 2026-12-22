@@ -4,7 +4,7 @@ import { ResourceUseComponent } from './resource-use.component';
 import { SourceResourcesComponent } from './source-resources.component';
 import { AbilityBonusSummaryComponent } from './ability-bonus-summary.component';
 import { featureBonusSourceId } from '../models/ability-score-bonuses';
-import { compareSearchMatches } from '../search-ranking';
+import { groupFeatures, sortFeatures } from './feature-order';
 import { FEATURE_TYPES, FeatureType, featureCategories, featureCategoryLabel, matchesFeatureCategories } from '../editor/feature-selection';
 import { FeatureFiltersComponent } from '../feature-filters.component';
 import { featureFilterData, featureFilterOptions, matchesFeatureFilters } from '../editor/feature-selection';
@@ -428,37 +428,10 @@ export class FeaturesPageComponent {
       const matchesSource = sourceFilter === 'ALL' || feature.featureSourceName === sourceFilter;
       return matchesType && matchesSource && (typeFilter === 'CLASS_FEATURE' ? matchesFeatureFilters(featureFilterData(feature), [], levels) : typeFilter === 'ALL' || matchesFeatureCategories(featureFilterData(feature), typeFilter, categories)) && feature.name.toLowerCase().includes(this.searchQuery().trim().toLowerCase());
     });
-    return [...filtered].sort((a, b) => {
-      const relevance = compareSearchMatches(a.name, b.name, this.searchQuery());
-      if (relevance) return relevance;
-      const typeA = this.helpers.featureTypeOrder(a);
-      const typeB = this.helpers.featureTypeOrder(b);
-      if (typeA !== typeB) return typeA - typeB;
-      const levelA = this.helpers.featureLevel(a);
-      const levelB = this.helpers.featureLevel(b);
-      if (levelA !== levelB) return levelA - levelB;
-      return a.name.localeCompare(b.name);
-    });
+    return sortFeatures(filtered, this.searchQuery(), this.helpers);
   });
 
-  readonly featureGroups = computed(() => {
-    const groups = new Map<string, FeatureEntryFull[]>();
-    for (const feature of this.sortedFeatures()) {
-      const type = this.helpers.featureTypeLabel(feature);
-      const label = type === 'CLASS_FEATURE'
-        ? `Class Features · Level ${this.helpers.featureLevel(feature)}`
-        : type === 'FEAT'
-          ? `Feats · ${feature.featEntity?.category?.trim() || 'Other'}`
-          : `Optional Features · ${[...new Set(feature.optionalFeatureEntity?.featureType ?? [])].sort().join(', ') || 'Other'}`;
-      const entries = groups.get(label) ?? [];
-      entries.push(feature);
-      groups.set(label, entries);
-    }
-    return [...groups].map(([label, features]) => ({ label, features }))
-      .sort((a, b) => compareSearchMatches(a.features[0].name, b.features[0].name, this.searchQuery())
-        || this.helpers.featureTypeOrder(a.features[0]) - this.helpers.featureTypeOrder(b.features[0])
-        || a.label.localeCompare(b.label, undefined, { numeric: true }));
-  });
+  readonly featureGroups = computed(() => groupFeatures(this.sortedFeatures(), this.searchQuery(), this.helpers));
 
   setFeatureView(type: FeatureType) {
     this.featureTypeFilter.set(type); this.featureLevels.set([]); this.featureCategoriesFilter.set([]);

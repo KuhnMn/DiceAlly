@@ -47,6 +47,38 @@ async function catalog() {
 describe('Feature editor', () => {
   beforeEach(() => TestBed.configureTestingModule({ imports: [FeaturesEditorComponent], providers: [provideRouter([])] }));
 
+  it('matches the visible sheet order across sources, categories and searches without changing the saved order', () => {
+    const sheet = { ...featureSheet(), features: [
+      { name: 'Training', featureSourceName: 'First', featureEntity: { level: 10 } },
+      { name: 'Tools', featureSourceName: 'General', featureEntity: { level: 3 } },
+      { name: 'Advanced Training', featureSourceName: 'First', featureEntity: { level: 3 } },
+      { name: 'Custom', featureSourceName: 'First' },
+      { name: 'A feat', featEntity: { category: 'O' } },
+      { name: 'Z feat', featEntity: { category: 'G' } },
+      { name: 'A choice', optionalFeatureEntity: { featureType: ['MM'] } },
+      { name: 'Z choice', optionalFeatureEntity: { featureType: ['EI'] } },
+    ] };
+    const original = [...sheet.features];
+    const creator = TestBed.createComponent(FeaturesEditorComponent);
+    const viewer = TestBed.createComponent(FeaturesPageComponent);
+    creator.componentRef.setInput('sheet', sheet);
+    viewer.componentRef.setInput('characterData', sheet);
+    const editor = creator.componentInstance, page = viewer.componentInstance;
+    function check(type: 'CLASS_FEATURE' | 'FEAT' | 'OPTIONAL_FEATURE', names: string[], search = '') {
+      editor.selectedType = type;
+      editor.listSearch = search;
+      page.setFeatureView(type);
+      page.searchQuery.set(search);
+      expect(editor.selected.map(row => row.name)).toEqual(names);
+      expect(editor.selected).toEqual(page.featureGroups().flatMap(group => group.features));
+    }
+    check('CLASS_FEATURE', ['Custom', 'Advanced Training', 'Tools', 'Training']);
+    check('CLASS_FEATURE', ['Training', 'Advanced Training'], 'Training');
+    check('FEAT', ['Z feat', 'A feat']);
+    check('OPTIONAL_FEATURE', ['Z choice', 'A choice']);
+    expect(sheet.features).toEqual(original);
+  });
+
   it('shows bonus and resource indicators beside the feature name and removes them when cleared', async () => {
     const fixture = TestBed.createComponent(FeaturesEditorComponent), sheet = featureSheet();
     sheet.features = [{ editorId: 'strong', name: 'Strong feat', featureType: 'FEAT', source: 'TEST', featureSourceName: 'General',

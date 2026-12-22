@@ -7,7 +7,8 @@ import { PrerequisiteDetailsComponent } from '../sheet/prerequisite-details.comp
 import { featureRecordMetadata, matchesFeatureRecord, featureRecordCategories, matchesFeatureRecordCategories } from './feature-selection';
 import { EditorCombatIndex } from './editor-combat-index';
 import { CatalogMembershipIndex } from './catalog-membership-index';
-import { compareSearchMatches } from '../search-ranking';
+import { groupFeatures, sortFeatures } from '../sheet/feature-order';
+import { CharacterHelpersService } from '../sheet/character-helpers.service';
 import { EditorEntryRowComponent } from './editor-entry-row.component';
 import { FeatureFiltersComponent } from '../feature-filters.component';
 import { featureCategories, featureCategoryLabel, matchesFeatureCategories } from './feature-selection';
@@ -43,6 +44,7 @@ import { FEATURE_TYPES, FeatureType, classFeatureKey, createFeatureEntry, featur
 })
 export class FeaturesEditorComponent implements OnInit, OnDestroy, DoCheck {
   readonly bonusSourceId = featureBonusSourceId;
+  private readonly helpers = inject(CharacterHelpersService);
   private readonly combatIndex = inject(EditorCombatIndex);
   readonly sheet = input.required<ExportedCharacter>();
   private readonly membership = new CatalogMembershipIndex<FeatureEntryFull>();
@@ -111,11 +113,12 @@ export class FeaturesEditorComponent implements OnInit, OnDestroy, DoCheck {
   }
   get unassignedFeatures() { return (this.sheet().features ?? []).some(feature => !feature.featureSourceName); }
   get selected() {
-    return (this.sheet().features ?? []).filter(feature => featureTypeOf(feature) === this.selectedType
+    const filtered = (this.sheet().features ?? []).filter(feature => featureTypeOf(feature) === this.selectedType
       && (this.sourceFilter === 'ALL' || (feature.featureSourceName ?? '') === this.sourceFilter)
       && (this.selectedType === 'CLASS_FEATURE' ? matchesFeatureFilters(featureFilterData(feature), this.displayedClasses, this.displayedLevels) : matchesFeatureCategories(featureFilterData(feature), this.selectedType, this.displayedCategories))
-      && feature.name.toLowerCase().includes(this.listSearch.trim().toLowerCase()))
-      .sort((a, b) => compareSearchMatches(a.name, b.name, this.listSearch));
+      && feature.name.toLowerCase().includes(this.listSearch.trim().toLowerCase()));
+    const sorted = sortFeatures(filtered, this.listSearch, this.helpers);
+    return groupFeatures(sorted, this.listSearch, this.helpers).flatMap(group => group.features);
   }
   readonly entries = featureEntries;
   featurePrerequisites(feature: FeatureEntryFull) { return feature.featEntity?.prerequisite ?? feature.optionalFeatureEntity?.prerequisite; }
