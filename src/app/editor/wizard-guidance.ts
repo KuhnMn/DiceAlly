@@ -19,7 +19,7 @@ export function wizardFollowUps(sheet: ExportedCharacter): WizardFollowUp[] {
   if (!sheet.background?.name?.trim()) add('background', 'Background', 'No background is selected. You can also enter a custom background.', 'Basic Info');
   if (!(Number(sheet.character?.maxHp) > 0)) add('hp', 'Maximum HP', 'Maximum HP is currently zero or unset.', 'Basic Info');
   if (DEFENSE_ABILITIES.some(ability => sheet.character?.abilityScores?.[ability.key] == null)) {
-    add('abilities', 'Ability Scores', 'Some ability scores are missing. The wizard uses your existing scores and does not assign bonuses.', 'Basic Info');
+    add('abilities', 'Ability Scores', 'Some ability scores are missing. Check your base scores and bonuses.', 'Basic Info');
   }
   if (!sheet.inventory?.length) add('equipment', 'Equipment', 'No equipment is listed. Starting equipment is added manually.', 'Items');
   const casting = sheet.character?.featureSources?.some(source => source.isSpellcastingSource);

@@ -261,7 +261,8 @@ describe('Subclass-granted spell prefill', () => {
     }];
     f.state.classes[0].level = 9;
     for (const [score, expected] of [[18, 4], [10, 1], [8, 1]]) {
-      f.sheet.character!.abilityScores!.intelligence = score;
+      f.sheet.abilityBonuses!.base.intelligence = score;
+      applyAbilityBonuses(f.sheet);
       const result = previewClassWizard(f.sheet, f.state, f.revision, f.index);
       expect(result.warnings).toEqual([]);
       expect(result.sheet.spells!.some(spell => spell.name === 'Spark')).toBe(true);
@@ -720,6 +721,69 @@ describe('Optional class wizard prefill', () => {
     expect(result.sheet.character!.featureSources!.find(source => source.name === 'Arcana Domain (SCAG)')!.usesWisdom).toBe(true);
   });
 
+  it('offers background choices, recalculates HP and keeps unsaved bonuses out of the original sheet', async () => {
+    const f = fixture();
+    const [background] = mapContent({ background: [{ name: 'Scout', source: 'TEST', entries: [],
+      ability: [{ choose: { weighted: { from: ['con', 'dex', 'str'], weights: [2, 1] } } }] }] }, 'scout.json').records;
+    f.index.set(background.key, background);
+    f.state.backgroundKey = background.key;
+    const before = structuredClone(f.sheet);
+    const component = TestBed.createComponent(ClassWizardComponent);
+    component.componentRef.setInput('sheet', f.sheet);
+    const wizard = component.componentInstance;
+    wizard.loadContent = async () => {
+      f.index.forEach((value, key) => wizard.records.set(key, value));
+      wizard.state = f.state;
+      wizard.revision.set(f.revision);
+      wizard.loading.set(false);
+      wizard.rebuild();
+    };
+    wizard.stage = 2;
+    await component.whenStable();
+    expect(wizard.pendingBonuses().map(row => row.label)).toEqual(['Scout']);
+    expect(wizard.canReview).toBe(false);
+    const selects = component.nativeElement.querySelectorAll('[aria-label="Ability allocation"] select');
+    expect(selects.length).toBe(2);
+    for (const [index, ability] of [[1, 'dex'], [0, 'con']] as const) {
+      selects[index].value = ability;
+      selects[index].dispatchEvent(new Event('change'));
+      await component.whenStable();
+    }
+    expect(wizard.pendingBonuses()).toEqual([]);
+    expect(wizard.effectiveScores().constitution).toBe(16);
+    expect(wizard.proposal()!.sheet.character!.abilityScores).toMatchObject({ constitution: 16, dexterity: 11 });
+    expect(wizard.proposal()!.sheet.character!.maxHp).toBe(32);
+    expect(wizard.proposal()!.hpContributions.map(part => part.constitutionModifier)).toEqual([3, 3]);
+    const saved = wizard.proposal()!.sheet;
+    const reopened = previewClassWizard(saved, saved.creatorWizard!, f.revision, f.index);
+    expect(reopened.sheet.character!.maxHp).toBe(32);
+    expect(reopened.sheet.character!.abilityScores!.constitution).toBe(16);
+    wizard.selectBackground('');
+    expect(wizard.proposal()!.sheet.character!.maxHp).toBe(28);
+    expect(wizard.proposal()!.sheet.abilityBonuses!.choices).toEqual({});
+    wizard.selectBackground(background.key);
+    expect(wizard.proposal()!.sheet.character!.maxHp).toBe(32);
+    expect(f.sheet).toEqual(before);
+  });
+
+  it('uses new fixed bonuses for innate spell uses while preserving a manual HP maximum', () => {
+    const f = fixture();
+    f.sheet.character!.maxHp = 80;
+    f.find('subclass', 'School').data['additionalSpells'] = [{ innate: { '3': { daily: { int: ['Shield|TEST'] } } } }];
+    const [background] = mapContent({ background: [{ name: 'Scholar', source: 'TEST', entries: [],
+      ability: [{ int: 4, con: 2 }] }] }, 'scholar.json').records;
+    f.index.set(background.key, background);
+    f.state.backgroundKey = background.key;
+    const result = previewClassWizard(f.sheet, f.state, f.revision, f.index);
+    expect(result.summary.maxHp).toBe(32);
+    expect(result.sheet.character!.maxHp).toBe(80);
+    expect(result.sheet.spells!.find(s => s.name === 'Shield' && s.uses?.length)?.uses![0].total).toEqual({ kind: 'fixed', value: 2 });
+    setAbilityBonusesEnabled(f.sheet, false);
+    const manual = previewClassWizard(f.sheet, f.state, f.revision, f.index);
+    expect(manual.summary.maxHp).toBe(28);
+    expect(manual.sheet.character!.abilityScores!.intelligence).toBe(10);
+  });
+
   it('starts on base stats, preserves automatic bonuses and applies edited scores only on confirmation', () => {
     const f = fixture();
     f.sheet.features = [{ editorId: 'sturdy', name: 'Sturdy', featureType: 'FEAT', source: 'TEST',
@@ -1165,6 +1229,38 @@ describe('Wizard feat choices', () => {
     const run = (sheet = f.sheet) => previewClassWizard(sheet, f.state, f.revision, f.index);
     return { ...f, run, feat: (name: string) => records.find(r => r.kind === 'feat' && r.name === name)! };
   }
+  it('keeps separate allocations for two copies of a repeatable feat', () => {
+    const f = setup();
+    const feat = f.feat('Ability Score Improvement');
+    feat.data['ability'] = [{ choose: { from: ['con', 'str'], amount: 2 } }];
+    const slots = f.run().choices.filter(choice => choice.label.includes('Ability Score Improvement'));
+    for (const slot of slots) f.state.answers[slot.id] = [feat.key];
+    const draft = f.run().sheet;
+    const ids = draft.features!.filter(e => e.featEntity).map(e => 'feature:' + e.editorId);
+    expect(ids.length).toBe(2);
+    const edits = new Map<string, import('./wizard-ability-bonuses').WizardBonusEdit>([
+      [ids[0], { choice: { chosen: ['con'] } }], [ids[1], { choice: { chosen: ['str'] } }],
+    ]);
+    const result = previewClassWizard(f.sheet, f.state, f.revision, f.index, [], [], undefined, edits);
+    expect(result.sheet.character!.abilityScores).toMatchObject({ constitution: 16, strength: 12 });
+    expect(result.summary.maxHp).toBe(draft.character!.maxHp! + 10);
+    expect(f.run(result.sheet).sheet.character!.abilityScores).toEqual(result.sheet.character!.abilityScores);
+    expect(f.sheet.abilityBonuses!.choices).toEqual({});
+  });
+
+  it('prioritizes Epic Boons at level 19 without excluding other feat categories', () => {
+    const f = setup();
+    const hero = f.index.get(f.state.classes[2].classKey)!;
+    hero.data['featProgression'] = [{ name: 'Epic Boon', category: ['EB'], progression: { '19': 1 } }];
+    const [boon] = mapContent({ feat: [{ name: 'Zeal', source: 'XPHB', category: 'EB', entries: [] }] }, 'boon.json').records;
+    f.index.set(boon.key, boon);
+    f.state.classes = [{ ...f.state.classes[2], level: 19 }];
+    const options = f.run().choices.find(c => c.label.includes('Epic Boon'))!.candidates.map(c => c.value);
+    expect(options[0]).toBe(boon.key);
+    expect(options).toContain(f.feat('Ability Score Improvement').key);
+    expect(options).toContain(f.feat('Alert').key);
+  });
+
   it('combines explicit and actual class grants once per class level and keeps repeated ASIs independent', () => {
     const f = setup();
     const slots = f.run().choices.filter(c => c.featHint);

@@ -77,7 +77,7 @@ export function wizardFeatPicks(slots: FeatSlot[], sheet: ExportedCharacter, sta
     candidates.push(...options.map(r => ({ value: r.key, label: `${r.name} (${r.publication})` })));
     candidates.push({ value: 'manual', label: 'Already handled manually' });
     const hint = slot.custom ? 'Choose an Origin feat or a Dragonmark if your campaign allows it.' : boon ? 'Epic Boons appear first. Check prerequisites for your choice.'
-      : 'Choose a feat you qualify for. Configure stat bonuses in Basic Info.';
+      : 'Choose a feat you qualify for.';
     choices.push({ id: slot.id, label: slot.label, scope: 'features', count: 1, candidates,
       featHint: candidates.length === 1 ? 'No matching feats. Check source books or finish manually.' : hint });
     const linked = existing.find(f => 'existing:' + f.editorId === answer);

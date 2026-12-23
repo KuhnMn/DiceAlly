@@ -21,6 +21,8 @@ import { SourceBookFilterService } from './source-book-filter.service';
 import { WizardClass, WizardState } from './wizard-prefill';
 import { WIZARD_SECTIONS, WizardChoice, WizardHpContribution, matchesSubclass, previewClassWizard } from './class-wizard-preview';
 import { applyAbilityBonuses } from '../models/ability-score-bonuses';
+import { AbilityBonusEditorComponent } from './ability-bonus-editor.component';
+import { WizardBonusEdit, wizardBonuses } from './wizard-ability-bonuses';
 import { AbilityScoreGridComponent } from './ability-score-grid.component';
 import { DEFENSE_ABILITIES, validateBasicInfo } from './basic-info';
 import { SearchableSelectComponent, SelectOption } from './searchable-select.component';
@@ -30,7 +32,7 @@ import { seedResourceImports } from './wizard-resources';
 
 @Component({
   selector: 'app-class-wizard',
-  imports: [AbilityScoreGridComponent, NgTemplateOutlet, WizardResourcesComponent, InfoButtonComponent, UiIconComponent, FormsModule, RouterLink, CatalogDialogComponent, SourceBookFilterComponent, SearchableSelectComponent, CapitalizeFirstPipe],
+  imports: [AbilityBonusEditorComponent, AbilityScoreGridComponent, NgTemplateOutlet, WizardResourcesComponent, InfoButtonComponent, UiIconComponent, FormsModule, RouterLink, CatalogDialogComponent, SourceBookFilterComponent, SearchableSelectComponent, CapitalizeFirstPipe],
   templateUrl: './class-wizard.component.html',
   styleUrls: ['./editor.css', './editor-spell-filters.css'],
 })
@@ -43,6 +45,31 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
   readonly error = signal('');
   readonly revision = signal<ImportRevision | null>(null);
   readonly proposal = signal<ReturnType<typeof previewClassWizard> | null>(null);
+  private readonly bonusEdits = new Map<string, WizardBonusEdit>();
+  readonly bonuses = computed(() => {
+    const sheet = this.proposal()?.sheet;
+    return sheet ? wizardBonuses(sheet) : [];
+  });
+  readonly pendingBonuses = computed(() => this.bonuses().filter(bonus => bonus.pending));
+  readonly bonusTotals = computed(() => {
+    const totals = this.proposal()?.sheet.character?.abilityScores;
+    return this.abilities.filter(({ key }) => totals && totals[key] !== this.scores()[key]);
+  });
+  readonly expandedBonuses = new Map<string, boolean>();
+  editBonus(id: string) {
+    const state = this.proposal()!.sheet.abilityBonuses!;
+    this.bonusEdits.set(id, structuredClone({ choice: state.choices[id], custom: state.custom[id] }));
+    this.expandedBonuses.set(id, true);
+    this.rebuild();
+  }
+  openBonus(id: string) {
+    this.expandedBonuses.set(id, true);
+    this.goToStage(2);
+    this.focusStage(id);
+  }
+  get needsManualReview() {
+    return !!(this.pendingBonuses().length || this.proposal()?.unresolved.length || this.proposal()?.warnings.length);
+  }
   readonly reviewItems = computed(() => {
     const proposal = this.proposal();
     return proposal ? groupWizardReview(proposal.changes, this.sheet(), proposal.sheet) : [];
@@ -137,8 +164,7 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
   readonly scoresValid = computed(() => this.abilities.every(({ key }) => this.validScore(this.scores()[key])));
   readonly changedScores = computed(() => this.abilities.filter(({ key }) => this.scores()[key] !== this.originalScores()[key]));
   // Overlay just the edited scores. Preview and cancel must leave the input sheet intact.
-  scoreDraft() {
-    const sheet = this.sheet();
+  scoreDraft(sheet = this.sheet()) {
     const draft = { ...sheet, character: { ...sheet.character, abilityScores: this.scores() } };
     if (sheet.abilityBonuses?.enabled) {
       draft.abilityBonuses = { ...sheet.abilityBonuses, base: this.scores() };
@@ -146,7 +172,7 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
     }
     return draft;
   }
-  readonly effectiveScores = computed(() => this.scoreDraft().character.abilityScores);
+  readonly effectiveScores = computed(() => this.scoreDraft(this.proposal()?.sheet).character.abilityScores);
   validScore(score?: number) { return Number.isSafeInteger(score) && score! >= 0; }
   setScore(key: keyof AbilityScores, value: number | null) {
     this.scoreEdits.update(edits => ({ ...edits, [key]: value ?? undefined }));
@@ -313,7 +339,7 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
     const revision = this.revision(); if (!revision) return;
     try {
       const preview = () => previewClassWizard(this.scoreDraft(), this.state, revision, this.records, this.sourceBooks.selected(), this.overrideSections,
-        record => this.sourceBooks.isVisible(record));
+        record => this.sourceBooks.isVisible(record), this.bonusEdits);
       let proposal = preview();
       const unseeded = proposal.resourceColumns.filter(column => !this.seededResourceImports.has(column.id));
       if (unseeded.length) {
@@ -387,7 +413,7 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
     this.rebuild();
   }
   get canSelect() { return this.scoresValid() && !!this.proposal() && !this.proposal()!.errors.length; }
-  get canReview() { return this.canSelect && !this.proposal()!.hpErrors.length && (this.leaveManual || (!this.proposal()!.unresolved.length && !this.proposal()!.warnings.length)); }
+  get canReview() { return this.canSelect && !this.proposal()!.hpErrors.length && (this.leaveManual || !this.needsManualReview); }
   advance() { if (this.stage !== 0) this.rebuild(); this.goToStage(this.stage + 1); }
   apply(page?: EditorPage) {
     this.rebuild();

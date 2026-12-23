@@ -131,7 +131,9 @@ export class AbilityBonusEditorComponent {
   }
   setAlternative(index: number | '') { this.change({ optionIndex: index === '' ? undefined : Number(index), chosen: [] }); }
   setAbility(position: number, key: SpeciesAbility | '') {
-    const chosen = [...this.selection.chosen ?? []]; chosen[position] = key as SpeciesAbility;
+    // Keep earlier empty slots explicit when a later dropdown is filled first.
+    const chosen = this.choiceWeights.map((_, index) =>
+      (index === position ? key : this.selection.chosen?.[index] ?? '') as SpeciesAbility);
     this.change({ chosen });
   }
   alreadyChosen(key: SpeciesAbility, position: number) { return this.selection.chosen?.some((chosen, index) => index !== position && chosen === key) ?? false; }

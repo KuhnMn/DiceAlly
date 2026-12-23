@@ -9,7 +9,7 @@ import { updateSpeciesChoiceNotes } from './species-choice-notes';
 import { capitalizeFirst } from '../text';
 import { wizardEditorId } from './editor-identity';
 import { ContentRecord, ImportRevision, normalize, object } from '../content/content.model';
-import { ExportedCharacter, FeatureSource, SpellEntryFull } from '../models/character.model';
+import { AbilityScores, ExportedCharacter, FeatureSource, SpellEntryFull } from '../models/character.model';
 import { ContentRulesIndex, deriveClassFeatures } from '../rules/feature-rules';
 import { deriveLevelRules } from '../rules/level-rules';
 import { CUSTOM_BACKGROUND_PROFICIENCY_OWNER, deriveProficiencyGrants } from '../rules/proficiency-rules';
@@ -25,6 +25,7 @@ import { PrefillValue, WizardState, mergeWizardPrefill } from './wizard-prefill'
 import { wizardLevelHp, contentReference, sourceAbilityFlags, speciesSnapshot, spellUseTrackers } from './editor-content-helpers';
 import { isCompleteSelection } from '../rules/spell-choice';
 import { createFeatureEntry } from './feature-selection';
+import { applyWizardBonusEdits, WizardBonusEdit } from './wizard-ability-bonuses';
 import { applyAbilityBonuses } from '../models/ability-score-bonuses';
 import { classFeatSlots, FeatSlot, wizardFeatPicks } from './wizard-feats';
 import { proficiencyHints, proficiencyPath } from './wizard-proficiency-hints';
@@ -60,7 +61,24 @@ export function matchesSubclass(record: ContentRecord, classKey: string, records
  */
 export function previewClassWizard(sheet: ExportedCharacter, state: WizardState, revision: ImportRevision,
   records: ReadonlyMap<string, ContentRecord>, sourceBooks: readonly string[] = [], overrideSections: readonly string[] = [],
-  catalogVisible: (record: ContentRecord) => boolean = () => true) {
+  catalogVisible: (record: ContentRecord) => boolean = () => true,
+  bonusEdits: ReadonlyMap<string, WizardBonusEdit> = new Map()) {
+  const build = (scores: AbilityScores | undefined) =>
+    buildWizardProposal(sheet, state, revision, records, sourceBooks, overrideSections, catalogVisible, bonusEdits, scores);
+  const current = sheet.character?.abilityScores;
+  const proposal = build(current);
+  // Only the merged sheet knows which features were kept, replaced or removed.
+  // Recalculate dependent grants from the original draft, never from a previous prefill.
+  const final = proposal.sheet.character?.abilityScores;
+  const changed = DEFENSE_ABILITIES.some(({ key }) =>
+    Math.floor((current?.[key] ?? 10) / 2) !== Math.floor((final?.[key] ?? 10) / 2));
+  return changed ? build(final) : proposal;
+}
+
+function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revision: ImportRevision,
+  records: ReadonlyMap<string, ContentRecord>, sourceBooks: readonly string[], overrideSections: readonly string[],
+  catalogVisible: (record: ContentRecord) => boolean, bonusEdits: ReadonlyMap<string, WizardBonusEdit>,
+  scores: AbilityScores | undefined) {
   const index: ContentRulesIndex = { records, sourceIdentity: revision.sourceIdentity, revisionId: revision.id };
   const resourceColumns: WizardResourceColumn[] = [];
   const values: PrefillValue[] = []; const choices: WizardChoice[] = []; const warnings: string[] = []; const errors: string[] = [];
@@ -125,7 +143,7 @@ export function previewClassWizard(sheet: ExportedCharacter, state: WizardState,
   const hpContributions: WizardHpContribution[] = [];
   const extraHpPerLevel = state.options['hp'] === false ? 0 : state.extraHpPerLevel ?? 0;
   if (!Number.isSafeInteger(extraHpPerLevel) || extraHpPerLevel < 0) hpErrors.push('Enter a whole number of extra HP per level, at least zero.');
-  const conModifier = Math.floor(((sheet.character?.abilityScores?.constitution ?? 10) - 10) / 2);
+  const conModifier = Math.floor(((scores?.constitution ?? 10) - 10) / 2);
   const normalCasters = features.classInputs.filter(entry => entry.caster !== 'none' && entry.caster !== 'pact');
   for (const [position, selection] of state.classes.entries()) {
     const parent = records.get(selection.classKey); if (!parent) continue;
@@ -377,7 +395,7 @@ export function previewClassWizard(sheet: ExportedCharacter, state: WizardState,
     } else proficiency(label, path, label);
   }
   const modifiers = Object.fromEntries(DEFENSE_ABILITIES.map(({ key }) =>
-    [key.slice(0, 3), Math.floor(((sheet.character?.abilityScores?.[key] ?? 10) - 10) / 2)]));
+    [key.slice(0, 3), Math.floor(((scores?.[key] ?? 10) - 10) / 2)]));
   for (const { owner, label, source: sourceName, spellbookSource } of owners) {
     const result = deriveSpellGrants([owner], index, [], state.answers);
     if (state.options['spells'] !== false) warnings.push(...result.diagnostics.filter(message => !message.includes('Select ') && !message.includes('Choose additionalSpells'))
@@ -446,6 +464,7 @@ export function previewClassWizard(sheet: ExportedCharacter, state: WizardState,
     updateSpeciesChoiceNotes(proposal.sheet.species,
       uniqueChoices.filter(choice => choice.scope !== 'features' && choice.ownerKey === state.speciesKey), state.answers);
   }
+  applyWizardBonusEdits(proposal.sheet, bonusEdits);
   applyAbilityBonuses(proposal.sheet);
   return { ...proposal, resourceColumns, values, hpContributions, hpErrors, errors: [...new Set(errors)], warnings: [...new Set(warnings)], choices: uniqueChoices, unresolved,
     summary: { level: proposal.sheet.character?.level ?? state.classes.reduce((sum, entry) => sum + entry.level, 0), maxHp: state.options['hp'] === false ? sheet.character?.maxHp ?? 0 : Math.max(0, maxHp),

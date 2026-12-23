@@ -3,11 +3,21 @@
     @for (label of steps; track label; let position = $index) {
       <button type="button" class="spell-filter-chip" [class.spell-filter-active]="stage === position" [attr.aria-current]="stage === position ? 'step' : null" [disabled]="loading() || (position > 0 && !scoresValid()) || (position === 2 && !canSelect) || (position === 3 && !canReview)" (click)="goToStage(position)">{{ position + 1 }}. {{ label }}</button>
     }
-  </nav><app-info-button title="Class setup and leveling"><p>Start with your base stats. Choose your classes and levels, finish the choices, then review proposed changes before applying them to your draft. Save the character to keep those changes.</p><p>The first class determines starting proficiencies and first-level HP. Later levels use your chosen HP method plus your current Constitution modifier.</p><p>Choose a background beside Species here to include its proficiency choices. Your current library classes, levels, subclasses, species, and background prefill this wizard whenever it opens. Custom class text stays outside wizard selections. Applying replaces the displayed background and library classes, while keeping custom class text; its declared feats are included under Features. Configure stat bonuses under Basic Info. Equipment and background spells remain manual. The wizard is optional; you can also edit the character yourself.</p></app-info-button></div>
+  </nav><app-info-button title="Class setup and leveling"><p>Start with your base stats. Choose your classes and levels, finish the choices, then review proposed changes before applying them to your draft. Save the character to keep those changes.</p><p>The first class determines starting proficiencies and first-level HP. Later levels use your chosen HP method plus your current Constitution modifier.</p><p>Choose a background beside Species here to include its proficiency choices. Your current library classes, levels, subclasses, species, and background prefill this wizard whenever it opens. Custom class text stays outside wizard selections. Applying replaces the displayed background and library classes, while keeping custom class text; its declared feats are included under Features. Allocate stat bonuses in Choices. Use Basic Info to switch automatic bonuses on or off. Equipment and background spells remain manual. The wizard is optional; you can also edit the character yourself.</p></app-info-button></div>
   @if (loading()) { <p role="status" class="text-sm">Loading your imported class library…</p> }
   @if (error()) { <p role="alert" class="rounded border border-error bg-error-container text-on-error-container p-3 text-sm mb-3">{{ error() }}</p> }
   @if (!revision() && !loading()) { <a routerLink="/content" class="text-primary underline" (click)="closed.emit()">Open content imports</a> }
   @if (revision() && !loading()) {
+    <ng-template #statTotals>
+      @if (bonusTotals().length && sheet().abilityBonuses?.enabled) {
+        <div class="flex flex-wrap items-center gap-2 text-xs" aria-live="polite">
+          <span class="text-on-surface-variant">Base → Total</span>
+          @for (ability of bonusTotals(); track ability.key) {
+            <span class="rounded bg-surface-container-high px-2 py-1">{{ ability.label }} {{ scores()[ability.key] }} → <strong class="text-primary">{{ proposal()!.sheet.character?.abilityScores?.[ability.key] }}</strong></span>
+          }
+        </div>
+      }
+    </ng-template>
     <ng-template #keptValues>
       @let edits = retainedEdits();
       @if (edits.length) {
@@ -29,7 +39,7 @@
       <h3 data-wizard-stage tabindex="-1" class="font-semibold">Base Ability Scores</h3>
       <p class="mt-1 mb-4 text-sm text-on-surface-variant">
         @if (sheet().abilityBonuses?.enabled) {
-          Enter your scores before bonuses. Adjust bonuses in Basic Info after applying.
+          Enter base scores. Totals include active bonuses. Adjust them in Choices.
         } @else {
           Automatic bonuses are off. Enter your scores including any manual bonuses.
         }
@@ -159,11 +169,14 @@
       @for (message of proposal()?.hpErrors ?? []; track message) { <p role="alert" class="mb-2 text-sm text-error">{{ friendlyMessage(message) }}</p> }
       <app-wizard-resources [sheet]="sheet()" [state]="state" [columns]="proposal()?.resourceColumns ?? []"
         (enabledChanged)="state.options['resourceReminders'] = $event; rebuild()" (edited)="rebuild()" />
-      @if (proposal()?.unresolved?.length) {
+      @if (proposal()?.unresolved?.length || pendingBonuses().length) {
         <details open class="mb-3 rounded-lg border border-outline-variant bg-surface-container p-2.5" aria-label="Open wizard decisions">
-          <summary class="cursor-pointer text-sm font-semibold">Open Decisions ({{ proposal()!.unresolved.length }})</summary>
+          <summary class="cursor-pointer text-sm font-semibold">Open Decisions ({{ proposal()!.unresolved.length + pendingBonuses().length }})</summary>
           <div class="mt-1 flex flex-wrap gap-1.5">@for (choice of proposal()!.unresolved; track choice.id) {
             <button type="button" class="secondary-button compact-button text-left" (click)="openChoice(choice)">{{ choice.label | capitalizeFirst }} <app-ui-icon name="down" /></button>
+          }
+          @for (bonus of pendingBonuses(); track bonus.id) {
+            <button type="button" class="secondary-button compact-button text-left" (click)="openBonus(bonus.id)">{{ bonus.label }} · Stat Bonus <app-ui-icon name="down" /></button>
           }</div>
         </details>
       }
@@ -183,8 +196,34 @@
           } @empty { <p class="text-xs text-on-surface-variant">No matching options. You can finish this selection manually.</p> }</div>
           }
         </section>
-      } @empty { <p class="text-sm text-on-surface-variant">No additional selections are needed.</p> }</div>
-      @if (proposal()?.warnings?.length || proposal()?.unresolved?.length) {
+      } @empty { @if (!bonuses().length) { <p class="text-sm text-on-surface-variant">No additional selections are needed.</p> } }</div>
+      @if (bonuses().length) {
+        <section class="mt-4 space-y-2" aria-label="Stat Bonuses">
+          <h3 class="font-semibold text-sm">Stat Bonuses</h3>
+          @for (bonus of bonuses(); track bonus.id) {
+            @let expanded = expandedBonuses.get(bonus.id) ?? bonus.pending;
+            <div class="rounded-lg border border-outline-variant bg-surface-container">
+              <button type="button" [attr.data-choice-id]="bonus.id" [attr.aria-expanded]="expanded"
+                class="flex w-full min-h-11 items-center gap-2 p-2.5 text-left text-sm"
+                (click)="expandedBonuses.set(bonus.id, !expanded)">
+                <span class="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                  <span class="font-semibold">{{ bonus.label }}</span>
+                  <span class="block text-xs text-on-surface-variant">{{ bonus.kind }} · <span [class.text-primary]="bonus.pending">{{ bonus.summary }}</span></span>
+                </span>
+                <app-ui-icon [name]="expanded ? 'chevron-down' : 'right'" />
+              </button>
+              @if (expanded) {
+                <div class="border-t border-outline-variant p-2">
+                  <app-ability-bonus-editor [sheet]="proposal()!.sheet" [sourceId]="bonus.id" [showSource]="false"
+                    [inlineConfiguration]="true" (edited)="editBonus(bonus.id)" />
+                </div>
+              }
+            </div>
+          }
+          <ng-container [ngTemplateOutlet]="statTotals" />
+        </section>
+      }
+      @if (needsManualReview) {
         <div class="rounded border border-outline-variant bg-surface-container p-3 mt-4">
           <p class="font-semibold text-sm mb-2">Finish manually if needed</p>
           <p class="text-xs text-on-surface-variant">Unfinished or unsupported options are omitted from the prefill. You can configure them on the character afterward.</p>
@@ -212,6 +251,12 @@
           }
         </div>
       }
+      @if (bonusTotals().length && sheet().abilityBonuses?.enabled) {
+        <div class="mb-3 flex flex-wrap items-center gap-2">
+          <button type="button" class="min-h-9 text-sm font-semibold text-primary underline" (click)="goToStage(2)">Stat Bonuses</button>
+          <ng-container [ngTemplateOutlet]="statTotals" />
+        </div>
+      }
       @if (hpMode !== 'keep' && proposal()?.hpContributions?.length) {
         <details class="mb-3 rounded-lg border border-outline-variant bg-surface-container text-xs" aria-label="Wizard HP calculation">
           <summary class="cursor-pointer px-3 py-2 font-semibold">Wizard HP Calculation: {{ proposal()!.summary.maxHp }} <span class="font-normal text-on-surface-variant">· {{ sectionStatus('hp') }}</span></summary>
@@ -229,10 +274,13 @@
           Notes and used counters are preserved.</p>
         <button type="button" class="mt-1 inline-flex min-h-8 items-center gap-1 text-primary underline" (click)="goToStage(2)">Adjust Prefill Sections <app-ui-icon name="left" /></button>
       </div>
-      @if (proposal()?.unresolved?.length || proposal()?.warnings?.length) {
+      @if (needsManualReview) {
         <section class="mb-3 rounded-lg border border-outline-variant bg-surface-container p-2.5" aria-label="Manual follow-up">
           <h4 class="text-sm font-semibold">Left for Manual Editing</h4>
           <p class="mt-1 text-xs text-on-surface-variant">These decisions are still open. Return to an option here or configure it in the editor after applying.</p>
+          @for (bonus of pendingBonuses(); track bonus.id) {
+            <button type="button" class="secondary-button compact-button text-left" (click)="openBonus(bonus.id)">{{ bonus.label }} · Stat Bonus <app-ui-icon name="left" /></button>
+          }
           <div class="mt-2 space-y-1.5">@for (choice of proposal()!.unresolved; track choice.id) {
             <div class="flex flex-wrap items-center gap-1.5">
               <button type="button" class="secondary-button compact-button min-w-0 text-left" (click)="openChoice(choice)">{{ choice.label | capitalizeFirst }} <app-ui-icon name="left" /></button>
