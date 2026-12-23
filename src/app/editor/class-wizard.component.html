@@ -127,15 +127,22 @@
         </div>
       }</div>
       @if (hpMode !== 'keep') {
-        <label class="mb-2 flex items-center justify-between gap-3 rounded-lg border border-outline-variant bg-surface-container p-3">
-          <span class="text-sm font-semibold">Extra HP per Level
-            <span class="mt-1 block text-xs font-normal text-on-surface-variant">Applies to every class level, including earlier levels. Enter 2 for Tough. Feats do not add this automatically.</span>
-          </span>
-          <input type="number" name="wizard-extra-hp" aria-label="Extra HP per Level" class="editor-input !w-20 shrink-0 text-center" min="0" step="1" inputmode="numeric"
-            [ngModel]="state.extraHpPerLevel ?? 0" (ngModelChange)="state.extraHpPerLevel = $event ?? undefined; rebuild()" />
-        </label>
-        <details class="mb-4 rounded-lg border border-outline-variant bg-surface-container p-3">
-          <summary class="cursor-pointer text-sm font-semibold">HP per Level</summary>
+        <details class="mb-4 rounded-lg border border-outline-variant bg-surface-container p-3" [open]="hasSavedExtraHp">
+          <summary class="cursor-pointer text-sm font-semibold">HP per Level
+            @if (state.extraHpPerLevel && state.extraHpPerLevel > 0) {
+              <span class="text-xs font-normal text-primary">· +{{ state.extraHpPerLevel }} extra</span>
+            }
+          </summary>
+          <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+            <label class="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+              <input type="checkbox" name="wizard-enable-extra-hp" [ngModel]="extraHpEnabled" (ngModelChange)="toggleExtraHp($event)" />
+              Extra HP per Level
+            </label>
+            @if (extraHpEnabled) {
+              <input type="number" name="wizard-extra-hp" aria-label="Extra HP per Level" class="editor-input !w-20 shrink-0 text-center" min="0" step="1" inputmode="numeric"
+                [ngModel]="state.extraHpPerLevel ?? 0" (ngModelChange)="state.extraHpPerLevel = $event ?? undefined; rebuild()" />
+            }
+          </div>
           <p class="my-2 text-xs text-on-surface-variant">Level 1 starts at Max. Other levels use the selected method. Custom is the die result before Constitution.</p>
           @for (selection of state.classes; track selection.selectionId; let position = $index) {
             @if (selection.classKey) {

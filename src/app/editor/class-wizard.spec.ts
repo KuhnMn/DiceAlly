@@ -762,6 +762,45 @@ describe('Optional class wizard prefill', () => {
     expect(f.sheet.character!.abilityScores!.strength).toBe(10);
   });
 
+  it('shows extra HP only on request, restores saved bonuses and removes disabled ones from the preview', async () => {
+    for (const saved of [undefined, 2]) {
+      const f = fixture();
+      f.sheet.creatorWizard = { ...f.state, extraHpPerLevel: saved };
+      const component = TestBed.createComponent(ClassWizardComponent);
+      component.componentRef.setInput('sheet', f.sheet);
+      const wizard = component.componentInstance;
+      wizard.loadContent = async () => {
+        f.index.forEach((value, key) => wizard.records.set(key, value));
+        wizard.revision.set(f.revision);
+        wizard.loading.set(false);
+        wizard.rebuild();
+      };
+      wizard.stage = 2;
+      await component.whenStable();
+      const toggle = component.nativeElement.querySelector('[name="wizard-enable-extra-hp"]');
+      const amount = () => component.nativeElement.querySelector('[name="wizard-extra-hp"]');
+      expect(toggle.closest('details').open).toBe(!!saved);
+      expect(toggle.checked).toBe(!!saved);
+      if (!saved) {
+        expect(amount()).toBeNull();
+        toggle.closest('details').open = true;
+        toggle.click();
+        await component.whenStable();
+        amount().value = '2';
+        amount().dispatchEvent(new Event('input'));
+        await component.whenStable();
+      }
+      expect(amount().value).toBe('2');
+      expect(wizard.proposal()!.summary.maxHp).toBe(36);
+      toggle.click();
+      await component.whenStable();
+      expect(amount()).toBeNull();
+      expect(wizard.proposal()!.summary.maxHp).toBe(28);
+      expect(f.sheet.creatorWizard.extraHpPerLevel).toBe(saved);
+      component.destroy();
+    }
+  });
+
   it('adds extra HP once per class level and remembers the amount on later level-ups', () => {
     const f = fixture();
     f.state.extraHpPerLevel = 2;

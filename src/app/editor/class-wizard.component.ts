@@ -84,6 +84,17 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
 
   get hpMode() { return this.state.options['hp'] === false ? 'keep' : this.state.hpMode ?? 'average'; }
 
+  hasSavedExtraHp = false;
+  extraHpEnabled = false;
+  private previousExtraHp?: number;
+
+  toggleExtraHp(enabled: boolean) {
+    this.extraHpEnabled = enabled;
+    if (!enabled) this.previousExtraHp = this.state.extraHpPerLevel;
+    this.state.extraHpPerLevel = enabled ? this.previousExtraHp : undefined;
+    this.rebuild();
+  }
+
   setHpMode(mode: typeof this.hpMode) {
     this.state.options['hp'] = mode !== 'keep';
     if (mode !== 'keep') this.state.hpMode = mode;
@@ -170,6 +181,7 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
   }
   async ngOnInit() {
     if (this.sheet().creatorWizard) this.state = structuredClone(this.sheet().creatorWizard!);
+    this.hasSavedExtraHp = this.extraHpEnabled = !!this.state.extraHpPerLevel;
     await this.loadContent();
   }
   ngOnDestroy() { this.destroyed = true; this.focusRequest?.destroy(); }
