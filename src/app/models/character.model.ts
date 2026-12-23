@@ -907,6 +907,7 @@ export interface ExportedCharacter {
     answers: Record<string, string[]>;
     options: Record<string, boolean>;
     hpMode?: Exclude<WizardHpMode, 'custom'>;
+    featChoices?: { id: string; label: string; featureId?: string; manual?: boolean; custom?: boolean }[];
     resourceImports?: Record<string, { enabled: boolean; kind?: 'counter' | 'note'; name?: string; reminderId?: string; recovery?: string }>;
     baseline: { path: string[]; fingerprint: string; editFingerprint?: string; fieldFingerprints?: Record<string, string>; scope: string; label: string }[];
     protectedPaths: string[][];

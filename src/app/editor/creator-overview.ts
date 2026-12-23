@@ -7,7 +7,7 @@ import { wizardFollowUps } from './wizard-guidance';
 import { wizardStatus } from './wizard-bookkeeping';
 import { readWizardValue } from './wizard-prefill';
 
-export interface CreatorTarget { page: EditorPage; section?: string; field?: 'name' | 'maxHp'; }
+export interface CreatorTarget { wizard?: boolean; page: EditorPage; section?: string; field?: 'name' | 'maxHp'; }
 
 export const PAGE_GUIDE: Record<EditorPage, { short: string; icon: string; edit: string; wizard: string }> = {
   'Basic Info': {
@@ -91,6 +91,16 @@ const targets: Record<string, Partial<CreatorTarget>> = {
 
 export function creatorReview(sheet: ExportedCharacter) {
   const checks = wizardFollowUps(sheet).map(item => ({ ...item, ...targets[item.id] }));
+  const pending = (sheet.creatorWizard?.featChoices ?? []).filter(choice => !choice.manual &&
+    (!choice.custom || !!sheet.background?.name && !sheet.background.contentReference) &&
+    (!choice.featureId || !sheet.features?.some(f => f.editorId === choice.featureId))).map(choice => choice.label);
+  const background = sheet.background;
+  if (background?.name.trim() && !background.contentReference && !sheet.creatorWizard?.featChoices?.some(choice => choice.custom)
+    && !sheet.features?.some(f => f.featEntity && f.featureSourceName === background.name)) {
+    pending.push(background.name + ' · Origin feat');
+  }
+  if (pending.length) checks.push({ id: 'feats', page: 'Species & Features', wizard: true,
+    label: 'Feat choices · ' + pending.length + ' open', detail: pending.join(', ') + '. Open Class Wizard to review.' });
   const bonusChoices = calculateAbilityBonuses(sheet).sources.filter(entry => !entry.ready);
   if (bonusChoices.length) checks.push({ id: 'bonuses', page: 'Basic Info', section: 'bonuses',
     label: 'Stat bonuses', detail: bonusChoices.map(entry => entry.source.name + ' · ' + entry.status).join(', ') });
@@ -100,7 +110,7 @@ export function creatorReview(sheet: ExportedCharacter) {
   if (missing) checks.push({ id: 'casting', page: 'Spells', label: 'Casting source',
     detail: missing === 1 ? 'One spell has no matching casting source.' : missing + ' spells have no matching casting source.' });
   return [
-    { title: 'Check your entries', items: checks.filter(item => ['name', 'hp', 'abilities', 'bonuses', 'casting'].includes(item.id)) },
+    { title: 'Check your entries', items: checks.filter(item => ['name', 'hp', 'abilities', 'bonuses', 'casting', 'feats'].includes(item.id)) },
     { title: 'Optional next steps', items: checks.filter(item => ['classes', 'species', 'background', 'equipment', 'spells'].includes(item.id)) }
   ];
 }

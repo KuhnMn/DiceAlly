@@ -26,9 +26,10 @@ import { wizardLevelHp, contentReference, sourceAbilityFlags, speciesSnapshot, s
 import { isCompleteSelection } from '../rules/spell-choice';
 import { createFeatureEntry } from './feature-selection';
 import { applyAbilityBonuses } from '../models/ability-score-bonuses';
+import { classFeatSlots, FeatSlot, wizardFeatPicks } from './wizard-feats';
 import { wizardBackgroundFeats } from './wizard-background-feats';
 
-export interface WizardChoice { ownerKey?: string; scope?: 'features' | 'spells' | 'species' | 'proficiencies'; id: string; label: string; count: number; searchable?: boolean; candidates: { value: string; label: string }[]; }
+export interface WizardChoice { featHint?: string; ownerKey?: string; scope?: 'features' | 'spells' | 'species' | 'proficiencies'; id: string; label: string; count: number; searchable?: boolean; candidates: { value: string; label: string }[]; }
 export interface WizardHpContribution { label: string; level: number; constitutionModifier: number; rolls: number[]; total: number; }
 export const WIZARD_SECTIONS = [
   { key: 'hp', label: 'Maximum HP' }, { key: 'dice', label: 'Hit Dice' },
@@ -234,6 +235,22 @@ export function previewClassWizard(sheet: ExportedCharacter, state: WizardState,
       addOwner(slot.selectionId, record, state.classes.find(entry => entry.selectionId === slot.selectionId)!.level, sourceName, '', spellLevels.get(slot.selectionId) ?? 0);
     }
   }
+  const featSlots: FeatSlot[] = [];
+  const reserved = new Set<string>();
+  const visibleFeat = (record: ContentRecord) => matchesSourceBooks(record.publication, sourceBooks) && catalogVisible(record);
+  const totalLevel = Math.max(1, state.classes.reduce((sum, entry) => sum + entry.level, 0));
+  const grantFeats = (owner: ContentRecord, name: string) => {
+    const result = wizardBackgroundFeats(owner, records, state.answers, visibleFeat);
+    choices.push(...result.choices);
+    warnings.push(...result.warnings);
+    for (const record of result.feats) {
+      if (reserved.has(record.key) && record.data['repeatable'] !== true) continue;
+      reserved.add(record.key);
+      const id = wizardEditorId(owner.kind + '-feat', revision.sourceIdentity, owner.key, record.key);
+      put('features', record.name, ['features', id], createFeatureEntry(record, revision, { editorId: id, sourceName: name, userAdded: false }));
+      addOwner('wizard-' + owner.kind, record, totalLevel, name, '', 9);
+    }
+  };
   if (state.speciesKey) {
     const record = records.get(state.speciesKey);
     if (!record || record.kind !== 'species') errors.push('The selected species is missing from this import.');
@@ -262,10 +279,11 @@ export function previewClassWizard(sheet: ExportedCharacter, state: WizardState,
           }
         }
       }
-      // Species already have their own feature section; only spell grants need a source.
-      if (declaresSpellcasting(record)) {
+      const grantsFeats = state.options['species'] !== false && state.options['features'] !== false && Array.isArray(record.data['feats']);
+      if (declaresSpellcasting(record) || grantsFeats) {
         const name = source(wizardEditorId('species-source', revision.sourceIdentity, record.key), `${record.name} (${record.publication})`, {
-          isGeneralFeatureSource: false, isSpellcastingSource: true, ...sourceAbilityFlags(record) }, 'species');
+          isGeneralFeatureSource: grantsFeats, isSpellcastingSource: declaresSpellcasting(record), ...sourceAbilityFlags(record) }, 'species');
+        if (grantsFeats) grantFeats(record, name);
         addOwner('wizard-species', record, state.classes.reduce((sum, entry) => sum + entry.level, 0), name, '', 9);
       }
       if (state.options['species'] !== false && speciesDefinition(record).abilities.length) warnings.push('Species ability-score options remain editable under Basic Info; this prefill preserves your current scores.');
@@ -277,17 +295,47 @@ export function previewClassWizard(sheet: ExportedCharacter, state: WizardState,
   const backgroundName = background?.kind === 'background' ? `${background.name} (${background.publication})` : state.customBackgroundName?.trim();
   if (backgroundName) {
     const name = source(wizardEditorId('background-source', revision.sourceIdentity, background?.key ?? normalize(backgroundName)), backgroundName, { isGeneralFeatureSource: true }, 'features');
-    if (background?.kind === 'background') {
-      const result = wizardBackgroundFeats(background, records, state.answers,
-        record => matchesSourceBooks(record.publication, sourceBooks) && catalogVisible(record));
-      choices.push(...result.choices);
-      if (state.options['features'] !== false) warnings.push(...result.warnings);
-      for (const record of result.feats) {
-        const id = wizardEditorId('background-feat', revision.sourceIdentity, background.key, record.key);
-        put('features', record.name, ['features', id], createFeatureEntry(record, revision, { editorId: id, sourceName: name, userAdded: false }));
-        addOwner('wizard-background', record, Math.max(1, state.classes.reduce((sum, entry) => sum + entry.level, 0)), name, '', 9);
+    if (background?.kind === 'background') grantFeats(background, name);
+    else if (!backgroundKey) featSlots.push({ id: 'custom-background-origin', source: name, categories: ['O'],
+      label: backgroundName + ' · Origin feat', custom: true });
+  }
+  if (state.options['features'] !== false) {
+    for (const selection of state.classes) {
+      for (const key of [selection.classKey, selection.subclassKey]) {
+        if (!key) continue;
+        const owner = records.get(key), name = sourceNames.get(selection.selectionId + ':' + key);
+        if (!owner || !name) continue;
+        const improvements = features.instances.flatMap(({ snapshot, grants }) => {
+          if (normalize(snapshot.name) !== 'ability score improvement') return [];
+          const grant = grants.find(g => g.selectionId === selection.selectionId && g.ownerKey === key);
+          const level = grant && (grant.level ?? classDefinition(snapshot).level);
+          return level ? [level] : [];
+        });
+        featSlots.push(...classFeatSlots(owner, selection.selectionId, selection.level, name, improvements));
       }
     }
+  }
+  const feats = wizardFeatPicks(featSlots, sheet, state, records, visibleFeat, reserved);
+  choices.push(...feats.choices);
+  // A library change can hide a saved definition. Keep its snapshot until the user replaces or clears the pick.
+  for (const choice of feats.choices) {
+    const answer = state.answers[choice.id]?.[0];
+    if (!answer || records.has(answer) || answer === 'manual' || answer.startsWith('existing:')) continue;
+    const old = sheet.creatorWizard?.featChoices?.find(entry => entry.id === choice.id);
+    const entry = old?.featureId && sheet.features?.find(f => f.editorId === old.featureId && f.contentReference?.key === answer);
+    if (!entry || !old?.featureId) continue;
+    feats.history.find(item => item.id === choice.id)!.featureId = old.featureId;
+    values.push({ scope: 'features', label: entry.name, path: ['features', old.featureId], value: entry });
+    choice.featHint = entry.name + ' is missing from this library. Its saved entry will be kept unless you change this choice.';
+  }
+  for (const { slot, record } of feats.picks) {
+    const repeatableFeat = record.data['repeatable'] === true;
+    const id = wizardEditorId('feat-pick', revision.sourceIdentity, repeatableFeat ? slot.id : slot.source, record.key);
+    feats.history.find(entry => entry.id === slot.id)!.featureId = id;
+    const feature = createFeatureEntry(record, revision, { editorId: id, sourceName: slot.source, userAdded: false });
+    if (slot.level) feature.acquiredAtLevel = slot.level;
+    values.push({ scope: 'features', label: record.name, path: ['features', id], value: feature, repeatableFeat, origin: slot.label });
+    addOwner(slot.id, record, totalLevel, slot.source, '', 9);
   }
   const proficiencyRecords = new Map(records);
   const proficiencies = deriveProficiencyGrants(state.classes, { ...index, records: proficiencyRecords },
@@ -360,6 +408,14 @@ export function previewClassWizard(sheet: ExportedCharacter, state: WizardState,
   const resourceSources = overrideSections.includes('sources') ? [...proposedSources, ...currentSources] : [...currentSources, ...proposedSources];
   values.push(...wizardResourceValues(sheet, state, resourceColumns, resourceSources));
   const proposal = mergeWizardPrefill(sheet, state, values, overrideSections);
+  if (state.options['features'] !== false) {
+    for (const choice of unresolved) {
+      if (choice.id.startsWith('background-feats:') || choice.id.startsWith('species-feats:')) {
+        feats.history.push({ id: choice.id, label: choice.label });
+      }
+    }
+    proposal.sheet.creatorWizard!.featChoices = feats.history;
+  }
   if (backgroundKey && background?.kind !== 'background') errors.push('The selected background is missing from this import.');
   const nextBackground = background?.kind === 'background'
     ? { name: background.name, source: background.publication, entity: characterOptionSourceData(background), contentReference: reference(background) }
@@ -385,7 +441,7 @@ export function previewClassWizard(sheet: ExportedCharacter, state: WizardState,
   if (state.options['species'] !== false && state.speciesKey
     && proposal.sheet.species?.contentReference?.key === state.speciesKey) {
     updateSpeciesChoiceNotes(proposal.sheet.species,
-      uniqueChoices.filter(choice => choice.ownerKey === state.speciesKey), state.answers);
+      uniqueChoices.filter(choice => choice.scope !== 'features' && choice.ownerKey === state.speciesKey), state.answers);
   }
   applyAbilityBonuses(proposal.sheet);
   return { ...proposal, resourceColumns, values, hpContributions, hpErrors, errors: [...new Set(errors)], warnings: [...new Set(warnings)], choices: uniqueChoices, unresolved,

@@ -1,3 +1,5 @@
+import { creatorReview } from './creator-overview';
+import { createFeatureEntry } from './feature-selection';
 import { applyAbilityBonuses, setAbilityBonusesEnabled } from '../models/ability-score-bonuses';
 import 'fake-indexeddb/auto';
 import { TestBed } from '@angular/core/testing';
@@ -1015,5 +1017,75 @@ describe('Optional class wizard prefill', () => {
     let applied = f.sheet; wizard.applied.subscribe(value => applied = value); wizard.apply();
     expect(applied.character!.level).toBe(1); expect(applied.character!.maxHp).toBe(8);
     expect(f.sheet.character!.maxHp).toBe(50);
+  });
+});
+
+describe('Wizard feat choices', () => {
+  function setup() {
+    const f = fixture();
+    const records = mapContent({
+      class: [{ name: 'Hero', source: 'XPHB', hd: { number: 1, faces: 10 },
+        classFeatures: [3, 6].map(n => 'Ability Score Improvement|Hero|XPHB|' + n),
+        featProgression: [{ name: 'Fighting Style', category: ['FS'], progression: { '1': 1 } },
+          { name: 'Ability Score Improvement', category: ['G'], progression: [0, 0, 1, 1, 1, 1] }] }],
+      classFeature: [3, 6].map(level => ({ name: 'Ability Score Improvement', source: 'XPHB', className: 'Hero', classSource: 'XPHB', level, entries: [] })),
+      feat: [{ name: 'Ability Score Improvement', source: 'XPHB', category: 'G', repeatable: true, entries: [] },
+        { name: 'Defense', source: 'XPHB', category: 'FS', entries: [] },
+        { name: 'Alert', source: 'XPHB', category: 'O', entries: [] }],
+    }, 'feat-wizard.json').records;
+    records.forEach(record => f.index.set(record.key, record));
+    f.state.classes.push({ selectionId: 'hero', classKey: records.find(r => r.kind === 'class')!.key, level: 6 });
+    const run = (sheet = f.sheet) => previewClassWizard(sheet, f.state, f.revision, f.index);
+    return { ...f, run, feat: (name: string) => records.find(r => r.kind === 'feat' && r.name === name)! };
+  }
+  it('combines explicit and actual class grants once per class level and keeps repeated ASIs independent', () => {
+    const f = setup();
+    const slots = f.run().choices.filter(c => c.featHint);
+    expect(slots.map(c => c.label)).toEqual(['Hero (XPHB) · Level 1 · Fighting Style',
+      'Hero (XPHB) · Level 3 · Ability Score Improvement', 'Hero (XPHB) · Level 6 · Ability Score Improvement']);
+    expect(slots[0].candidates.map(c => c.value)).toEqual([f.feat('Defense').key, 'manual']);
+    for (const [i, slot] of slots.entries()) f.state.answers[slot.id] = [f.feat(i ? 'Ability Score Improvement' : 'Defense').key];
+    const sheet = f.run().sheet;
+    validateBasicInfo(sheet);
+    const ids = sheet.features!.filter(e => e.featEntity).map(e => e.editorId);
+    expect(new Set(ids).size).toBe(3);
+    expect(f.run(sheet).sheet.features!.filter(e => e.featEntity).map(e => e.editorId)).toEqual(ids);
+    const asi = f.feat('Ability Score Improvement');
+    f.index.delete(asi.key);
+    expect(f.run(sheet).sheet.features!.filter(e => e.featEntity).map(e => e.editorId)).toEqual(ids);
+    f.index.set(asi.key, asi);
+    f.state.classes[2].level = 5;
+    expect(f.run(sheet).sheet.features!.filter(e => e.featEntity)).toHaveLength(2);
+  });
+  it('reserves the species feat and keeps the background choice separate', () => {
+    const f = setup();
+    const species = f.find('species', 'Elf');
+    species.data['feats'] = [{ anyFromCategory: { category: ['O'], count: 1 } }];
+    f.state.speciesKey = species.key;
+    f.state.customBackgroundName = 'Explorer';
+    const slot = f.run().choices.find(c => c.id.startsWith('species-feats:'))!;
+    f.state.answers[slot.id] = [f.feat('Alert').key];
+    const result = f.run();
+    expect(result.sheet.features!.find(e => e.featEntity)?.featureSourceName).toBe('Elf (TEST)');
+    expect(result.unresolved.find(c => c.id === 'custom-background-origin')!.candidates.map(c => c.value)).toEqual(['manual']);
+  });
+  it('tracks a deferred Origin pick, reuses a manual feat and detects its removal', () => {
+    const f = setup(); f.state.classes = []; f.state.customBackgroundName = 'Explorer';
+    const pending = f.run();
+    const slot = pending.unresolved.find(c => c.featHint)!;
+    expect(slot.candidates.map(c => c.value)).toEqual([f.feat('Alert').key, 'manual']);
+    const review = (sheet: typeof f.sheet) => creatorReview(sheet)[0].items.find(i => i.id === 'feats');
+    expect(review(pending.sheet)?.detail).toContain('Explorer');
+    f.state.answers[slot.id] = [f.feat('Alert').key];
+    expect(f.run().sheet.features![0].featureSourceName).toBe('Explorer');
+    f.sheet.features = [createFeatureEntry(f.feat('Alert'), f.revision, { editorId: 'already' })];
+    f.state.answers[slot.id] = ['existing:already'];
+    const sheet = f.run().sheet;
+    expect(sheet.features).toEqual(f.sheet.features);
+    expect(review(sheet)).toBeUndefined();
+    sheet.features = [];
+    expect(review(sheet)?.wizard).toBe(true);
+    f.state.options['features'] = false;
+    expect(f.run().choices.some(c => c.featHint)).toBe(false);
   });
 });

@@ -113,6 +113,7 @@ export class LocalEditorComponent implements OnInit {
   jumpTo(target: CreatorTarget) {
     this.overview = null;
     if (this.busy()) return;
+    if (target.wizard && !this.editingBlocked()) { this.wizardOpen = true; return; }
     this.setPage(this.pages.indexOf(target.page));
     const area = this.sectionPages[this.page];
     if (target.section && area && !this.sections.isOpen(area, target.section)) {

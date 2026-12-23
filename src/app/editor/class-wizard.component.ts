@@ -319,6 +319,13 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
       target?.focus({ preventScroll: true }); target?.scrollIntoView?.({ block: choiceId ? 'center' : 'start' });
     }, { injector: this.injector });
   }
+  featOptions(choice: WizardChoice) {
+    return [{ value: '', label: 'Choose a feat…' }, ...choice.candidates];
+  }
+  selectFeat(choice: WizardChoice, value: string) {
+    this.state.answers[choice.id] = value ? [value] : [];
+    this.rebuild();
+  }
   toggleChoice(choice: WizardChoice, value: string) {
     const current = this.state.answers[choice.id] ?? [];
     this.state.answers[choice.id] = current.includes(value) ? current.filter(entry => entry !== value)

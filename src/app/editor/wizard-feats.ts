@@ -1,0 +1,87 @@
+import { characterOption } from '../content/character-option-adapter';
+import { ContentRecord, normalize, object } from '../content/content.model';
+import { ExportedCharacter } from '../models/character.model';
+import type { WizardChoice } from './class-wizard-preview';
+import { wizardEditorId } from './editor-identity';
+import { featureTypeOf } from './feature-selection';
+import type { WizardState } from './wizard-prefill';
+
+export interface FeatSlot {
+  id: string;
+  source: string;
+  label: string;
+  categories: string[];
+  level?: number;
+  custom?: boolean;
+}
+
+export function classFeatSlots(owner: ContentRecord, selectionId: string, level: number, source: string,
+  improvements: number[]): FeatSlot[] {
+  const slots: FeatSlot[] = [];
+  const add = (at: number, name: string, categories: string[], position: number) => {
+    const id = wizardEditorId('feat-choice', selectionId, owner.key, String(at), normalize(name), String(position));
+    if (!slots.some(slot => slot.id === id)) slots.push({ id, source, categories, level: at,
+      label: `${source} · Level ${at} · ${name}${position ? ' ' + (position + 1) : ''}` });
+  };
+  // Arrays are cumulative totals. A keyed progression grants that many picks at the exact level.
+  const rows = owner.data['featProgression'];
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const data = object(row);
+    const progression = data?.['progression'], categories = data?.['category'], name = data?.['name'];
+    if (typeof name !== 'string' || !Array.isArray(categories) || !categories.every(c => typeof c === 'string')) continue;
+    for (let at = 1; at <= Math.min(20, level); at++) {
+      const count = Array.isArray(progression) ? progression[at - 1] - (progression[at - 2] ?? 0) : object(progression)?.[String(at)];
+      if (typeof count !== 'number' || !Number.isInteger(count) || count > 20) continue;
+      for (let n = 0; n < count; n++) add(at, name, categories, n);
+    }
+  }
+  // Many imports omit ASIs from featProgression but include the actual granted feature.
+  for (const at of improvements) add(at, 'Ability Score Improvement', [], 0);
+  return slots.sort((a, b) => a.level! - b.level!);
+}
+
+export function wizardFeatPicks(slots: FeatSlot[], sheet: ExportedCharacter, state: WizardState,
+  records: ReadonlyMap<string, ContentRecord>, visible: (record: ContentRecord) => boolean, reserved: Set<string>) {
+  const choices: WizardChoice[] = [];
+  const picks: { slot: FeatSlot; record: ContentRecord }[] = [];
+  const history: NonNullable<WizardState['featChoices']> = [];
+  if (!slots.length) return { choices, picks, history };
+  const managed = new Set(sheet.creatorWizard?.baseline.filter(b => b.path[0] === 'features').map(b => b.path[1]));
+  const manual = sheet.features?.filter(f => featureTypeOf(f) === 'FEAT' && f.editorId && !managed.has(f.editorId)) ?? [];
+  const catalog = [...records.values()].filter(r => r.kind === 'feat' && visible(r)).sort((a,b) => a.name.localeCompare(b.name));
+  const categories = new Map(catalog.map(record => [record.key, characterOption(record).category]));
+  const claimed = new Map<string, string>();
+  for (const slot of slots) {
+    const key = state.answers[slot.id]?.[0];
+    if (key && !claimed.has(key)) claimed.set(key, slot.id);
+  }
+  for (const slot of slots) {
+    const answer = state.answers[slot.id]?.[0];
+    const boon = slot.categories.includes('EB');
+    const eligible = (category?: string | null) => !slot.categories.length || boon || slot.categories.includes(category ?? '');
+    const free = (key: string) => !claimed.has(key) || claimed.get(key) === slot.id;
+    const existing = manual.filter(f => free('existing:' + f.editorId) && eligible(f.featEntity?.category));
+    const candidates = existing.map(f => ({ value: 'existing:' + f.editorId, label: `Use existing · ${f.name} (${f.source})` }));
+    const saved = answer && records.get(answer);
+    const hidden = saved && saved.kind === 'feat' && !catalog.includes(saved);
+    const available = hidden ? [saved, ...catalog] : catalog;
+    if (hidden) categories.set(saved.key, characterOption(saved).category);
+    const options = available.filter(r => eligible(categories.get(r.key)) && (r.data['repeatable'] === true ||
+      (free(r.key) && !reserved.has(r.key) && !manual.some(f => f.contentReference?.key === r.key || f.name === r.name && f.source === r.publication))));
+    if (boon) options.sort((a,b) => Number(categories.get(b.key) === 'EB') - Number(categories.get(a.key) === 'EB'));
+    candidates.push(...options.map(r => ({ value: r.key, label: `${r.name} (${r.publication})` })));
+    candidates.push({ value: 'manual', label: 'Already handled manually' });
+    const hint = slot.custom ? 'Choose one Origin feat.' : boon ? 'Epic Boons appear first. Check prerequisites for your choice.'
+      : 'Choose a feat you qualify for. Configure stat bonuses in Basic Info.';
+    choices.push({ id: slot.id, label: slot.label, scope: 'features', count: 1, candidates,
+      featHint: candidates.length === 1 ? 'No matching feats. Check source books or finish manually.' : hint });
+    const linked = existing.find(f => 'existing:' + f.editorId === answer);
+    const record = options.find(r => r.key === answer);
+    if (record) {
+      reserved.add(record.key);
+      picks.push({ slot, record });
+    }
+    history.push({ id: slot.id, label: slot.label, featureId: linked?.editorId, manual: answer === 'manual', custom: slot.custom });
+  }
+  return { choices, picks, history };
+}

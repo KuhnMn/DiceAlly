@@ -10,7 +10,7 @@ export function wizardBackgroundFeats(background: ContentRecord, records: Readon
   const feats = new Map<string, ContentRecord>();
   const packages = background.data['feats'];
   if (!Array.isArray(packages)) return { feats: [], choices, warnings };
-  const prefix = `background-feats:${background.key}`;
+  const prefix = `${background.kind}-feats:${background.key}`;
   let position = 0;
   if (packages.length > 1) {
     choices.push({ id: prefix, ownerKey: background.key, scope: 'features', label: `${background.name}: Feat options`, count: 1,
@@ -25,7 +25,7 @@ export function wizardBackgroundFeats(background: ContentRecord, records: Readon
     const [name, publication] = token.split('|');
     const record = records.get(entityKey('feat', { name, source: publication }));
     if (record?.kind === 'feat') feats.set(record.key, record);
-    else warnings.push(`${background.name}: Missing background feat ${token}. Import its source book to add it.`);
+    else warnings.push(`${background.name}: Missing granted feat ${token}. Import its source book to add it.`);
   }
   const category = object(grant['anyFromCategory']);
   for (const [kind, count] of [['any', grant['any']], ['category', category?.['count'] ?? (category ? 1 : undefined)]] as const) {

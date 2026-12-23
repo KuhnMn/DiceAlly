@@ -5,7 +5,7 @@ import { emptyBasicCharacter } from './basic-info';
 
 export type WizardState = NonNullable<ExportedCharacter['creatorWizard']>;
 export type WizardClass = WizardState['classes'][number];
-export interface PrefillValue { path: string[]; value: unknown; scope: string; label: string; origin?: string; combinedResourceId?: string; }
+export interface PrefillValue { repeatableFeat?: boolean; path: string[]; value: unknown; scope: string; label: string; origin?: string; combinedResourceId?: string; }
 export type PrefillKeepReason = 'existing' | 'edited' | 'removed' | 'protected' | 'matching' | 'annotations' | 'linked';
 export interface PrefillChange { path: string[]; label: string; action: 'Fill' | 'Update' | 'Remove' | 'Keep'; keepReason?: PrefillKeepReason; }
 
@@ -91,6 +91,7 @@ function write(sheet: ExportedCharacter, path: string[], value: unknown) {
   else group.list[group.index] = structuredClone(value);
 }
 function collisions(sheet: ExportedCharacter, entry: PrefillValue): { editorId?: string }[] {
+  if (entry.repeatableFeat && entry.path[0] === 'features') return [];
   const value = entry.value as FeatureEntryFull & SpellEntryFull;
   if (entry.path[0] === 'features') return (sheet.features ?? []).filter(feature => feature.editorId !== value.editorId
     && feature.name === value.name && feature.source === value.source && feature.featureSourceName === value.featureSourceName

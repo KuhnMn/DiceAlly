@@ -46,7 +46,7 @@
 
           <label><span class="field-label">Species</span><app-searchable-select label="Species" [options]="speciesChoices" [value]="state.speciesKey ?? ''" (selected)="state.speciesKey = $event || undefined; rebuild()" /></label>
           <label class="block"><span class="field-label">Background</span><app-searchable-select label="Wizard background" [options]="backgroundChoices" [value]="backgroundChoice" (selected)="selectBackground($event)" /></label>
-          @if (backgroundChoice === 'CUSTOM') { <label class="block"><span class="field-label">Custom background name</span><input class="editor-input" name="wizard-background-name" [(ngModel)]="state.customBackgroundName" (ngModelChange)="rebuild()" /></label> }
+          @if (backgroundChoice === 'CUSTOM') { <label class="block"><span class="field-label">Custom background name</span><input class="editor-input" name="wizard-background-name" [(ngModel)]="state.customBackgroundName" (ngModelChange)="rebuild()" /><span class="text-xs text-on-surface-variant">Choose two skills and one Origin feat in Choices.</span></label> }
         </div>
       </details>
       @if (differentRevision) {
@@ -125,11 +125,16 @@
       <div class="space-y-3">@for (choice of proposal()?.choices ?? []; track choice.id; let position = $index) {
         <section [attr.data-choice-id]="choice.id" tabindex="-1" class="rounded-lg border-2 border-outline-variant bg-surface-container p-3 focus-visible:outline-2 focus-visible:outline-primary">
           <div class="flex flex-wrap justify-between gap-2 text-sm mb-2"><h3 class="font-semibold capitalize">{{ choice.label }}</h3><span class="text-xs" [class.text-primary]="choiceComplete(choice)" [class.text-on-surface-variant]="!choiceComplete(choice)">@if (choiceComplete(choice)) { Finished &middot; }{{ state.answers[choice.id]?.length ?? 0 }} / {{ choice.count }}</span></div>
+          @if (choice.featHint) {
+            <p class="mb-2 text-xs text-on-surface-variant">{{ choice.featHint }}</p>
+            <app-searchable-select [label]="choice.label" [options]="featOptions(choice)" [value]="state.answers[choice.id]?.[0] ?? ''" (selected)="selectFeat(choice, $event)" />
+          } @else {
           @if (choiceSource(choice)) { <p class="mb-2 text-xs text-on-surface-variant">From: {{ choiceSource(choice) }}</p> }
           @if (choice.searchable !== false && choice.candidates.length > 12) { <input class="editor-input mb-2" [name]="'wizard-choice-search-' + position" [(ngModel)]="choiceSearch[choice.id]" placeholder="Search options…" [attr.aria-label]="'Search ' + choice.label" /> }
           <div class="flex flex-wrap gap-1 max-h-48 overflow-y-auto">@for (candidate of choices(choice); track candidate.value) {
             <button type="button" class="spell-filter-chip text-left" [class.spell-filter-active]="state.answers[choice.id]?.includes(candidate.value)" [attr.aria-pressed]="!!state.answers[choice.id]?.includes(candidate.value)" [disabled]="choice.count > 1 && (state.answers[choice.id]?.length ?? 0) >= choice.count && !state.answers[choice.id]?.includes(candidate.value)" (click)="toggleChoice(choice, candidate.value)">{{ candidate.label | capitalizeFirst }}</button>
           } @empty { <p class="text-xs text-on-surface-variant">No matching options. You can finish this selection manually.</p> }</div>
+          }
         </section>
       } @empty { <p class="text-sm text-on-surface-variant">No additional selections are needed.</p> }</div>
       @if (proposal()?.warnings?.length || proposal()?.unresolved?.length) {
