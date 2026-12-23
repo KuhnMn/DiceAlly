@@ -229,7 +229,7 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
     return [{ value: '', label: 'No subclass yet' }, ...this.subclasses(selection).map(record => ({ value: record.key, label: this.label(record.key) }))];
   }
   get spellListChoices(): SelectOption[] { return [{ value: '', label: 'Do not prefill a class spell list' }, ...this.spellLists.map(name => ({ value: name, label: name }))]; }
-  get speciesChoices(): SelectOption[] { return [{ value: '', label: 'Do not prefill a species' }, ...this.species.map(record => ({ value: record.key, label: this.label(record.key) }))]; }
+  get speciesChoices(): SelectOption[] { return [{ value: '', label: 'No species' }, ...this.species.map(record => ({ value: record.key, label: this.label(record.key) }))]; }
   get backgroundChoices(): SelectOption[] {
     return [{ value: '', label: 'No background' }, { value: 'CUSTOM', label: 'Custom background' }, ...[...this.records.values()]
       .filter(record => record.kind === 'background' && (record.key === this.state.backgroundKey || this.sourceBooks.allowsRecord(record)))

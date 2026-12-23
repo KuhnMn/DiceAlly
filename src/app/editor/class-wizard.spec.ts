@@ -567,7 +567,7 @@ describe('Optional class wizard prefill', () => {
     expect(retained.sheet.spells!.some(spell => spell.name === 'Spark' && spell.listType === 'KNOWN')).toBe(true);
   });
 
-  beforeEach(() => { localStorage.removeItem('ally-creator-source-books'); TestBed.configureTestingModule({ providers: [provideRouter([])] }); });
+  beforeEach(() => { localStorage.setItem('ally-creator-source-books', '[]'); TestBed.configureTestingModule({ providers: [provideRouter([])] }); });
 
   it('reuses validated spell memberships during UI checks while still respecting source filters', () => {
     const f = fixture(), component = TestBed.createComponent(ClassWizardComponent);

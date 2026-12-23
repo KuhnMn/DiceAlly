@@ -38,7 +38,7 @@ async function catalog() {
 
 describe('Spell creator and playing sheet', () => {
   beforeEach(() => {
-    localStorage.removeItem('ally-creator-source-books');
+    localStorage.setItem('ally-creator-source-books', '[]');
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
   });
 

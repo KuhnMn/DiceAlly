@@ -110,7 +110,7 @@ describe('Account settings synchronization', () => {
     user.set({ uid: 'bob', getIdToken: async () => 'token' });
     TestBed.tick(); await service.sync();
     expect(currentTheme()).toBe('dark-mc');
-    expect(selected()).toEqual([]);
+    expect(selected()).toEqual(['XDMG', 'XMM', 'XPHB']);
     expect(remote['bob']).toEqual({});
     expect(service.gameData()).toBeUndefined();
     expect(service.changeGameData('alice', () => ({ supplements: [] }))).toBe(false);

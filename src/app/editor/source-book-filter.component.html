@@ -1,10 +1,13 @@
 <app-source-book-picker class="mb-4" [heading]="heading()" [description]="description()"
-  [summary]="(filter.selected().length ? filter.selected().length + ' selected' : 'All Books') +
+  [summary]="(coreSelected() ? '2024 Core' : filter.selected().length ? filter.selected().length + ' selected' : 'All Books') +
     (filter.hideReprinted() ? ' · Reprints hidden' : '') + (filter.hideReskinned() ? ' · Reskins hidden' : '')"
   [books]="allBooks()" [matches]="visibleBooks()" [selected]="filter.selected()" [query]="search()"
   [emptyText]="loading() ? 'Loading books…' : 'No matching source books in the current import.'"
   (queryChange)="search.set($event)" (bookToggled)="filter.toggle($event)" (allBooks)="filter.setSelection([])">
   <div source-settings class="mt-2 grid gap-2 sm:grid-cols-2">
+    <button type="button" class="secondary-button sm:col-span-2" [disabled]="coreSelected()" (click)="useCoreBooks()">
+      {{ coreSelected() ? '2024 Core Books Selected' : 'Use 2024 Core Books' }}
+    </button>
     <label class="flex min-h-11 cursor-pointer items-center gap-2 rounded border border-outline-variant px-2 py-1.5 text-sm">
       <input type="checkbox" [checked]="filter.hideReprinted()" (change)="filter.setHideReprinted($any($event.target).checked)" />
       <span>Hide Reprinted Content</span>

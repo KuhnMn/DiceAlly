@@ -30,6 +30,21 @@ describe('Shared creator Source Books filter', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
   });
 
+  it('starts with the revised core books and remembers an explicit reset to all books', () => {
+    const panel = TestBed.createComponent(SourceBookFilterComponent);
+    const filter = panel.componentInstance.filter;
+    expect(filter.selected()).toEqual(['XDMG', 'XMM', 'XPHB']);
+    expect(filter.allows('XPHB:XDMG')).toBe(true);
+    expect(filter.allows('PHB')).toBe(false);
+    openSources(panel);
+    panel.nativeElement.querySelector('.source-footer button').click();
+    panel.detectChanges();
+    expect(new SourceBookFilterService().selected()).toEqual([]);
+    expect(filter.allows('PHB')).toBe(true);
+    panel.nativeElement.querySelector('[source-settings] button').click();
+    expect(new SourceBookFilterService().selected()).toEqual(['XDMG', 'XMM', 'XPHB']);
+  });
+
   it('keeps both open catalogs stable when sync reapplies equivalent book selections', async () => {
     const books = TestBed.inject(SourceBookFilterService);
     books.setSelection(['XPHB', 'XDMG']);
@@ -87,6 +102,7 @@ describe('Shared creator Source Books filter', () => {
   });
 
   it('persists the shared reprint switch without changing books or removing existing character entries', async () => {
+    TestBed.inject(SourceBookFilterService).setSelection([]);
     const source = { ...DEFAULT_CONTENT_SOURCE, owner: `reprints-${crypto.randomUUID()}` };
     const revision: ImportRevision = { id: crypto.randomUUID(), namespace: 'development-local', source, sourceIdentity: sourceIdentity(source),
       commit: 'e'.repeat(40), adapterVersion: ADAPTER_VERSION, status: 'staging', createdAt: new Date().toISOString(), files: [], diagnostics: [],
@@ -123,6 +139,7 @@ describe('Shared creator Source Books filter', () => {
   });
 
   it('persists the Reskin switch and hides wizard choices while retaining selected classes', async () => {
+    TestBed.inject(SourceBookFilterService).setSelection([]);
     const records = mapContent({ class: [
       { name: 'Fighter', source: 'XPHB', classFeatures: [] },
       { name: 'Reskinned Fighter', source: 'TEST', classFeatures: [], reskinOf: ['Fighter|XPHB'] },
@@ -221,6 +238,7 @@ describe('Shared creator Source Books filter', () => {
   });
 
   it('filters features, spells and tools together while retaining selected sheet entries', async () => {
+    TestBed.inject(SourceBookFilterService).setSelection([]);
     const source = { ...DEFAULT_CONTENT_SOURCE, owner: 'source-books-test' };
     const revision: ImportRevision = { id: crypto.randomUUID(), namespace: 'development-local', source,
       sourceIdentity: sourceIdentity(source), commit: 'c'.repeat(40), adapterVersion: ADAPTER_VERSION, status: 'staging',

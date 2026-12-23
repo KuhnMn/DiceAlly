@@ -3,6 +3,9 @@ import type { ContentRecord } from '../content/content.model';
 import { isReprinted, isReskinned } from '../content/content-visibility';
 import { individualSourceBooks, matchesSourceBooks } from '../content/source-book-selection';
 
+// The revised core set includes the Monster Manual published in 2025.
+export const CORE_2024 = ['XDMG', 'XMM', 'XPHB'] as const;
+
 const STORAGE_KEY = 'ally-creator-source-books';
 const REPRINT_STORAGE_KEY = 'ally-hide-reprinted-content';
 const RESKIN_STORAGE_KEY = 'ally-hide-reskinned-content';
@@ -52,9 +55,11 @@ export class SourceBookFilterService {
 
   private readSelection(): string[] {
     try {
-      const value: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]');
-      return Array.isArray(value) && value.every(book => typeof book === 'string') ? individualSourceBooks(value).sort() : [];
-    } catch { return []; }
+      const value: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null');
+      // A saved empty array explicitly opts into all books.
+      if (Array.isArray(value) && value.every(book => typeof book === 'string')) return individualSourceBooks(value).sort();
+    } catch { /* Start with core books when storage is unavailable. */ }
+    return [...CORE_2024];
   }
 
   private readHideReprinted(): boolean {

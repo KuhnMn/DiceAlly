@@ -87,7 +87,7 @@ describe('Compendium screen', () => {
   const breakpoint = new BehaviorSubject({ matches: false, breakpoints: {} });
 
   beforeEach(async () => {
-    localStorage.removeItem('ally-creator-source-books');
+    localStorage.setItem('ally-creator-source-books', '[]');
     localStorage.removeItem('ally-hide-reprinted-content');
     localStorage.removeItem('ally-hide-reskinned-content');
     localStorage.removeItem('ally-compendium-filters-v1');

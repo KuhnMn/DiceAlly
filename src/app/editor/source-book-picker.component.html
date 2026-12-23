@@ -57,7 +57,7 @@
   </div>
 
   <footer class="source-footer">
-    <button type="button" class="secondary-button" [disabled]="!selected().length" (click)="allBooks.emit()">All Books</button>
+    <button type="button" class="secondary-button" [disabled]="!selected().length" (click)="allBooks.emit()" title="Reset to all books" aria-label="Reset to all books">Reset</button>
     <ng-content select="[source-actions]" />
     <button type="button" class="action-button done-sources" (click)="close(dialog, trigger)">Done</button>
   </footer>

@@ -24,7 +24,7 @@ async function library() {
   await cache.saveSource('development-local', source); return { revision, records };
 }
 describe('Single species editor', () => {
-  beforeEach(() => { localStorage.removeItem('ally-creator-source-books'); TestBed.configureTestingModule({ providers: [provideRouter([])] }); });
+  beforeEach(() => { localStorage.setItem('ally-creator-source-books', '[]'); TestBed.configureTestingModule({ providers: [provideRouter([])] }); });
 
   it('selects one species with separate abilities, multiple notes and use trackers that persist offline', async () => {
     const data = await library(); const fixture = TestBed.createComponent(SpeciesEditorComponent);

@@ -3,7 +3,7 @@ import { FirebaseDatabaseClient } from '../characters/sync/firebase-database-cli
 import { APP_RUNTIME_CONFIG } from '../app.tokens';
 import { AccountService } from '../auth/account.service';
 import { Theme, ThemeService } from '../services/theme.service';
-import { SourceBookFilterService } from '../editor/source-book-filter.service';
+import { CORE_2024, SourceBookFilterService } from '../editor/source-book-filter.service';
 import { AccountSetting, SettingsCache, SETTING_KEYS, SettingKey, validSetting, acknowledgeSetting } from './account-settings';
 import { GameDataSettings, installedSupplementLink, parseRulesSource, parseSupplementLink, supplementLinkKey } from '../content/game-data-settings';
 import { IndexedDbContentCache } from '../content/content-cache';
@@ -131,7 +131,7 @@ export class AccountSettingsService implements OnDestroy {
     else this.pending.set(0);
   }
   private apply() {
-    this.observed = { theme: this.cache.theme?.value ?? '"dark-mc"', sourceBooks: this.cache.sourceBooks?.value ?? '[]' };
+    this.observed = { theme: this.cache.theme?.value ?? '"dark-mc"', sourceBooks: this.cache.sourceBooks?.value ?? JSON.stringify(CORE_2024) };
     this.theme.setTheme(JSON.parse(this.observed.theme) as Theme);
     this.books.setSelection(JSON.parse(this.observed.sourceBooks) as string[]);
     this.applyGameData();

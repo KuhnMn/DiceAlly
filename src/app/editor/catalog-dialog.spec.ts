@@ -61,7 +61,7 @@ describe('Creator catalog dialogs', () => {
   });
 
   it('keeps spell multi-selection when returning to the character and reopening the catalog', async () => {
-    localStorage.removeItem('ally-creator-source-books');
+    localStorage.setItem('ally-creator-source-books', '[]');
     const cache = new IndexedDbContentCache();
     const source = { ...DEFAULT_CONTENT_SOURCE, owner: 'catalog-dialog-test' };
     const revision: ImportRevision = { id: crypto.randomUUID(), namespace: 'development-local', source,
