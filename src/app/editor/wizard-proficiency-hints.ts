@@ -1,0 +1,61 @@
+import type { ContentRecord } from '../content/content.model';
+import type { ExportedCharacter } from '../models/character.model';
+import { CUSTOM_BACKGROUND_PROFICIENCY_OWNER, deriveProficiencyGrants, ProficiencyChoice } from '../rules/proficiency-rules';
+import { capitalizeFirst } from '../text';
+import { wizardStatus } from './wizard-bookkeeping';
+import { readWizardValue, WizardState } from './wizard-prefill';
+
+// Use the same keys for detecting existing values and writing the proposal.
+export function proficiencyPath(kind: ProficiencyChoice['kind'], target: string, records: ReadonlyMap<string, ContentRecord>) {
+  const base = ['character', 'proficiencies'];
+  const record = records.get(target);
+  switch (kind) {
+    case 'save': return ['saves', target.toUpperCase()];
+    case 'skill': return [...base, 'skills', target.toUpperCase().replace(/\s+/g, '_')];
+    case 'language': return ['languages', capitalizeFirst(target)];
+    case 'tool': return [...base, 'tools', record ? `${record.name} (${record.publication})` : capitalizeFirst(target)];
+    case 'weapon':
+      if (['simple', 'martial'].includes(target)) return [...base, target + 'Weapons'];
+      return ['custom', record?.name ?? capitalizeFirst(target)];
+    case 'armor': return ['custom', record?.name ?? capitalizeFirst(target + ' armor')];
+  }
+}
+
+export function proficiencyHints(sheet: ExportedCharacter, state: WizardState, grants: ReturnType<typeof deriveProficiencyGrants>,
+  records: ReadonlyMap<string, ContentRecord>) {
+  const history = sheet.creatorWizard;
+  const baseline = new Map(history?.baseline.map(entry => [JSON.stringify(entry.path), entry]));
+  const kept = new Set(history?.protectedPaths.map(path => JSON.stringify(path)));
+  const sources = new Map<string, { owner: string; choiceId?: string }[]>();
+  const add = (kind: ProficiencyChoice['kind'], target: string, owner: string, choiceId?: string) => {
+    const key = JSON.stringify(proficiencyPath(kind, target, records));
+    const entries = sources.get(key) ?? [];
+    entries.push({ owner, choiceId });
+    sources.set(key, entries);
+  };
+  for (const grant of grants.generated) {
+    if (!grant.choiceId) add(grant.kind, grant.target, grants.owners.get(grant.origin)!);
+  }
+  // Partial multi-select answers are visible immediately, before they can be applied.
+  for (const choice of grants.choices) {
+    for (const target of state.answers[choice.id] ?? []) {
+      if (choice.candidates.includes(target)) add(choice.kind, target, choice.ownerKey, choice.id);
+    }
+  }
+  return (choice: ProficiencyChoice, value: string): string | undefined => {
+    const path = proficiencyPath(choice.kind, value, records);
+    const key = JSON.stringify(path);
+    const current = readWizardValue(sheet, path);
+    const previous = baseline.get(key);
+    const labels = new Set<string>();
+    if (current && current !== 'NONE' && (!previous || wizardStatus(previous, current, kept.has(key)) !== 'Matches wizard')) {
+      labels.add(current === 'HALF' ? 'Manual · Half' : current === 'EXPERTISE' ? 'Manual · Expertise' : 'Manual');
+    }
+    for (const source of sources.get(key) ?? []) {
+      if (source.choiceId === choice.id) continue;
+      labels.add(source.owner === CUSTOM_BACKGROUND_PROFICIENCY_OWNER ? state.customBackgroundName!.trim()
+        : records.get(source.owner)?.name ?? 'Wizard');
+    }
+    return [...labels].join(' · ') || undefined;
+  };
+}

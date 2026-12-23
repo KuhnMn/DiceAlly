@@ -27,9 +27,10 @@ import { isCompleteSelection } from '../rules/spell-choice';
 import { createFeatureEntry } from './feature-selection';
 import { applyAbilityBonuses } from '../models/ability-score-bonuses';
 import { classFeatSlots, FeatSlot, wizardFeatPicks } from './wizard-feats';
+import { proficiencyHints, proficiencyPath } from './wizard-proficiency-hints';
 import { wizardBackgroundFeats } from './wizard-background-feats';
 
-export interface WizardChoice { featHint?: string; ownerKey?: string; scope?: 'features' | 'spells' | 'species' | 'proficiencies'; id: string; label: string; count: number; searchable?: boolean; candidates: { value: string; label: string }[]; }
+export interface WizardChoice { featHint?: string; ownerKey?: string; scope?: 'features' | 'spells' | 'species' | 'proficiencies'; id: string; label: string; count: number; searchable?: boolean; candidates: { value: string; label: string; takenBy?: string }[]; }
 export interface WizardHpContribution { label: string; level: number; constitutionModifier: number; rolls: number[]; total: number; }
 export const WIZARD_SECTIONS = [
   { key: 'hp', label: 'Maximum HP' }, { key: 'dice', label: 'Hit Dice' },
@@ -341,13 +342,14 @@ export function previewClassWizard(sheet: ExportedCharacter, state: WizardState,
   const proficiencies = deriveProficiencyGrants(state.classes, { ...index, records: proficiencyRecords },
     state.answers, state.speciesKey, [], {}, sourceBooks, backgroundKey, state.customBackgroundName);
   if (state.options['proficiencies'] !== false) warnings.push(...proficiencies.diagnostics.filter(message => !message.startsWith('Select ')));
+  const hint = proficiencyHints(sheet, state, proficiencies, records);
   choices.push(...proficiencies.choices.map(choice => {
     const custom = choice.ownerKey === CUSTOM_BACKGROUND_PROFICIENCY_OWNER;
     return {
       scope: 'proficiencies' as const, ownerKey: custom ? undefined : choice.ownerKey, id: choice.id,
       label: `${custom ? state.customBackgroundName!.trim() : proficiencyRecords.get(choice.ownerKey)?.name ?? 'Character'}: ${choice.kind} proficiencies`,
       count: choice.count, searchable: custom,
-      candidates: choice.candidates.map(value => ({ value, label: records.has(value) ? `${records.get(value)!.name} (${records.get(value)!.publication})` : value })),
+      candidates: choice.candidates.map(value => ({ value, takenBy: hint(choice, value), label: records.has(value) ? `${records.get(value)!.name} (${records.get(value)!.publication})` : value })),
     };
   }));
   choices.push(...proficiencies.packages.map(choice => ({ scope: 'proficiencies' as const, ownerKey: choice.ownerKey, id: choice.id, label: `${proficiencyRecords.get(choice.ownerKey)?.name ?? 'Character'}: ${choice.kind} options`, count: 1, searchable: false,
@@ -358,20 +360,18 @@ export function previewClassWizard(sheet: ExportedCharacter, state: WizardState,
     const origin = ownerKey === CUSTOM_BACKGROUND_PROFICIENCY_OWNER ? state.customBackgroundName?.trim()
       : owner ? `${owner.name} (${owner.publication})` : undefined;
     const proficiency = (label: string, path: string[], value: unknown) => put('proficiencies', label, path, value, origin);
-    if (entry.kind === 'save') proficiency(`${entry.target.toUpperCase()} saving throw`, ['saves', entry.target.toUpperCase()], entry.target.toUpperCase());
-    else if (entry.kind === 'skill') proficiency(`${entry.target} proficiency`, ['character', 'proficiencies', 'skills', entry.target.toUpperCase().replace(/\s+/g, '_')], entry.rank === 2 ? 'EXPERTISE' : entry.rank === .5 ? 'HALF' : 'PROFICIENT');
-    else if (entry.kind === 'weapon' && ['simple', 'martial'].includes(entry.target)) proficiency(`${entry.target} weapons`, ['character', 'proficiencies', `${entry.target}Weapons`], true);
-    else if (entry.kind === 'language') proficiency(`${entry.target} language`, ['languages', capitalizeFirst(entry.target)], capitalizeFirst(entry.target));
+    const path = proficiencyPath(entry.kind, entry.target, records);
+    const label = path.at(-1)!;
+    if (entry.kind === 'save') proficiency(`${label} saving throw`, path, label);
+    else if (entry.kind === 'skill') proficiency(`${entry.target} proficiency`, path, entry.rank === 2 ? 'EXPERTISE' : entry.rank === .5 ? 'HALF' : 'PROFICIENT');
+    else if (entry.kind === 'weapon' && path[0] === 'character') proficiency(`${entry.target} weapons`, path, true);
+    else if (entry.kind === 'language') proficiency(`${entry.target} language`, path, label);
     else if (entry.kind === 'tool') {
       const record = records.get(entry.target);
-      const label = record ? `${record.name} (${record.publication})` : capitalizeFirst(entry.target);
-      proficiency(`${label} tool`, ['character', 'proficiencies', 'tools', label], record ? {
+      proficiency(`${label} tool`, path, record ? {
         contentKey: record.key, sourceIdentity: revision.sourceIdentity, revisionId: revision.id, snapshot: structuredClone(record),
       } : true);
-    } else {
-      const label = records.get(entry.target)?.name ?? capitalizeFirst(entry.kind === 'weapon' ? entry.target : `${entry.target} ${entry.kind}`);
-      proficiency(label, ['custom', label], label);
-    }
+    } else proficiency(label, path, label);
   }
   const modifiers = Object.fromEntries(DEFENSE_ABILITIES.map(({ key }) =>
     [key.slice(0, 3), Math.floor(((sheet.character?.abilityScores?.[key] ?? 10) - 10) / 2)]));

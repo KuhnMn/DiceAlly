@@ -14,7 +14,7 @@ export const CUSTOM_BACKGROUND_PROFICIENCY_OWNER = 'custom-background';
 /** Generate an origin-tagged proficiency ledger; manual entries remain separate from generated grants. */
 export function deriveProficiencyGrants(selections: ContentClassSelection[], index: ContentRulesIndex,
   answers: Readonly<Record<string, readonly string[]>> = {}, speciesKey?: string, manual: ProficiencyContribution[] = [], catalogs: ProficiencyCatalogs = {}, sourceBooks: readonly string[] = [], backgroundKey?: string, customBackgroundName?: string) {
-  const generated: ProficiencyContribution[] = []; const choices: ProficiencyChoice[] = []; const packages: ProficiencyPackageChoice[] = []; const diagnostics: string[] = [];
+  const generated: (ProficiencyContribution & { choiceId?: string })[] = []; const choices: ProficiencyChoice[] = []; const packages: ProficiencyPackageChoice[] = []; const diagnostics: string[] = [];
   const ids = new Set<string>();
   const ownerKeys = new Map<string, string>();
   // Structured tool choices refer to the installed playable tools, not description text.
@@ -27,9 +27,9 @@ export function deriveProficiencyGrants(selections: ContentClassSelection[], ind
     any: toolKeys(),
     anyArtisansTool: toolKeys('AT'), anyGamingSet: toolKeys('GS'), anyMusicalInstrument: toolKeys('INS')
   };
-  const add = (kind: ProficiencyContribution['kind'], target: string, origin: string, rank: 0.5 | 1 | 2 = 1) => {
+  const add = (kind: ProficiencyContribution['kind'], target: string, origin: string, rank: 0.5 | 1 | 2 = 1, choiceId?: string) => {
     if (!target) { diagnostics.push('Empty proficiency target.'); return; }
-    if (!generated.some(c => c.kind === kind && c.target === target && c.origin === origin && c.rank === rank)) generated.push({ kind, target, origin, rank });
+    if (!generated.some(c => c.kind === kind && c.target === target && c.origin === origin && c.rank === rank)) generated.push({ kind, target, origin, rank, ...(choiceId ? { choiceId } : {}) });
   };
   const choice = (from: unknown, count: unknown, kind: ProficiencyContribution['kind'], origin: string, path: string) => {
     if (!Array.isArray(from) || from.some(v => typeof v !== 'string' || !v) || !Number.isSafeInteger(count) || Number(count) < 1) {
@@ -49,7 +49,7 @@ export function deriveProficiencyGrants(selections: ContentClassSelection[], ind
     if (!Array.isArray(answer) || answer.length !== count || new Set(answer).size !== count || answer.some(v => !candidates.includes(v))) {
       diagnostics.push(`Select ${count} valid proficiencies: ${path}`); return;
     }
-    answer.forEach(v => add(kind, v, origin));
+    answer.forEach(v => add(kind, v, origin, 1, id));
   };
   const parseName = (value: string, kind: ProficiencyContribution['kind'], origin: string): void => {
     const tag = /^\{@item ([^{}]+)\}$/.exec(value.trim());

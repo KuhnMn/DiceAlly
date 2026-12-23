@@ -329,6 +329,30 @@ describe('Subclass-granted spell prefill', () => {
       .toEqual([['Die', 'd8'], ['Roll', '2d6 + 1']]);
   });
 
+  it('hints at manual, fixed and partial proficiency picks without marking a choice as its own duplicate', () => {
+    const f = fixture();
+    f.sheet.character!.proficiencies = { skills: { HISTORY: 'EXPERTISE', RELIGION: 'NONE' } };
+    f.state.customBackgroundName = 'Trail Guide';
+    f.state.speciesKey = 'species-test';
+    f.find('species', 'Elf').data['skillProficiencies'] = [{ perception: true }];
+    const run = (sheet = f.sheet) => previewClassWizard(sheet, f.state, f.revision, f.index);
+    const first = run();
+    const mage = first.choices.find(c => c.label === 'Mage: skill proficiencies')!;
+    const background = first.choices.find(c => c.label === 'Trail Guide: skill proficiencies')!;
+    const hint = (result: typeof first, id: string, value: string) =>
+      result.choices.find(c => c.id === id)!.candidates.find(candidate => candidate.value === value)!.takenBy;
+    expect(hint(first, mage.id, 'history')).toBe('Manual · Expertise');
+    expect(hint(first, background.id, 'religion')).toBeUndefined();
+    expect(hint(first, background.id, 'perception')).toBe('Elf');
+    f.state.answers[background.id] = ['arcana'];
+    expect(hint(run(), mage.id, 'arcana')).toBe('Trail Guide');
+    f.state.answers[background.id] = ['arcana', 'medicine'];
+    const applied = run().sheet;
+    expect(hint(run(applied), background.id, 'arcana')).toBeUndefined();
+    f.state.answers[background.id] = [];
+    expect(hint(run(applied), mage.id, 'arcana')).toBeUndefined();
+  });
+
   it('offers all 18 skills for a custom background and applies two distinct choices', () => {
     const f = fixture();
     f.state.customBackgroundName = 'Trail Guide';
@@ -1057,6 +1081,21 @@ describe('Wizard feat choices', () => {
     f.state.classes[2].level = 5;
     expect(f.run(sheet).sheet.features!.filter(e => e.featEntity)).toHaveLength(2);
   });
+  it('offers Dragonmarks for Origin picks including existing entries, excluding dark gifts', () => {
+    const f = setup();
+    f.state.customBackgroundName = 'Explorer';
+    const extra = mapContent({ feat: [{ name: 'Mark', source: 'EFA', category: 'D', entries: [] },
+      { name: 'Gift', source: 'TEST', category: 'DG', entries: [] }] }, 'marks.json').records;
+    extra.forEach(r => f.index.set(r.key, r));
+    const mark = extra.find(r => r.name === 'Mark')!;
+    const options = () => f.run().choices.find(c => c.id === 'custom-background-origin')!.candidates;
+    expect(options().map(c => c.value)).toEqual([f.feat('Alert').key, mark.key, 'manual']);
+    f.sheet.features = [createFeatureEntry(mark, f.revision, { editorId: 'old' })];
+    expect(options()[0]).toEqual({ value: 'existing:old', label: 'Link Existing · Mark (EFA)' });
+    f.state.answers['custom-background-origin'] = ['existing:old'];
+    expect(f.run().sheet.features!.filter(e => e.featEntity)).toEqual(f.sheet.features);
+  });
+
   it('reserves the species feat and keeps the background choice separate', () => {
     const f = setup();
     const species = f.find('species', 'Elf');

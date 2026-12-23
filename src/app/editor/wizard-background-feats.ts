@@ -1,6 +1,7 @@
 import { ContentRecord, entityKey, object } from '../content/content.model';
 import { characterOption } from '../content/character-option-adapter';
 import { isCompleteSelection } from '../rules/spell-choice';
+import { matchesFeatCategory } from './wizard-feats';
 import type { WizardChoice } from './class-wizard-preview';
 
 /** Background feats follow the schema's alternative packages, fixed grants and choices. */
@@ -32,7 +33,7 @@ export function wizardBackgroundFeats(background: ContentRecord, records: Readon
     if (typeof count !== 'number' || count < 1) continue;
     const categories = category?.['category'];
     const candidates = [...records.values()].filter(record => record.kind === 'feat' && !feats.has(record.key)
-      && visible(record) && (kind !== 'category' || Array.isArray(categories) && categories.includes(characterOption(record).category ?? '')));
+      && visible(record) && (kind !== 'category' || Array.isArray(categories) && matchesFeatCategory(categories, characterOption(record).category)));
     const id = `${prefix}:${position}:${kind}`;
     choices.push({ id, ownerKey: background.key, scope: 'features', label: `${background.name}: ${kind === 'category' ? 'Category feats' : 'Feats'}`, count,
       candidates: candidates.map(record => ({ value: record.key, label: `${record.name} (${record.publication})` })) });

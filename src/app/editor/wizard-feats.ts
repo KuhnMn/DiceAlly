@@ -6,6 +6,11 @@ import { wizardEditorId } from './editor-identity';
 import { featureTypeOf } from './feature-selection';
 import type { WizardState } from './wizard-prefill';
 
+// Dragonmarks can fill an Origin choice while retaining their own category.
+export function matchesFeatCategory(categories: readonly string[], category?: string | null) {
+  return categories.includes(category ?? '') || category === 'D' && categories.includes('O');
+}
+
 export interface FeatSlot {
   id: string;
   source: string;
@@ -58,10 +63,10 @@ export function wizardFeatPicks(slots: FeatSlot[], sheet: ExportedCharacter, sta
   for (const slot of slots) {
     const answer = state.answers[slot.id]?.[0];
     const boon = slot.categories.includes('EB');
-    const eligible = (category?: string | null) => !slot.categories.length || boon || slot.categories.includes(category ?? '');
+    const eligible = (category?: string | null) => !slot.categories.length || boon || matchesFeatCategory(slot.categories, category);
     const free = (key: string) => !claimed.has(key) || claimed.get(key) === slot.id;
     const existing = manual.filter(f => free('existing:' + f.editorId) && eligible(f.featEntity?.category));
-    const candidates = existing.map(f => ({ value: 'existing:' + f.editorId, label: `Use existing · ${f.name} (${f.source})` }));
+    const candidates = existing.map(f => ({ value: 'existing:' + f.editorId, label: `Link Existing · ${f.name} (${f.source})` }));
     const saved = answer && records.get(answer);
     const hidden = saved && saved.kind === 'feat' && !catalog.includes(saved);
     const available = hidden ? [saved, ...catalog] : catalog;
@@ -71,7 +76,7 @@ export function wizardFeatPicks(slots: FeatSlot[], sheet: ExportedCharacter, sta
     if (boon) options.sort((a,b) => Number(categories.get(b.key) === 'EB') - Number(categories.get(a.key) === 'EB'));
     candidates.push(...options.map(r => ({ value: r.key, label: `${r.name} (${r.publication})` })));
     candidates.push({ value: 'manual', label: 'Already handled manually' });
-    const hint = slot.custom ? 'Choose one Origin feat.' : boon ? 'Epic Boons appear first. Check prerequisites for your choice.'
+    const hint = slot.custom ? 'Choose an Origin feat or a Dragonmark if your campaign allows it.' : boon ? 'Epic Boons appear first. Check prerequisites for your choice.'
       : 'Choose a feat you qualify for. Configure stat bonuses in Basic Info.';
     choices.push({ id: slot.id, label: slot.label, scope: 'features', count: 1, candidates,
       featHint: candidates.length === 1 ? 'No matching feats. Check source books or finish manually.' : hint });
