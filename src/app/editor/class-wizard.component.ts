@@ -21,7 +21,7 @@ import { SourceBookFilterService } from './source-book-filter.service';
 import { WizardClass, WizardState } from './wizard-prefill';
 import { WIZARD_SECTIONS, WizardChoice, WizardHpContribution, matchesSubclass, previewClassWizard } from './class-wizard-preview';
 import { applyAbilityBonuses } from '../models/ability-score-bonuses';
-import { CharacterHelpersService } from '../sheet/character-helpers.service';
+import { AbilityScoreGridComponent } from './ability-score-grid.component';
 import { DEFENSE_ABILITIES, validateBasicInfo } from './basic-info';
 import { SearchableSelectComponent, SelectOption } from './searchable-select.component';
 import { activeContentRevision } from './active-content-revision';
@@ -30,7 +30,7 @@ import { seedResourceImports } from './wizard-resources';
 
 @Component({
   selector: 'app-class-wizard',
-  imports: [NgTemplateOutlet, WizardResourcesComponent, InfoButtonComponent, UiIconComponent, FormsModule, RouterLink, CatalogDialogComponent, SourceBookFilterComponent, SearchableSelectComponent, CapitalizeFirstPipe],
+  imports: [AbilityScoreGridComponent, NgTemplateOutlet, WizardResourcesComponent, InfoButtonComponent, UiIconComponent, FormsModule, RouterLink, CatalogDialogComponent, SourceBookFilterComponent, SearchableSelectComponent, CapitalizeFirstPipe],
   templateUrl: './class-wizard.component.html',
   styleUrls: ['./editor.css', './editor-spell-filters.css'],
 })
@@ -128,7 +128,6 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
   state: WizardState = { revisionId: '', classes: [], answers: {}, options: {}, baseline: [], protectedPaths: [] };
   readonly steps = ['Base Stats', 'Classes & Species', 'Choices', 'Review'];
   readonly abilities = DEFENSE_ABILITIES;
-  private readonly helpers = inject(CharacterHelpersService);
   private readonly scoreEdits = signal<AbilityScores>({});
   readonly originalScores = computed(() => {
     const sheet = this.sheet();
@@ -152,7 +151,6 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
   setScore(key: keyof AbilityScores, value: number | null) {
     this.scoreEdits.update(edits => ({ ...edits, [key]: value ?? undefined }));
   }
-  modifier(value?: number) { return this.helpers.formatSigned(this.helpers.modifierNumber(value)); }
 
   private readonly currentStage = signal(0);
   get stage() { return this.currentStage(); }

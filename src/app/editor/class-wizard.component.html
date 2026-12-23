@@ -34,24 +34,9 @@
           Automatic bonuses are off. Enter your scores including any manual bonuses.
         }
       </p>
-      <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
-        @for (ability of abilities; track ability.key) {
-          @let value = scores()[ability.key];
-          @let total = effectiveScores()[ability.key];
-          <label class="min-w-0 rounded-lg border border-outline-variant bg-surface-container p-2.5">
-            <span class="block text-sm font-semibold">{{ ability.label }}</span>
-            <input class="editor-input my-1 text-center" type="number" inputmode="numeric" min="0" step="1" required
-              [name]="'wizard-base-' + ability.key" [attr.aria-label]="ability.label" [attr.aria-invalid]="!validScore(value)"
-              [ngModel]="value" (ngModelChange)="setScore(ability.key, $event)" />
-            <span class="block text-xs text-on-surface-variant">
-              @if (validScore(value)) {
-                @if (total !== value) { Total {{ total }} · }
-                Modifier <strong class="text-primary">{{ modifier(total) }}</strong>
-              } @else { <span class="text-error">Whole number, 0 or higher</span> }
-            </span>
-          </label>
-        }
-      </div>
+      <app-ability-score-grid prefix="wizard-base-" [scores]="scores()"
+        [totals]="sheet().abilityBonuses?.enabled ? effectiveScores() : undefined"
+        (edited)="setScore($event.key, $event.value)" />
       <p class="mt-3 text-xs text-on-surface-variant">Constitution affects HP at every level. Your character stays unchanged until you apply the review.</p>
     } @else if (stage === 1) {
       <p data-wizard-stage tabindex="-1" class="mb-3 text-sm text-on-surface-variant">Choose the classes and levels you want after setup or leveling. Nothing changes until you apply the review to your draft.</p>
