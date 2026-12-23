@@ -18,17 +18,27 @@ describe('Wizard background feat grants', () => {
     expect(result.warnings).toEqual([expect.stringContaining('missing|xphb')]);
   });
 
-  it('requires an explicit alternative package and validates category choices', () => {
+  it('requires an explicit package and suggests its categories without excluding other feats', () => {
     const background = record('background', 'Scholar', { feats: [{ 'alert|xphb': true }, { anyFromCategory: { category: ['O'] } }] });
     const initial = wizardBackgroundFeats(background, records, {}, () => true);
     expect(initial.feats).toEqual([]);
     const answers: Record<string, string[]> = { [initial.choices[0].id]: ['1'] };
     const choice = wizardBackgroundFeats(background, records, answers, () => true).choices[1];
-    expect(choice.candidates.map(candidate => candidate.value)).toEqual([alert.key, skilled.key]);
+    expect(choice.candidates.map(candidate => candidate.value)).toEqual([alert.key, skilled.key, general.key]);
     answers[choice.id] = [general.key];
-    expect(wizardBackgroundFeats(background, records, answers, () => true).feats).toEqual([]);
+    expect(wizardBackgroundFeats(background, records, answers, () => true).feats).toEqual([general]);
     answers[choice.id] = [skilled.key];
     expect(wizardBackgroundFeats(background, records, answers, () => true).feats).toEqual([skilled]);
+  });
+
+  it('puts Origin and Dragonmark first for unrestricted backgrounds and preserves multi-select counts', () => {
+    const background = record('background', 'Scout', { feats: [{ any: 2 }] });
+    const mark = record('feat', 'Zephyr', { category: 'D' });
+    const library = new Map(records).set(mark.key, mark);
+    const [choice] = wizardBackgroundFeats(background, library, {}, () => true).choices;
+    expect(choice.candidates.map(c => c.value)).toEqual([alert.key, skilled.key, mark.key, general.key]);
+    const result = wizardBackgroundFeats(background, library, { [choice.id]: [mark.key, general.key] }, () => true);
+    expect(result.feats).toEqual([mark, general]);
   });
 
   it('enforces the count for open choices and respects catalog filters', () => {

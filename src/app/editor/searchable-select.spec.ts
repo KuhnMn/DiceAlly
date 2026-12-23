@@ -2,6 +2,17 @@ import { TestBed } from '@angular/core/testing';
 import { SearchableSelectComponent } from './searchable-select.component';
 
 describe('Shared searchable dropdown', () => {
+  it('keeps recommendations first among matching results without hiding other matches', () => {
+    const fixture = TestBed.createComponent(SearchableSelectComponent);
+    fixture.componentRef.setInput('options', [
+      { value: 'mark', label: 'Mark of Storm', suggested: true },
+      { value: 'other', label: 'Storm' },
+      { value: 'origin', label: 'Alert', suggested: true },
+    ]);
+    fixture.componentInstance.search = 'storm';
+    expect(fixture.componentInstance.filtered.map(option => option.value)).toEqual(['mark', 'other']);
+  });
+
   it('searches inside the popup, skips disabled options and restores trigger focus after selection', async () => {
     const fixture = TestBed.createComponent(SearchableSelectComponent);
     fixture.componentRef.setInput('options', [

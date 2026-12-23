@@ -183,14 +183,14 @@
       <div class="space-y-3">@for (choice of proposal()?.choices ?? []; track choice.id; let position = $index) {
         <section [attr.data-choice-id]="choice.id" tabindex="-1" class="rounded-lg border-2 border-outline-variant bg-surface-container p-3 focus-visible:outline-2 focus-visible:outline-primary">
           <div class="flex flex-wrap justify-between gap-2 text-sm mb-2"><h3 class="font-semibold capitalize">{{ choice.label }}</h3><span class="text-xs" [class.text-primary]="choiceComplete(choice)" [class.text-on-surface-variant]="!choiceComplete(choice)">@if (choiceComplete(choice)) { Finished &middot; }{{ state.answers[choice.id]?.length ?? 0 }} / {{ choice.count }}</span></div>
-          @if (choice.featHint) {
-            <p class="mb-2 text-xs text-on-surface-variant">{{ choice.featHint }}</p>
+          @if (choice.featHint) { <p class="mb-2 text-xs text-on-surface-variant">{{ choice.featHint }}</p> }
+          @if (choice.featHint && choice.count === 1) {
             <app-searchable-select [label]="choice.label" [options]="featOptions(choice)" [value]="state.answers[choice.id]?.[0] ?? ''" (selected)="selectFeat(choice, $event)" />
           } @else {
           @if (choiceSource(choice)) { <p class="mb-2 text-xs text-on-surface-variant">From: {{ choiceSource(choice) }}</p> }
           @if (choice.searchable !== false && choice.candidates.length > 12) { <input class="editor-input mb-2" [name]="'wizard-choice-search-' + position" [(ngModel)]="choiceSearch[choice.id]" placeholder="Search options…" [attr.aria-label]="'Search ' + choice.label" /> }
           <div class="flex flex-wrap gap-1 max-h-48 overflow-y-auto">@for (candidate of choices(choice); track candidate.value) {
-            <button type="button" class="spell-filter-chip text-left" [class.spell-filter-active]="state.answers[choice.id]?.includes(candidate.value)" [attr.aria-pressed]="!!state.answers[choice.id]?.includes(candidate.value)" [disabled]="choice.count > 1 && (state.answers[choice.id]?.length ?? 0) >= choice.count && !state.answers[choice.id]?.includes(candidate.value)" (click)="toggleChoice(choice, candidate.value)">{{ candidate.label | capitalizeFirst }}@if (candidate.takenBy) {
+            <button type="button" class="spell-filter-chip text-left" [class.spell-filter-active]="state.answers[choice.id]?.includes(candidate.value)" [attr.aria-pressed]="!!state.answers[choice.id]?.includes(candidate.value)" [disabled]="choice.count > 1 && (state.answers[choice.id]?.length ?? 0) >= choice.count && !state.answers[choice.id]?.includes(candidate.value)" (click)="toggleChoice(choice, candidate.value)">@if (candidate.suggested) { <app-ui-icon name="sparkles" /><span class="sr-only">Suggested </span> }{{ candidate.label | capitalizeFirst }}@if (candidate.takenBy) {
               <span class="ml-1 inline-block max-w-full break-words rounded bg-current/10 px-1.5 py-0.5 text-[0.6875rem] font-normal"><span class="sr-only">Already proficient via </span>{{ candidate.takenBy }}</span>
             }</button>
           } @empty { <p class="text-xs text-on-surface-variant">No matching options. You can finish this selection manually.</p> }</div>

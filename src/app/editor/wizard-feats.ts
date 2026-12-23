@@ -3,12 +3,20 @@ import { ContentRecord, normalize, object } from '../content/content.model';
 import { ExportedCharacter } from '../models/character.model';
 import type { WizardChoice } from './class-wizard-preview';
 import { wizardEditorId } from './editor-identity';
-import { featureTypeOf } from './feature-selection';
+import { suggestedFirst } from '../search-ranking';
+import { featureCategoryLabel, featureTypeOf } from './feature-selection';
 import type { WizardState } from './wizard-prefill';
 
-// Dragonmarks can fill an Origin choice while retaining their own category.
+// Categories rank suggestions. They never restrict a feat choice.
 export function matchesFeatCategory(categories: readonly string[], category?: string | null) {
   return categories.includes(category ?? '') || category === 'D' && categories.includes('O');
+}
+
+export function featSuggestionHint(categories: readonly string[]) {
+  const suggested = new Set(categories);
+  if (suggested.has('O')) suggested.add('D');
+  const labels = [...suggested].map(featureCategoryLabel);
+  return (labels.length ? labels.join(' and ') + ' first. ' : '') + 'Check prerequisites for your choice.';
 }
 
 export interface FeatSlot {
@@ -41,7 +49,7 @@ export function classFeatSlots(owner: ContentRecord, selectionId: string, level:
     }
   }
   // Many imports omit ASIs from featProgression but include the actual granted feature.
-  for (const at of improvements) add(at, 'Ability Score Improvement', [], 0);
+  for (const at of improvements) add(at, 'Ability Score Improvement', ['G'], 0);
   return slots.sort((a, b) => a.level! - b.level!);
 }
 
@@ -62,22 +70,21 @@ export function wizardFeatPicks(slots: FeatSlot[], sheet: ExportedCharacter, sta
   }
   for (const slot of slots) {
     const answer = state.answers[slot.id]?.[0];
-    const boon = slot.categories.includes('EB');
-    const eligible = (category?: string | null) => !slot.categories.length || boon || matchesFeatCategory(slot.categories, category);
     const free = (key: string) => !claimed.has(key) || claimed.get(key) === slot.id;
-    const existing = manual.filter(f => free('existing:' + f.editorId) && eligible(f.featEntity?.category));
-    const candidates = existing.map(f => ({ value: 'existing:' + f.editorId, label: `Link Existing · ${f.name} (${f.source})` }));
+    const existing = manual.filter(f => free('existing:' + f.editorId));
+    const candidates = existing.map(f => ({ value: 'existing:' + f.editorId, label: `Link Existing · ${f.name} (${f.source})`,
+      suggested: matchesFeatCategory(slot.categories, f.featEntity?.category) }));
     const saved = answer && records.get(answer);
     const hidden = saved && saved.kind === 'feat' && !catalog.includes(saved);
     const available = hidden ? [saved, ...catalog] : catalog;
     if (hidden) categories.set(saved.key, characterOption(saved).category);
-    const options = available.filter(r => eligible(categories.get(r.key)) && (r.data['repeatable'] === true ||
-      (free(r.key) && !reserved.has(r.key) && !manual.some(f => f.contentReference?.key === r.key || f.name === r.name && f.source === r.publication))));
-    if (boon) options.sort((a,b) => Number(categories.get(b.key) === 'EB') - Number(categories.get(a.key) === 'EB'));
-    candidates.push(...options.map(r => ({ value: r.key, label: `${r.name} (${r.publication})` })));
-    candidates.push({ value: 'manual', label: 'Already handled manually' });
-    const hint = slot.custom ? 'Choose an Origin feat or a Dragonmark if your campaign allows it.' : boon ? 'Epic Boons appear first. Check prerequisites for your choice.'
-      : 'Choose a feat you qualify for.';
+    const options = available.filter(r => r.data['repeatable'] === true ||
+      (free(r.key) && !reserved.has(r.key) && !manual.some(f => f.contentReference?.key === r.key || f.name === r.name && f.source === r.publication)));
+    candidates.push(...options.map(r => ({ value: r.key, label: `${r.name} (${r.publication})`,
+      suggested: matchesFeatCategory(slot.categories, categories.get(r.key)) })));
+    candidates.sort(suggestedFirst);
+    candidates.push({ value: 'manual', label: 'Already handled manually', suggested: false });
+    const hint = featSuggestionHint(slot.categories);
     choices.push({ id: slot.id, label: slot.label, scope: 'features', count: 1, candidates,
       featHint: candidates.length === 1 ? 'No matching feats. Check source books or finish manually.' : hint });
     const linked = existing.find(f => 'existing:' + f.editorId === answer);

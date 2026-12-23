@@ -1,11 +1,11 @@
-import { rankSearchResults } from '../search-ranking';
+import { rankSearchResults, suggestedFirst } from '../search-ranking';
 import { UiIconComponent } from '../ui-icon.component';
 import { Component, ElementRef, ViewChild, input, output } from '@angular/core';
 import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { FormsModule } from '@angular/forms';
 
-export interface SelectOption { value: string; label: string; disabled?: boolean; }
+export interface SelectOption { value: string; label: string; disabled?: boolean; suggested?: boolean; }
 
 /** A single selection with its search inside the dropdown window. */
 @Component({
@@ -33,7 +33,9 @@ export interface SelectOption { value: string; label: string; disabled?: boolean
               <button type="button" role="option" [attr.data-value]="option.value" [attr.aria-selected]="value() === option.value"
                 [disabled]="option.disabled" [class.bg-secondary-container]="value() === option.value"
                 class="block w-full rounded px-2 py-1.5 text-left text-sm whitespace-normal break-words hover:bg-secondary-container focus:bg-secondary-container"
-                (click)="choose(option.value)">{{ option.label }}</button>
+                (click)="choose(option.value)">{{ option.label }}
+                  @if (option.suggested) { <span class="ml-1 text-xs text-primary">Suggested</span> }
+              </button>
             } @empty { <p class="p-2 text-xs text-on-surface-variant">No matching options.</p> }
           </div>
         </div>
@@ -62,7 +64,10 @@ export class SearchableSelectComponent {
   get selectedLabel() { return this.options().find(option => option.value === this.value())?.label ?? this.placeholder(); }
   get filtered() {
     const query = this.search.trim().toLowerCase();
-    return rankSearchResults(this.options().filter(option => option.label.toLowerCase().includes(query)), query, option => option.label);
+    const matches = this.options().filter(option => option.label.toLowerCase().includes(query));
+    if (!query) return matches;
+    const ranked = rankSearchResults(matches, query, option => option.label);
+    return ranked.some(option => option.suggested) ? ranked.sort(suggestedFirst) : ranked;
   }
   toggle() {
     this.open = !this.open;

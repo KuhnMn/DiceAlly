@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { spellRecordClasses } from '../content/spell-adapter';
 import { subclassChoices } from '../content/class-compatibility';
-import { rankSearchResults } from '../search-ranking';
+import { rankSearchResults, suggestedFirst } from '../search-ranking';
 import { UiIconComponent } from '../ui-icon.component';
 import { InfoButtonComponent } from '../info-button.component';
 import { groupWizardReview, REVIEW_ACTION_LABELS, wizardReviewValues } from './wizard-review';
@@ -356,11 +356,12 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
   }
   choices(choice: WizardChoice) {
     const query = choice.searchable === false ? '' : normalize(this.choiceSearch[choice.id] ?? '');
-    return rankSearchResults(choice.candidates.filter(candidate => {
+    const matches = rankSearchResults(choice.candidates.filter(candidate => {
       const selected = this.state.answers[choice.id]?.includes(candidate.value);
       const record = this.records.get(candidate.value);
       return (selected || !record || this.sourceBooks.isVisible(record)) && (selected || normalize(candidate.label).includes(query));
     }), query, candidate => candidate.label);
+    return query && choice.featHint ? matches.sort(suggestedFirst) : matches;
   }
   friendlyMessage(message: string) {
     if (message.includes('Missing qualified feature')) return 'A selected class feature is missing from this import. Refresh your content or select another class version.';

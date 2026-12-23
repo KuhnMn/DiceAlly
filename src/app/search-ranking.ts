@@ -17,3 +17,8 @@ export function compareSearchMatches(left: string, right: string, search: string
 export function rankSearchResults<T>(entries: readonly T[], search: string, label: (entry: T) => string): T[] {
   return [...entries].sort((a, b) => compareSearchMatches(label(a), label(b), search));
 }
+
+/** Stable priority within a filtered list. Name relevance breaks ties within each group. */
+export function suggestedFirst(a: { suggested?: boolean }, b: { suggested?: boolean }): number {
+  return Number(!!b.suggested) - Number(!!a.suggested);
+}

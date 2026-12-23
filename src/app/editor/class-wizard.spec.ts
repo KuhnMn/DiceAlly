@@ -1266,7 +1266,8 @@ describe('Wizard feat choices', () => {
     const slots = f.run().choices.filter(c => c.featHint);
     expect(slots.map(c => c.label)).toEqual(['Hero (XPHB) · Level 1 · Fighting Style',
       'Hero (XPHB) · Level 3 · Ability Score Improvement', 'Hero (XPHB) · Level 6 · Ability Score Improvement']);
-    expect(slots[0].candidates.map(c => c.value)).toEqual([f.feat('Defense').key, 'manual']);
+    expect(slots[0].candidates.map(c => c.value)).toEqual([f.feat('Defense').key, f.feat('Ability Score Improvement').key, f.feat('Alert').key, 'manual']);
+    expect(slots[1].candidates[0].value).toBe(f.feat('Ability Score Improvement').key);
     for (const [i, slot] of slots.entries()) f.state.answers[slot.id] = [f.feat(i ? 'Ability Score Improvement' : 'Defense').key];
     const sheet = f.run().sheet;
     validateBasicInfo(sheet);
@@ -1280,7 +1281,7 @@ describe('Wizard feat choices', () => {
     f.state.classes[2].level = 5;
     expect(f.run(sheet).sheet.features!.filter(e => e.featEntity)).toHaveLength(2);
   });
-  it('offers Dragonmarks for Origin picks including existing entries, excluding dark gifts', () => {
+  it('suggests Origin and Dragonmark first and accepts other categories on custom backgrounds', () => {
     const f = setup();
     f.state.customBackgroundName = 'Explorer';
     const extra = mapContent({ feat: [{ name: 'Mark', source: 'EFA', category: 'D', entries: [] },
@@ -1288,11 +1289,28 @@ describe('Wizard feat choices', () => {
     extra.forEach(r => f.index.set(r.key, r));
     const mark = extra.find(r => r.name === 'Mark')!;
     const options = () => f.run().choices.find(c => c.id === 'custom-background-origin')!.candidates;
-    expect(options().map(c => c.value)).toEqual([f.feat('Alert').key, mark.key, 'manual']);
+    expect(options().filter(c => c.suggested).map(c => c.value)).toEqual([f.feat('Alert').key, mark.key]);
+    const gift = extra.find(r => r.name === 'Gift')!;
+    expect(options().map(c => c.value)).toContain(gift.key);
+    f.state.answers['custom-background-origin'] = [gift.key];
+    expect(f.run().sheet.features!.some(e => e.contentReference?.key === gift.key)).toBe(true);
     f.sheet.features = [createFeatureEntry(mark, f.revision, { editorId: 'old' })];
-    expect(options()[0]).toEqual({ value: 'existing:old', label: 'Link Existing · Mark (EFA)' });
+    expect(options()[0]).toEqual({ value: 'existing:old', label: 'Link Existing · Mark (EFA)', suggested: true });
     f.state.answers['custom-background-origin'] = ['existing:old'];
     expect(f.run().sheet.features!.filter(e => e.featEntity)).toEqual(f.sheet.features);
+  });
+
+  it('permits a non-suggested feat and an existing link outside the class category', () => {
+    const f = setup();
+    const slot = f.run().choices.find(c => c.label.includes('Fighting Style'))!;
+    f.state.answers[slot.id] = [f.feat('Alert').key];
+    expect(f.run().sheet.features!.some(e => e.featEntity?.name === 'Alert')).toBe(true);
+    f.sheet.features = [createFeatureEntry(f.feat('Alert'), f.revision, { editorId: 'old' })];
+    f.state.answers[slot.id] = ['existing:old'];
+    const result = f.run();
+    expect(result.choices.find(c => c.id === slot.id)!.candidates[0].value).toBe(f.feat('Defense').key);
+    expect(result.sheet.creatorWizard!.featChoices!.find(c => c.id === slot.id)?.featureId).toBe('old');
+    expect(result.sheet.features!.filter(e => e.featEntity)).toHaveLength(1);
   });
 
   it('reserves the species feat and keeps the background choice separate', () => {
@@ -1305,13 +1323,15 @@ describe('Wizard feat choices', () => {
     f.state.answers[slot.id] = [f.feat('Alert').key];
     const result = f.run();
     expect(result.sheet.features!.find(e => e.featEntity)?.featureSourceName).toBe('Elf (TEST)');
-    expect(result.unresolved.find(c => c.id === 'custom-background-origin')!.candidates.map(c => c.value)).toEqual(['manual']);
+    const available = result.unresolved.find(c => c.id === 'custom-background-origin')!.candidates.map(c => c.value);
+    expect(available).not.toContain(f.feat('Alert').key);
+    expect(available).toContain(f.feat('Defense').key);
   });
   it('tracks a deferred Origin pick, reuses a manual feat and detects its removal', () => {
     const f = setup(); f.state.classes = []; f.state.customBackgroundName = 'Explorer';
     const pending = f.run();
     const slot = pending.unresolved.find(c => c.featHint)!;
-    expect(slot.candidates.map(c => c.value)).toEqual([f.feat('Alert').key, 'manual']);
+    expect(slot.candidates.map(c => c.value)).toEqual([f.feat('Alert').key, f.feat('Ability Score Improvement').key, f.feat('Defense').key, 'manual']);
     const review = (sheet: typeof f.sheet) => creatorReview(sheet)[0].items.find(i => i.id === 'feats');
     expect(review(pending.sheet)?.detail).toContain('Explorer');
     f.state.answers[slot.id] = [f.feat('Alert').key];

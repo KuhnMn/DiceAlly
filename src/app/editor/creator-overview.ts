@@ -24,7 +24,7 @@ export const PAGE_GUIDE: Record<EditorPage, { short: string; icon: string; edit:
   },
   'Species & Features': {
     short: 'Features', icon: 'sparkles', edit: 'Choose a species, then browse the feature types. Open an entry to add trackers, notes or a combat shortcut.',
-    wizard: 'The wizard can prefill species and features. Check any remaining choices and set up stat bonuses in Basic Info.'
+    wizard: 'The wizard can prefill species and features. Set stat bonuses in Choices or adjust them later in Basic Info.'
   },
   'Spells': {
     short: 'Spells', icon: 'book', edit: 'Add spells to your list, then prepare them from Available spells. Use the spellbook control for sources with a spellbook.',
@@ -97,7 +97,7 @@ export function creatorReview(sheet: ExportedCharacter) {
   const background = sheet.background;
   if (background?.name.trim() && !background.contentReference && !sheet.creatorWizard?.featChoices?.some(choice => choice.custom)
     && !sheet.features?.some(f => f.featEntity && f.featureSourceName === background.name)) {
-    pending.push(background.name + ' · Origin feat');
+    pending.push(background.name + ' · Feat');
   }
   if (pending.length) checks.push({ id: 'feats', page: 'Species & Features', wizard: true,
     label: 'Feat choices · ' + pending.length + ' open', detail: pending.join(', ') + '. Open Class Wizard to review.' });

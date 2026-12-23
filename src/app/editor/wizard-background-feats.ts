@@ -1,7 +1,8 @@
 import { ContentRecord, entityKey, object } from '../content/content.model';
 import { characterOption } from '../content/character-option-adapter';
 import { isCompleteSelection } from '../rules/spell-choice';
-import { matchesFeatCategory } from './wizard-feats';
+import { suggestedFirst } from '../search-ranking';
+import { featSuggestionHint, matchesFeatCategory } from './wizard-feats';
 import type { WizardChoice } from './class-wizard-preview';
 
 /** Background feats follow the schema's alternative packages, fixed grants and choices. */
@@ -31,13 +32,18 @@ export function wizardBackgroundFeats(background: ContentRecord, records: Readon
   const category = object(grant['anyFromCategory']);
   for (const [kind, count] of [['any', grant['any']], ['category', category?.['count'] ?? (category ? 1 : undefined)]] as const) {
     if (typeof count !== 'number' || count < 1) continue;
-    const categories = category?.['category'];
-    const candidates = [...records.values()].filter(record => record.kind === 'feat' && !feats.has(record.key)
-      && visible(record) && (kind !== 'category' || Array.isArray(categories) && matchesFeatCategory(categories, characterOption(record).category)));
+    const declared = category?.['category'];
+    const categories = kind === 'category' && Array.isArray(declared) && declared.length
+      ? declared.filter((value): value is string => typeof value === 'string')
+      : background.kind === 'background' ? ['O'] : [];
+    const candidates = [...records.values()].filter(record => record.kind === 'feat' && !feats.has(record.key) && visible(record))
+      .map(record => ({ value: record.key, label: `${record.name} (${record.publication})`,
+        suggested: matchesFeatCategory(categories, characterOption(record).category) }))
+      .sort((a, b) => suggestedFirst(a, b) || a.label.localeCompare(b.label));
     const id = `${prefix}:${position}:${kind}`;
-    choices.push({ id, ownerKey: background.key, scope: 'features', label: `${background.name}: ${kind === 'category' ? 'Category feats' : 'Feats'}`, count,
-      candidates: candidates.map(record => ({ value: record.key, label: `${record.name} (${record.publication})` })) });
-    if (isCompleteSelection(answers[id] ?? [], count, candidates.map(record => record.key))) {
+    choices.push({ id, ownerKey: background.key, scope: 'features', label: `${background.name}: ${count === 1 ? 'Feat' : 'Feats'}`, count,
+      featHint: featSuggestionHint(categories), candidates });
+    if (isCompleteSelection(answers[id] ?? [], count, candidates.map(candidate => candidate.value))) {
       for (const key of answers[id]) feats.set(key, records.get(key)!);
     }
   }

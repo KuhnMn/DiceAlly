@@ -31,7 +31,7 @@ import { classFeatSlots, FeatSlot, wizardFeatPicks } from './wizard-feats';
 import { proficiencyHints, proficiencyPath } from './wizard-proficiency-hints';
 import { wizardBackgroundFeats } from './wizard-background-feats';
 
-export interface WizardChoice { featHint?: string; ownerKey?: string; scope?: 'features' | 'spells' | 'species' | 'proficiencies'; id: string; label: string; count: number; searchable?: boolean; candidates: { value: string; label: string; takenBy?: string }[]; }
+export interface WizardChoice { featHint?: string; ownerKey?: string; scope?: 'features' | 'spells' | 'species' | 'proficiencies'; id: string; label: string; count: number; searchable?: boolean; candidates: { value: string; label: string; takenBy?: string; suggested?: boolean }[]; }
 export interface WizardHpContribution { label: string; level: number; constitutionModifier: number; extraHpPerLevel: number; rolls: number[]; total: number; }
 export const WIZARD_SECTIONS = [
   { key: 'hp', label: 'Maximum HP' }, { key: 'dice', label: 'Hit Dice' },
@@ -319,7 +319,7 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
     const name = source(wizardEditorId('background-source', revision.sourceIdentity, background?.key ?? normalize(backgroundName)), backgroundName, { isGeneralFeatureSource: true }, 'features');
     if (background?.kind === 'background') grantFeats(background, name);
     else if (!backgroundKey) featSlots.push({ id: 'custom-background-origin', source: name, categories: ['O'],
-      label: backgroundName + ' · Origin feat', custom: true });
+      label: backgroundName + ' · Feat', custom: true });
   }
   if (state.options['features'] !== false) {
     for (const selection of state.classes) {
