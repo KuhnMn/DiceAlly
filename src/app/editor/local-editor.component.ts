@@ -133,7 +133,8 @@ export class LocalEditorComponent implements OnInit {
   page = 0;
   sheet = emptyBasicCharacter();
   version = 0;
-  wizardOpen = false;
+  // Navigation info is transient, so reloading the editor won't reopen the wizard.
+  wizardOpen = this.router.currentNavigation()?.extras.info === 'guided-setup';
   readonly wizardAppliedMessage = 'Wizard prefill applied. Save when ready.';
   applyWizard(sheet: ExportedCharacter) {
     if (this.editingBlocked()) return;

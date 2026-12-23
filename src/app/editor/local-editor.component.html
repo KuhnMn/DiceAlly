@@ -19,7 +19,7 @@
     </div>
     <div class="flex flex-wrap items-center gap-2 w-full">
       <button type="button" class="secondary-button justify-center !min-h-10 !px-3 !text-sm" [disabled]="busy() || editingBlocked()" (click)="refreshDescriptions()" title="Update saved descriptions and reference details from the installed content library">
-        @if (refreshingDescriptions()) { Refreshing… } @else { <span>Refresh<span class="max-[365px]:sr-only"> Descriptions</span></span> }
+        @if (refreshingDescriptions()) { Refreshing… } @else { <span>Refresh<span class="max-[439px]:sr-only"> Descriptions</span></span> }
       </button>
       <button type="button" class="ml-auto hidden min-h-10 items-center gap-2 rounded-lg px-3 text-sm font-semibold text-primary hover:bg-surface-container lg:inline-flex"
         aria-haspopup="dialog" title="Character overview · Pages, Values and Review" [disabled]="busy()" (click)="overview = 'Pages'">
@@ -27,7 +27,7 @@
       </button>
       <button type="button" class="action-button wizard-button max-lg:ml-auto justify-center !min-h-10 !px-3 !text-sm" [disabled]="busy() || editingBlocked()" aria-haspopup="dialog" title="Class Wizard" aria-label="Class Wizard" (click)="wizardOpen = true">
         <app-ui-icon name="wand" class="text-lg" />
-        <span class="sr-only sm:not-sr-only">Class Wizard</span>
+        <span><span class="hidden sm:inline">Class </span>Wizard</span>
       </button>
       <button type="submit" form="basic-info" [disabled]="busy() || editingBlocked()" title="Save character" class="action-button inline-flex items-center gap-2 justify-center !min-h-10 !px-3 !text-sm"><app-ui-icon [name]="busy() ? 'loader' : 'save'" [class.animate-spin]="busy()" /><span class="sr-only sm:not-sr-only">{{ refreshingDescriptions() ? 'Refreshing…' : busy() ? 'Saving…' : 'Save' }}</span></button>
       <button type="button" class="action-button inline-flex items-center gap-2 justify-center !min-h-10 !px-3 !text-sm" [disabled]="busy() || editingBlocked()" title="Save and view sheet" (click)="viewSheet()"><app-ui-icon name="right" /><span class="sr-only sm:not-sr-only">Save &amp; View</span></button>

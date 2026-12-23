@@ -14,13 +14,14 @@ import { CharacterSharingService, SharePreview } from '../characters/character-s
 
 import { ThemePickerComponent } from '../theme-picker.component';
 import { ExportOptionsModalComponent } from './export-options-modal.component';
+import { CatalogDialogComponent } from '../editor/catalog-dialog.component';
 import { RemoveEntryDialogComponent } from '../editor/remove-entry-dialog.component';
 import { LibraryNavigationComponent } from '../library-navigation.component';
 import { hasOpenedTutorial } from '../tutorial/tutorial-visit';
 
 @Component({
   selector: 'app-import',
-  imports: [ThemePickerComponent, LibraryNavigationComponent, UiIconComponent, CommonModule, FormsModule, RouterLink, ExportOptionsModalComponent, RemoveEntryDialogComponent],
+  imports: [CatalogDialogComponent, ThemePickerComponent, LibraryNavigationComponent, UiIconComponent, CommonModule, FormsModule, RouterLink, ExportOptionsModalComponent, RemoveEntryDialogComponent],
   template: `
     <app-library-navigation />
     <main class="home-screen max-w-[1000px] mx-auto mb-8 p-4">
@@ -55,7 +56,7 @@ import { hasOpenedTutorial } from '../tutorial/tutorial-visit';
               @if (creatorAvailable || tutorialOpened) {
                 <nav aria-label="Character library actions" class="flex flex-wrap gap-2 mb-4">
                   @if (creatorAvailable) {
-                    <a routerLink="/characters/new" class="px-4 py-2 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:opacity-90 transition-opacity">Create Character</a>
+                    <button type="button" aria-haspopup="dialog" (click)="choosingSetup.set(true)" class="px-4 py-2 rounded-lg bg-primary text-on-primary text-sm font-semibold hover:opacity-90 transition-opacity">Create Character</button>
                   }
                   @if (tutorialOpened) {
                     <a routerLink="/tutorial" class="inline-flex items-center gap-1.5 rounded-lg border border-outline-variant px-3 py-2 text-sm font-medium hover:bg-surface-container-high focus-visible:outline-2 focus-visible:outline-primary">
@@ -308,6 +309,35 @@ import { hasOpenedTutorial } from '../tutorial/tutorial-visit';
           (copied)="onCharacterCopied($event)"
         />
       }
+      @if (choosingSetup()) {
+        @let needsData = dataStatus === 'missing' || dataStatus === 'outdated';
+        <app-catalog-dialog title="Create Character" subtitle="" [compact]="true" (closed)="choosingSetup.set(false)">
+          <div class="grid gap-3">
+            <button type="button" (click)="startGuidedSetup()" class="flex items-center gap-3 rounded-xl border border-primary bg-primary-container p-4 text-left text-on-primary-container hover:brightness-110 focus-visible:outline-2 focus-visible:outline-primary">
+              <app-ui-icon name="wand" class="shrink-0 text-xl" />
+              <span class="min-w-0 flex-1">
+                <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <strong>Guided Setup</strong>
+                  @if (!needsData) { <span class="rounded-full bg-primary px-2 py-0.5 text-xs font-medium text-on-primary">Recommended</span> }
+                </span>
+                <span class="mt-1 block text-sm">Choose your class, species and background. Review what the Class Wizard fills in.</span>
+                @if (needsData) {
+                  <span class="mt-2 block text-sm font-semibold">{{ dataStatus === 'missing' ? 'Import' : 'Update' }} Game Data first</span>
+                }
+              </span>
+              <app-ui-icon name="right" class="shrink-0" />
+            </button>
+            <a routerLink="/characters/new" class="flex items-center gap-3 rounded-xl border border-outline-variant bg-surface-container p-4 hover:bg-surface-container-high focus-visible:outline-2 focus-visible:outline-primary">
+              <app-ui-icon name="edit" class="shrink-0 text-xl" />
+              <span class="min-w-0 flex-1">
+                <strong>Manual Setup</strong>
+                <span class="mt-1 block text-sm text-on-surface-variant">Start with a blank sheet. You can open the wizard later.</span>
+              </span>
+              <app-ui-icon name="right" class="shrink-0" />
+            </a>
+          </div>
+        </app-catalog-dialog>
+      }
     </main>
   `,
   styleUrl: './import.component.css',
@@ -317,6 +347,14 @@ export class ImportComponent {
   readonly gameDataStatus = signal<'unknown' | 'missing' | 'outdated' | 'ready'>('unknown');
   protected library = inject(CharacterLibraryService);
   readonly creatorAvailable = true;
+  readonly choosingSetup = signal(false);
+
+  startGuidedSetup() {
+    const status = this.gameDataStatus();
+    if (status === 'missing' || status === 'outdated') return this.router.navigateByUrl('/content');
+    return this.router.navigateByUrl('/characters/new', { info: 'guided-setup' });
+  }
+
   private reloadVersion = 0;
   protected readonly sharing = inject(CharacterSharingService);
   readonly roleLabel = SHARE_ROLE_LABEL;

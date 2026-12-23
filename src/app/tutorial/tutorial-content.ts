@@ -86,6 +86,7 @@ export const tutorialTopics = [
     ['Playing the Sheet', 'Track HP, temporary HP, hit dice, inspiration, and your entries’ usage. Preview a Short or Long Rest to see what it changes, then Quick Save when ready. Notes and Sheet Settings manage session notes and visible sheet tabs.'],
   ] },
   { id: 'wizard', title: 'Class Wizard & Level-Ups', entries: [
+    ['Create a character', 'On Characters, select Create Character. Guided Setup opens the Class Wizard once your game data is installed. Manual Setup opens a blank sheet. You can open Wizard from the Creator toolbar at any time.'],
     ['Classes and choices', 'Open Class Wizard after entering your scores. Order multiclass selections, set levels, and choose a subclass, species, or background when relevant. The first class affects starting HP and proficiencies.'],
     ['Review before applying', 'Check the proposed HP, proficiencies, features, spells, slots, and resources. Resolve the listed decisions or leave them for manual editing. Optional variants can be added manually in the Creator.'],
     ['Proficiency choices', 'A small label beside an option shows where you already have that proficiency. Manual means it is on your sheet. A source name shows another wizard choice or a fixed grant. You can still select it.'],

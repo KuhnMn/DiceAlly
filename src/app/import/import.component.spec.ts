@@ -58,6 +58,28 @@ describe('Character library loading indicators', () => {
     }
   });
 
+  it('keeps manual creation available and starts the wizard only for guided creation with game data', () => {
+    const { fixture, component, router } = setup();
+    const root: HTMLElement = fixture.nativeElement;
+    const navigate = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    root.querySelector<HTMLButtonElement>('nav[aria-label="Character library actions"] button')!.click();
+    component.gameDataStatus.set('missing');
+    fixture.detectChanges();
+    const dialog = root.querySelector<HTMLElement>('[role="dialog"][aria-label="Create Character"]')!;
+    expect(dialog.querySelector('a[href="/characters/new"]')?.textContent).toContain('Manual Setup');
+    const guided = dialog.querySelector<HTMLButtonElement>('button:not([aria-label])')!;
+    for (const status of ['missing', 'outdated'] as const) {
+      component.gameDataStatus.set(status);
+      fixture.detectChanges();
+      guided.click();
+      expect(navigate).toHaveBeenLastCalledWith('/content');
+    }
+    component.gameDataStatus.set('ready');
+    fixture.detectChanges();
+    guided.click();
+    expect(navigate).toHaveBeenLastCalledWith('/characters/new', { info: 'guided-setup' });
+  });
+
   it('shows loading instead of an empty library until summaries arrive', async () => {
     let finish!: (value: typeof character[]) => void;
     const { fixture, component } = setup(vi.fn(() => new Promise<typeof character[]>(resolve => finish = resolve)));
