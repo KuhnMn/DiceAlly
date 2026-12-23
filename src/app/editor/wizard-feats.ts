@@ -8,8 +8,11 @@ import { featureCategoryLabel, featureTypeOf } from './feature-selection';
 import type { WizardState } from './wizard-prefill';
 
 // Categories rank suggestions. They never restrict a feat choice.
-export function matchesFeatCategory(categories: readonly string[], category?: string | null) {
-  return categories.includes(category ?? '') || category === 'D' && categories.includes('O');
+export function featCategoryInfo(categories: readonly string[], category?: string | null) {
+  return {
+    badge: category || '–',
+    suggested: categories.includes(category ?? '') || category === 'D' && categories.includes('O'),
+  };
 }
 
 export function featSuggestionHint(categories: readonly string[]) {
@@ -72,8 +75,8 @@ export function wizardFeatPicks(slots: FeatSlot[], sheet: ExportedCharacter, sta
     const answer = state.answers[slot.id]?.[0];
     const free = (key: string) => !claimed.has(key) || claimed.get(key) === slot.id;
     const existing = manual.filter(f => free('existing:' + f.editorId));
-    const candidates = existing.map(f => ({ value: 'existing:' + f.editorId, label: `Link Existing · ${f.name} (${f.source})`,
-      suggested: matchesFeatCategory(slot.categories, f.featEntity?.category) }));
+    const candidates: WizardChoice['candidates'] = existing.map(f => ({ value: 'existing:' + f.editorId, label: `Link Existing · ${f.name} (${f.source})`,
+      ...featCategoryInfo(slot.categories, f.featEntity?.category) }));
     const saved = answer && records.get(answer);
     const hidden = saved && saved.kind === 'feat' && !catalog.includes(saved);
     const available = hidden ? [saved, ...catalog] : catalog;
@@ -81,7 +84,7 @@ export function wizardFeatPicks(slots: FeatSlot[], sheet: ExportedCharacter, sta
     const options = available.filter(r => r.data['repeatable'] === true ||
       (free(r.key) && !reserved.has(r.key) && !manual.some(f => f.contentReference?.key === r.key || f.name === r.name && f.source === r.publication)));
     candidates.push(...options.map(r => ({ value: r.key, label: `${r.name} (${r.publication})`,
-      suggested: matchesFeatCategory(slot.categories, categories.get(r.key)) })));
+      ...featCategoryInfo(slot.categories, categories.get(r.key)) })));
     candidates.sort(suggestedFirst);
     candidates.push({ value: 'manual', label: 'Already handled manually', suggested: false });
     const hint = featSuggestionHint(slot.categories);

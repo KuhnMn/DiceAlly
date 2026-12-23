@@ -37,6 +37,7 @@ describe('Wizard background feat grants', () => {
     const library = new Map(records).set(mark.key, mark);
     const [choice] = wizardBackgroundFeats(background, library, {}, () => true).choices;
     expect(choice.candidates.map(c => c.value)).toEqual([alert.key, skilled.key, mark.key, general.key]);
+    expect(choice.candidates.map(c => c.badge)).toEqual(['O', 'O', 'D', 'G']);
     const result = wizardBackgroundFeats(background, library, { [choice.id]: [mark.key, general.key] }, () => true);
     expect(result.feats).toEqual([mark, general]);
   });

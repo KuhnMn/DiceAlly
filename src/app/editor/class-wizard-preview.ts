@@ -31,7 +31,7 @@ import { classFeatSlots, FeatSlot, wizardFeatPicks } from './wizard-feats';
 import { proficiencyHints, proficiencyPath } from './wizard-proficiency-hints';
 import { wizardBackgroundFeats } from './wizard-background-feats';
 
-export interface WizardChoice { featHint?: string; ownerKey?: string; scope?: 'features' | 'spells' | 'species' | 'proficiencies'; id: string; label: string; count: number; searchable?: boolean; candidates: { value: string; label: string; takenBy?: string; suggested?: boolean }[]; }
+export interface WizardChoice { featHint?: string; ownerKey?: string; scope?: 'features' | 'spells' | 'species' | 'proficiencies'; id: string; label: string; count: number; searchable?: boolean; candidates: { value: string; label: string; takenBy?: string; suggested?: boolean; badge?: string }[]; }
 export interface WizardHpContribution { label: string; level: number; constitutionModifier: number; extraHpPerLevel: number; rolls: number[]; total: number; }
 export const WIZARD_SECTIONS = [
   { key: 'hp', label: 'Maximum HP' }, { key: 'dice', label: 'Hit Dice' },

@@ -190,7 +190,9 @@
           @if (choiceSource(choice)) { <p class="mb-2 text-xs text-on-surface-variant">From: {{ choiceSource(choice) }}</p> }
           @if (choice.searchable !== false && choice.candidates.length > 12) { <input class="editor-input mb-2" [name]="'wizard-choice-search-' + position" [(ngModel)]="choiceSearch[choice.id]" placeholder="Search options…" [attr.aria-label]="'Search ' + choice.label" /> }
           <div class="flex flex-wrap gap-1 max-h-48 overflow-y-auto">@for (candidate of choices(choice); track candidate.value) {
-            <button type="button" class="spell-filter-chip text-left" [class.spell-filter-active]="state.answers[choice.id]?.includes(candidate.value)" [attr.aria-pressed]="!!state.answers[choice.id]?.includes(candidate.value)" [disabled]="choice.count > 1 && (state.answers[choice.id]?.length ?? 0) >= choice.count && !state.answers[choice.id]?.includes(candidate.value)" (click)="toggleChoice(choice, candidate.value)">@if (candidate.suggested) { <app-ui-icon name="sparkles" /><span class="sr-only">Suggested </span> }{{ candidate.label | capitalizeFirst }}@if (candidate.takenBy) {
+            <button type="button" class="spell-filter-chip text-left" [class.spell-filter-active]="state.answers[choice.id]?.includes(candidate.value)" [attr.aria-pressed]="!!state.answers[choice.id]?.includes(candidate.value)" [disabled]="choice.count > 1 && (state.answers[choice.id]?.length ?? 0) >= choice.count && !state.answers[choice.id]?.includes(candidate.value)" (click)="toggleChoice(choice, candidate.value)">{{ candidate.label | capitalizeFirst }}
+              @if (candidate.badge) { <span class="ml-1 rounded bg-current/10 px-1.5 py-0.5 text-xs font-medium">{{ candidate.badge }}</span> }
+              @if (candidate.takenBy) {
               <span class="ml-1 inline-block max-w-full break-words rounded bg-current/10 px-1.5 py-0.5 text-[0.6875rem] font-normal"><span class="sr-only">Already proficient via </span>{{ candidate.takenBy }}</span>
             }</button>
           } @empty { <p class="text-xs text-on-surface-variant">No matching options. You can finish this selection manually.</p> }</div>

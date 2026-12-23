@@ -17,7 +17,7 @@ describe('Shared searchable dropdown', () => {
     const fixture = TestBed.createComponent(SearchableSelectComponent);
     fixture.componentRef.setInput('options', [
       { value: 'disabled', label: 'Wizard (Unavailable)', disabled: true },
-      { value: 'wizard', label: 'Wizard (PHB)' },
+      { value: 'wizard', label: 'Wizard (PHB)', badge: 'G' },
       { value: 'cleric', label: 'Cleric (PHB)' },
     ]);
     const selections: string[] = [];
@@ -33,6 +33,7 @@ describe('Shared searchable dropdown', () => {
     search.value = 'Wizard'; search.dispatchEvent(new Event('input', { bubbles: true }));
     await fixture.whenStable();
     expect(popup.querySelectorAll('[role="option"]').length).toBe(2);
+    expect(popup.querySelector('[data-value="wizard"] span')?.textContent).toBe('G');
     search.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     await fixture.whenStable();
     expect(selections).toEqual(['wizard']);

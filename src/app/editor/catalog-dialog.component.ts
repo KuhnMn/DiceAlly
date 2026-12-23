@@ -1,4 +1,5 @@
 import { Component, HostListener, OnDestroy, OnInit, inject, input, output } from '@angular/core';
+import { CdkScrollable } from '@angular/cdk/scrolling';
 import { A11yModule } from '@angular/cdk/a11y';
 import { DialogScrollLockService } from './dialog-scroll-lock.service';
 import { UiIconComponent } from '../ui-icon.component';
@@ -6,7 +7,7 @@ import { UiIconComponent } from '../ui-icon.component';
 /** Catalog workspace shared by feature and spell editors. */
 @Component({
   selector: 'app-catalog-dialog',
-  imports: [A11yModule, UiIconComponent],
+  imports: [A11yModule, CdkScrollable, UiIconComponent],
   host: { '[class.compact]': 'compact()' },
   template: `
     <button type="button" class="catalog-backdrop" tabindex="-1" aria-label="Close catalog"
@@ -17,7 +18,7 @@ import { UiIconComponent } from '../ui-icon.component';
         <div><h2>{{ title() }}</h2>@if (subtitle()) { <p>{{ subtitle() }}</p> }</div>
         <button type="button" class="secondary-button catalog-close" [attr.aria-label]="closeLabel()" [title]="closeLabel()" [disabled]="closeDisabled()" (click)="close()"><span class="catalog-close-label">{{ closeLabel() }}</span><app-ui-icon class="catalog-close-icon" name="close" /></button>
       </header>
-      <div class="catalog-body feature-editor"><ng-content /></div>
+      <div cdkScrollable class="catalog-body feature-editor"><ng-content /></div>
       <div class="catalog-footer"><ng-content select="[catalog-footer]" /></div>
     </section>
   `,

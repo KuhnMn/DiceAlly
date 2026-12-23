@@ -1291,11 +1291,11 @@ describe('Wizard feat choices', () => {
     const options = () => f.run().choices.find(c => c.id === 'custom-background-origin')!.candidates;
     expect(options().filter(c => c.suggested).map(c => c.value)).toEqual([f.feat('Alert').key, mark.key]);
     const gift = extra.find(r => r.name === 'Gift')!;
-    expect(options().map(c => c.value)).toContain(gift.key);
+    expect(options().find(c => c.value === gift.key)?.badge).toBe('DG');
     f.state.answers['custom-background-origin'] = [gift.key];
     expect(f.run().sheet.features!.some(e => e.contentReference?.key === gift.key)).toBe(true);
     f.sheet.features = [createFeatureEntry(mark, f.revision, { editorId: 'old' })];
-    expect(options()[0]).toEqual({ value: 'existing:old', label: 'Link Existing · Mark (EFA)', suggested: true });
+    expect(options()[0]).toEqual({ value: 'existing:old', label: 'Link Existing · Mark (EFA)', badge: 'D', suggested: true });
     f.state.answers['custom-background-origin'] = ['existing:old'];
     expect(f.run().sheet.features!.filter(e => e.featEntity)).toEqual(f.sheet.features);
   });

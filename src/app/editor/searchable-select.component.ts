@@ -1,11 +1,12 @@
 import { rankSearchResults, suggestedFirst } from '../search-ranking';
 import { UiIconComponent } from '../ui-icon.component';
-import { Component, ElementRef, ViewChild, input, output } from '@angular/core';
-import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
+import { Component, ElementRef, ViewChild, inject, input, output } from '@angular/core';
+import { ScrollDispatcher } from '@angular/cdk/scrolling';
+import { CdkConnectedOverlay, ConnectedPosition, FlexibleConnectedPositionStrategy, OverlayModule } from '@angular/cdk/overlay';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
 import { FormsModule } from '@angular/forms';
 
-export interface SelectOption { value: string; label: string; disabled?: boolean; suggested?: boolean; }
+export interface SelectOption { value: string; label: string; disabled?: boolean; suggested?: boolean; badge?: string; }
 
 /** A single selection with its search inside the dropdown window. */
 @Component({
@@ -17,12 +18,16 @@ export interface SelectOption { value: string; label: string; disabled?: boolean
       <button #trigger type="button" class="editor-input flex items-center justify-between gap-2 text-left" [class.compact-select]="compact()"
         aria-haspopup="dialog" [attr.aria-expanded]="open" [attr.aria-controls]="popupId" [attr.aria-label]="label()"
         [disabled]="disabled()" (click)="toggle()">
-        <span class="min-w-0 truncate">{{ selectedLabel }}</span><span class="shrink-0 text-xs" aria-hidden="true"><app-ui-icon name="chevron-down" /></span>
+        @let selectedOption = currentOption;
+        <span class="min-w-0 flex-1 truncate">{{ selectedOption?.label ?? placeholder() }}</span>
+        @if (selectedOption?.badge) { <span class="shrink-0 rounded bg-on-surface/10 px-1.5 py-0.5 text-xs font-medium">{{ selectedOption?.badge }}</span> }
+        <span class="shrink-0 text-xs" aria-hidden="true"><app-ui-icon name="chevron-down" /></span>
       </button>
     </div>
-    <ng-template cdkConnectedOverlay [cdkConnectedOverlayOrigin]="origin" [cdkConnectedOverlayOpen]="open"
+    <ng-template cdkConnectedOverlay #overlay="cdkConnectedOverlay" [cdkConnectedOverlayOrigin]="origin" [cdkConnectedOverlayOpen]="open"
       [cdkConnectedOverlayPositions]="positions" [cdkConnectedOverlayWidth]="popupWidth"
       [cdkConnectedOverlayPush]="true" [cdkConnectedOverlayViewportMargin]="12"
+      (attach)="trackOrigin(overlay)" (positionChange)="$event.scrollableViewProperties.isOriginOutsideView && (open = false)"
       (overlayOutsideClick)="open = false" (detach)="open = false">
         <div #popup [id]="popupId" role="dialog" cdkTrapFocus [attr.aria-label]="label() + ' options'" (keydown)="keydown($event)"
           class="flex max-h-[calc(100dvh-1.5rem)] w-full flex-col rounded-lg border-2 border-outline-variant bg-surface p-2 text-on-surface shadow-xl">
@@ -34,7 +39,7 @@ export interface SelectOption { value: string; label: string; disabled?: boolean
                 [disabled]="option.disabled" [class.bg-secondary-container]="value() === option.value"
                 class="block w-full rounded px-2 py-1.5 text-left text-sm whitespace-normal break-words hover:bg-secondary-container focus:bg-secondary-container"
                 (click)="choose(option.value)">{{ option.label }}
-                  @if (option.suggested) { <span class="ml-1 text-xs text-primary">Suggested</span> }
+                  @if (option.badge) { <span class="ml-1 inline-block rounded bg-on-surface/10 px-1.5 py-0.5 text-xs font-medium">{{ option.badge }}</span> }
               </button>
             } @empty { <p class="p-2 text-xs text-on-surface-variant">No matching options.</p> }
           </div>
@@ -61,7 +66,7 @@ export class SearchableSelectComponent {
   @ViewChild('searchInput') set searchInput(field: ElementRef<HTMLInputElement> | undefined) { field?.nativeElement.focus(); }
   open = false;
   search = '';
-  get selectedLabel() { return this.options().find(option => option.value === this.value())?.label ?? this.placeholder(); }
+  get currentOption() { return this.options().find(option => option.value === this.value()); }
   get filtered() {
     const query = this.search.trim().toLowerCase();
     const matches = this.options().filter(option => option.label.toLowerCase().includes(query));
@@ -69,6 +74,16 @@ export class SearchableSelectComponent {
     const ranked = rankSearchResults(matches, query, option => option.label);
     return ranked.some(option => option.suggested) ? ranked.sort(suggestedFirst) : ranked;
   }
+  private readonly scrolls = inject(ScrollDispatcher);
+
+  // The popup lives outside the dialog. Let CDK detect when the field leaves its scroll area.
+  trackOrigin(overlay: CdkConnectedOverlay) {
+    const strategy = overlay.overlayRef.getConfig().positionStrategy;
+    if (this.trigger && strategy instanceof FlexibleConnectedPositionStrategy) {
+      strategy.withScrollableContainers(this.scrolls.getAncestorScrollContainers(this.trigger));
+    }
+  }
+
   toggle() {
     this.open = !this.open;
     if (this.open) {
