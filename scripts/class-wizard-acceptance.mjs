@@ -77,18 +77,18 @@ try {
     Array.from(document.querySelectorAll('header button')).find(button=>button.textContent.trim()==='Class Wizard').click();`);
   await until(()=>evaluate(session,`!!document.querySelector('app-class-wizard') && !ng.getComponent(document.querySelector('app-class-wizard')).loading()`));
   assert.equal(await evaluate(session, `ng.getComponent(document.querySelector('app-class-wizard')).error()`), '');
-  await evaluate(session, `globalThis.w=ng.getComponent(document.querySelector('app-class-wizard'));w.addClass();ng.applyChanges(w);`);
+  await evaluate(session, `globalThis.w=ng.getComponent(document.querySelector('app-class-wizard'));w.advance();w.addClass();ng.applyChanges(w);`);
   await until(() => evaluate(session, `!!document.querySelector('#wizard-class-0')`));
   await evaluate(session, `document.querySelector('#wizard-class-0 button').click();ng.applyChanges(w);Array.from(document.querySelectorAll('#wizard-class-0 [role=option]')).find(button=>button.dataset.value===classKey).click();ng.applyChanges(w);`);
   await until(() => evaluate(session, `!!document.querySelector('#wizard-subclass-0')`));
   await evaluate(session, `input('#wizard-level-0','3');document.querySelector('#wizard-subclass-0 button').click();ng.applyChanges(w);Array.from(document.querySelectorAll('#wizard-subclass-0 [role=option]')).find(button=>button.dataset.value===subKey).click();ng.applyChanges(w);`);
   await check('class selection, exact subclass and skill choices produce a review',async()=>{
     await evaluate(session, `w.advance();ng.applyChanges(w);const choice=w.proposal().choices.find(choice=>choice.label.endsWith(': skill proficiencies'));w.toggleChoice(choice,'arcana');w.advance();ng.applyChanges(w);`);
-    assert.equal(await evaluate(session,'w.stage'),2); assert.deepEqual(await evaluate(session,'w.proposal().errors'),[]);
+    assert.equal(await evaluate(session,'w.stage'),3); assert.deepEqual(await evaluate(session,'w.proposal().errors'),[]);
   });
   for(const width of [320,390,768,1100]){
     await send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<500},session);
-    for(const theme of ['light-mc','dark-mc'])for(const stage of [0,1,2])await check(`${width}px ${theme} wizard step ${stage}: fits`,async()=>{
+    for(const theme of ['light-mc','dark-mc'])for(const stage of [0,1,2,3])await check(`${width}px ${theme} wizard step ${stage}: fits`,async()=>{
       await evaluate(session,`ng.getComponent(document.querySelector('app-root')).themeService.currentTheme.set('${theme}');w.stage=${stage};ng.applyChanges(w);`);await delay(100);
       const boxes=await evaluate(session,`Array.from(document.querySelectorAll('[role=dialog],.catalog-body,.catalog-footer')).map(e=>({width:e.clientWidth,scroll:e.scrollWidth,left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right}))`);
       for(const box of boxes)assert(box.scroll<=box.width+1 && box.left>=-1 && box.right<=width+1,JSON.stringify(boxes));
@@ -96,7 +96,7 @@ try {
     });
   }
   await check('apply, save and reopen keep self-contained wizard data',async()=>{
-    await evaluate(session,`w.stage=2;w.apply();ng.applyChanges(c);c.character.name='Wizard Browser Test';c.changed();await c.save();`);
+    await evaluate(session,`w.stage=3;w.apply();ng.applyChanges(c);c.character.name='Wizard Browser Test';c.changed();await c.save();`);
     assert.equal(await evaluate(session,'c.error()'),'');
     assert.equal(await evaluate(session,'c.character.level'),3);assert.equal(await evaluate(session,'c.character.maxHp'),14);
     assert.equal(await evaluate(session,'c.sheet.features.length'),3);
@@ -107,7 +107,7 @@ try {
   await check('reopening and increasing level preserves manual HP, notes and used hit dice',async()=>{
     await evaluate(session,`c.character.maxHp=99;c.sheet.features[0].notes=[{tag:'Tactics',notes:['Keep this note'],isEditable:false}];c.character.hitDice[0].used=2;c.changed();c.wizardOpen=true;ng.applyChanges(c);`);
     await until(()=>evaluate(session,`!!document.querySelector('app-class-wizard')&&!ng.getComponent(document.querySelector('app-class-wizard')).loading()`));
-    await evaluate(session,`globalThis.w=ng.getComponent(document.querySelector('app-class-wizard'));w.state.classes[0].level=4;w.rebuild();w.advance();w.advance();w.apply();ng.applyChanges(c);await c.save();`);
+    await evaluate(session,`globalThis.w=ng.getComponent(document.querySelector('app-class-wizard'));w.state.classes[0].level=4;w.rebuild();w.advance();w.advance();w.advance();w.apply();ng.applyChanges(c);await c.save();`);
     assert.equal(await evaluate(session,'c.error()'),''); assert.equal(await evaluate(session,'c.character.maxHp'),99);
     assert.equal(await evaluate(session,'c.character.level'),4);assert.equal(await evaluate(session,'c.character.hitDice[0].total'),4);assert.equal(await evaluate(session,'c.character.hitDice[0].used'),2);
     assert.equal(await evaluate(session,'c.sheet.features[0].notes[0].notes[0]'),'Keep this note');
@@ -120,7 +120,7 @@ try {
       const add=(kind,data)=>{const key=JSON.stringify([kind,data.name.toLowerCase(),'test']);w.records.set(key,{key,kind,name:data.name,publication:'TEST',file:'fixture.json',data:{source:'TEST',...data},links:[]});return key;};
       const bard=add('class',{name:'Bard',hd:{number:1,faces:8},casterProgression:'full',spellcastingAbility:'cha',classFeatures:[],multiclassing:{proficienciesGained:{skills:[{choose:{from:['perception','stealth'],count:1}}],tools:['Choose one instrument'],toolProficiencies:[{anyMusicalInstrument:1}]}}});
       add('item',{name:'Lute',type:'INS'});add('item',{name:'Flute',type:'INS'});
-      w.state.classes.push({selectionId:'bard',classKey:bard,level:1});w.rebuild();w.stage=1;
+      w.state.classes.push({selectionId:'bard',classKey:bard,level:1});w.rebuild();w.stage=2;
       for(const choice of w.proposal().choices.filter(choice=>choice.label.startsWith('Bard:')))w.toggleChoice(choice,choice.candidates[0].value);
       ng.applyChanges(w);`);
     assert.equal(await evaluate(session,"w.proposal().unresolved.length"),0);
@@ -140,7 +140,7 @@ try {
     const key=JSON.stringify(['spell','mage hand','test']);
     w.records.set(key,{key,kind:'spell',name:'Mage Hand',publication:'TEST',file:'fixture.json',links:[],data:{name:'Mage Hand',source:'TEST',level:0}});
     w.records.get(subKey).data.additionalSpells[0].known={'3':['Mage Hand|TEST']};
-    w.state.classes[0].spellList='Wizard';w.rebuild();w.stage=2;ng.applyChanges(w);`);
+    w.state.classes[0].spellList='Wizard';w.rebuild();w.stage=3;ng.applyChanges(w);`);
     const groups=await evaluate(session,"[...document.querySelectorAll('app-class-wizard details')].filter(e=>e.querySelector('summary')?.textContent.includes('Known Cantrips')).map(e=>({open:e.open,label:e.querySelector('summary').textContent,entries:e.querySelectorAll('p').length}))");
     assert(groups.some(group=>!group.open&&group.entries>=20),JSON.stringify(groups));
     assert.equal(await evaluate(session,"w.reviewItems().some(item=>item.label==='Mage Hand: prepared'&&!item.entries)"),true);

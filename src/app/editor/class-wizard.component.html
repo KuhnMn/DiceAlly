@@ -1,14 +1,59 @@
 <app-catalog-dialog title="Class Wizard" closeLabel="Cancel" subtitle="" (closed)="closed.emit()">
-  <div class="flex items-start justify-between gap-2 mb-4"><nav class="flex flex-wrap gap-2" aria-label="Wizard steps">
-    @for (label of ['Classes & Species', 'Choices', 'Review']; track label; let position = $index) {
-      <button type="button" class="spell-filter-chip" [class.spell-filter-active]="stage === position" [attr.aria-current]="stage === position ? 'step' : null" [disabled]="loading() || (position === 1 && !canSelect) || (position === 2 && !canReview)" (click)="goToStage(position)">{{ position + 1 }}. {{ label }}</button>
+  <div class="flex items-start justify-between gap-2 mb-4"><nav class="grid min-w-0 flex-1 grid-cols-2 gap-1.5 sm:flex sm:flex-wrap" aria-label="Wizard steps">
+    @for (label of steps; track label; let position = $index) {
+      <button type="button" class="spell-filter-chip" [class.spell-filter-active]="stage === position" [attr.aria-current]="stage === position ? 'step' : null" [disabled]="loading() || (position > 0 && !scoresValid()) || (position === 2 && !canSelect) || (position === 3 && !canReview)" (click)="goToStage(position)">{{ position + 1 }}. {{ label }}</button>
     }
-  </nav><app-info-button title="Class setup and leveling"><p>This is the existing class wizard, also used for leveling. Choose your classes and levels, finish the choices, then review proposed changes before applying them to your draft. Save the character to keep those changes.</p><p>The first class determines starting proficiencies and first-level HP. Later levels use your chosen HP method plus your current Constitution modifier.</p><p>Choose a background beside Species here to include its proficiency choices. Your current library classes, levels, subclasses, species, and background prefill this wizard whenever it opens. Custom class text stays outside wizard selections. Applying replaces the displayed background and library classes, while keeping custom class text; its declared feats are included under Features. Ability scores, equipment, and background spells remain manual. The wizard is optional; you can also edit the character yourself.</p></app-info-button></div>
+  </nav><app-info-button title="Class setup and leveling"><p>Start with your base stats. Choose your classes and levels, finish the choices, then review proposed changes before applying them to your draft. Save the character to keep those changes.</p><p>The first class determines starting proficiencies and first-level HP. Later levels use your chosen HP method plus your current Constitution modifier.</p><p>Choose a background beside Species here to include its proficiency choices. Your current library classes, levels, subclasses, species, and background prefill this wizard whenever it opens. Custom class text stays outside wizard selections. Applying replaces the displayed background and library classes, while keeping custom class text; its declared feats are included under Features. Configure stat bonuses under Basic Info. Equipment and background spells remain manual. The wizard is optional; you can also edit the character yourself.</p></app-info-button></div>
   @if (loading()) { <p role="status" class="text-sm">Loading your imported class library…</p> }
   @if (error()) { <p role="alert" class="rounded border border-error bg-error-container text-on-error-container p-3 text-sm mb-3">{{ error() }}</p> }
   @if (!revision() && !loading()) { <a routerLink="/content" class="text-primary underline" (click)="closed.emit()">Open content imports</a> }
   @if (revision() && !loading()) {
+    <ng-template #keptValues>
+      @let edits = retainedEdits();
+      @if (edits.length) {
+        <div class="mb-3 break-words border-l-2 border-primary pl-2 text-xs text-on-surface-variant" aria-label="Protected edits">
+          @if (edits.length === 1) {
+            <strong class="text-primary">Keeping your edits</strong> · {{ edits[0] }}
+          } @else {
+            <details>
+              <summary class="cursor-pointer py-2"><strong class="text-primary">Keeping your edits ({{ edits.length }})</strong> · {{ edits[0] }}</summary>
+              <ul class="space-y-1 pb-1">@for (edit of edits; track $index) {
+                @if (!$first) { <li>{{ edit }}</li> }
+              }</ul>
+            </details>
+          }
+        </div>
+      }
+    </ng-template>
     @if (stage === 0) {
+      <h3 data-wizard-stage tabindex="-1" class="font-semibold">Base Ability Scores</h3>
+      <p class="mt-1 mb-4 text-sm text-on-surface-variant">
+        @if (sheet().abilityBonuses?.enabled) {
+          Enter your scores before bonuses. Adjust bonuses in Basic Info after applying.
+        } @else {
+          Automatic bonuses are off. Enter your scores including any manual bonuses.
+        }
+      </p>
+      <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
+        @for (ability of abilities; track ability.key) {
+          @let value = scores()[ability.key];
+          @let total = effectiveScores()[ability.key];
+          <label class="min-w-0 rounded-lg border border-outline-variant bg-surface-container p-2.5">
+            <span class="block text-sm font-semibold">{{ ability.label }}</span>
+            <input class="editor-input my-1 text-center" type="number" inputmode="numeric" min="0" step="1" required
+              [name]="'wizard-base-' + ability.key" [attr.aria-label]="ability.label" [attr.aria-invalid]="!validScore(value)"
+              [ngModel]="value" (ngModelChange)="setScore(ability.key, $event)" />
+            <span class="block text-xs text-on-surface-variant">
+              @if (validScore(value)) {
+                @if (total !== value) { Total {{ total }} · }
+                Modifier <strong class="text-primary">{{ modifier(total) }}</strong>
+              } @else { <span class="text-error">Whole number, 0 or higher</span> }
+            </span>
+          </label>
+        }
+      </div>
+      <p class="mt-3 text-xs text-on-surface-variant">Constitution affects HP at every level. Your character stays unchanged until you apply the review.</p>
+    } @else if (stage === 1) {
       <p data-wizard-stage tabindex="-1" class="mb-3 text-sm text-on-surface-variant">Choose the classes and levels you want after setup or leveling. Nothing changes until you apply the review to your draft.</p>
       <app-source-book-filter />
       <div class="flex justify-end mb-3"><button type="button" class="secondary-button compact-button" (click)="loadContent(true)">Use Current Library</button></div>
@@ -60,10 +105,11 @@
         </div>
       }
       @for (message of proposal()?.errors ?? []; track message) { <p role="alert" class="text-sm text-error mt-2">{{ friendlyMessage(message) }}</p> }
-    } @else if (stage === 1) {
+    } @else if (stage === 2) {
       <h3 data-wizard-stage tabindex="-1" class="font-semibold mb-2">Choose What to Prefill</h3>
-      <p class="mb-2 text-xs text-on-surface-variant">Displayed classes, their total level, and background follow step 1. Custom class text is kept alongside your library classes.</p>
-      <p class="mb-3 text-xs text-on-surface-variant">Enabled sections add or update wizard entries while preserving your manual edits and removals. Turn a section off to handle it yourself. Override Edits replaces manual values in that section; notes and usage counters are preserved.</p>
+      <p class="mb-2 text-xs text-on-surface-variant">Step 2 sets classes, level and background. Custom class text stays.</p>
+      <p class="mb-3 text-xs text-on-surface-variant">Only “Override edits” replaces your changes. Notes and usage counters stay.</p>
+      <ng-container [ngTemplateOutlet]="keptValues" />
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">@for (section of sections; track section.key) {
         <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg border border-outline-variant p-2">
           @if (section.key === 'hp') {
@@ -75,12 +121,19 @@
               </select>
             </label>
           } @else {
-          <label class="flex items-center gap-2 text-sm"><input type="checkbox" [name]="'wizard-scope-' + section.key" [ngModel]="state.options[section.key] !== false" (ngModelChange)="state.options[section.key] = $event; rebuild()" /><span>{{ section.label }}<span class="mt-0.5 block text-[11px] text-on-surface-variant">{{ sectionStatus(section.key) }}</span></span></label>
+          <label class="flex items-center gap-2 text-sm"><input type="checkbox" [name]="'wizard-scope-' + section.key" [ngModel]="state.options[section.key] !== false" (ngModelChange)="state.options[section.key] = $event; rebuild()" /><span>{{ section.label }}@if (state.options[section.key] === false || overrideEdits[section.key]) {<span class="mt-0.5 block text-[11px] text-on-surface-variant">{{ sectionStatus(section.key) }}</span>}</span></label>
           }
           <label class="flex items-center gap-1.5 text-xs text-on-surface-variant"><input type="checkbox" [name]="'wizard-override-' + section.key" [attr.aria-label]="'Override manual edits for ' + section.label" [disabled]="state.options[section.key] === false" [(ngModel)]="overrideEdits[section.key]" (ngModelChange)="rebuild()" />Override edits</label>
         </div>
       }</div>
       @if (hpMode !== 'keep') {
+        <label class="mb-2 flex items-center justify-between gap-3 rounded-lg border border-outline-variant bg-surface-container p-3">
+          <span class="text-sm font-semibold">Extra HP per Level
+            <span class="mt-1 block text-xs font-normal text-on-surface-variant">Applies to every class level, including earlier levels. Enter 2 for Tough. Feats do not add this automatically.</span>
+          </span>
+          <input type="number" name="wizard-extra-hp" aria-label="Extra HP per Level" class="editor-input !w-20 shrink-0 text-center" min="0" step="1" inputmode="numeric"
+            [ngModel]="state.extraHpPerLevel ?? 0" (ngModelChange)="state.extraHpPerLevel = $event ?? undefined; rebuild()" />
+        </label>
         <details class="mb-4 rounded-lg border border-outline-variant bg-surface-container p-3">
           <summary class="cursor-pointer text-sm font-semibold">HP per Level</summary>
           <p class="my-2 text-xs text-on-surface-variant">Level 1 starts at Max. Other levels use the selected method. Custom is the die result before Constitution.</p>
@@ -149,7 +202,8 @@
       }
     } @else {
       <h3 data-wizard-stage tabindex="-1" class="font-semibold mb-1">Review the Prefill</h3>
-      <p class="mb-3 text-xs text-on-surface-variant">Current Draft <span aria-hidden="true">→</span> After Apply. These are the resulting values, including preserved manual entries.</p>
+      <p class="mb-3 text-xs text-on-surface-variant">Current Draft <span aria-hidden="true">→</span> After Apply.</p>
+      <ng-container [ngTemplateOutlet]="keptValues" />
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
         @for (stat of reviewSummary(); track stat.label) {
           <div class="min-w-0 rounded-lg border border-outline-variant bg-surface-container p-2" [attr.aria-label]="stat.label + ': ' + stat.before + ' → ' + stat.after">
@@ -158,6 +212,14 @@
           </div>
         }
       </div>
+      @if (changedScores().length) {
+        <div class="mb-3 flex flex-wrap items-center gap-2 text-sm">
+          <button type="button" class="min-h-9 font-semibold text-primary underline" (click)="goToStage(0)">Base Stats</button>
+          @for (ability of changedScores(); track ability.key) {
+            <span class="rounded bg-surface-container px-2 py-1">{{ ability.label }} {{ originalScores()[ability.key] ?? '–' }} → {{ scores()[ability.key] }}</span>
+          }
+        </div>
+      }
       @if (hpMode !== 'keep' && proposal()?.hpContributions?.length) {
         <details class="mb-3 rounded-lg border border-outline-variant bg-surface-container text-xs" aria-label="Wizard HP calculation">
           <summary class="cursor-pointer px-3 py-2 font-semibold">Wizard HP Calculation: {{ proposal()!.summary.maxHp }} <span class="font-normal text-on-surface-variant">· {{ sectionStatus('hp') }}</span></summary>
@@ -172,8 +234,8 @@
       <div class="mb-3 rounded-lg border border-outline-variant p-2.5 text-xs">
         <p>@if (state.options['resourceReminders'] === true) { Selected resources and reminders use the settings chosen in this wizard. }
           {{ overrideSections.length ? 'Sections marked Override Edits replace manual values.' : 'Other manual values are preserved.' }}
-          Notes and used counters are preserved. @if (keptEntries()) { <strong>{{ keptEntries() }} {{ keptEntries() === 1 ? 'entry' : 'entries' }} kept.</strong> }</p>
-        <button type="button" class="mt-1 inline-flex min-h-8 items-center gap-1 text-primary underline" (click)="goToStage(1)">Adjust Prefill Sections <app-ui-icon name="left" /></button>
+          Notes and used counters are preserved.</p>
+        <button type="button" class="mt-1 inline-flex min-h-8 items-center gap-1 text-primary underline" (click)="goToStage(2)">Adjust Prefill Sections <app-ui-icon name="left" /></button>
       </div>
       @if (proposal()?.unresolved?.length || proposal()?.warnings?.length) {
         <section class="mb-3 rounded-lg border border-outline-variant bg-surface-container p-2.5" aria-label="Manual follow-up">
@@ -223,7 +285,7 @@
                         }
                       </dl>
                     }
-                    @if (values.suggested || values.differences?.length) { <button type="button" class="mt-1 inline-flex min-h-8 items-center gap-1 text-primary underline" (click)="goToStage(1)">Change Prefill Settings <app-ui-icon name="left" /></button> }
+                    @if (values.suggested || values.differences?.length) { <button type="button" class="mt-1 inline-flex min-h-8 items-center gap-1 text-primary underline" (click)="goToStage(2)">Change Prefill Settings <app-ui-icon name="left" /></button> }
                   }
                 </div>
               }</div>
@@ -253,10 +315,10 @@
     }
   }
   <div catalog-footer class="flex flex-wrap items-center justify-between gap-2">
-    <span class="text-xs text-on-surface-variant">{{ state.classes.length }} class selections</span>
+    <span class="text-xs text-on-surface-variant">Step {{ stage + 1 }} of {{ steps.length }}</span>
     <div class="flex gap-2">
       @if (stage > 0) { <button type="button" class="secondary-button" (click)="goToStage(stage - 1)">Previous</button> }
-      @if (stage < 2) { <button type="button" class="action-button" [disabled]="loading() || (stage === 0 ? !canSelect : !canReview)" (click)="advance()">{{ stage === 0 ? 'Choices' : 'Review' }}</button> }
+      @if (stage < 3) { <button type="button" class="action-button" [disabled]="loading() || (stage === 0 ? !scoresValid() : stage === 1 ? !canSelect : !canReview)" (click)="advance()">{{ steps[stage + 1] }}</button> }
       @else { <button type="button" class="action-button" [disabled]="!canReview" (click)="apply()">Apply to Draft</button> }
     </div>
   </div>

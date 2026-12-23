@@ -906,6 +906,7 @@ export interface ExportedCharacter {
     customBackgroundName?: string;
     answers: Record<string, string[]>;
     options: Record<string, boolean>;
+    extraHpPerLevel?: number;
     hpMode?: Exclude<WizardHpMode, 'custom'>;
     featChoices?: { id: string; label: string; featureId?: string; manual?: boolean; custom?: boolean }[];
     resourceImports?: Record<string, { enabled: boolean; kind?: 'counter' | 'note'; name?: string; reminderId?: string; recovery?: string }>;

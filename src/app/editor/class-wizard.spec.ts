@@ -652,7 +652,7 @@ describe('Optional class wizard prefill', () => {
     const component = TestBed.createComponent(ClassWizardComponent); component.componentRef.setInput('sheet', f.sheet);
     component.detectChanges(); await component.whenStable(); await component.componentInstance.loadContent();
     const wizard = component.componentInstance;
-    wizard.leaveManual = true; wizard.goToStage(2); component.detectChanges();
+    wizard.leaveManual = true; wizard.goToStage(3); component.detectChanges();
     expect(wizard.reviewSummary().find(stat => stat.label === 'Maximum HP')).toMatchObject({ before: 50, after: 50 });
     expect(wizard.proposal()!.hpContributions.map(part => part.total)).toEqual([20, 8]);
     expect(component.nativeElement.querySelector('[aria-label="Wizard HP calculation"]').textContent).toContain('28');
@@ -661,11 +661,11 @@ describe('Optional class wizard prefill', () => {
     const open = [...component.nativeElement.querySelectorAll('[aria-label="Manual follow-up"] button')]
       .find((button: unknown) => (button as HTMLButtonElement).textContent?.includes(choice.label)) as HTMLButtonElement;
     open.click(); await component.whenStable();
-    expect(wizard.stage).toBe(1);
+    expect(wizard.stage).toBe(2);
     expect(document.activeElement?.getAttribute('data-choice-id')).toBe(choice.id);
     expect(f.sheet).toEqual(before);
-    wizard.goToStage(2); component.detectChanges(); await component.whenStable();
-    expect(wizard.stage).toBe(2);
+    wizard.goToStage(3); component.detectChanges(); await component.whenStable();
+    expect(wizard.stage).toBe(3);
     let applied = f.sheet; let requested = '';
     wizard.applied.subscribe(value => applied = value); wizard.editRequested.subscribe(value => requested = value);
     const manualLabel = 'Apply and open Proficiencies & More for ' + choice.label;
@@ -718,6 +718,67 @@ describe('Optional class wizard prefill', () => {
     expect(result.sheet.spells!.filter(spell => spell.listType === 'PREPARED')).toHaveLength(2);
     expect(result.sheet.spells!.every(spell => ['KNOWN', 'PREPARED'].includes(spell.listType!) && spell.castingSourceName === 'Arcana Domain (SCAG)')).toBe(true);
     expect(result.sheet.character!.featureSources!.find(source => source.name === 'Arcana Domain (SCAG)')!.usesWisdom).toBe(true);
+  });
+
+  it('starts on base stats, preserves automatic bonuses and applies edited scores only on confirmation', () => {
+    const f = fixture();
+    f.sheet.features = [{ editorId: 'sturdy', name: 'Sturdy', featureType: 'FEAT', source: 'TEST',
+      featEntity: { name: 'Sturdy', source: 'TEST', entries: [], ability: [{ con: 2 }] } }];
+    applyAbilityBonuses(f.sheet);
+    const before = structuredClone(f.sheet);
+    const component = TestBed.createComponent(ClassWizardComponent);
+    component.componentRef.setInput('sheet', f.sheet);
+    const wizard = component.componentInstance;
+    f.index.forEach((value, key) => wizard.records.set(key, value));
+    wizard.state = f.state; wizard.revision.set(f.revision); wizard.leaveManual = true;
+    expect(wizard.stage).toBe(0);
+    expect(wizard.scores().constitution).toBe(14);
+    wizard.setScore('constitution', null); wizard.advance();
+    expect(wizard.stage).toBe(0);
+    wizard.setScore('constitution', 15.5); wizard.goToStage(3);
+    expect(wizard.stage).toBe(0);
+    wizard.setScore('constitution', 16); wizard.advance();
+    expect(wizard.stage).toBe(1);
+    expect(wizard.proposal()!.hpContributions[0].constitutionModifier).toBe(4);
+    expect(f.sheet).toEqual(before);
+    wizard.goToStage(3);
+    let result = f.sheet;
+    wizard.applied.subscribe(sheet => result = sheet);
+    wizard.apply();
+    expect(result.abilityBonuses!.base.constitution).toBe(16);
+    expect(result.character!.abilityScores!.constitution).toBe(18);
+    expect(f.sheet).toEqual(before);
+  });
+
+  it('updates scores directly for manual sheets without enabling bonuses', () => {
+    const f = fixture();
+    setAbilityBonusesEnabled(f.sheet, false);
+    const component = TestBed.createComponent(ClassWizardComponent);
+    component.componentRef.setInput('sheet', f.sheet);
+    const wizard = component.componentInstance;
+    wizard.setScore('strength', 17);
+    expect(wizard.scoreDraft().character.abilityScores.strength).toBe(17);
+    expect(wizard.scoreDraft().abilityBonuses!.enabled).toBe(false);
+    expect(f.sheet.character!.abilityScores!.strength).toBe(10);
+  });
+
+  it('adds extra HP once per class level and remembers the amount on later level-ups', () => {
+    const f = fixture();
+    f.state.extraHpPerLevel = 2;
+    const first = previewClassWizard(f.sheet, f.state, f.revision, f.index);
+    expect(first.hpContributions.map(part => part.total)).toEqual([26, 10]);
+    expect(first.sheet.character!.maxHp).toBe(36);
+    const saved = structuredClone(first.sheet.creatorWizard!);
+    expect(saved.extraHpPerLevel).toBe(2);
+    saved.classes[0].level = 4;
+    const next = previewClassWizard(first.sheet, saved, f.revision, f.index);
+    expect(next.sheet.character!.maxHp).toBe(44);
+    first.sheet.character!.maxHp = 70;
+    expect(previewClassWizard(first.sheet, saved, f.revision, f.index).sheet.character!.maxHp).toBe(70);
+    saved.extraHpPerLevel = -1;
+    expect(previewClassWizard(first.sheet, saved, f.revision, f.index).hpErrors.length).toBeGreaterThan(0);
+    saved.options['hp'] = false;
+    expect(previewClassWizard(first.sheet, saved, f.revision, f.index).hpErrors).toEqual([]);
   });
 
   it('calculates HP per level, retains custom rolls, and preserves HP when disabled', () => {
@@ -1022,22 +1083,25 @@ describe('Optional class wizard prefill', () => {
     f.sheet.character!.maxHp = 50; wizard.rebuild();
     expect(wizard.overrideSections).toEqual([]);
     expect(wizard.proposal()!.sheet.character!.maxHp).toBe(50);
-    wizard.stage = 1;
+    wizard.stage = 2;
     component.changeDetectorRef.markForCheck(); await component.whenStable();
+    const protectedEdits = () => component.nativeElement.querySelector('[aria-label="Protected edits"]')?.textContent ?? '';
+    expect(protectedEdits()).toContain('Maximum HP · 50 (wizard suggests 8)');
     const override = component.nativeElement.querySelector('input[aria-label="Override manual edits for Maximum HP"]');
     override.click(); await component.whenStable();
     expect(wizard.overrideSections).toEqual(['hp']);
+    expect(protectedEdits()).not.toContain('Maximum HP');
     expect(wizard.proposal()!.sheet.character!.maxHp).toBe(8);
     expect(f.sheet.character!.maxHp).toBe(50);
     wizard.state.options['hp'] = false; wizard.rebuild();
     expect(wizard.overrideSections).toEqual([]);
     expect(wizard.proposal()!.sheet.character!.maxHp).toBe(50);
-    wizard.state.options['hp'] = true; wizard.stage = 0;
+    wizard.state.options['hp'] = true; wizard.stage = 1;
     expect(wizard.subclasses(wizard.state.classes[0]).map(record => record.name)).toEqual(['School']);
-    wizard.advance(); expect(wizard.stage).toBe(1);
+    wizard.advance(); expect(wizard.stage).toBe(2);
     const choice = wizard.proposal()!.choices.find(choice => choice.label.endsWith(': skill proficiencies'))!;
     wizard.toggleChoice(choice, 'arcana'); expect(wizard.choiceComplete(choice)).toBe(true);
-    wizard.advance(); expect(wizard.stage).toBe(2);
+    wizard.advance(); expect(wizard.stage).toBe(3);
     let applied = f.sheet; wizard.applied.subscribe(value => applied = value); wizard.apply();
     expect(applied.character!.level).toBe(1); expect(applied.character!.maxHp).toBe(8);
     expect(f.sheet.character!.maxHp).toBe(50);

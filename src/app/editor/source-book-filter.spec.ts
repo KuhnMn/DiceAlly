@@ -30,6 +30,17 @@ describe('Shared creator Source Books filter', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
   });
 
+  it('hides reprints and reskins by default and remembers explicit opt-outs independently', () => {
+    const filter = new SourceBookFilterService();
+    expect(filter.hideReprinted()).toBe(true);
+    expect(filter.hideReskinned()).toBe(true);
+    filter.setHideReprinted(false);
+    expect(new SourceBookFilterService().hideReprinted()).toBe(false);
+    expect(new SourceBookFilterService().hideReskinned()).toBe(true);
+    filter.setHideReskinned(false);
+    expect(new SourceBookFilterService().hideReskinned()).toBe(false);
+  });
+
   it('starts with the revised core books and remembers an explicit reset to all books', () => {
     const panel = TestBed.createComponent(SourceBookFilterComponent);
     const filter = panel.componentInstance.filter;
@@ -103,6 +114,7 @@ describe('Shared creator Source Books filter', () => {
 
   it('persists the shared reprint switch without changing books or removing existing character entries', async () => {
     TestBed.inject(SourceBookFilterService).setSelection([]);
+    TestBed.inject(SourceBookFilterService).setHideReprinted(false);
     const source = { ...DEFAULT_CONTENT_SOURCE, owner: `reprints-${crypto.randomUUID()}` };
     const revision: ImportRevision = { id: crypto.randomUUID(), namespace: 'development-local', source, sourceIdentity: sourceIdentity(source),
       commit: 'e'.repeat(40), adapterVersion: ADAPTER_VERSION, status: 'staging', createdAt: new Date().toISOString(), files: [], diagnostics: [],
@@ -145,6 +157,8 @@ describe('Shared creator Source Books filter', () => {
       { name: 'Reskinned Fighter', source: 'TEST', classFeatures: [], reskinOf: ['Fighter|XPHB'] },
     ] }, 'reskins.json').records;
     const preferences = TestBed.inject(SourceBookFilterService);
+    preferences.setHideReprinted(false);
+    preferences.setHideReskinned(false);
     const wizardFixture = TestBed.createComponent(ClassWizardComponent), wizard = wizardFixture.componentInstance;
     wizardFixture.componentRef.setInput('sheet', emptyBasicCharacter());
     const reskin = records.find(record => record.name === 'Reskinned Fighter')!;

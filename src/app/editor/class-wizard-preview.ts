@@ -31,7 +31,7 @@ import { proficiencyHints, proficiencyPath } from './wizard-proficiency-hints';
 import { wizardBackgroundFeats } from './wizard-background-feats';
 
 export interface WizardChoice { featHint?: string; ownerKey?: string; scope?: 'features' | 'spells' | 'species' | 'proficiencies'; id: string; label: string; count: number; searchable?: boolean; candidates: { value: string; label: string; takenBy?: string }[]; }
-export interface WizardHpContribution { label: string; level: number; constitutionModifier: number; rolls: number[]; total: number; }
+export interface WizardHpContribution { label: string; level: number; constitutionModifier: number; extraHpPerLevel: number; rolls: number[]; total: number; }
 export const WIZARD_SECTIONS = [
   { key: 'hp', label: 'Maximum HP' }, { key: 'dice', label: 'Hit Dice' },
   { key: 'proficiencies', label: 'Proficiencies' }, { key: 'features', label: 'Features' },
@@ -123,6 +123,8 @@ export function previewClassWizard(sheet: ExportedCharacter, state: WizardState,
   let maxHp = 0;
   const hpErrors: string[] = [];
   const hpContributions: WizardHpContribution[] = [];
+  const extraHpPerLevel = state.options['hp'] === false ? 0 : state.extraHpPerLevel ?? 0;
+  if (!Number.isSafeInteger(extraHpPerLevel) || extraHpPerLevel < 0) hpErrors.push('Enter a whole number of extra HP per level, at least zero.');
   const conModifier = Math.floor(((sheet.character?.abilityScores?.constitution ?? 10) - 10) / 2);
   const normalCasters = features.classInputs.filter(entry => entry.caster !== 'none' && entry.caster !== 'pact');
   for (const [position, selection] of state.classes.entries()) {
@@ -164,10 +166,10 @@ export function previewClassWizard(sheet: ExportedCharacter, state: WizardState,
       const mode = setting?.mode ?? (position === 0 && index === 0 ? 'max' : state.hpMode ?? 'average');
       return wizardLevelHp(classInput.hitDie, mode);
     });
-    const total = rolls.reduce((sum, roll) => sum + roll + conModifier, 0);
+    const total = rolls.reduce((sum, roll) => sum + roll + conModifier + extraHpPerLevel, 0);
     maxHp += total;
     hpContributions.push({ label: `${parent.name} (${parent.publication})`, level: selection.level,
-      constitutionModifier: conModifier, rolls, total });
+      constitutionModifier: conModifier, extraHpPerLevel, rolls, total });
     for (const owner of [parent, ...(subclass ? [subclass] : [])]) {
       if (owner.kind === 'subclass' && usesLegacySubclass(parent, owner) && selection.level < 3) continue;
       addOwner(selection.selectionId, owner, selection.level, sourceNames.get(`${selection.selectionId}:${owner.key}`)!, castingAbility, maxSpellLevel);
@@ -184,6 +186,7 @@ export function previewClassWizard(sheet: ExportedCharacter, state: WizardState,
     const levels = deriveLevelRules({ classes: features.classInputs, constitution: 10, manualMaxHp: 0,
       applyHp: false, applyHitDice: true, manualPools: [] }, { currentHp: 0, annotations: {}, resources: {} });
     put('level', 'Character level', ['character', 'level'], levels.totalLevel);
+    if (state.options['hp'] !== false && !Number.isSafeInteger(maxHp)) hpErrors.push('Check the HP total before applying.');
     put('hp', 'Maximum HP', ['character', 'maxHp'], Math.max(0, maxHp));
     if (state.options['hp'] !== false && maxHp < 0) warnings.push('This Constitution score gives a negative HP calculation; the proposal uses zero. Set your intended HP manually.');
     let sharedSource = '';

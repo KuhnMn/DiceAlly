@@ -17,8 +17,8 @@ export class SourceBookFilterService {
     // Account sync reapplies the same sorted, deduplicated books as a fresh array.
     equal: (a, b) => a.length === b.length && a.every((book, index) => book === b[index]),
   });
-  readonly hideReprinted = signal(this.readHideReprinted());
-  readonly hideReskinned = signal(this.readHideReskinned());
+  readonly hideReprinted = signal(this.readVisibility(REPRINT_STORAGE_KEY));
+  readonly hideReskinned = signal(this.readVisibility(RESKIN_STORAGE_KEY));
 
   isVisible(record: ContentRecord, hideReprinted = this.hideReprinted(), hideReskinned = this.hideReskinned()) {
     return (!hideReprinted || !isReprinted(record)) && (!hideReskinned || !isReskinned(record));
@@ -62,11 +62,7 @@ export class SourceBookFilterService {
     return [...CORE_2024];
   }
 
-  private readHideReprinted(): boolean {
-    try { return localStorage.getItem(REPRINT_STORAGE_KEY) === 'true'; } catch { return false; }
-  }
-
-  private readHideReskinned(): boolean {
-    try { return localStorage.getItem(RESKIN_STORAGE_KEY) === 'true'; } catch { return false; }
+  private readVisibility(key: string): boolean {
+    try { return localStorage.getItem(key) !== 'false'; } catch { return true; }
   }
 }

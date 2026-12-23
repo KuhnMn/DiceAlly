@@ -13,8 +13,8 @@ const record = (kind: string, name: string, source: string): ContentRecord => ({
 describe('Compendium-wide search', () => {
   let cache: IndexedDbContentCache, revision: ImportRevision;
   beforeEach(async () => {
-    localStorage.removeItem('ally-hide-reprinted-content');
-    localStorage.removeItem('ally-hide-reskinned-content');
+    localStorage.setItem('ally-hide-reprinted-content', 'false');
+    localStorage.setItem('ally-hide-reskinned-content', 'false');
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const source = { ...DEFAULT_CONTENT_SOURCE, owner: crypto.randomUUID() };
     revision = { id: crypto.randomUUID(), namespace: 'development-local', source, sourceIdentity: sourceIdentity(source), commit: 'a'.repeat(40), adapterVersion: ADAPTER_VERSION, status: 'staging', createdAt: new Date().toISOString(), files: [], diagnostics: [], metrics: { bytes: 0, records: 0, mappedBytes: 0, elapsedMs: 0 } };

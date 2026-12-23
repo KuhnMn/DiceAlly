@@ -59,8 +59,8 @@ async function catalog() {
 describe('Class compendium progression', () => {
   beforeEach(() => {
     localStorage.setItem('ally-creator-source-books', '[]');
-    localStorage.removeItem('ally-hide-reprinted-content');
-    localStorage.removeItem('ally-hide-reskinned-content');
+    localStorage.setItem('ally-hide-reprinted-content', 'false');
+    localStorage.setItem('ally-hide-reskinned-content', 'false');
     localStorage.removeItem('ally-compendium-filters-v1');
   });
   afterEach(() => vi.restoreAllMocks());
