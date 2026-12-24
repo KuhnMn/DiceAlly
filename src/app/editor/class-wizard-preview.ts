@@ -1,3 +1,4 @@
+import { effectiveSpecies, reconcileFeatBonuses } from './wizard-integrity';
 import { WizardResourceColumn, wizardResourceColumns, wizardResourceValues } from './wizard-resources';
 import { matchesSourceBooks } from '../content/source-book-selection';
 import { additionalSpells, SPELL_GRANT_LISTS } from '../content/additional-spells';
@@ -77,6 +78,14 @@ export function previewClassWizard(sheet: ExportedCharacter, state: WizardState,
   records: ReadonlyMap<string, ContentRecord>, sourceBooks: readonly string[] = [], overrideSections: readonly string[] = [],
   catalogVisible: (record: ContentRecord) => boolean = () => true,
   bonusEdits: ReadonlyMap<string, WizardBonusEdit> = new Map()) {
+  // Re-adding the same class must not turn its existing entries into obsolete duplicates.
+  const savedClasses = sheet.creatorWizard?.classes ?? [];
+  const classes = state.classes.map(row => {
+    const saved = savedClasses.find(old => old.classKey === row.classKey);
+    if (!saved || saved.selectionId === row.selectionId || state.classes.some(other => other.selectionId === saved.selectionId)) return row;
+    return { ...row, selectionId: saved.selectionId };
+  });
+  state = { ...state, classes, pausedFeatBonuses: sheet.creatorWizard?.pausedFeatBonuses };
   const build = (scores: AbilityScores | undefined) =>
     buildWizardProposal(sheet, state, revision, records, sourceBooks, overrideSections, catalogVisible, bonusEdits, scores);
   const current = sheet.character?.abilityScores;
@@ -93,6 +102,9 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
   records: ReadonlyMap<string, ContentRecord>, sourceBooks: readonly string[], overrideSections: readonly string[],
   catalogVisible: (record: ContentRecord) => boolean, bonusEdits: ReadonlyMap<string, WizardBonusEdit>,
   scores: AbilityScores | undefined) {
+  const notices: string[] = [];
+  const speciesKey = effectiveSpecies(sheet, state, overrideSections.includes('species'), notices);
+  state = { ...state, speciesKey };
   const index: ContentRulesIndex = { records, sourceIdentity: revision.sourceIdentity, revisionId: revision.id };
   const resourceColumns: WizardResourceColumn[] = [];
   const values: PrefillValue[] = []; const choices: WizardChoice[] = []; const warnings: string[] = []; const errors: string[] = [];
@@ -300,7 +312,8 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
       if (reserved.has(record.key) && record.data['repeatable'] !== true) continue;
       reserved.add(record.key);
       const id = wizardEditorId(owner.kind + '-feat', revision.sourceIdentity, owner.key, record.key);
-      put('features', record.name, ['features', id], createFeatureEntry(record, revision, { editorId: id, sourceName: name, userAdded: false }));
+      values.push({ scope: 'features', label: record.name, path: ['features', id], repeatableFeat: record.data['repeatable'] === true,
+        value: createFeatureEntry(record, revision, { editorId: id, sourceName: name, userAdded: false }) });
       addOwner('wizard-' + owner.kind, record, totalLevel, name, '', 9);
     }
   };
@@ -332,7 +345,7 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
           }
         }
       }
-      const grantsFeats = state.options['species'] !== false && state.options['features'] !== false && Array.isArray(record.data['feats']);
+      const grantsFeats = state.options['features'] !== false && Array.isArray(record.data['feats']);
       if (declaresSpellcasting(record) || grantsFeats) {
         const name = source(wizardEditorId('species-source', revision.sourceIdentity, record.key), `${record.name} (${record.publication})`, {
           isGeneralFeatureSource: grantsFeats, isSpellcastingSource: declaresSpellcasting(record), ...sourceAbilityFlags(record) }, 'species');
@@ -509,8 +522,9 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
       uniqueChoices.filter(choice => choice.scope !== 'features' && choice.ownerKey === state.speciesKey), state.answers);
   }
   applyWizardBonusEdits(proposal.sheet, bonusEdits);
+  reconcileFeatBonuses(proposal.sheet, values, proposal.changes, notices);
   applyAbilityBonuses(proposal.sheet);
-  return { ...proposal, castingDetails, resourceColumns, values, hpContributions, hpErrors, errors: [...new Set(errors)], warnings: [...new Set(warnings)], choices: uniqueChoices, unresolved,
+  return { ...proposal, notices: [...new Set([...notices, ...proposal.matches])], castingDetails, resourceColumns, values, hpContributions, hpErrors, errors: [...new Set(errors)], warnings: [...new Set(warnings)], choices: uniqueChoices, unresolved,
     summary: { level: proposal.sheet.character?.level ?? state.classes.reduce((sum, entry) => sum + entry.level, 0), maxHp: state.options['hp'] === false ? sheet.character?.maxHp ?? 0 : Math.max(0, maxHp),
       features: values.filter(entry => entry.path[0] === 'features').length, spells: spells.size } };
 }

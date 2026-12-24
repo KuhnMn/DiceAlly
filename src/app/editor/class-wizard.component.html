@@ -19,6 +19,9 @@
       }
     </ng-template>
     <ng-template #keptValues>
+      @for (notice of proposal()?.notices ?? []; track notice) {
+        <p class="mb-2 border-l-2 border-primary pl-2 text-sm text-on-surface-variant break-words">{{ notice }}</p>
+      }
       @let edits = retainedEdits();
       @if (edits.length) {
         <div class="mb-3 break-words border-l-2 border-primary pl-2 text-xs text-on-surface-variant" aria-label="Protected edits">

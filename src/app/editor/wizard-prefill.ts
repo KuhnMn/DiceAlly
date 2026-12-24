@@ -93,9 +93,17 @@ function write(sheet: ExportedCharacter, path: string[], value: unknown) {
 function collisions(sheet: ExportedCharacter, entry: PrefillValue): { editorId?: string }[] {
   if (entry.repeatableFeat && entry.path[0] === 'features') return [];
   const value = entry.value as FeatureEntryFull & SpellEntryFull;
-  if (entry.path[0] === 'features') return (sheet.features ?? []).filter(feature => feature.editorId !== value.editorId
-    && feature.name === value.name && feature.source === value.source && feature.featureSourceName === value.featureSourceName
-    && (feature.contentReference?.key ?? '') === (value.contentReference?.key ?? ''));
+  if (entry.path[0] === 'features') return (sheet.features ?? []).filter(feature => {
+    if (feature.editorId === value.editorId) return false;
+    const ref = value.contentReference;
+    if (ref && feature.contentReference) {
+      if (ref.key !== feature.contentReference.key || ref.sourceIdentity !== feature.contentReference.sourceIdentity) return false;
+      return value.featureType === 'CLASS_FEATURE' || value.featureType === 'FEAT'
+        || feature.featureSourceName === value.featureSourceName;
+    }
+    return !ref && !feature.contentReference && feature.name === value.name && feature.source === value.source
+      && feature.featureSourceName === value.featureSourceName;
+  });
   if (entry.path[0] === 'spells') return (sheet.spells ?? []).filter(spell => spell.editorId !== value.editorId
     && spell.name === value.name && spell.source === value.source && spell.castingSourceName === value.castingSourceName && spell.listType === value.listType);
   if (entry.path[0] === 'sources') return (sheet.character?.featureSources ?? []).filter(source => source.editorId !== (entry.value as { editorId: string }).editorId
@@ -115,6 +123,8 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
   const baseline = structuredClone(previous);
   const protectedKeys = new Set(bookkeeping.protectedPaths.map(path => JSON.stringify(path)));
   const changes: PrefillChange[] = [];
+  const matchNotices: string[] = [];
+  const reused = new Set<string>();
   const defaults = emptyBasicCharacter();
   const enabled = (scope: string) => scope === 'resourceReminders' ? state.options['resourceReminders'] === true : scope === 'sources'
     ? state.options['features'] !== false || state.options['spells'] !== false
@@ -135,6 +145,13 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
       : current !== undefined && !same(current, readWizardValue(defaults, entry.path));
     if ((!overrideManualEdits && (protectedKeys.has(key) || manuallyChanged || matches.length > 0))
       || matches.length > (replacement ? 1 : 0)) {
+      if (entry.path[0] === 'features' && matches.length && !current) {
+        for (const match of matches) if (match.editorId) reused.add(match.editorId);
+        const source = (matches[0] as FeatureEntryFull).featureSourceName;
+        matchNotices.push(matches.length === 1
+          ? 'Using existing ' + entry.label + (source ? ' from ' + source : '') + '.'
+          : 'Found multiple copies of ' + entry.label + '. Check Species & Features. No copy was added.');
+      }
       const keepReason: PrefillKeepReason = matches.length ? 'matching'
         : old && current === undefined ? 'removed'
         : old && manuallyChanged ? 'edited'
@@ -193,6 +210,11 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
   for (const [key, entry] of obsolete) {
     const overrideManualEdits = overrideSections.includes(entry.scope);
     const path = JSON.parse(key) as string[]; const current = readWizardValue(sheet, path);
+    // A matched entry must survive this pass even when its old wizard path has expired.
+    if (path[0] === 'features' && reused.has(path[1])) {
+      delete baseline[key]; protectedKeys.delete(key);
+      continue;
+    }
     const source = current as { name?: string } | undefined;
     const stillLinked = path[0] === 'resources'
       ? [...(sheet.features ?? []), ...(sheet.spells ?? [])].some(entry => entry.resourceLinks?.some(link => link.resourceId === path[1]))
@@ -211,5 +233,5 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
   }
   sheet.creatorWizard = { ...structuredClone(state), baseline: Object.values(baseline),
     protectedPaths: [...protectedKeys].map(key => JSON.parse(key) as string[]) };
-  return { sheet, changes };
+  return { sheet, changes, matches: matchNotices };
 }

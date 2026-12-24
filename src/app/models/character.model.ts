@@ -908,6 +908,8 @@ export interface ExportedCharacter {
     options: Record<string, boolean>;
     extraHpPerLevel?: number;
     hpMode?: Exclude<WizardHpMode, 'custom'>;
+    /** Retained feats whose automatic bonus was paused when the wizard replaced them. */
+    pausedFeatBonuses?: string[];
     featChoices?: { id: string; label: string; featureId?: string; manual?: boolean; custom?: boolean }[];
     resourceImports?: Record<string, { enabled: boolean; kind?: 'counter' | 'note'; name?: string; reminderId?: string; recovery?: string }>;
     baseline: { path: string[]; fingerprint: string; editFingerprint?: string; fieldFingerprints?: Record<string, string>; scope: string; label: string }[];

@@ -632,6 +632,83 @@ describe('Optional class wizard prefill', () => {
 
   beforeEach(() => { localStorage.setItem('ally-creator-source-books', '[]'); TestBed.configureTestingModule({ providers: [provideRouter([])] }); });
 
+  it('restores a removed class with its draft rolls and stable grants after applying again', () => {
+    const f = fixture();
+    const sheet = previewClassWizard(f.sheet, f.state, f.revision, f.index).sheet;
+    const component = TestBed.createComponent(ClassWizardComponent);
+    component.componentRef.setInput('sheet', sheet);
+    const wizard = component.componentInstance;
+    f.index.forEach((value, key) => wizard.records.set(key, value));
+    wizard.state = structuredClone(sheet.creatorWizard!);
+    wizard.revision.set(f.revision);
+    const mage = wizard.state.classes[0];
+    mage.hpLevels = { 2: { mode: 'custom', value: 3 } };
+    wizard.removeClass(0);
+    wizard.addClass();
+    wizard.selectClass(wizard.state.classes[1], mage.classKey);
+    wizard.moveClass(1, -1);
+    expect(wizard.state.classes[0]).toEqual(mage);
+    const next = wizard.proposal()!.sheet;
+    expect(next.features).toEqual(sheet.features);
+    const rebuilt = structuredClone(next.creatorWizard!);
+    rebuilt.classes[0].selectionId = 'fresh-row';
+    const again = previewClassWizard(next, rebuilt, f.revision, f.index).sheet;
+    expect(again.features).toEqual(sheet.features);
+    expect(again.character!.featureSources).toEqual(sheet.character!.featureSources);
+    expect(again.creatorWizard!.classes[0].selectionId).toBe(mage.selectionId);
+    component.destroy();
+  });
+
+  it('recognizes a manual library feature under another source without doubling CON or taking ownership', () => {
+    const f = fixture(), gift = f.find('classFeature', 'Gift');
+    gift.data['ability'] = [{ con: 2 }];
+    const manual = createFeatureEntry(gift, f.revision, { sourceName: 'My Mage' });
+    manual.notes = [{ tag: 'Mine', notes: ['Keep'] }];
+    f.sheet.features = [manual];
+    f.sheet.character!.featureSources = [{ name: 'My Mage', editorId: 'mine', isGeneralFeatureSource: true }];
+    applyAbilityBonuses(f.sheet);
+    const first = previewClassWizard(f.sheet, f.state, f.revision, f.index);
+    expect(first.notices.join()).toContain('My Mage');
+    const again = previewClassWizard(first.sheet, first.sheet.creatorWizard!, f.revision, f.index);
+    expect(again.sheet.features!.filter(feature => feature.name === 'Gift')).toEqual([manual]);
+    expect(again.sheet.character!.abilityScores!.constitution).toBe(16);
+    expect(again.sheet.character!.maxHp).toBe(32);
+    expect(f.sheet.features).toHaveLength(1);
+    manual.contentReference!.sourceIdentity = 'different-library';
+    expect(previewClassWizard(f.sheet, f.state, f.revision, f.index).sheet.features!.filter(x => x.name === 'Gift')).toHaveLength(2);
+  });
+
+  it('uses the retained species for all dependent grants, even when species prefill is disabled', () => {
+    const f = fixture();
+    f.sheet.species = { name: 'Human', source: 'Custom', userAdded: true, editorId: 'mine' };
+    f.state.speciesKey = 'species-test';
+    f.index.get('species-test')!.data['additionalSpells'] = [{ ability: 'int', innate: { '1': ['Spark|TEST'] } }];
+    for (const enabled of [false, true]) {
+      f.state.options['species'] = enabled;
+      const saved = previewClassWizard(f.sheet, f.state, f.revision, f.index).sheet;
+      expect(saved.species).toEqual(f.sheet.species);
+      expect(saved.creatorWizard!.speciesKey).toBeUndefined();
+      expect(saved.character!.senses!['Darkvision']).toBeUndefined();
+      expect(saved.character!.proficiencies!.languages ?? []).not.toContain('Elvish');
+      expect(saved.spells!.some(entry => entry.castingSourceName === 'Elf (TEST)')).toBe(false);
+      expect(walkingSpeedFeet(saved.character!.speeds)).toBe(30);
+    }
+    const elf = previewClassWizard(f.sheet, f.state, f.revision, f.index, [], ['species']).sheet;
+    expect(elf.species!.name).toBe('Elf');
+    expect(elf.character!.proficiencies!.languages).toContain('Elvish');
+    expect(elf.spells!.some(entry => entry.castingSourceName === 'Elf (TEST)')).toBe(true);
+    elf.species!.notes = [{ tag: 'Mine', notes: ['Elf only'] }];
+    const t = structuredClone(elf.creatorWizard!);
+    const other = { ...f.index.get('species-test')!, key: 'other', name: 'Other', data: { name: 'Other', source: 'TEST', speed: 35, entries: [] } };
+    f.index.set(other.key, other);
+    t.speciesKey = other.key;
+    const kept = previewClassWizard(elf, t, f.revision, f.index);
+    expect(kept.sheet.species!.name).toBe('Elf');
+    expect(kept.sheet.species!.notes).toEqual(elf.species!.notes);
+    expect(kept.notices.join()).toContain('Elf');
+    expect(walkingSpeedFeet(kept.sheet.character!.speeds)).toBe(25);
+  });
+
   it('reuses validated spell memberships during UI checks while still respecting source filters', () => {
     const f = fixture(), component = TestBed.createComponent(ClassWizardComponent);
     component.componentRef.setInput('sheet', f.sheet);
@@ -1302,6 +1379,36 @@ describe('Wizard feat choices', () => {
     const run = (sheet = f.sheet) => previewClassWizard(sheet, f.state, f.revision, f.index);
     return { ...f, run, feat: (name: string) => records.find(r => r.kind === 'feat' && r.name === name)! };
   }
+  it('pauses only the replaced feat bonus while keeping its notes and resumes it on reselection', () => {
+    const f = setup(), a = f.feat('Defense'), b = f.feat('Alert');
+    a.data['ability'] = b.data['ability'] = [{ con: 2 }];
+    const slot = f.run().choices.find(choice => choice.label.includes('Fighting Style'))!;
+    f.state.answers[slot.id] = [a.key];
+    const initial = f.run().sheet;
+    const first = initial.features!.find(feature => feature.name === a.name)!;
+    first.notes = [{ tag: 'Mine', notes: ['Keep this'] }];
+    const bonus = 'feature:' + first.editorId;
+    f.state.answers[slot.id] = [b.key];
+    const swapped = f.run(initial);
+    expect(swapped.notices.join()).toContain('Defense');
+    expect(swapped.sheet.features!.find(feature => feature.editorId === first.editorId)!.notes).toEqual(first.notes);
+    expect(swapped.sheet.abilityBonuses!.choices[bonus].disabled).toBe(true);
+    expect(initial.abilityBonuses!.choices[bonus]).toBeUndefined();
+    const reopened = f.run(JSON.parse(JSON.stringify(swapped.sheet))).sheet;
+    expect(reopened.character!.abilityScores!.constitution).toBe(16);
+    expect(reopened.character!.maxHp).toBe(initial.character!.maxHp);
+    f.state.answers[slot.id] = [a.key];
+    const back = f.run(reopened).sheet;
+    expect(back.character!.abilityScores!.constitution).toBe(16);
+    expect(back.abilityBonuses!.choices[bonus]?.disabled).toBeFalsy();
+    expect(back.creatorWizard!.pausedFeatBonuses).toBeUndefined();
+    initial.abilityBonuses!.choices[bonus] = { disabled: true };
+    f.state.answers[slot.id] = [b.key];
+    const manual = f.run(initial).sheet;
+    f.state.answers[slot.id] = [a.key];
+    expect(f.run(manual).sheet.abilityBonuses!.choices[bonus].disabled).toBe(true);
+  });
+
   it('keeps separate allocations for two copies of a repeatable feat', () => {
     const f = setup();
     const feat = f.feat('Ability Score Improvement');

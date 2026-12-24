@@ -320,7 +320,12 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
   }
   isTaken(key: string, selection: WizardClass) { return this.state.classes.some(other => other !== selection && other.classKey === key); }
   addClass() { this.state.classes.push({ selectionId: crypto.randomUUID(), classKey: '', level: 1 }); this.rebuild(); }
-  removeClass(position: number) { this.state.classes.splice(position, 1); this.rebuild(); }
+  private readonly classDrafts = new Map<string, WizardClass>();
+  removeClass(position: number) {
+    const [removed] = this.state.classes.splice(position, 1);
+    if (removed?.classKey) this.classDrafts.set(removed.classKey, removed);
+    this.rebuild();
+  }
   moveClass(position: number, direction: number) {
     const target = position + direction;
     if (target < 0 || target >= this.state.classes.length) return;
@@ -328,7 +333,18 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
     this.rebuild();
   }
   selectClass(selection: WizardClass, key: string) {
-    if (selection.classKey !== key) delete selection.hpLevels;
+    if (selection.classKey === key) return;
+    if (selection.classKey) this.classDrafts.set(selection.classKey, structuredClone(selection));
+    const saved = this.classDrafts.get(key) ?? this.sheet().creatorWizard?.classes.find(row => row.classKey === key);
+    if (saved && !this.state.classes.some(row => row !== selection && row.selectionId === saved.selectionId)) {
+      // Restore answers, feat slots and resource identities tied to this class.
+      Object.assign(selection, structuredClone(saved), { subclassKey: saved.subclassKey,
+        spellList: saved.spellList, useSpellbook: saved.useSpellbook, hpLevels: structuredClone(saved.hpLevels) });
+      this.rebuild();
+      return;
+    }
+    if (selection.classKey) selection.selectionId = crypto.randomUUID();
+    delete selection.hpLevels;
     selection.classKey = key; selection.subclassKey = undefined;
     const record = this.records.get(key);
     selection.spellList = record && this.spellLists.includes(record.name) ? record.name : '';
