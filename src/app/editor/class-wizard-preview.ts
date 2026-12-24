@@ -1,3 +1,4 @@
+import { featureTraits, followSlots } from './wizard-feature-grants';
 import { effectiveSpecies } from './wizard-integrity';
 import { WizardConsumption, suggestResourceLinks, WizardResourceColumn, wizardResourceColumns, wizardResourceValues } from './wizard-resources';
 import { matchesSourceBooks } from '../content/source-book-selection';
@@ -11,7 +12,7 @@ import { updateSpeciesChoiceNotes } from './species-choice-notes';
 import { capitalizeFirst } from '../text';
 import { wizardEditorId } from './editor-identity';
 import { ContentRecord, ImportRevision, normalize, object } from '../content/content.model';
-import { AbilityScores, ExportedCharacter, FeatureSource, SpellEntryFull } from '../models/character.model';
+import { AbilityScores, ExportedCharacter, FeatureEntryFull, FeatureSource, SpellEntryFull } from '../models/character.model';
 import { ContentRulesIndex, deriveClassFeatures } from '../rules/feature-rules';
 import { CasterProgression, deriveLevelRules } from '../rules/level-rules';
 import { LANGUAGE_NAMES } from '../content/generated/proficiency-names';
@@ -428,12 +429,6 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
     proficiencySources.set(id, { id, record, parentChoice: slot.id });
     addOwner(slot.id, record, totalLevel, slot.source, '', 9);
   }
-  for (const old of sheet.creatorWizard?.featChoices ?? []) {
-    const next = feats.history.find(item => item.id === old.id);
-    if (old.featureId && next?.featureId && next.featureId !== old.featureId) {
-      replacedFeats.set(old.featureId, old.id);
-    }
-  }
   // Linked feats use their actual content reference. With Features off, use the saved selection.
   const featuresEnabled = state.options['features'] !== false;
   if (!featuresEnabled) proficiencySources.clear();
@@ -446,6 +441,68 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
     if (!link && (featuresEnabled || !savedIds.has(id))) continue;
     const record = records.get(reference.key);
     if (record) proficiencySources.set(id, { id, record, parentChoice: featuresEnabled ? link?.id : undefined });
+  }
+  if (featuresEnabled) {
+    const sourceById = new Map<string, string>();
+    for (const entry of values) if (entry.path[0] === 'features') {
+      sourceById.set(entry.path[1], (entry.value as FeatureEntryFull).featureSourceName ?? '');
+    }
+    const ancestors = new Map<string, Set<string>>();
+    const optionalKeys = new Set([...proficiencySources.values()].map(item => item.record.key));
+    // Map iteration includes newly selected children. Exclude every ancestor, including repeatable feats.
+    for (const parent of proficiencySources.values()) {
+      if (parent.record.kind !== 'feat' && parent.record.kind !== 'optionalfeature') continue;
+      const source = sourceById.get(parent.id) || sheet.features?.find(f => f.editorId === parent.id)?.featureSourceName || parent.record.name;
+      const chain = new Set(ancestors.get(parent.id)).add(parent.record.key);
+      for (const slot of followSlots(parent, source, totalLevel, warnings)) {
+        const answer = state.answers[slot.id]?.[0];
+        let child: ContentRecord | undefined;
+        if (slot.types) {
+          const candidates = [...records.values()].filter(r => r.kind === 'optionalfeature' && !optionalKeys.has(r.key)
+            && characterOption(r).featureTypes.some(type => slot.types!.includes(type))
+            && (visibleFeat(r) || answer === r.key));
+          choices.push({ id: slot.id, label: slot.label, scope: 'features', count: 1, searchable: true,
+            candidates: [...candidates.map(r => ({ value: r.key, label: r.name + ' (' + r.publication + ')' })),
+              { value: 'manual', label: 'Already handled manually' }] });
+          child = candidates.find(r => r.key === answer);
+          if (child) optionalKeys.add(child.key);
+        } else {
+          const linked = new Set(feats.history.flatMap(item => item.featureId ? [item.featureId] : []));
+          const result = wizardFeatPicks([slot], sheet, state, records, visibleFeat, reserved, chain, linked);
+          choices.push(...result.choices);
+          feats.history.push(...result.history);
+          const link = result.history[0].featureId;
+          if (link) {
+            const ref = sheet.features?.find(f => f.editorId === link)?.contentReference;
+            const record = ref && ref.sourceIdentity === revision.sourceIdentity && records.get(ref.key);
+            if (record) {
+              ancestors.set(link, chain);
+              proficiencySources.set(link, { id: link, record, parentChoice: slot.id });
+            }
+          }
+          child = result.picks[0]?.record;
+        }
+        if (!child) continue;
+        const id = wizardEditorId('follow-pick', revision.sourceIdentity, slot.id, child.key);
+        if (!slot.types) feats.history[feats.history.length - 1].featureId = id;
+        const feature = createFeatureEntry(child, revision, { editorId: id, sourceName: source, userAdded: false });
+        if (slot.level) feature.acquiredAtLevel = slot.level;
+        values.push({ scope: 'features', label: child.name, path: ['features', id], value: feature,
+          repeatableFeat: child.data['repeatable'] === true, origin: slot.label });
+        ancestors.set(id, chain);
+        sourceById.set(id, source);
+        proficiencySources.set(id, { id, record: child, parentChoice: slot.id });
+        addOwner(slot.id, child, totalLevel, source, '', 9);
+      }
+    }
+    featureTraits(proficiencySources.values(), state, values, choices, warnings);
+  }
+  for (const old of sheet.creatorWizard?.featChoices ?? []) {
+    const next = feats.history.find(item => item.id === old.id);
+    const retired = [...replacedFeats.keys()].some(id => old.id.startsWith('follow:' + id + ':'));
+    if (old.featureId && (retired || next?.featureId && next.featureId !== old.featureId)) {
+      replacedFeats.set(old.featureId, old.id);
+    }
   }
   const proficiencies = deriveProficiencyGrants(state.classes, index, state.answers, state.speciesKey,
     manualSkillRanks(sheet), { language: { any: LANGUAGE_NAMES.filter(name => name !== 'other') } },
@@ -562,6 +619,11 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
     }
   }
   if (state.options['features'] !== false) {
+    const active = new Set(uniqueChoices.map(choice => choice.id));
+    const answers = proposal.sheet.creatorWizard!.answers;
+    for (const id of Object.keys(answers)) {
+      if ((id.startsWith('follow:') || id.startsWith('feature-resist:')) && !active.has(id)) delete answers[id];
+    }
     for (const choice of unresolved) {
       if (choice.id.startsWith('background-feats:') || choice.id.startsWith('species-feats:')) {
         feats.history.push({ id: choice.id, label: choice.label });

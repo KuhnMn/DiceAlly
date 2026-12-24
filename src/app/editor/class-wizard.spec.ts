@@ -1379,6 +1379,56 @@ describe('Wizard feat choices', () => {
     const run = (sheet = f.sheet) => previewClassWizard(sheet, f.state, f.revision, f.index);
     return { ...f, run, feat: (name: string) => records.find(r => r.kind === 'feat' && r.name === name)! };
   }
+  it('follows declared feats and typed optional features, blocks cycles and retires dependent choices on swap', () => {
+    const f = setup();
+    const parent = f.feat('Defense'), child = f.feat('Alert');
+    parent.data['featProgression'] = [{ name: 'Gift', category: ['O'], progression: { '*': 1 } }];
+    child.data['optionalfeatureProgression'] = [{ name: 'Training', featureType: ['T'], progression: [0, 1, 1] }];
+    const option = mapContent({ optionalfeature: [{ name: 'Practice', source: 'TEST', featureType: ['T'], entries: [],
+      resist: ['fire'], featProgression: [{ name: 'Again', category: ['FS'], progression: { '3': 1 } }] }] }, 'extra.json').records[0];
+    f.index.set(option.key, option);
+    const slot = f.run().choices.find(c => c.label.includes('Fighting Style'))!;
+    f.state.answers[slot.id] = [parent.key];
+    const gift = f.run().choices.find(c => c.label === 'Defense · Gift')!;
+    expect(gift.candidates[0].value).toBe(child.key);
+    f.state.answers[gift.id] = [child.key];
+    const training = f.run().choices.find(c => c.label.includes('Training'))!;
+    f.state.answers[training.id] = [option.key];
+    const first = f.run();
+    expect(first.choices.find(c => c.label.includes('Again'))!.candidates.map(c => c.value)).not.toContain(parent.key);
+    expect(first.sheet.character!.resistances).toContain('Fire');
+    const again = f.run(first.sheet).sheet;
+    expect(again.features!.filter(r => r.name === 'Practice')).toHaveLength(1);
+    f.state.answers[slot.id] = [f.feat('Ability Score Improvement').key];
+    const swapped = f.run(again).sheet;
+    expect(swapped.features!.some(r => ['Alert', 'Practice'].includes(r.name!))).toBe(false);
+    expect(swapped.character!.resistances ?? []).not.toContain('Fire');
+    expect(swapped.creatorWizard!.answers[gift.id]).toBeUndefined();
+  });
+
+  it('combines declared senses once, respects manual edits and asks for resistance choices', () => {
+    const f = setup();
+    f.state.speciesKey = 'species-test';
+    const parent = f.feat('Defense');
+    parent.data['resist'] = ['cold', { choose: { from: ['fire', 'acid'] } }];
+    parent.data['senses'] = [{ blindsight: 10, darkvision: 30 }];
+    parent.data['bonusSenses'] = [{ darkvision: 30, truesight: 30 }];
+    f.state.answers[f.run().choices.find(c => c.label.includes('Fighting Style'))!.id] = [parent.key];
+    const choice = f.run().choices.find(c => c.id.startsWith('feature-resist:'))!;
+    f.state.answers[choice.id] = ['acid'];
+    const first = f.run().sheet;
+    expect(first.character!.resistances).toEqual(expect.arrayContaining(['Cold', 'Acid']));
+    expect(first.character!.senses).toMatchObject({ Darkvision: 90, Blindsight: 10 });
+    expect(first.character!.senses!['Truesight']).toBeUndefined();
+    expect(f.run(first).sheet.character!.senses!['Darkvision']).toBe(90);
+    first.character!.senses!['Darkvision'] = 120;
+    f.state.answers[choice.id] = ['fire'];
+    const next = f.run(first).sheet;
+    expect(next.character!.senses!['Darkvision']).toBe(120);
+    expect(next.character!.resistances).not.toContain('Acid');
+    expect(next.character!.resistances).toContain('Fire');
+  });
+
   it('only links confirmed, explicit resource costs on the right source and preserves manual links', () => {
     const f = setup();
     const gift = f.find('classFeature', 'Gift');
