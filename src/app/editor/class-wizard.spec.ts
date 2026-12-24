@@ -1429,7 +1429,7 @@ describe('Wizard feat choices', () => {
     expect(next.character!.resistances).toContain('Fire');
   });
 
-  it('only links confirmed, explicit resource costs on the right source and preserves manual links', () => {
+  it('only links confirmed resource costs on the right source and preserves manual links', () => {
     const f = setup();
     const gift = f.find('classFeature', 'Gift');
     gift.data['consumes'] = { name: 'Focus Point', amount: 2 };
@@ -1466,8 +1466,22 @@ describe('Wizard feat choices', () => {
     expect(accepted.sheet.resources!.find(pool => pool.id === column.id)!.used).toBe(0);
     gift.data['consumes'] = { name: 'Focus Point', amountMin: 3, amountMax: 1 };
     expect(confirm().resourceSuggestions[0].manual).toBeTruthy();
-    gift.data['consumes'] = { name: 'Focus Point' };
+    gift.data['consumes'] = { name: 'Focus Point', amountMin: 2 };
     expect(confirm().resourceSuggestions[0].manual).toMatch(/No valid cost/);
+    f.state.options['resourceReminders'] = false;
+    const pool = { ...linked.resources![0], name: 'Sorcery Points' };
+    f.sheet.resources = [pool];
+    gift.data['consumes'] = { name: 'Sorcery Point' };
+    const single = f.run().resourceSuggestions[0];
+    expect(single.cost).toBe('1 × Sorcery Point');
+    expect(single.manual).toBeUndefined();
+    const applied = previewClassWizard(f.sheet, f.state, f.revision, f.index, [], [], undefined, undefined, new Set([single.id]));
+    expect(applied.sheet.features!.find(x => x.name === 'Gift')!.resourceLinks).toEqual([{ resourceId: pool.id, amount: 1 }]);
+    f.sheet.resources.push({ ...pool, name: 'Sorcery Point', id: 'singular' });
+    expect(f.run().resourceSuggestions[0].manual).toMatch(/Multiple/);
+    f.sheet.resources.shift();
+    gift.data['consumes'] = { name: 'Sorcery Points', amount: 2 };
+    expect(f.run().resourceSuggestions[0].manual).toBeUndefined();
     f.state.options['features'] = false;
     expect(confirm().resourceSuggestions).toEqual([]);
   });

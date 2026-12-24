@@ -130,7 +130,12 @@ export interface ResourceSuggestion {
   selected: boolean;
 }
 
-/** Only an explicit cost or range and one matching counter can be offered for confirmation.
+function matchesResourceName(left: string, right: string): boolean {
+  const a = normalize(left), b = normalize(right);
+  return a === b || a + 's' === b || b + 's' === a;
+}
+
+/** Only one matching counter can be offered for confirmation.
  * Work on the merged draft, where removed resources and protected feature edits are known. */
 export function suggestResourceLinks(draft: ExportedCharacter, consumers: WizardConsumption[],
   accepted: ReadonlySet<string>): ResourceSuggestion[] {
@@ -142,8 +147,9 @@ export function suggestResourceLinks(draft: ExportedCharacter, consumers: Wizard
     if (!entry || entry.resourceLinks?.length || entry.contentReference?.key !== record.key) continue;
     const name = raw['name'].trim();
     const matches = draft.resources?.filter(pool => pool.mode !== 'note' && sourceIds.includes(pool.sourceId)
-      && normalize(pool.name) === normalize(name)) ?? [];
-    const fixed = raw['amount'], min = raw['amountMin'], max = raw['amountMax'];
+      && matchesResourceName(pool.name, name)) ?? [];
+    const min = raw['amountMin'], max = raw['amountMax'];
+    const fixed = raw['amount'] === undefined && min === undefined && max === undefined ? 1 : raw['amount'];
     const item: ResourceSuggestion = { id: featureId, feature: entry.name, cost: name, selected: false };
     const limits = typeof fixed === 'number' && min === undefined && max === undefined ? { amount: fixed }
       : fixed === undefined && typeof min === 'number' && typeof max === 'number'
