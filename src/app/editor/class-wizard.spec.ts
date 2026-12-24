@@ -529,6 +529,61 @@ describe('Subclass-granted spell prefill', () => {
     state.answers[skill.id] = ['arcana'];
     expect(previewClassWizard(emptyBasicCharacter(), state, f.revision, records).unresolved).toEqual([]);
   });
+  it('combines explicit memberships with older class lists without preparing or duplicating spells', () => {
+    const f = fixture();
+    const member = { class: { name: 'Fighter', source: 'XPHB' },
+      subclass: { name: 'Knight', shortName: 'K', source: 'XPHB' } };
+    const rows = mapContent({
+      class: [{ name: 'Fighter', source: 'XPHB', hd: { number: 1, faces: 10 }, classFeatures: [] }],
+      subclass: [{ name: 'Knight', shortName: 'K', source: 'XPHB', className: 'Fighter', classSource: 'XPHB',
+        casterProgression: '1/3', spellcastingAbility: 'int', subclassFeatures: [],
+        additionalSpells: [{ expanded: { '3': ['Shared|XPHB'] } }] }],
+      spell: [
+        { name: 'Shared', classes: { fromSubclass: [member], fromClassList: [{ name: 'Wizard', source: 'XPHB' }] } },
+        { name: 'Knight only', classes: { fromSubclass: [member] } },
+        { name: 'Wrong edition', classes: { fromSubclass: [{ ...member, subclass: { ...member.subclass, source: 'PHB' } }] } },
+        { name: 'Too high', level: 2, classes: { fromSubclass: [member] } },
+        { name: 'Older book', source: 'XGE', classes: { fromClassListVariant: [{ name: 'Wizard', source: 'PHB' }] } },
+      ].map(spell => ({ source: 'XPHB', level: 1, ...spell })),
+    }, 'class-membership.json').records;
+    const records = new Map(rows.map(row => [row.key, row]));
+    f.state.classes = [{ selectionId: 'fighter', classKey: rows.find(row => row.kind === 'class')!.key,
+      subclassKey: rows.find(row => row.kind === 'subclass')!.key, level: 3, spellList: 'Wizard' }];
+    const preview = (books: string[] = []) => previewClassWizard(f.sheet, f.state, f.revision, records, books);
+    const result = preview();
+    expect(result.errors).toEqual([]);
+    expect(result.sheet.spells!.map(spell => spell.name).sort()).toEqual(['Knight only', 'Older book', 'Shared']);
+    expect(result.sheet.spells!.every(spell => spell.listType === 'KNOWN' && spell.castingSourceName === 'Knight (XPHB)')).toBe(true);
+    expect(result.castingDetails.get('fighter')).toMatchObject({ automatic: [{ source: 'Knight (XPHB)', count: 2 }], extra: 1 });
+    expect(preview(['XPHB']).sheet.spells).toHaveLength(2);
+    f.state.classes[0].spellList = '';
+    expect(preview().sheet.spells).toHaveLength(2);
+    f.state.classes[0].level = 2;
+    expect(preview().sheet.spells ?? []).toEqual([]);
+  });
+
+  it('reads homebrew spell IDs, qualified lists and school-restricted groups without bypassing visibility', () => {
+    const f = fixture();
+    const rows = mapContent({
+      class: [{ name: 'Scholar', source: 'HB', hd: { number: 1, faces: 6 }, casterProgression: 'full', classFeatures: [],
+        classSpells: ['Light', 'Flame|HB', { className: 'Mage', classSource: 'PHB' },
+          { groupName: 'Study', groupSource: 'HB', spellSchools: ['A'] }] }],
+      spell: [
+        { name: 'Light', source: 'PHB' }, { name: 'Light', source: 'XPHB' }, { name: 'Flame' },
+        { name: 'Borrowed', classes: { fromClassList: [{ name: 'Mage', source: 'PHB' }] } },
+        { name: 'Wrong list', classes: { fromClassList: [{ name: 'Mage', source: 'XPHB' }] } },
+        { name: 'Ward', school: 'A', groups: [{ name: 'Study', source: 'HB' }] },
+        { name: 'Other', school: 'V', groups: [{ name: 'Study', source: 'HB' }] },
+      ].map(spell => ({ source: 'HB', level: 1, ...spell })),
+    }, 'homebrew-list.json').records;
+    const records = new Map(rows.map(row => [row.key, row]));
+    f.state.classes = [{ selectionId: 'scholar', classKey: rows.find(row => row.kind === 'class')!.key, level: 1 }];
+    const result = previewClassWizard(f.sheet, f.state, f.revision, records);
+    expect(result.sheet.spells!.map(spell => spell.name).sort()).toEqual(['Borrowed', 'Flame', 'Light', 'Ward']);
+    const filtered = previewClassWizard(f.sheet, f.state, f.revision, records, ['HB'], [], record => record.name !== 'Ward');
+    expect(filtered.sheet.spells!.map(spell => spell.name).sort()).toEqual(['Borrowed', 'Flame']);
+  });
+
   it('readies Arcane Trickster Mage Hand while expanded Wizard spells stay Known only', () => {
     const f = fixture();
     const extra = mapContent({

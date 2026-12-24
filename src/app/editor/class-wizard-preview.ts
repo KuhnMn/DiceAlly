@@ -1,7 +1,8 @@
 import { WizardResourceColumn, wizardResourceColumns, wizardResourceValues } from './wizard-resources';
 import { matchesSourceBooks } from '../content/source-book-selection';
 import { additionalSpells, SPELL_GRANT_LISTS } from '../content/additional-spells';
-import { spellDefinition, spellRecordClasses } from '../content/spell-adapter';
+import { wizardSpellLists } from './wizard-spell-lists';
+import { spellDefinition } from '../content/spell-adapter';
 import { characterOption, characterOptionSourceData } from '../content/character-option-adapter';
 import { castingMetadata, classDefinition } from '../content/class-adapter';
 import { subclassMatchesClass, usesLegacySubclass } from '../content/class-compatibility';
@@ -215,12 +216,19 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
       if (owner.kind === 'subclass' && usesLegacySubclass(parent, owner) && selection.level < 3) continue;
       addOwner(selection.selectionId, owner, selection.level, sourceNames.get(`${selection.selectionId}:${owner.key}`)!, castingAbility, maxSpellLevel);
     }
-    if (selection.spellList && classInput.caster !== 'none') for (const record of records.values()) {
-      if (record.kind !== 'spell' || !matchesSourceBooks(record.publication, sourceBooks)
-        || spellDefinition(record).level > maxSpellLevel) continue;
+    if (classInput.caster === 'none') continue;
+    const automatic = maxSpellLevel > 0 ? wizardSpellLists(parent, subclass, selection.level, records) : [];
+    const list = normalize(selection.spellList ?? '');
+    if (!list && !automatic.length) continue;
+    for (const record of records.values()) {
+      if (record.kind !== 'spell' || !matchesSourceBooks(record.publication, sourceBooks)) continue;
+      const spell = spellDefinition(record);
+      if (spell.level > maxSpellLevel) continue;
       if (!catalogVisible(record) && !sheet.spells?.some(spell => spell.castingSourceName === castingSource
         && (spell.contentReference?.key === record.key || !spell.contentReference && spell.name === record.name && spell.source === record.publication))) continue;
-      if (spellRecordClasses(record).some(entry => normalize(entry.name) === normalize(selection.spellList!))) addSpell(record, castingSource, 'KNOWN', [], 'list');
+      if (automatic.some(matches => matches(record, spell))) addSpell(record, castingSource);
+      else if (list && [...spell.memberships.fromClassList, ...spell.memberships.fromClassListVariant]
+        .some(entry => normalize(entry.name) === list)) addSpell(record, castingSource, 'KNOWN', [], 'list');
     }
   }
   if (!errors.length) {
