@@ -1,3 +1,4 @@
+import { clearReplacedFeat } from './wizard-integrity';
 import { comparableWizardValue, wizardFingerprint } from './wizard-fingerprint';
 import { createWizardBaseline, readWizardBookkeeping } from './wizard-bookkeeping';
 import { ExportedCharacter, FeatureEntryFull, SpellEntryFull } from '../models/character.model';
@@ -116,8 +117,10 @@ function hasAnnotations(value: unknown): boolean {
 }
 
 /** Detached, repeatable prefill. Selected resources replace definitions; other manual edits stay protected. */
-export function mergeWizardPrefill(original: ExportedCharacter, state: WizardState, values: PrefillValue[], overrideSections: readonly string[] = []) {
+export function mergeWizardPrefill(original: ExportedCharacter, state: WizardState, values: PrefillValue[],
+  overrideSections: readonly string[] = [], replacedFeats: ReadonlyMap<string, string> = new Map()) {
   const sheet = structuredClone(original);
+  const nextState = structuredClone(state);
   const bookkeeping = readWizardBookkeeping(original.creatorWizard ?? {});
   const previous = Object.fromEntries(bookkeeping.baseline.map(entry => [JSON.stringify(entry.path), entry]));
   const baseline = structuredClone(previous);
@@ -215,6 +218,17 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
       delete baseline[key]; protectedKeys.delete(key);
       continue;
     }
+    // Only obsolete, managed IDs reach this point. Manual links and still-used copies survive.
+    const owner = path[0] === 'features' && replacedFeats.get(path[1]);
+    const feature = current as FeatureEntryFull | undefined;
+    if (owner && feature?.editorId && feature.featEntity) {
+      clearReplacedFeat(sheet, feature, owner, nextState.answers);
+      matchNotices.push('Applying removes ' + feature.name + ' and its notes, trackers and custom settings.');
+      changes.push({ path, label: entry.label, action: 'Remove' });
+      write(sheet, path, undefined);
+      delete baseline[key]; protectedKeys.delete(key);
+      continue;
+    }
     const source = current as { name?: string } | undefined;
     const stillLinked = path[0] === 'resources'
       ? [...(sheet.features ?? []), ...(sheet.spells ?? [])].some(entry => entry.resourceLinks?.some(link => link.resourceId === path[1]))
@@ -231,7 +245,7 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
       write(sheet, path, readWizardValue(defaults, path)); delete baseline[key]; protectedKeys.delete(key);
     }
   }
-  sheet.creatorWizard = { ...structuredClone(state), baseline: Object.values(baseline),
+  sheet.creatorWizard = { ...nextState, baseline: Object.values(baseline),
     protectedPaths: [...protectedKeys].map(key => JSON.parse(key) as string[]) };
   return { sheet, changes, matches: matchNotices };
 }

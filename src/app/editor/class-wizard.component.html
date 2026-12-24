@@ -134,7 +134,7 @@
     } @else if (stage === 2) {
       <h3 data-wizard-stage tabindex="-1" class="font-semibold mb-2">Choose What to Prefill</h3>
       <p class="mb-2 text-xs text-on-surface-variant">Step 2 sets classes, level and background. Custom class text stays.</p>
-      <p class="mb-3 text-xs text-on-surface-variant">Only “Override edits” replaces your changes. Notes and usage counters stay.</p>
+      <p class="mb-3 text-xs text-on-surface-variant">Replacing a feat also removes its notes, trackers and custom settings. Other edits stay protected unless you select “Override edits”.</p>
       <ng-container [ngTemplateOutlet]="keptValues" />
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">@for (section of sections; track section.key) {
         <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg border border-outline-variant p-2">

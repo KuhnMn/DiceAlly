@@ -1379,34 +1379,82 @@ describe('Wizard feat choices', () => {
     const run = (sheet = f.sheet) => previewClassWizard(sheet, f.state, f.revision, f.index);
     return { ...f, run, feat: (name: string) => records.find(r => r.kind === 'feat' && r.name === name)! };
   }
-  it('pauses only the replaced feat bonus while keeping its notes and resumes it on reselection', () => {
+  it('discards the replaced feat and its settings only on apply, including after a saved round trip', () => {
     const f = setup(), a = f.feat('Defense'), b = f.feat('Alert');
     a.data['ability'] = b.data['ability'] = [{ con: 2 }];
     const slot = f.run().choices.find(choice => choice.label.includes('Fighting Style'))!;
     f.state.answers[slot.id] = [a.key];
     const initial = f.run().sheet;
     const first = initial.features!.find(feature => feature.name === a.name)!;
-    first.notes = [{ tag: 'Mine', notes: ['Keep this'] }];
+    first.notes = [{ tag: 'Mine', notes: ['Old note'] }];
+    first.uses = [{ tag: 'Manual', total: { kind: 'fixed', value: 3 }, used: 1 }];
+    first.hidden = true;
     const bonus = 'feature:' + first.editorId;
+    initial.abilityBonuses!.choices[bonus] = { optionIndex: 0 };
+    initial.abilityBonuses!.custom[bonus] = [{ fixed: { con: 2 }, maximum: 20, hidden: false }];
+    initial.combatActions = [{ name: 'Reaction', linkedResourceType: 'FEAT', linkedResource: { editorId: first.editorId } }];
+    const before = structuredClone(initial);
+    const ability = 'ability:' + slot.id + ':' + a.key;
+    f.state.answers[ability] = ['int'];
     f.state.answers[slot.id] = [b.key];
     const swapped = f.run(initial);
-    expect(swapped.notices.join()).toContain('Defense');
-    expect(swapped.sheet.features!.find(feature => feature.editorId === first.editorId)!.notes).toEqual(first.notes);
-    expect(swapped.sheet.abilityBonuses!.choices[bonus].disabled).toBe(true);
-    expect(initial.abilityBonuses!.choices[bonus]).toBeUndefined();
-    const reopened = f.run(JSON.parse(JSON.stringify(swapped.sheet))).sheet;
-    expect(reopened.character!.abilityScores!.constitution).toBe(16);
-    expect(reopened.character!.maxHp).toBe(initial.character!.maxHp);
+    expect(swapped.notices.join()).toContain('Applying removes Defense');
+    expect(swapped.changes.some(change => change.action === 'Remove' && change.path[1] === first.editorId)).toBe(true);
+    expect(swapped.sheet.features!.some(feature => feature.editorId === first.editorId)).toBe(false);
+    expect(swapped.sheet.abilityBonuses!.choices[bonus]).toBeUndefined();
+    expect(swapped.sheet.abilityBonuses!.custom[bonus]).toBeUndefined();
+    expect(swapped.sheet.creatorWizard!.answers[ability]).toBeUndefined();
+    expect(swapped.sheet.creatorWizard).not.toHaveProperty('pausedFeatBonuses');
+    expect(swapped.sheet.combatActions).toEqual([{ name: 'Reaction', linkedResourceType: 'OTHER' }]);
+    expect(swapped.sheet.character!.abilityScores!.constitution).toBe(16);
+    expect(swapped.sheet.character!.maxHp).toBe(initial.character!.maxHp);
+    expect(initial).toEqual(before);
     f.state.answers[slot.id] = [a.key];
-    const back = f.run(reopened).sheet;
+    expect(f.run(initial).sheet.features!.find(feature => feature.editorId === first.editorId)).toEqual(first);
+    const reopened = JSON.parse(JSON.stringify(swapped.sheet));
+    const legacy = { ...reopened.creatorWizard, pausedFeatBonuses: [bonus] };
+    legacy.answers[slot.id] = [a.key];
+    const back = previewClassWizard(reopened, legacy, f.revision, f.index).sheet;
+    expect(back.creatorWizard).not.toHaveProperty('pausedFeatBonuses');
+    expect(back.features!.find(feature => feature.editorId === first.editorId)).toMatchObject({ notes: [], uses: [] });
+    expect(back.abilityBonuses!.custom[bonus]).toBeUndefined();
+    expect(back.abilityBonuses!.choices[bonus]).toBeUndefined();
     expect(back.character!.abilityScores!.constitution).toBe(16);
-    expect(back.abilityBonuses!.choices[bonus]?.disabled).toBeFalsy();
-    expect(back.creatorWizard!.pausedFeatBonuses).toBeUndefined();
-    initial.abilityBonuses!.choices[bonus] = { disabled: true };
-    f.state.answers[slot.id] = [b.key];
-    const manual = f.run(initial).sheet;
-    f.state.answers[slot.id] = [a.key];
-    expect(f.run(manual).sheet.abilityBonuses!.choices[bonus].disabled).toBe(true);
+  });
+
+  it('removes only the replaced copy of a repeatable feat and leaves manual links alone', () => {
+    const f = setup();
+    const slots = f.run().choices.filter(choice => choice.label.includes('Ability Score Improvement'));
+    for (const slot of slots) f.state.answers[slot.id] = [f.feat('Ability Score Improvement').key];
+    const initial = f.run().sheet;
+    const [one, two] = initial.features!.filter(e => e.featEntity);
+    one.notes = [{ tag: 'A', notes: ['A'] }]; two.notes = [{ tag: 'B', notes: ['B'] }];
+    const manual = createFeatureEntry(f.feat('Alert'), f.revision, { editorId: 'mine' });
+    manual.notes = [{ tag: 'Manual', notes: ['Independent'] }];
+    initial.features!.push(manual);
+    f.state.answers[slots[0].id] = ['existing:mine'];
+    const linked = f.run(initial).sheet;
+    expect(linked.features!.filter(e => e.featEntity)).toEqual([two, manual]);
+    f.state.answers[slots[0].id] = [f.feat('Defense').key];
+    expect(f.run(linked).sheet.features).toContainEqual(manual);
+  });
+
+  it('clears only a confirmed species feat replacement, not a pending choice or disabled section', () => {
+    const f = setup(), species = f.find('species', 'Elf');
+    species.data['feats'] = [{ any: 1 }];
+    f.state.speciesKey = species.key;
+    const slot = f.run().choices.find(c => c.id.startsWith('species-feats:'))!;
+    f.state.answers[slot.id] = [f.feat('Alert').key];
+    const initial = f.run().sheet;
+    const old = initial.features!.find(e => e.featEntity)!;
+    old.notes = [{ tag: 'Old', notes: ['note'] }];
+    f.state.answers[slot.id] = [];
+    expect(f.run(initial).sheet.features).toContainEqual(old);
+    f.state.answers[slot.id] = [f.feat('Defense').key];
+    f.state.options['features'] = false;
+    expect(f.run(initial).sheet.features).toContainEqual(old);
+    f.state.options['features'] = true;
+    expect(f.run(initial).sheet.features!.filter(e => e.featEntity).map(e => e.name)).toEqual(['Defense']);
   });
 
   it('keeps separate allocations for two copies of a repeatable feat', () => {

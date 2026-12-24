@@ -1,4 +1,4 @@
-import { effectiveSpecies, reconcileFeatBonuses } from './wizard-integrity';
+import { effectiveSpecies } from './wizard-integrity';
 import { WizardResourceColumn, wizardResourceColumns, wizardResourceValues } from './wizard-resources';
 import { matchesSourceBooks } from '../content/source-book-selection';
 import { additionalSpells, SPELL_GRANT_LISTS } from '../content/additional-spells';
@@ -85,7 +85,9 @@ export function previewClassWizard(sheet: ExportedCharacter, state: WizardState,
     if (!saved || saved.selectionId === row.selectionId || state.classes.some(other => other.selectionId === saved.selectionId)) return row;
     return { ...row, selectionId: saved.selectionId };
   });
-  state = { ...state, classes, pausedFeatBonuses: sheet.creatorWizard?.pausedFeatBonuses };
+  state = { ...state, classes };
+  // Drop the former beta-only resume list from the draft, leaving the saved input intact.
+  if ('pausedFeatBonuses' in state) delete state.pausedFeatBonuses;
   const build = (scores: AbilityScores | undefined) =>
     buildWizardProposal(sheet, state, revision, records, sourceBooks, overrideSections, catalogVisible, bonusEdits, scores);
   const current = sheet.character?.abilityScores;
@@ -301,6 +303,7 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
     }
   }
   const featSlots: FeatSlot[] = [];
+  const replacedFeats = new Map<string, string>();
   const reserved = new Set<string>();
   const visibleFeat = (record: ContentRecord) => matchesSourceBooks(record.publication, sourceBooks) && catalogVisible(record);
   const totalLevel = Math.max(1, state.classes.reduce((sum, entry) => sum + entry.level, 0));
@@ -308,6 +311,16 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
     const result = wizardBackgroundFeats(owner, records, state.answers, visibleFeat);
     choices.push(...result.choices);
     warnings.push(...result.warnings);
+    for (const choice of result.choices) {
+      const next = state.answers[choice.id] ?? [];
+      if (!isCompleteSelection(next, choice.count, choice.candidates.map(item => item.value))) continue;
+      for (const key of sheet.creatorWizard?.answers[choice.id] ?? []) {
+        if (!next.includes(key)) {
+          const oldId = wizardEditorId(owner.kind + '-feat', revision.sourceIdentity, owner.key, key);
+          replacedFeats.set(oldId, 'wizard-' + owner.kind);
+        }
+      }
+    }
     for (const record of result.feats) {
       if (reserved.has(record.key) && record.data['repeatable'] !== true) continue;
       reserved.add(record.key);
@@ -403,6 +416,12 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
     values.push({ scope: 'features', label: record.name, path: ['features', id], value: feature, repeatableFeat, origin: slot.label });
     addOwner(slot.id, record, totalLevel, slot.source, '', 9);
   }
+  for (const old of sheet.creatorWizard?.featChoices ?? []) {
+    const next = feats.history.find(item => item.id === old.id);
+    if (old.featureId && next?.featureId && next.featureId !== old.featureId) {
+      replacedFeats.set(old.featureId, old.id);
+    }
+  }
   const proficiencyRecords = new Map(records);
   const proficiencies = deriveProficiencyGrants(state.classes, { ...index, records: proficiencyRecords },
     state.answers, state.speciesKey, [], {}, sourceBooks, backgroundKey, state.customBackgroundName);
@@ -485,7 +504,7 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
   const currentSources = sheet.character?.featureSources ?? [];
   const resourceSources = overrideSections.includes('sources') ? [...proposedSources, ...currentSources] : [...currentSources, ...proposedSources];
   values.push(...wizardResourceValues(sheet, state, resourceColumns, resourceSources));
-  const proposal = mergeWizardPrefill(sheet, state, values, overrideSections);
+  const proposal = mergeWizardPrefill(sheet, state, values, overrideSections, replacedFeats);
   if (state.options['features'] !== false) {
     for (const choice of unresolved) {
       if (choice.id.startsWith('background-feats:') || choice.id.startsWith('species-feats:')) {
@@ -522,7 +541,6 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
       uniqueChoices.filter(choice => choice.scope !== 'features' && choice.ownerKey === state.speciesKey), state.answers);
   }
   applyWizardBonusEdits(proposal.sheet, bonusEdits);
-  reconcileFeatBonuses(proposal.sheet, values, proposal.changes, notices);
   applyAbilityBonuses(proposal.sheet);
   return { ...proposal, notices: [...new Set([...notices, ...proposal.matches])], castingDetails, resourceColumns, values, hpContributions, hpErrors, errors: [...new Set(errors)], warnings: [...new Set(warnings)], choices: uniqueChoices, unresolved,
     summary: { level: proposal.sheet.character?.level ?? state.classes.reduce((sum, entry) => sum + entry.level, 0), maxHp: state.options['hp'] === false ? sheet.character?.maxHp ?? 0 : Math.max(0, maxHp),

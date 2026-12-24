@@ -1,7 +1,7 @@
-import { ExportedCharacter } from '../models/character.model';
-import { abilityBonusSources, featureBonusSourceId } from '../models/ability-score-bonuses';
+import { ExportedCharacter, FeatureEntryFull } from '../models/character.model';
+import { featureBonusSourceId } from '../models/ability-score-bonuses';
 import { wizardFingerprint } from './wizard-fingerprint';
-import type { PrefillChange, PrefillValue, WizardState } from './wizard-prefill';
+import type { WizardState } from './wizard-prefill';
 
 /** Resolve the identity before calculating movement, languages, feats and spells. */
 export function effectiveSpecies(sheet: ExportedCharacter, state: WizardState, override: boolean, notices: string[]) {
@@ -29,36 +29,30 @@ export function effectiveSpecies(sheet: ExportedCharacter, state: WizardState, o
   return state.speciesKey;
 }
 
-/** An obsolete feat may be retained for its notes. Only resume a bonus we paused ourselves. */
-export function reconcileFeatBonuses(sheet: ExportedCharacter, values: PrefillValue[], changes: PrefillChange[], notices: string[]) {
-  const state = sheet.creatorWizard, bonuses = sheet.abilityBonuses;
-  if (!state || !bonuses || state.options['features'] === false) return;
-  const desired = new Set(values.filter(entry => entry.path[0] === 'features').map(entry => entry.path[1]));
-  const kept = new Set(changes.filter(change => change.action === 'Keep' && change.path[0] === 'features')
-    .map(change => change.path[1]));
-  const previous = new Set(state.pausedFeatBonuses);
-  const configured = new Set(abilityBonusSources(sheet).filter(source => source.options.length || source.error).map(source => source.id));
-  const paused: string[] = [];
-  for (const feature of sheet.features ?? []) {
-    if (!feature.editorId || !feature.featEntity) continue;
-    const id = featureBonusSourceId(feature);
-    const choice = bonuses.choices[id];
-    if (desired.has(feature.editorId)) {
-      if (previous.has(id) && choice?.disabled) {
-        delete choice.disabled;
-        notices.push(feature.name + ' is selected again. Its stat bonus is active.');
-      }
-      continue;
-    }
-    if (!kept.has(feature.editorId) || !configured.has(id)) continue;
-    if (previous.has(id)) {
-      if (choice?.disabled) paused.push(id);
-    } else if (!choice?.disabled) {
-      bonuses.choices[id] = { ...choice, disabled: true };
-      paused.push(id);
-      notices.push('Kept ' + feature.name + ' with its edits. Its stat bonus is off because the feat is no longer selected.');
-    }
+/** Called only for a wizard-owned feat superseded by a confirmed choice. */
+export function clearReplacedFeat(sheet: ExportedCharacter, feature: FeatureEntryFull, owner: string,
+  answers: WizardState['answers']) {
+  const id = featureBonusSourceId(feature);
+  if (sheet.abilityBonuses) {
+    delete sheet.abilityBonuses.choices[id];
+    delete sheet.abilityBonuses.custom[id];
   }
-  if (paused.length) state.pausedFeatBonuses = paused;
-  else delete state.pausedFeatBonuses;
+  // Combat actions are independently authored. Keep their text without a stale link.
+  for (const action of sheet.combatActions ?? []) {
+    if (action.linkedResource?.editorId !== feature.editorId) continue;
+    delete action.linkedResource;
+    action.linkedResourceType = 'OTHER';
+    delete action.sourceSnapshot;
+  }
+  const key = feature.contentReference?.key;
+  if (!key) return;
+  delete answers[`ability:${owner}:${key}`];
+  delete answers[`blocks:${owner}:${key}`];
+  for (const answer of Object.keys(answers)) {
+    if (!answer.startsWith('["spell-choice",')) continue;
+    try {
+      const [kind, , selection, record] = JSON.parse(JSON.parse(answer)[1]);
+      if (kind === 'casting-source' && selection === owner && record === key) delete answers[answer];
+    } catch { /* Leave unrecognized legacy answer keys untouched. */ }
+  }
 }
