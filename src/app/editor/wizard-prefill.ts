@@ -146,7 +146,12 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
     const excludesAnnotations = ['features', 'spells', 'species'].includes(entry.path[0]);
     const manuallyChanged = old ? wizardFingerprint(current, excludesAnnotations) !== (old.editFingerprint ?? old.fingerprint)
       : current !== undefined && !same(current, readWizardValue(defaults, entry.path));
-    if ((!overrideManualEdits && (protectedKeys.has(key) || manuallyChanged || matches.length > 0))
+    // An explicit expertise pick upgrades an independent skill only while its grant exists.
+    const manualSkill = entry.scope === 'proficiencies' && entry.path[2] === 'skills' && entry.value === 'EXPERTISE'
+      && (current === 'PROFICIENT' && (manuallyChanged || protectedKeys.has(key))
+        || current === 'EXPERTISE' && old?.manualSkill && !manuallyChanged);
+    const restoreSkill = old?.manualSkill && entry.value === 'PROFICIENT' && current === 'EXPERTISE';
+    if ((!overrideManualEdits && !manualSkill && (protectedKeys.has(key) || manuallyChanged || matches.length > 0))
       || matches.length > (replacement ? 1 : 0)) {
       if (entry.path[0] === 'features' && matches.length && !current) {
         for (const match of matches) if (match.editorId) reused.add(match.editorId);
@@ -161,7 +166,8 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
         : protectedKeys.has(key) ? 'protected' : 'existing';
       protectedKeys.add(key); changes.push({ path: entry.path, label: entry.label, action: 'Keep', keepReason });
     } else {
-      protectedKeys.delete(key);
+      if (restoreSkill) protectedKeys.add(key);
+      else protectedKeys.delete(key);
       let proposed = structuredClone(entry.value);
       if (current && typeof current === 'object' && proposed && typeof proposed === 'object') {
         const next = proposed as MutableObject; const existing = current as MutableObject;
@@ -193,6 +199,7 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
       write(sheet, entry.path, proposed);
     }
     baseline[key] = createWizardBaseline({ path: [...entry.path], value: entry.value, scope: entry.scope, label: entry.label });
+    if (manualSkill) baseline[key].manualSkill = true;
   }
   // Combining a reminder explicitly replaces it with the counter's definition and name.
   // A recorded counter or referenced pool remains separate to preserve play state.
@@ -213,6 +220,12 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
   for (const [key, entry] of obsolete) {
     const overrideManualEdits = overrideSections.includes(entry.scope);
     const path = JSON.parse(key) as string[]; const current = readWizardValue(sheet, path);
+    if (entry.manualSkill && current === 'EXPERTISE') {
+      write(sheet, path, 'PROFICIENT');
+      changes.push({ path, label: entry.label, action: 'Update' });
+      delete baseline[key]; protectedKeys.delete(key);
+      continue;
+    }
     // A matched entry must survive this pass even when its old wizard path has expired.
     if (path[0] === 'features' && reused.has(path[1])) {
       delete baseline[key]; protectedKeys.delete(key);

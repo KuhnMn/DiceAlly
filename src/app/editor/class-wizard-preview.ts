@@ -1,5 +1,5 @@
 import { effectiveSpecies } from './wizard-integrity';
-import { WizardResourceColumn, wizardResourceColumns, wizardResourceValues } from './wizard-resources';
+import { WizardConsumption, suggestResourceLinks, WizardResourceColumn, wizardResourceColumns, wizardResourceValues } from './wizard-resources';
 import { matchesSourceBooks } from '../content/source-book-selection';
 import { additionalSpells, SPELL_GRANT_LISTS } from '../content/additional-spells';
 import { wizardSpellLists } from './wizard-spell-lists';
@@ -14,7 +14,8 @@ import { ContentRecord, ImportRevision, normalize, object } from '../content/con
 import { AbilityScores, ExportedCharacter, FeatureSource, SpellEntryFull } from '../models/character.model';
 import { ContentRulesIndex, deriveClassFeatures } from '../rules/feature-rules';
 import { CasterProgression, deriveLevelRules } from '../rules/level-rules';
-import { CUSTOM_BACKGROUND_PROFICIENCY_OWNER, deriveProficiencyGrants } from '../rules/proficiency-rules';
+import { LANGUAGE_NAMES } from '../content/generated/proficiency-names';
+import { CUSTOM_BACKGROUND_PROFICIENCY_OWNER, deriveProficiencyGrants, ProficiencySource } from '../rules/proficiency-rules';
 import { deriveOptionalSlots } from '../rules/optional-progression';
 import { deriveSpellGrants, SpellGrantOwner } from '../rules/spell-rules';
 import { deriveSpecies } from '../rules/species-rules';
@@ -30,7 +31,7 @@ import { createFeatureEntry } from './feature-selection';
 import { applyWizardBonusEdits, WizardBonusEdit } from './wizard-ability-bonuses';
 import { applyAbilityBonuses } from '../models/ability-score-bonuses';
 import { classFeatSlots, FeatSlot, wizardFeatPicks } from './wizard-feats';
-import { proficiencyHints, proficiencyPath } from './wizard-proficiency-hints';
+import { manualSkillRanks, proficiencyHints, proficiencyPath } from './wizard-proficiency-hints';
 import { wizardBackgroundFeats } from './wizard-background-feats';
 
 const casterLabels: Record<CasterProgression, string> = {
@@ -77,7 +78,7 @@ export function matchesSubclass(record: ContentRecord, classKey: string, records
 export function previewClassWizard(sheet: ExportedCharacter, state: WizardState, revision: ImportRevision,
   records: ReadonlyMap<string, ContentRecord>, sourceBooks: readonly string[] = [], overrideSections: readonly string[] = [],
   catalogVisible: (record: ContentRecord) => boolean = () => true,
-  bonusEdits: ReadonlyMap<string, WizardBonusEdit> = new Map()) {
+  bonusEdits: ReadonlyMap<string, WizardBonusEdit> = new Map(), acceptedLinks: ReadonlySet<string> = new Set()) {
   // Re-adding the same class must not turn its existing entries into obsolete duplicates.
   const savedClasses = sheet.creatorWizard?.classes ?? [];
   const classes = state.classes.map(row => {
@@ -89,7 +90,7 @@ export function previewClassWizard(sheet: ExportedCharacter, state: WizardState,
   // Drop the former beta-only resume list from the draft, leaving the saved input intact.
   if ('pausedFeatBonuses' in state) delete state.pausedFeatBonuses;
   const build = (scores: AbilityScores | undefined) =>
-    buildWizardProposal(sheet, state, revision, records, sourceBooks, overrideSections, catalogVisible, bonusEdits, scores);
+    buildWizardProposal(sheet, state, revision, records, sourceBooks, overrideSections, catalogVisible, bonusEdits, scores, acceptedLinks);
   const current = sheet.character?.abilityScores;
   const proposal = build(current);
   // Only the merged sheet knows which features were kept, replaced or removed.
@@ -103,12 +104,14 @@ export function previewClassWizard(sheet: ExportedCharacter, state: WizardState,
 function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revision: ImportRevision,
   records: ReadonlyMap<string, ContentRecord>, sourceBooks: readonly string[], overrideSections: readonly string[],
   catalogVisible: (record: ContentRecord) => boolean, bonusEdits: ReadonlyMap<string, WizardBonusEdit>,
-  scores: AbilityScores | undefined) {
+  scores: AbilityScores | undefined, acceptedLinks: ReadonlySet<string>) {
   const notices: string[] = [];
   const speciesKey = effectiveSpecies(sheet, state, overrideSections.includes('species'), notices);
   state = { ...state, speciesKey };
   const index: ContentRulesIndex = { records, sourceIdentity: revision.sourceIdentity, revisionId: revision.id };
   const resourceColumns: WizardResourceColumn[] = [];
+  const resourceOwners = new Map<string, string[]>();
+  const consumers: WizardConsumption[] = [];
   const values: PrefillValue[] = []; const choices: WizardChoice[] = []; const warnings: string[] = []; const errors: string[] = [];
   const put = (scope: string, label: string, path: string[], value: unknown, origin?: string) => values.push({ scope, label, path, value, origin });
   const features = deriveClassFeatures(state.classes, index, [], [], state.answers);
@@ -206,9 +209,10 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
     }
     castingDetails.set(selection.selectionId, { source: castingSource, ability: castingAbility.toUpperCase(),
       progression: casterLabels[classInput.caster], automatic: [], extra: 0 });
+    const subclassId = subclass ? wizardEditorId('source', revision.sourceIdentity, selection.selectionId, subclass.key) : parentId;
+    resourceOwners.set(selection.selectionId, [parentId, subclassId]);
     resourceColumns.push(...wizardResourceColumns(parent, subclass ?? null, revision.sourceIdentity,
-      selection.selectionId, selection.level, parentId, subclass
-        ? wizardEditorId('source', revision.sourceIdentity, selection.selectionId, subclass.key) : parentId));
+      selection.selectionId, selection.level, parentId, subclassId));
     const singleLevel = deriveLevelRules({ classes: [classInput], constitution: 10, manualMaxHp: 0,
       applyHp: false, applyHitDice: false, manualPools: [] }, { currentHp: 0, annotations: {}, resources: {} });
     const maxSpellLevel = Math.max(0, ...singleLevel.pools.filter(pool => pool.kind === 'spell-slots').map(pool => pool.rank));
@@ -266,6 +270,7 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
     }
   }
   // 2. Copy feature/species snapshots and register any spell definitions they own.
+  const proficiencySources = new Map<string, ProficiencySource>();
   for (const instance of features.instances) {
     const record = instance.snapshot; const grant = instance.grants[0];
     const sourceName = sourceNames.get(`${grant.selectionId}:${grant.ownerKey}`)!;
@@ -277,6 +282,8 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
       feature.acquiredAtLevel = grant.level;
       feature.featureEntity.level = grant.level;
     }
+    if (record.data['consumes']) consumers.push({ featureId: id, record, sourceIds: resourceOwners.get(grant.selectionId) ?? [] });
+    proficiencySources.set(id, { id, record });
     put('features', record.name, ['features', id], feature);
     const selection = state.classes.find(entry => entry.selectionId === grant.selectionId)!;
     addOwner(grant.selectionId, record, selection.level, sourceName,
@@ -299,6 +306,8 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
       put('features', record.name, ['features', id], createFeatureEntry(record, revision, {
         editorId: id, sourceName, userAdded: false,
       }));
+      if (record.data['consumes']) consumers.push({ featureId: id, record, sourceIds: resourceOwners.get(slot.selectionId) ?? [] });
+      proficiencySources.set(id, { id, record, parentChoice: slot.id });
       addOwner(slot.selectionId, record, state.classes.find(entry => entry.selectionId === slot.selectionId)!.level, sourceName, '', spellLevels.get(slot.selectionId) ?? 0);
     }
   }
@@ -327,6 +336,8 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
       const id = wizardEditorId(owner.kind + '-feat', revision.sourceIdentity, owner.key, record.key);
       values.push({ scope: 'features', label: record.name, path: ['features', id], repeatableFeat: record.data['repeatable'] === true,
         value: createFeatureEntry(record, revision, { editorId: id, sourceName: name, userAdded: false }) });
+      const parentChoice = result.choices.find(choice => state.answers[choice.id]?.includes(record.key))?.id;
+      proficiencySources.set(id, { id, record, parentChoice });
       addOwner('wizard-' + owner.kind, record, totalLevel, name, '', 9);
     }
   };
@@ -414,6 +425,7 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
     const feature = createFeatureEntry(record, revision, { editorId: id, sourceName: slot.source, userAdded: false });
     if (slot.level) feature.acquiredAtLevel = slot.level;
     values.push({ scope: 'features', label: record.name, path: ['features', id], value: feature, repeatableFeat, origin: slot.label });
+    proficiencySources.set(id, { id, record, parentChoice: slot.id });
     addOwner(slot.id, record, totalLevel, slot.source, '', 9);
   }
   for (const old of sheet.creatorWizard?.featChoices ?? []) {
@@ -422,22 +434,55 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
       replacedFeats.set(old.featureId, old.id);
     }
   }
-  const proficiencyRecords = new Map(records);
-  const proficiencies = deriveProficiencyGrants(state.classes, { ...index, records: proficiencyRecords },
-    state.answers, state.speciesKey, [], {}, sourceBooks, backgroundKey, state.customBackgroundName);
+  // Linked feats use their actual content reference. With Features off, use the saved selection.
+  const featuresEnabled = state.options['features'] !== false;
+  if (!featuresEnabled) proficiencySources.clear();
+  const savedIds = new Set(sheet.creatorWizard?.baseline.filter(entry => entry.path[0] === 'features').map(entry => entry.path[1]));
+  const links = featuresEnabled ? feats.history : sheet.creatorWizard?.featChoices;
+  for (const feature of sheet.features ?? []) {
+    const id = feature.editorId, reference = feature.contentReference;
+    if (!id || !reference || reference.sourceIdentity !== revision.sourceIdentity || proficiencySources.has(id)) continue;
+    const link = links?.find(slot => slot.featureId === id);
+    if (!link && (featuresEnabled || !savedIds.has(id))) continue;
+    const record = records.get(reference.key);
+    if (record) proficiencySources.set(id, { id, record, parentChoice: featuresEnabled ? link?.id : undefined });
+  }
+  const proficiencies = deriveProficiencyGrants(state.classes, index, state.answers, state.speciesKey,
+    manualSkillRanks(sheet), { language: { any: LANGUAGE_NAMES.filter(name => name !== 'other') } },
+    sourceBooks, backgroundKey, state.customBackgroundName, [...proficiencySources.values()]);
   if (state.options['proficiencies'] !== false) warnings.push(...proficiencies.diagnostics.filter(message => !message.startsWith('Select ')));
   const hint = proficiencyHints(sheet, state, proficiencies, records);
-  choices.push(...proficiencies.choices.map(choice => {
+  const dependent = new Map<string, WizardChoice[]>();
+  function addProficiencyChoice(item: WizardChoice) {
+    const parent = proficiencies.parents.get(item.id);
+    if (!parent) { choices.push(item); return; }
+    const items = dependent.get(parent) ?? [];
+    items.push(item);
+    dependent.set(parent, items);
+  }
+  for (const choice of proficiencies.packages) {
+    addProficiencyChoice({ scope: 'proficiencies', ownerKey: choice.ownerKey, id: choice.id,
+      label: `${records.get(choice.ownerKey)?.name ?? 'Character'}: proficiency options`, count: 1, searchable: false,
+      candidates: choice.options.map(option => ({ value: option.value, label: `Option ${Number(option.value) + 1}: ${Object.keys(option.data).join(', ')}` })) });
+  }
+  for (const choice of proficiencies.choices) {
     const custom = choice.ownerKey === CUSTOM_BACKGROUND_PROFICIENCY_OWNER;
-    return {
-      scope: 'proficiencies' as const, ownerKey: custom ? undefined : choice.ownerKey, id: choice.id,
-      label: `${custom ? state.customBackgroundName!.trim() : proficiencyRecords.get(choice.ownerKey)?.name ?? 'Character'}: ${choice.kind} proficiencies`,
-      count: choice.count, searchable: custom,
-      candidates: choice.candidates.map(value => ({ value, takenBy: hint(choice, value), label: records.has(value) ? `${records.get(value)!.name} (${records.get(value)!.publication})` : value })),
-    };
-  }));
-  choices.push(...proficiencies.packages.map(choice => ({ scope: 'proficiencies' as const, ownerKey: choice.ownerKey, id: choice.id, label: `${proficiencyRecords.get(choice.ownerKey)?.name ?? 'Character'}: ${choice.kind} options`, count: 1, searchable: false,
-    candidates: choice.options.map(option => ({ value: option.value, label: `Option ${Number(option.value) + 1}: ${Object.keys(option.data).join(', ')}` })) })));
+    const owner = custom ? state.customBackgroundName!.trim() : records.get(choice.ownerKey)?.name ?? 'Character';
+    const title = choice.expertise ? 'expertise' : choice.kinds ? 'proficiencies' : choice.kind + ' proficiencies';
+    addProficiencyChoice({
+      scope: 'proficiencies', ownerKey: custom ? undefined : choice.ownerKey, id: choice.id,
+      label: owner + ': ' + title, count: choice.count, searchable: custom || !!choice.kinds,
+      candidates: choice.candidates.map(value => {
+        const record = records.get(value);
+        return { value, takenBy: hint(choice, value), badge: choice.kinds?.get(value),
+          label: record ? `${record.name} (${record.publication})` : value };
+      }),
+    });
+  }
+  for (const [parent, items] of dependent) {
+    const position = choices.findIndex(item => item.id === parent);
+    choices.splice(position < 0 ? choices.length : position + 1, 0, ...items);
+  }
   for (const entry of proficiencies.generated) {
     const ownerKey = proficiencies.owners.get(entry.origin);
     const owner = ownerKey ? records.get(ownerKey) : undefined;
@@ -447,7 +492,7 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
     const path = proficiencyPath(entry.kind, entry.target, records);
     const label = path.at(-1)!;
     if (entry.kind === 'save') proficiency(`${label} saving throw`, path, label);
-    else if (entry.kind === 'skill') proficiency(`${entry.target} proficiency`, path, entry.rank === 2 ? 'EXPERTISE' : entry.rank === .5 ? 'HALF' : 'PROFICIENT');
+    else if (entry.kind === 'skill') proficiency(entry.target + (entry.rank === 2 ? ' expertise' : ' proficiency'), path, entry.rank === 2 ? 'EXPERTISE' : entry.rank === .5 ? 'HALF' : 'PROFICIENT');
     else if (entry.kind === 'weapon' && path[0] === 'character') proficiency(`${entry.target} weapons`, path, true);
     else if (entry.kind === 'language') proficiency(`${entry.target} language`, path, label);
     else if (entry.kind === 'tool') {
@@ -505,6 +550,17 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
   const resourceSources = overrideSections.includes('sources') ? [...proposedSources, ...currentSources] : [...currentSources, ...proposedSources];
   values.push(...wizardResourceValues(sheet, state, resourceColumns, resourceSources));
   const proposal = mergeWizardPrefill(sheet, state, values, overrideSections, replacedFeats);
+  if (featuresEnabled && state.options['proficiencies'] !== false) {
+    // Committed swaps must not resurrect stale answers when a feat is picked again.
+    const answers = proposal.sheet.creatorWizard!.answers;
+    for (const id of Object.keys(answers)) {
+      if (!id.startsWith('["proficiency-')) continue;
+      try {
+        const [kind, , featureId] = JSON.parse(JSON.parse(id)[1]);
+        if (kind === 'feature-proficiency' && !proficiencySources.has(featureId)) delete answers[id];
+      } catch { /* Leave unrecognized legacy answers intact. */ }
+    }
+  }
   if (state.options['features'] !== false) {
     for (const choice of unresolved) {
       if (choice.id.startsWith('background-feats:') || choice.id.startsWith('species-feats:')) {
@@ -540,9 +596,10 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
     updateSpeciesChoiceNotes(proposal.sheet.species,
       uniqueChoices.filter(choice => choice.scope !== 'features' && choice.ownerKey === state.speciesKey), state.answers);
   }
+  const resourceSuggestions = featuresEnabled ? suggestResourceLinks(proposal.sheet, consumers, acceptedLinks) : [];
   applyWizardBonusEdits(proposal.sheet, bonusEdits);
   applyAbilityBonuses(proposal.sheet);
-  return { ...proposal, notices: [...new Set([...notices, ...proposal.matches])], castingDetails, resourceColumns, values, hpContributions, hpErrors, errors: [...new Set(errors)], warnings: [...new Set(warnings)], choices: uniqueChoices, unresolved,
+  return { ...proposal, notices: [...new Set([...notices, ...proposal.matches])], castingDetails, resourceColumns, resourceSuggestions, values, hpContributions, hpErrors, errors: [...new Set(errors)], warnings: [...new Set(warnings)], choices: uniqueChoices, unresolved,
     summary: { level: proposal.sheet.character?.level ?? state.classes.reduce((sum, entry) => sum + entry.level, 0), maxHp: state.options['hp'] === false ? sheet.character?.maxHp ?? 0 : Math.max(0, maxHp),
       features: values.filter(entry => entry.path[0] === 'features').length, spells: spells.size } };
 }

@@ -117,6 +117,10 @@ await emitDefaultValidator('additional-spells', {
 }, 'pinned util-additionalspells.json', 'validateAdditionalSpells');
 
 // Shared payloads retain their source representation and exact pinned contracts.
+const util = JSON.parse(await readFile(path.join(snapshotDirectory, 'brew/util.json'), 'utf8')).$defs;
+await emit('proficiency-names.ts', '// Generated from the pinned proficiency names.\n'
+  + `export const LANGUAGE_NAMES: readonly string[] = ${JSON.stringify(util.languageNameLower.oneOf[0].enum)};\n`
+  + `export const TOOL_NAMES: readonly string[] = ${JSON.stringify(util.toolNameLower.anyOf[0].enum)};\n`);
 const sharedContracts = {
   proficiency: {
     type: 'object',
@@ -126,6 +130,9 @@ const sharedContracts = {
       ['tools', 'toolProficiencies'],
       ['armor', 'armorProficiencies'],
       ['weapons', 'weaponProficiencies'],
+      ['saves', 'savingThrowProficiencies'],
+      ['mixed', 'skillToolLanguageProficiencies'],
+      ['expertise', 'expertise'],
     ].map(([key, field]) => [key, {
       $ref: `https://ally.local/5etools/brew/util.json#/$defs/${field}`,
     }])),

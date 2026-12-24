@@ -1,3 +1,4 @@
+import { SKILL_ABILITIES, ProficiencyContribution } from '../rules/derived-stats';
 import type { ContentRecord } from '../content/content.model';
 import type { ExportedCharacter } from '../models/character.model';
 import { CUSTOM_BACKGROUND_PROFICIENCY_OWNER, deriveProficiencyGrants, ProficiencyChoice } from '../rules/proficiency-rules';
@@ -39,11 +40,11 @@ export function proficiencyHints(sheet: ExportedCharacter, state: WizardState, g
   // Partial multi-select answers are visible immediately, before they can be applied.
   for (const choice of grants.choices) {
     for (const target of state.answers[choice.id] ?? []) {
-      if (choice.candidates.includes(target)) add(choice.kind, target, choice.ownerKey, choice.id);
+      if (choice.candidates.includes(target)) add(choice.kinds?.get(target) ?? choice.kind, target, choice.ownerKey, choice.id);
     }
   }
   return (choice: ProficiencyChoice, value: string): string | undefined => {
-    const path = proficiencyPath(choice.kind, value, records);
+    const path = proficiencyPath(choice.kinds?.get(value) ?? choice.kind, value, records);
     const key = JSON.stringify(path);
     const current = readWizardValue(sheet, path);
     const previous = baseline.get(key);
@@ -58,4 +59,21 @@ export function proficiencyHints(sheet: ExportedCharacter, state: WizardState, g
     }
     return [...labels].join(' · ') || undefined;
   };
+}
+
+// Old wizard grants may disappear this run. Only independent skills qualify by themselves.
+export function manualSkillRanks(sheet: ExportedCharacter): ProficiencyContribution[] {
+  const ranks: ProficiencyContribution[] = [];
+  const history = sheet.creatorWizard;
+  for (const target of Object.keys(SKILL_ABILITIES)) {
+    const path = proficiencyPath('skill', target, new Map());
+    const current = readWizardValue(sheet, path);
+    if (current !== 'PROFICIENT' && current !== 'EXPERTISE') continue;
+    const matches = (entry: string[]) => entry.length === path.length && entry.every((part, i) => part === path[i]);
+    const old = history?.baseline.find(item => matches(item.path));
+    if (old && wizardStatus(old, current, !!history?.protectedPaths.some(matches)) === 'Matches wizard') {
+      if (old.manualSkill) ranks.push({ kind: 'skill', target, origin: 'manual', rank: 1 });
+    } else ranks.push({ kind: 'skill', target, origin: 'manual', rank: current === 'EXPERTISE' ? 2 : 1 });
+  }
+  return ranks;
 }

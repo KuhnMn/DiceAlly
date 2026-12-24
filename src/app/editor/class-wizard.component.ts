@@ -45,6 +45,12 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
   readonly error = signal('');
   readonly revision = signal<ImportRevision | null>(null);
   readonly proposal = signal<ReturnType<typeof previewClassWizard> | null>(null);
+  private readonly acceptedLinks = new Set<string>();
+  toggleResourceLink(id: string) {
+    if (this.acceptedLinks.has(id)) this.acceptedLinks.delete(id);
+    else this.acceptedLinks.add(id);
+    this.rebuild();
+  }
   private readonly bonusEdits = new Map<string, WizardBonusEdit>();
   readonly bonuses = computed(() => {
     const sheet = this.proposal()?.sheet;
@@ -355,7 +361,7 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
     const revision = this.revision(); if (!revision) return;
     try {
       const preview = () => previewClassWizard(this.scoreDraft(), this.state, revision, this.records, this.sourceBooks.selected(), this.overrideSections,
-        record => this.sourceBooks.isVisible(record), this.bonusEdits);
+        record => this.sourceBooks.isVisible(record), this.bonusEdits, this.acceptedLinks);
       let proposal = preview();
       const unseeded = proposal.resourceColumns.filter(column => !this.seededResourceImports.has(column.id));
       if (unseeded.length) {
@@ -423,8 +429,14 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
     this.state.answers[choice.id] = value ? [value] : [];
     this.rebuild();
   }
+  // Expertise candidates can change when a different skill is selected in the same draft.
+  selectedAnswers(choice: WizardChoice) {
+    const answers = this.state.answers[choice.id] ?? [];
+    return choice.scope === 'proficiencies'
+      ? answers.filter(value => choice.candidates.some(candidate => candidate.value === value)) : answers;
+  }
   toggleChoice(choice: WizardChoice, value: string) {
-    const current = this.state.answers[choice.id] ?? [];
+    const current = this.selectedAnswers(choice);
     this.state.answers[choice.id] = current.includes(value) ? current.filter(entry => entry !== value)
       : choice.count === 1 ? [value] : current.length < choice.count ? [...current, value] : current;
     this.rebuild();

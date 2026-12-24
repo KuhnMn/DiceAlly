@@ -6,6 +6,7 @@ export interface WizardBaselineEntry {
   label: string;
   fingerprint: string;
   editFingerprint?: string;
+  manualSkill?: true;
   fieldFingerprints?: Record<string, string>;
 }
 
@@ -53,6 +54,8 @@ export function readWizardBookkeeping(value: {
       throw new Error('Unsupported wizard history format. Import a RAW character or a current export.');
     }
     return { path: readPath(entry.path), scope: entry.scope, label: entry.label, fingerprint: entry.fingerprint,
+      ...(entry.manualSkill === true && entry.path[0] === 'character' && entry.path[1] === 'proficiencies'
+        && entry.path[2] === 'skills' && entry.path.length === 4 ? { manualSkill: true as const } : {}),
       ...(entry.fieldFingerprints ? { fieldFingerprints: { ...entry.fieldFingerprints } } : {}),
       ...(entry.editFingerprint ? { editFingerprint: entry.editFingerprint } : {}) };
   });

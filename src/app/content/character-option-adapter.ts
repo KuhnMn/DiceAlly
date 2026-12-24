@@ -1,5 +1,5 @@
 import { PROFICIENCY_FIELDS } from './proficiency-grants';
-import { ContentRecord, JsonObject } from './content.model';
+import { ContentRecord, JsonObject, object } from './content.model';
 import { CharacterOptionDefinition, CharacterOptionKind, CHARACTER_OPTION_KINDS } from './character-option.model';
 import { validateCharacterOption } from './generated/class-validators.mjs';
 
@@ -23,9 +23,20 @@ export function characterOption(record: ContentRecord): CharacterOptionDefinitio
     return record.characterOption;
   }
   const data = record.data;
+  const prerequisites = structuredClone(data['prerequisite']);
+  // Older Android exports wrap a plain level and use null for absent prerequisites.
+  const legacy = typeof data['id'] === 'number';
+  if (legacy && Array.isArray(prerequisites)) {
+    for (const raw of prerequisites) {
+      const row = object(raw), level = object(row?.['level']);
+      if (row && level?.['type'] === 'simple' && Object.keys(level).length === 2 && typeof level['level'] === 'number') {
+        row['level'] = level['level'];
+      }
+    }
+  }
   const definition: CharacterOptionDefinition = {
     version: 1, kind: record.kind,
-    prerequisites: structuredClone(data['prerequisite'] === undefined ? [] : data['prerequisite']) as CharacterOptionDefinition['prerequisites'],
+    prerequisites: (prerequisites === undefined || (legacy && prerequisites === null) ? [] : prerequisites) as CharacterOptionDefinition['prerequisites'],
     featureTypes: structuredClone(data['featureType'] === undefined ? [] : data['featureType']) as CharacterOptionDefinition['featureTypes'],
     proficiencies: {}, ...(data['category'] === undefined ? {} : { category: data['category'] as CharacterOptionDefinition['category'] })
   };

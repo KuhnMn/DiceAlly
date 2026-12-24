@@ -1,4 +1,4 @@
-import { ContentRecord, JsonObject, normalize } from './content.model';
+import { ContentRecord, JsonObject, normalize, object } from './content.model';
 import { SpellDefinition, SpellClassMembership } from './spell.model';
 import { mergeSpellMemberships } from './spell-membership';
 import validateSpell from './generated/spell-validators.mjs';
@@ -18,11 +18,19 @@ export function spellDefinition(record: ContentRecord): SpellDefinition {
     assertSpellDefinition(record.spellDefinition);
     return record.spellDefinition;
   }
-  const definition = {
-    version: 1, ...Object.fromEntries(SPELL_FIELDS.flatMap(field =>
-      record.data[field] === undefined ? [] : [[field, structuredClone(record.data[field])]])),
-    memberships: mergeSpellMemberships(record.data['classes'], undefined)
-  };
+  // Historical Android snapshots have flat class lists, null optional fields and
+  // a material serializer tag. Normalize only that representation before validation.
+  const legacy = Array.isArray(record.data['classes']) || (record.data['classes'] == null && typeof record.data['id'] === 'number');
+  const fields: JsonObject = {};
+  for (const field of SPELL_FIELDS) {
+    const value = record.data[field];
+    if (value !== undefined && !(legacy && value === null)) fields[field] = structuredClone(value);
+  }
+  if (legacy) {
+    const material = object(object(fields['components'])?.['m']);
+    if (material?.['type'] === 'com.ltx.data.SimpleMaterial') delete material['type'];
+  }
+  const definition = { version: 1, ...fields, memberships: mergeSpellMemberships(record.data['classes'], undefined) };
   assertSpellDefinition(definition);
   return definition;
 }

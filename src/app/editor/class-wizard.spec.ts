@@ -1379,6 +1379,115 @@ describe('Wizard feat choices', () => {
     const run = (sheet = f.sheet) => previewClassWizard(sheet, f.state, f.revision, f.index);
     return { ...f, run, feat: (name: string) => records.find(r => r.kind === 'feat' && r.name === name)! };
   }
+  it('only links confirmed, explicit resource costs on the right source and preserves manual links', () => {
+    const f = setup();
+    const gift = f.find('classFeature', 'Gift');
+    gift.data['consumes'] = { name: 'Focus Point', amount: 2 };
+    f.find('class', 'Mage').data['classTableGroups'] = [{ colLabels: ['Focus Point'], rows: Array.from({ length: 20 }, () => [6]) }];
+    f.state.options['resourceReminders'] = true;
+    const column = f.run().resourceColumns.find(c => c.name === 'Focus Point')!;
+    f.state.resourceImports = { [column.id]: { enabled: true } };
+    const initial = f.run();
+    const suggestion = initial.resourceSuggestions[0];
+    expect(suggestion).toMatchObject({ feature: 'Gift', cost: '2 × Focus Point', selected: false, source: 'Mage (TEST)' });
+    expect(initial.sheet.features!.find(x => x.name === 'Gift')!.resourceLinks).toBeUndefined();
+    const confirm = () => previewClassWizard(f.sheet, f.state, f.revision, f.index, [], [], undefined, undefined, new Set([suggestion.id]));
+    const linked = confirm().sheet;
+    const entry = linked.features!.find(x => x.name === 'Gift')!;
+    expect(entry.resourceLinks).toEqual([{ resourceId: column.id, amount: 2 }]);
+    expect(linked.resources![0].used).toBe(0);
+    entry.resourceLinks![0].amount = 3;
+    expect(f.run(linked).sheet.features!.find(x => x.name === 'Gift')!.resourceLinks![0].amount).toBe(3);
+    expect(f.run(linked).resourceSuggestions).toEqual([]);
+    f.sheet.resources = [{ ...linked.resources![0], id: 'foreign', sourceId: 'other' },
+      { ...linked.resources![0], id: 'reminder', mode: 'note' }];
+    expect(confirm().resourceSuggestions[0].selected).toBe(true);
+    f.sheet.resources.push({ ...linked.resources![0], id: 'duplicate' });
+    expect(confirm().resourceSuggestions[0].manual).toMatch(/Multiple/);
+    expect(confirm().sheet.features!.find(x => x.name === 'Gift')!.resourceLinks).toBeUndefined();
+    gift.data['consumes'] = { name: 'Focus Point', amountMin: 1, amountMax: 3 };
+    expect(confirm().resourceSuggestions[0].manual).toContain('1–3');
+    gift.data['consumes'] = { name: 'Focus Point' };
+    expect(confirm().resourceSuggestions[0].manual).toMatch(/No fixed cost/);
+    f.state.options['features'] = false;
+    expect(confirm().resourceSuggestions).toEqual([]);
+  });
+
+  it('uses only structured grants on class, subclass and selected optional features at the active level', () => {
+    const f = setup();
+    f.find('classFeature', 'Gift').data['skillProficiencies'] = [{ survival: true }];
+    f.find('subclassFeature', 'School Gift').data['savingThrowProficiencies'] = [{ dex: true }];
+    f.find('classFeature', 'Training').data['entries'] = ['Gain proficiency in Stealth.'];
+    f.find('class', 'Mage').data['optionalfeatureProgression'] = [{ name: 'Options', featureType: ['TEST'], progression: { '1': 1 } }];
+    const option = mapContent({ optionalfeature: [{ name: 'Workshop', source: 'TEST', featureType: ['TEST'],
+      entries: [], toolProficiencies: [{ 'herbalism kit': true }] }] }, 'options.json').records[0];
+    f.index.set(option.key, option);
+    const slot = f.run().choices.find(c => c.label === 'Mage: optional features')!;
+    f.state.answers[slot.id] = [option.key];
+    const saved = f.run().sheet;
+    const grants = saved.character!.proficiencies!;
+    expect(grants.skills).toEqual({ SURVIVAL: 'PROFICIENT' });
+    expect(grants.savingThrows).toContain('DEX');
+    expect(grants.tools).toHaveProperty('Herbalism kit');
+    f.state.classes[0].level = 2;
+    f.state.answers[slot.id] = [];
+    const lower = f.run(saved).sheet.character!.proficiencies!;
+    expect(lower.savingThrows).not.toContain('DEX');
+    expect(lower.tools).not.toHaveProperty('Herbalism kit');
+    expect(lower.skills?.['SURVIVAL']).toBe('PROFICIENT');
+  });
+
+  it('offers expertise after a mixed feat pick, then restores independent skills on replacement', () => {
+    const f = setup(), feat = f.feat('Defense');
+    feat.data['skillToolLanguageProficiencies'] = [{ choose: [{ from: ['anySkill', 'herbalism kit', 'elvish'], count: 3 }] }];
+    feat.data['expertise'] = [{ anyProficientSkill: 1 }];
+    f.sheet.character!.proficiencies = { skills: { HISTORY: 'PROFICIENT', STEALTH: 'EXPERTISE' } };
+    const slot = f.run().choices.find(c => c.label.includes('Fighting Style'))!;
+    f.state.answers[slot.id] = [feat.key];
+    const first = f.run();
+    const mixed = first.choices[first.choices.findIndex(c => c.id === slot.id) + 1];
+    expect(mixed.label).toBe('Defense: proficiencies');
+    expect(mixed.candidates.find(c => c.value === 'history')?.takenBy).toBe('Manual');
+    f.state.answers[mixed.id] = ['arcana', 'elvish', 'herbalism kit'];
+    const expertise = f.run().choices.find(c => c.label === 'Defense: expertise')!;
+    expect(expertise.candidates.map(c => c.value).sort()).toEqual(['arcana', 'history']);
+    f.state.answers[expertise.id] = ['history'];
+    const saved = f.run().sheet;
+    expect(saved.character!.proficiencies).toMatchObject({ skills: { HISTORY: 'EXPERTISE', ARCANA: 'PROFICIENT' },
+      languages: ['Elvish'], tools: { 'Herbalism kit': true } });
+    const reopened = f.run(JSON.parse(JSON.stringify(saved))).sheet;
+    expect(reopened.character!.proficiencies!.skills!['HISTORY']).toBe('EXPERTISE');
+    f.state.answers[slot.id] = [f.feat('Alert').key];
+    const swapped = f.run(reopened).sheet;
+    expect(swapped.character!.proficiencies!.skills).toEqual({ HISTORY: 'PROFICIENT', STEALTH: 'EXPERTISE' });
+    expect(swapped.character!.proficiencies!.languages).not.toContain('Elvish');
+    expect(swapped.creatorWizard!.answers[mixed.id]).toBeUndefined();
+    expect(swapped.creatorWizard!.answers[expertise.id]).toBeUndefined();
+  });
+
+  it('keeps repeatable feat choices separate and retains a shared proficiency after one copy is replaced', () => {
+    const f = setup(), feat = f.feat('Ability Score Improvement');
+    feat.data['skillProficiencies'] = [{ any: 1 }];
+    feat.data['savingThrowProficiencies'] = [{ cha: true }];
+    const slots = f.run().choices.filter(c => c.label.includes('Ability Score Improvement'));
+    for (const slot of slots) f.state.answers[slot.id] = [feat.key];
+    const choices = f.run().choices.filter(c => c.ownerKey === feat.key);
+    expect(choices).toHaveLength(2);
+    f.state.answers[choices[0].id] = ['arcana'];
+    f.state.answers[choices[1].id] = ['perception'];
+    const applied = f.run().sheet;
+    expect(applied.character!.proficiencies!.skills).toEqual({ ARCANA: 'PROFICIENT', PERCEPTION: 'PROFICIENT' });
+    f.state.answers[slots[0].id] = [f.feat('Alert').key];
+    f.state.options['features'] = false;
+    expect(f.run(applied).sheet.character!.proficiencies!.skills).toEqual(applied.character!.proficiencies!.skills);
+    f.state.options['features'] = true;
+    const swapped = f.run(applied).sheet;
+    expect(swapped.character!.proficiencies!.skills).toEqual({ PERCEPTION: 'PROFICIENT' });
+    expect(swapped.character!.proficiencies!.savingThrows).toContain('CHA');
+    f.state.options['proficiencies'] = false;
+    expect(f.run().sheet.character!.proficiencies?.skills?.['PERCEPTION']).toBeUndefined();
+  });
+
   it('discards the replaced feat and its settings only on apply, including after a saved round trip', () => {
     const f = setup(), a = f.feat('Defense'), b = f.feat('Alert');
     a.data['ability'] = b.data['ability'] = [{ con: 2 }];

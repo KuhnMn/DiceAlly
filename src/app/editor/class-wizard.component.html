@@ -3,7 +3,7 @@
     @for (label of steps; track label; let position = $index) {
       <button type="button" class="spell-filter-chip" [class.spell-filter-active]="stage === position" [attr.aria-current]="stage === position ? 'step' : null" [disabled]="loading() || (position > 0 && !scoresValid()) || (position === 2 && !canSelect) || (position === 3 && !canReview)" (click)="goToStage(position)">{{ position + 1 }}. {{ label }}</button>
     }
-  </nav><app-info-button title="Class setup and leveling"><p>Start with your base stats. Choose your classes and levels, finish the choices, then review proposed changes before applying them to your draft. Save the character to keep those changes.</p><p>The first class determines starting proficiencies and first-level HP. Later levels use your chosen HP method plus your current Constitution modifier.</p><p>Choose a background beside Species here to include its proficiency choices. Your current library classes, levels, subclasses, species, and background prefill this wizard whenever it opens. Custom class text stays outside wizard selections. Applying replaces the displayed background and library classes, while keeping custom class text; its declared feats are included under Features. Allocate stat bonuses in Choices. Use Basic Info to switch automatic bonuses on or off. Equipment and background spells remain manual. The wizard is optional; you can also edit the character yourself.</p></app-info-button></div>
+  </nav><app-info-button title="Class setup and leveling"><p>Start with your base stats. Choose your classes and levels, finish the choices, then review proposed changes before applying them to your draft. Save the character to keep those changes.</p><p>The first class determines starting proficiencies and first-level HP. Later levels use your chosen HP method plus your current Constitution modifier.</p><p>Choose a background beside Species here to include its proficiency choices. Your current library classes, levels, subclasses, species, and background prefill this wizard whenever it opens. Custom class text stays outside wizard selections. Applying replaces the displayed background and library classes, while keeping custom class text; its declared feats are included under Features. Allocate stat bonuses in Choices. Use Basic Info to switch automatic bonuses on or off. The wizard uses structured proficiency grants. Add anything described only in the rules text under Proficiencies &amp; More. Equipment and background spells remain manual. The wizard is optional; you can also edit the character yourself.</p></app-info-button></div>
   @if (loading()) { <p role="status" class="text-sm">Loading your imported class library…</p> }
   @if (error()) { <p role="alert" class="rounded border border-error bg-error-container text-on-error-container p-3 text-sm mb-3">{{ error() }}</p> }
   @if (!revision() && !loading()) { <a routerLink="/content" class="text-primary underline" (click)="closed.emit()">Open content imports</a> }
@@ -134,7 +134,7 @@
     } @else if (stage === 2) {
       <h3 data-wizard-stage tabindex="-1" class="font-semibold mb-2">Choose What to Prefill</h3>
       <p class="mb-2 text-xs text-on-surface-variant">Step 2 sets classes, level and background. Custom class text stays.</p>
-      <p class="mb-3 text-xs text-on-surface-variant">Replacing a feat also removes its notes, trackers and custom settings. Other edits stay protected unless you select “Override edits”.</p>
+      <p class="mb-3 text-xs text-on-surface-variant">Replacing a feat also removes its notes, trackers and custom settings. Other edits stay protected unless you select “Override edits”. Add text-only grants in Proficiencies &amp; More.</p>
       <ng-container [ngTemplateOutlet]="keptValues" />
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">@for (section of sections; track section.key) {
         <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg border border-outline-variant p-2">
@@ -200,6 +200,22 @@
       @for (message of proposal()?.hpErrors ?? []; track message) { <p role="alert" class="mb-2 text-sm text-error">{{ friendlyMessage(message) }}</p> }
       <app-wizard-resources [sheet]="sheet()" [state]="state" [columns]="proposal()?.resourceColumns ?? []"
         (enabledChanged)="state.options['resourceReminders'] = $event; rebuild()" (edited)="rebuild()" />
+      @if (proposal()?.resourceSuggestions?.length) {
+        <details class="mb-3 rounded-lg border border-outline-variant p-2 text-sm">
+          <summary class="cursor-pointer py-2 font-semibold">Feature Costs ({{ proposal()!.resourceSuggestions.length }})</summary>
+          <p class="mb-1 text-xs text-on-surface-variant">Select links to add. For other costs, open Resources on the feature.</p>
+          @for (link of proposal()!.resourceSuggestions; track link.id) {
+            <label class="flex min-h-11 items-center gap-2 border-t border-outline-variant py-1">
+              @if (!link.manual) {
+                <input type="checkbox" class="shrink-0" [checked]="link.selected" (change)="toggleResourceLink(link.id)" />
+              }
+              <span class="min-w-0 break-words">{{ link.feature }} · {{ link.cost }}
+                <span class="block text-xs text-on-surface-variant">{{ link.manual ?? link.source }}</span>
+              </span>
+            </label>
+          }
+        </details>
+      }
       @if (proposal()?.unresolved?.length || pendingBonuses().length) {
         <details open class="mb-3 rounded-lg border border-outline-variant bg-surface-container p-2.5" aria-label="Open wizard decisions">
           <summary class="cursor-pointer text-sm font-semibold">Open Decisions ({{ proposal()!.unresolved.length + pendingBonuses().length }})</summary>
@@ -212,8 +228,9 @@
         </details>
       }
       <div class="space-y-3">@for (choice of proposal()?.choices ?? []; track choice.id; let position = $index) {
+        @let selected = selectedAnswers(choice);
         <section [attr.data-choice-id]="choice.id" tabindex="-1" class="rounded-lg border-2 border-outline-variant bg-surface-container p-3 focus-visible:outline-2 focus-visible:outline-primary">
-          <div class="flex flex-wrap justify-between gap-2 text-sm mb-2"><h3 class="font-semibold capitalize">{{ choice.label }}</h3><span class="text-xs" [class.text-primary]="choiceComplete(choice)" [class.text-on-surface-variant]="!choiceComplete(choice)">@if (choiceComplete(choice)) { Finished &middot; }{{ state.answers[choice.id]?.length ?? 0 }} / {{ choice.count }}</span></div>
+          <div class="flex flex-wrap justify-between gap-2 text-sm mb-2"><h3 class="font-semibold capitalize">{{ choice.label }}</h3><span class="text-xs" [class.text-primary]="choiceComplete(choice)" [class.text-on-surface-variant]="!choiceComplete(choice)">@if (choiceComplete(choice)) { Finished &middot; }{{ selected.length }} / {{ choice.count }}</span></div>
           @if (choice.featHint) { <p class="mb-2 text-xs text-on-surface-variant">{{ choice.featHint }}</p> }
           @if (choice.featHint && choice.count === 1) {
             <app-searchable-select [label]="choice.label" [options]="featOptions(choice)" [value]="state.answers[choice.id]?.[0] ?? ''" (selected)="selectFeat(choice, $event)" />
@@ -221,7 +238,7 @@
           @if (choiceSource(choice)) { <p class="mb-2 text-xs text-on-surface-variant">From: {{ choiceSource(choice) }}</p> }
           @if (choice.searchable !== false && choice.candidates.length > 12) { <input class="editor-input mb-2" [name]="'wizard-choice-search-' + position" [(ngModel)]="choiceSearch[choice.id]" placeholder="Search options…" [attr.aria-label]="'Search ' + choice.label" /> }
           <div class="flex flex-wrap gap-1 max-h-48 overflow-y-auto">@for (candidate of choices(choice); track candidate.value) {
-            <button type="button" class="spell-filter-chip text-left" [class.spell-filter-active]="state.answers[choice.id]?.includes(candidate.value)" [attr.aria-pressed]="!!state.answers[choice.id]?.includes(candidate.value)" [disabled]="choice.count > 1 && (state.answers[choice.id]?.length ?? 0) >= choice.count && !state.answers[choice.id]?.includes(candidate.value)" (click)="toggleChoice(choice, candidate.value)">{{ candidate.label | capitalizeFirst }}
+            <button type="button" class="spell-filter-chip text-left" [class.spell-filter-active]="selected.includes(candidate.value)" [attr.aria-pressed]="selected.includes(candidate.value)" [disabled]="choice.count > 1 && selected.length >= choice.count && !selected.includes(candidate.value)" (click)="toggleChoice(choice, candidate.value)">{{ candidate.label | capitalizeFirst }}
               @if (candidate.badge) { <span class="ml-1 rounded bg-current/10 px-1.5 py-0.5 text-xs font-medium">{{ candidate.badge }}</span> }
               @if (candidate.takenBy) {
               <span class="ml-1 inline-block max-w-full break-words rounded bg-current/10 px-1.5 py-0.5 text-[0.6875rem] font-normal"><span class="sr-only">Already proficient via </span>{{ candidate.takenBy }}</span>
@@ -267,6 +284,11 @@
     } @else {
       <h3 data-wizard-stage tabindex="-1" class="font-semibold mb-1">Review the Prefill</h3>
       <p class="mb-3 text-xs text-on-surface-variant">Current Draft <span aria-hidden="true">→</span> After Apply.</p>
+      @for (link of proposal()?.resourceSuggestions ?? []; track link.id) {
+        @if (link.selected) {
+          <p class="mb-2 break-words border-l-2 border-primary pl-2 text-sm">Link {{ link.feature }} · {{ link.cost }} · {{ link.source }}</p>
+        }
+      }
       <ng-container [ngTemplateOutlet]="keptValues" />
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
         @for (stat of reviewSummary(); track stat.label) {
