@@ -18,7 +18,7 @@ describe('Compact wizard baselines', () => {
     expect(next.character!.maxHp).toBe(30);
   });
 
-  it('protects manual edits and removals while allowing untouched obsolete values to reset', () => {
+  it('protects manual edits and refills missing entries while allowing untouched obsolete values to reset', () => {
     const first = mergeWizardPrefill(emptyBasicCharacter(), state(), [hp(20)]).sheet;
     const untouched = mergeWizardPrefill(first, first.creatorWizard!, []).sheet;
     expect(untouched.character!.maxHp).toBe(0);
@@ -30,7 +30,7 @@ describe('Compact wizard baselines', () => {
       value: { editorId: 'test-feature', name: 'Gift', notes: [], uses: [] } };
     const generated = mergeWizardPrefill(emptyBasicCharacter(), state(), [feature]).sheet;
     generated.features = [];
-    expect(mergeWizardPrefill(generated, generated.creatorWizard!, [feature]).sheet.features).toEqual([]);
+    expect(mergeWizardPrefill(generated, generated.creatorWizard!, [feature]).sheet.features).toEqual([feature.value]);
   });
 
   it('preserves feature notes and trackers without mistaking them for definition edits', () => {

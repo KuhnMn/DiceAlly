@@ -133,7 +133,6 @@
       @for (message of proposal()?.errors ?? []; track message) { <p role="alert" class="text-sm text-error mt-2">{{ friendlyMessage(message) }}</p> }
     } @else if (stage === 2) {
       <h3 data-wizard-stage tabindex="-1" class="font-semibold mb-2">Choose What to Prefill</h3>
-      <p class="mb-2 text-xs text-on-surface-variant">Step 2 sets classes, level and background. Custom class text stays.</p>
       <p class="mb-3 text-xs text-on-surface-variant">Replacing a feat also removes its notes, trackers and custom settings. Use the icon next to a value in the Creator to allow updates. Missing entries are added again. Add text-only grants in Proficiencies &amp; More.</p>
       <ng-container [ngTemplateOutlet]="keptValues" />
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">@for (section of sections; track section.key) {
@@ -199,22 +198,17 @@
       }
       @for (message of proposal()?.hpErrors ?? []; track message) { <p role="alert" class="mb-2 text-sm text-error">{{ friendlyMessage(message) }}</p> }
       <app-wizard-resources [sheet]="sheet()" [state]="state" [columns]="proposal()?.resourceColumns ?? []"
-        (enabledChanged)="state.options['resourceReminders'] = $event; rebuild()" (edited)="rebuild()" />
+        (edited)="rebuild()" />
       @if (proposal()?.resourceSuggestions?.length) {
-        <details class="mb-3 rounded-lg border border-outline-variant p-2 text-sm">
-          <summary class="cursor-pointer py-2 font-semibold">Feature Costs ({{ proposal()!.resourceSuggestions.length }})</summary>
-          <p class="mb-1 text-xs text-on-surface-variant">Select links to add. For other costs, open Resources on the feature.</p>
+        <div class="mb-3 rounded-lg border border-outline-variant p-3 text-sm">
+          <h4 class="font-semibold">Feature Costs</h4>
           @for (link of proposal()!.resourceSuggestions; track link.id) {
-            <label class="flex min-h-11 items-center gap-2 border-t border-outline-variant py-1">
-              @if (!link.manual) {
-                <input type="checkbox" class="shrink-0" [checked]="link.selected" (change)="toggleResourceLink(link.id)" />
-              }
-              <span class="min-w-0 break-words">{{ link.feature }} · {{ link.cost }}
-                <span class="block text-xs text-on-surface-variant">{{ link.manual ?? link.source }}</span>
-              </span>
-            </label>
+            <p class="mt-1">{{ link.feature }} · {{ link.cost }} · {{ link.selected ? 'Linked' : link.manual }}</p>
           }
-        </details>
+          @if (ambiguousCosts().length) {
+            <button type="button" class="secondary-button mt-2" (click)="costDialog = true">Match resources ({{ ambiguousCosts().length }})</button>
+          }
+        </div>
       }
       @if (proposal()?.unresolved?.length || pendingBonuses().length) {
         <details open class="mb-3 rounded-lg border border-outline-variant bg-surface-container p-2.5" aria-label="Open wizard decisions">
@@ -239,6 +233,7 @@
           @if (choice.searchable !== false && choice.candidates.length > 12) { <input class="editor-input mb-2" [name]="'wizard-choice-search-' + position" [(ngModel)]="choiceSearch[choice.id]" placeholder="Search options…" [attr.aria-label]="'Search ' + choice.label" /> }
           <div class="flex flex-wrap gap-1 max-h-48 overflow-y-auto">@for (candidate of choices(choice); track candidate.value) {
             <button type="button" class="spell-filter-chip text-left" [class.spell-filter-active]="selected.includes(candidate.value)" [attr.aria-pressed]="selected.includes(candidate.value)" [disabled]="choice.count > 1 && selected.length >= choice.count && !selected.includes(candidate.value)" (click)="toggleChoice(choice, candidate.value)">{{ candidate.label | capitalizeFirst }}
+              @if (candidate.expertise) { <span role="img" aria-label="Expertise" title="Expertise" class="ml-1 text-tertiary">✪</span> }
               @if (candidate.badge) { <span class="ml-1 rounded bg-current/10 px-1.5 py-0.5 text-xs font-medium">{{ candidate.badge }}</span> }
               @if (candidate.takenBy) {
               <span class="ml-1 inline-block max-w-full break-words rounded bg-current/10 px-1.5 py-0.5 text-[0.6875rem] font-normal"><span class="sr-only">Already proficient via </span>{{ candidate.takenBy }}</span>
@@ -324,7 +319,7 @@
         </details>
       }
       <div class="mb-3 rounded-lg border border-outline-variant p-2.5 text-xs">
-        <p>@if (state.options['resourceReminders'] === true) { Selected resources and reminders use the settings chosen in this wizard. }
+        <p>Selected resources and reminders use the settings chosen in this wizard.
           Other manual values are preserved.
           Notes and used counters are preserved.</p>
         <button type="button" class="mt-1 inline-flex min-h-8 items-center gap-1 text-primary underline" (click)="goToStage(2)">Adjust Prefill Sections <app-ui-icon name="left" /></button>
@@ -409,8 +404,7 @@
       </details>
     }
   }
-  <div catalog-footer class="flex flex-wrap items-center justify-between gap-2">
-    <span class="text-xs text-on-surface-variant">Step {{ stage + 1 }} of {{ steps.length }}</span>
+  <div catalog-footer class="flex flex-wrap items-center justify-end gap-2">
     <div class="flex gap-2">
       @if (stage > 0) { <button type="button" class="secondary-button" (click)="goToStage(stage - 1)">Previous</button> }
       @if (stage < 3) { <button type="button" class="action-button" [disabled]="loading() || (stage === 0 ? !scoresValid() : stage === 1 ? !canSelect : !canReview)" (click)="advance()">{{ steps[stage + 1] }}</button> }
@@ -418,3 +412,18 @@
     </div>
   </div>
 </app-catalog-dialog>
+@if (costDialog && ambiguousCosts().length) {
+  <app-catalog-dialog title="Match resources" subtitle="Select every counter to spend for each use. Leave all unchecked to skip a cost." closeLabel="Done" [compact]="true" (closed)="closeCosts()">
+    @for (link of ambiguousCosts(); track link.id) {
+      <fieldset class="mb-3 rounded-lg border border-outline-variant p-3 text-sm">
+        <legend class="px-1 font-semibold">{{ link.feature }} · {{ link.cost }}</legend>
+        <p class="text-xs text-on-surface-variant">{{ link.manual }}</p>
+        @for (option of link.options; track option.id) {
+          <label class="flex min-h-11 items-center gap-2"><input type="checkbox" [checked]="option.selected"
+            (change)="toggleResourceLink(link.id, option.id)" />{{ option.label }}</label>
+        } @empty { <p>Enable a counter in Resources &amp; Reminders first.</p> }
+      </fieldset>
+    }
+    <button catalog-footer type="button" class="action-button" (click)="closeCosts()">Done</button>
+  </app-catalog-dialog>
+}

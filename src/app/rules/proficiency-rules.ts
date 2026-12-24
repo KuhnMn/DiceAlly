@@ -217,6 +217,13 @@ export function deriveProficiencyGrants(selections: ContentClassSelection[], ind
   for (const { id, record, parentChoice } of features) {
     parseSource(record, JSON.stringify(['feature-proficiency', index.sourceIdentity, id, record.key]), parentChoice);
   }
+  // Two independent skill picks grant expertise. Fixed grants and manual ranks do not count.
+  const pickedSkills = new Set<string>();
+  for (const grant of generated) {
+    if (grant.kind !== 'skill' || !grant.choiceId || grant.rank !== 1) continue;
+    if (pickedSkills.has(grant.target)) grant.rank = 2;
+    pickedSkills.add(grant.target);
+  }
   // Resolve expertise last, so skills gained in this same draft are eligible.
   for (const { data, origin, path } of pendingExpertise) {
     for (const [field, value] of Object.entries(data)) {

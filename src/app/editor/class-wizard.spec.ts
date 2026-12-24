@@ -275,9 +275,6 @@ describe('Subclass-granted spell prefill', () => {
   it('imports selected numbers as counters and replaces their selected reminder values', () => {
     const f=fixture(), record=f.index.get(f.state.classes[0].classKey)!;
     record.data['classTableGroups']=[{colLabels:['Psi Dice','Uses'],rows:Array.from({length:20},()=>[{type:'dice',toRoll:[{number:2,faces:6}]},3])}];
-    expect(previewClassWizard(f.sheet,f.state,f.revision,f.index).sheet.resources??[]).toEqual([]);
-    f.state.options['resourceReminders']=true;
-    f.state.resourceImports=Object.fromEntries(previewClassWizard(f.sheet,f.state,f.revision,f.index).resourceColumns.map(column=>[column.id,{enabled:true}]));
     const first=previewClassWizard(f.sheet,f.state,f.revision,f.index).sheet;
     expect(first.resources!.filter(resource=>resource.name==='Psi Dice')[0].note).toBe('2d6');
     expect(first.resources!.find(resource=>resource.name==='Uses')).toMatchObject({mode:'counter',total:{ kind: 'fixed', value: 3 },note:'',recovery:'NONE'});
@@ -303,16 +300,13 @@ describe('Subclass-granted spell prefill', () => {
     const state: WizardState = { ...f.state, classes: [{ selectionId: 'rogue', level: 3,
       classKey: records.find(record => record.kind === 'class')!.key,
       subclassKey: records.find(record => record.kind === 'subclass')!.key }], answers: {} };
-    expect(previewClassWizard(f.sheet, state, f.revision, index).sheet.resources ?? []).toEqual([]);
-    state.options['resourceReminders'] = true;
-    state.resourceImports = Object.fromEntries(previewClassWizard(f.sheet,state,f.revision,index).resourceColumns.map(column=>[column.id,{enabled:true}]));
     for (const [level, die, count] of [[3, 'D6', '4'], [5, 'D8', '6'], [11, 'D10', '8'], [17, 'D12', '12']] as const) {
       state.classes[0].level = level;
       const result = previewClassWizard(f.sheet, state, f.revision, index).sheet;
       const sourceId = result.character!.featureSources!.find(source => source.name === 'Soulknife (XPHB)')!.editorId;
       expect(result.resources).toEqual([
-        expect.objectContaining({ name: 'Die Size', note: die, sourceId, mode: 'note', total: { kind: 'fixed', value: 0 }, used: 0, recovery: 'NONE' }),
-        expect.objectContaining({ name: 'Number', note: '', sourceId, mode: 'counter', total: { kind: 'fixed', value: Number(count) }, used: 0, recovery: 'NONE' }),
+        expect.objectContaining({ name: 'Soulknife Energy Die Size', note: die, sourceId, mode: 'note', total: { kind: 'fixed', value: 0 }, used: 0, recovery: 'NONE' }),
+        expect.objectContaining({ name: 'Soulknife Energy Die Number', note: '', sourceId, mode: 'counter', total: { kind: 'fixed', value: Number(count) }, used: 0, recovery: 'NONE' }),
       ]);
     }
   });
@@ -350,7 +344,12 @@ describe('Subclass-granted spell prefill', () => {
     f.state.answers[background.id] = ['arcana', 'medicine'];
     const applied = run().sheet;
     expect(hint(run(applied), background.id, 'arcana')).toBeUndefined();
+    f.state.answers[mage.id] = ['arcana'];
+    const double = run();
+    expect(double.sheet.character!.proficiencies!.skills!['ARCANA']).toBe('EXPERTISE');
+    expect(double.choices.find(c => c.id === background.id)!.candidates.find(c => c.value === 'arcana')!.expertise).toBe(true);
     f.state.answers[background.id] = [];
+    expect(run(double.sheet).sheet.character!.proficiencies!.skills!['ARCANA']).toBe('PROFICIENT');
     expect(hint(run(applied), mage.id, 'arcana')).toBeUndefined();
   });
 
@@ -1088,6 +1087,26 @@ describe('Optional class wizard prefill', () => {
     expect(next.character!.spellSlots!['Mage (TEST)'][0].used).toBe(2);
   });
 
+  it('removes a whole class with its annotated features, pools and casting dependencies only in the draft', () => {
+    const f = fixture();
+    f.find('class','Mage').data['classTableGroups'] = [{ colLabels: ['Points'], rows: Array.from({length:20}, () => [4]) }];
+    f.find('classFeature','Gift').data['consumes'] = { name: 'Point' };
+    const first = previewClassWizard(f.sheet, f.state, f.revision, f.index).sheet;
+    first.features!.find(x => x.name === 'Gift')!.notes = [{ tag: 'Notes', notes: ['Old'] }];
+    first.resources![0].used = 2;
+    const state = structuredClone(first.creatorWizard!);
+    state.classes.shift();
+    const result = previewClassWizard(first, state, f.revision, f.index);
+    expect(result.sheet.features!.map(x => x.name)).toEqual(['Training']);
+    expect(result.sheet.character!.featureSources!.map(x => x.name)).toEqual(['Fighter (TEST)']);
+    expect(result.sheet.resources).toEqual([]);
+    expect(result.sheet.spells ?? []).toEqual([]);
+    expect(result.sheet.character!.spellSlots?.['Mage (TEST)']).toBeUndefined();
+    expect(result.changes.some(c => c.label === 'Gift' && c.action === 'Remove')).toBe(true);
+    expect(first.resources![0].used).toBe(2);
+    expect(first.features!.length).toBe(4);
+  });
+
   it('removes obsolete automatic entries but retains annotated features and their source', () => {
     const f = fixture(); const first = previewClassWizard(f.sheet, f.state, f.revision, f.index).sheet;
     const subclassFeature = first.features!.find(feature => feature.name === 'School Gift')!;
@@ -1248,7 +1267,7 @@ describe('Optional class wizard prefill', () => {
     expect(next.character!.spellSlots).toBeUndefined();
   });
 
-  it('honors unchecked sections and retains consumed resources when their class is removed', () => {
+  it('honors unchecked sections and retires spent pools when their class is removed', () => {
     const f = fixture(); f.state.options = { features: false, spells: false, proficiencies: false };
     const hpOnly = previewClassWizard(f.sheet, f.state, f.revision, f.index).sheet;
     expect(hpOnly.character!.maxHp).toBe(28); expect(hpOnly.features).toBeUndefined();
@@ -1259,9 +1278,9 @@ describe('Optional class wizard prefill', () => {
     first.character!.spellSlots!['Mage (TEST)'][0].used = 1;
     const state = structuredClone(first.creatorWizard!); state.classes.shift();
     const next = previewClassWizard(first, state, f.revision, f.index).sheet;
-    expect((next.character!.hitDice as { dieType: string; used: number }[]).find(die => die.dieType === 'd6')!.used).toBe(1);
-    expect(next.character!.spellSlots!['Mage (TEST)'][0].used).toBe(1);
-    expect(next.character!.featureSources!.some(source => source.name === 'Mage (TEST)')).toBe(true);
+    expect(next.character!.hitDice).toEqual([expect.objectContaining({ dieType: 'd10' })]);
+    expect(next.character!.spellSlots?.['Mage (TEST)']).toBeUndefined();
+    expect(next.character!.featureSources!.some(source => source.name === 'Mage (TEST)')).toBe(false);
   });
 
   it('prefills current identity on each opening while preserving class choices and custom rows', async () => {
@@ -1429,7 +1448,7 @@ describe('Wizard feat choices', () => {
     expect(next.character!.resistances).toContain('Fire');
   });
 
-  it('only links confirmed resource costs on the right source and preserves manual links', () => {
+  it('automatically links matching counters across sources and preserves manual links', () => {
     const f = setup();
     const gift = f.find('classFeature', 'Gift');
     gift.data['consumes'] = { name: 'Focus Point', amount: 2 };
@@ -1439,9 +1458,9 @@ describe('Wizard feat choices', () => {
     f.state.resourceImports = { [column.id]: { enabled: true } };
     const initial = f.run();
     const suggestion = initial.resourceSuggestions[0];
-    expect(suggestion).toMatchObject({ feature: 'Gift', cost: '2 × Focus Point', selected: false, source: 'Mage (TEST)' });
-    expect(initial.sheet.features!.find(x => x.name === 'Gift')!.resourceLinks).toBeUndefined();
-    const confirm = () => previewClassWizard(f.sheet, f.state, f.revision, f.index, [], [], undefined, undefined, new Set([suggestion.id]));
+    expect(suggestion).toMatchObject({ feature: 'Gift', cost: '2 × Focus Point', selected: true, source: 'Mage (TEST)' });
+    expect(initial.sheet.features!.find(x => x.name === 'Gift')!.resourceLinks).toEqual([{ resourceId: column.id, amount: 2 }]);
+    const confirm = () => previewClassWizard(f.sheet, f.state, f.revision, f.index, [], [], undefined, undefined, new Map());
     const linked = confirm().sheet;
     const entry = linked.features!.find(x => x.name === 'Gift')!;
     expect(entry.resourceLinks).toEqual([{ resourceId: column.id, amount: 2 }]);
@@ -1454,28 +1473,40 @@ describe('Wizard feat choices', () => {
     expect(confirm().resourceSuggestions[0].selected).toBe(true);
     f.sheet.resources.push({ ...linked.resources![0], id: 'duplicate' });
     expect(confirm().resourceSuggestions[0].manual).toMatch(/Multiple/);
-    expect(confirm().sheet.features!.find(x => x.name === 'Gift')!.resourceLinks).toBeUndefined();
+    expect(confirm().sheet.features!.find(x => x.name === 'Gift')!.resourceLinks).toEqual([
+      { resourceId: 'foreign', amount: 2 }, { resourceId: 'duplicate', amount: 2 }, { resourceId: column.id, amount: 2 }
+    ]);
+    const limited = previewClassWizard(f.sheet, f.state, f.revision, f.index, [], [], undefined, undefined,
+      new Map([[suggestion.id, ['duplicate']]]));
+    expect(limited.sheet.features!.find(x => x.name === 'Gift')!.resourceLinks).toEqual([{ resourceId: 'duplicate', amount: 2 }]);
     gift.data['consumes'] = { name: 'Focus Point', amountMin: 1, amountMax: 3 };
     expect(confirm().resourceSuggestions[0]).toMatchObject({ cost: '1–3 × Focus Point', manual: 'Multiple matching counters' });
     f.sheet.resources.pop();
+    f.sheet.resources[0].name = 'Other';
     const range = confirm().resourceSuggestions[0];
-    expect(range.selected).toBe(false);
-    const accepted = previewClassWizard(f.sheet, f.state, f.revision, f.index, [], [], undefined, undefined, new Set([range.id]));
+    expect(range.selected).toBe(true);
+    const accepted = previewClassWizard(f.sheet, f.state, f.revision, f.index, [], [], undefined, undefined, new Map());
     expect(accepted.sheet.features!.find(x => x.name === 'Gift')!.resourceLinks)
       .toEqual([{ resourceId: column.id, amount: 1, amountMax: 3 }]);
     expect(accepted.sheet.resources!.find(pool => pool.id === column.id)!.used).toBe(0);
+    gift.data['consumes'] = { name: 'Unmatched' };
+    const missing = f.run().resourceSuggestions[0];
+    expect(missing.options?.every(option => !option.selected)).toBe(true);
+    const mapped = previewClassWizard(f.sheet, f.state, f.revision, f.index, [], [], undefined, undefined,
+      new Map([[missing.id, [column.id, 'foreign']]]));
+    expect(mapped.sheet.features!.find(x => x.name === 'Gift')!.resourceLinks).toHaveLength(2);
     gift.data['consumes'] = { name: 'Focus Point', amountMin: 3, amountMax: 1 };
     expect(confirm().resourceSuggestions[0].manual).toBeTruthy();
     gift.data['consumes'] = { name: 'Focus Point', amountMin: 2 };
     expect(confirm().resourceSuggestions[0].manual).toMatch(/No valid cost/);
-    f.state.options['resourceReminders'] = false;
+    f.state.resourceImports[column.id].enabled = false;
     const pool = { ...linked.resources![0], name: 'Sorcery Points' };
     f.sheet.resources = [pool];
     gift.data['consumes'] = { name: 'Sorcery Point' };
     const single = f.run().resourceSuggestions[0];
     expect(single.cost).toBe('1 × Sorcery Point');
     expect(single.manual).toBeUndefined();
-    const applied = previewClassWizard(f.sheet, f.state, f.revision, f.index, [], [], undefined, undefined, new Set([single.id]));
+    const applied = previewClassWizard(f.sheet, f.state, f.revision, f.index, [], [], undefined, undefined, new Map());
     expect(applied.sheet.features!.find(x => x.name === 'Gift')!.resourceLinks).toEqual([{ resourceId: pool.id, amount: 1 }]);
     f.sheet.resources.push({ ...pool, name: 'Sorcery Point', id: 'singular' });
     expect(f.run().resourceSuggestions[0].manual).toMatch(/Multiple/);

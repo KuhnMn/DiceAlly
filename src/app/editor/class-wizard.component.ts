@@ -45,10 +45,21 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
   readonly error = signal('');
   readonly revision = signal<ImportRevision | null>(null);
   readonly proposal = signal<ReturnType<typeof previewClassWizard> | null>(null);
-  private readonly acceptedLinks = new Set<string>();
-  toggleResourceLink(id: string) {
-    if (this.acceptedLinks.has(id)) this.acceptedLinks.delete(id);
-    else this.acceptedLinks.add(id);
+  private readonly acceptedLinks = new Map<string, string[]>();
+  readonly ambiguousCosts = computed(() => this.proposal()?.resourceSuggestions.filter(link => link.options) ?? []);
+  costDialog = false;
+  private reviewedCosts = '';
+  private costSignature() {
+    return JSON.stringify(this.ambiguousCosts().map(link => [link.id, link.options?.map(pool => pool.id)]));
+  }
+  closeCosts() {
+    this.reviewedCosts = this.costSignature();
+    this.costDialog = false;
+  }
+  toggleResourceLink(id: string, pool: string) {
+    const link = this.ambiguousCosts().find(item => item.id === id);
+    if (!link?.options) return;
+    this.acceptedLinks.set(id, link.options.filter(option => option.selected !== (option.id === pool)).map(option => option.id));
     this.rebuild();
   }
   private readonly bonusEdits = new Map<string, WizardBonusEdit>();
@@ -397,8 +408,10 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
     if (stage < 0 || stage >= this.steps.length || stage > 0 && !this.scoresValid()) return;
     if (this.stage === 0 && stage > 0) this.rebuild();
     if (stage === 2 && !this.canSelect || stage === 3 && !this.canReview) return;
-    this.stage = stage;
-    this.focusStage();
+    const needsMatching = stage >= 2 && this.ambiguousCosts().length > 0 && this.costSignature() !== this.reviewedCosts;
+    this.stage = needsMatching ? 2 : stage;
+    this.costDialog = needsMatching;
+    if (!needsMatching) this.focusStage();
   }
   openChoice(choice: WizardChoice) {
     this.goToStage(2);

@@ -18,11 +18,15 @@ function fixture(level = 3) {
   const columns = wizardResourceColumns(parent,subclass,'library','rogue',level,'rogue-source','soulknife-source');
   const state: WizardState = {revisionId:'revision',classes:[],answers:{},options:{resourceReminders:true},baseline:[],protectedPaths:[]};
   const sheet=emptyBasicCharacter();
-  return {parent,subclass,columns,state,sheet};
+  // Mapping tests isolate individual columns, as if the others were unchecked.
+  const only = (settings: NonNullable<WizardState['resourceImports']>) => ({
+    ...Object.fromEntries(columns.map(c => [c.id, { enabled: false }])), ...settings,
+  });
+  return {parent,subclass,columns,state,sheet,only};
 }
 function combined(f: ReturnType<typeof fixture>) {
   const count=f.columns.find(column=>column.name==='Number')!, die=f.columns.find(column=>column.name==='Die Size')!;
-  f.state.resourceImports = {[count.id]:{enabled:true,name:'Psionic Energy',reminderId:die.id},[die.id]:{enabled:true}};
+  f.state.resourceImports = f.only({[count.id]:{enabled:true,name:'Psionic Energy',reminderId:die.id},[die.id]:{enabled:true}});
   return wizardResourceValues(f.sheet,f.state,f.columns);
 }
 describe('Explicit resource imports',()=>{
@@ -36,13 +40,13 @@ describe('Explicit resource imports',()=>{
     first.resources![0].features=true;first.resources![0].spells=false;
     expect(wizardResourceValues(first,first.creatorWizard!,f.columns,sources)[0].value).toMatchObject({features:true,spells:false});
   });
-  it('never imports columns automatically, offers spell counts as reminders and excludes slot progressions',()=>{
+  it('imports columns automatically, offers spell counts as reminders and excludes slot progressions',()=>{
     const f=fixture();
     expect(f.columns.map(column=>column.name)).toEqual(['Cantrips Known','Spells Known','Die Size','Number']);
     expect(f.columns.filter(column=>column.sourceId==='rogue-source').map(column=>column.kind)).toEqual(['note','note']);
-    expect(wizardResourceValues(f.sheet,f.state,f.columns)).toEqual([]);
+    expect(wizardResourceValues(f.sheet,f.state,f.columns)).toHaveLength(4);
     const count=f.columns.find(column=>column.name==='Number')!;
-    f.state.resourceImports={[count.id]:{enabled:true}};
+    f.state.resourceImports=f.only({[count.id]:{enabled:true}});
     expect(wizardResourceValues(f.sheet,f.state,f.columns).map(entry=>entry.value)).toEqual([
       expect.objectContaining({mode:'counter',total:{ kind: 'fixed', value: 4 },note:'',recovery:'NONE'}),
     ]);
@@ -54,7 +58,7 @@ describe('Explicit resource imports',()=>{
     }]},'spell-counts.json').records;
     const f=fixture();
     const columns=(level:number)=>wizardResourceColumns(records[0],null,'library','wizard',level,'wizard-source','');
-    f.state.resourceImports=Object.fromEntries(columns(1).map(column=>[column.id,{enabled:true}]));
+    f.state.resourceImports=f.only(Object.fromEntries(columns(1).map(column=>[column.id,{enabled:true}])));
     const first=mergeWizardPrefill(f.sheet,f.state,wizardResourceValues(f.sheet,f.state,columns(1))).sheet;
     expect(first.resources).toEqual([
       expect.objectContaining({name:'Prepared Spells',mode:'note',note:'4',total:{ kind: 'fixed', value: 0 },recovery:'NONE'}),
@@ -86,7 +90,7 @@ describe('Explicit resource imports',()=>{
   });
   it('persists numeric type choices through export, reopen, deselection and level changes',()=>{
     const f=fixture(), count=f.columns.find(column=>column.name==='Number')!, cantrips=f.columns.find(column=>column.name==='Cantrips Known')!;
-    f.state.resourceImports={[count.id]:{enabled:true,kind:'note'},[cantrips.id]:{enabled:true,kind:'counter'}};
+    f.state.resourceImports=f.only({[count.id]:{enabled:true,kind:'note'},[cantrips.id]:{enabled:true,kind:'counter'}});
     const first=mergeWizardPrefill(f.sheet,f.state,wizardResourceValues(f.sheet,f.state,f.columns)).sheet;
     expect(first.resources!.find(resource=>resource.id===count.id)).toMatchObject({mode:'note',note:'4',total:{ kind: 'fixed', value: 0 }});
     expect(first.resources!.find(resource=>resource.id===cantrips.id)).toMatchObject({mode:'counter',total:{ kind: 'fixed', value: 2 },note:''});
@@ -106,7 +110,7 @@ describe('Explicit resource imports',()=>{
   });
   it('uses chosen kinds for attachments and never creates a counter from dice or attaches a resource to itself',()=>{
     const f=fixture(), count=f.columns.find(column=>column.name==='Number')!, die=f.columns.find(column=>column.name==='Die Size')!;
-    f.state.resourceImports={[count.id]:{enabled:true,kind:'note',reminderId:die.id},[die.id]:{enabled:true,kind:'counter'}};
+    f.state.resourceImports=f.only({[count.id]:{enabled:true,kind:'note',reminderId:die.id},[die.id]:{enabled:true,kind:'counter'}});
     expect(wizardResourceValues(f.sheet,f.state,f.columns).map(entry=>entry.value)).toEqual([
       expect.objectContaining({id:die.id,mode:'note',note:'D6',total:{ kind: 'fixed', value: 0 }}),
       expect.objectContaining({id:count.id,mode:'note',note:'4',total:{ kind: 'fixed', value: 0 }}),
@@ -129,7 +133,7 @@ describe('Explicit resource imports',()=>{
   it('inherits either custom name when combining and removes the replaced reminder even if renamed',()=>{
     for (const custom of ['Number','Die Size']) {
       const f=fixture();
-      f.state.resourceImports=Object.fromEntries(f.columns.filter(column=>column.sourceId==='soulknife-source').map(column=>[column.id,{enabled:true}]));
+      f.state.resourceImports=f.only(Object.fromEntries(f.columns.filter(column=>column.sourceId==='soulknife-source').map(column=>[column.id,{enabled:true}])));
       const first=mergeWizardPrefill(f.sheet,f.state,wizardResourceValues(f.sheet,f.state,f.columns)).sheet;
       const column=f.columns.find(column=>column.name===custom)!;
       first.resources!.find(resource=>resource.id===column.id)!.name='Psionic Energy Dice';
@@ -143,7 +147,7 @@ describe('Explicit resource imports',()=>{
   });
   it('prefers the counter name if both resources have custom names and preserves an active reminder tracker',()=>{
     const f=fixture();
-    f.state.resourceImports=Object.fromEntries(f.columns.filter(column=>column.sourceId==='soulknife-source').map(column=>[column.id,{enabled:true}]));
+    f.state.resourceImports=f.only(Object.fromEntries(f.columns.filter(column=>column.sourceId==='soulknife-source').map(column=>[column.id,{enabled:true}])));
     const first=mergeWizardPrefill(f.sheet,f.state,wizardResourceValues(f.sheet,f.state,f.columns)).sheet;
     const count=f.columns.find(column=>column.name==='Number')!, die=f.columns.find(column=>column.name==='Die Size')!;
     Object.assign(first.resources!.find(resource=>resource.id===count.id)!,{name:'Counter name'});

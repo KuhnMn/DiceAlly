@@ -13,10 +13,8 @@ import { RESOURCE_MODE_LABELS } from '../models/source-resource-labels';
   styles: ['.editor-input { min-height: 2rem; padding: .25rem .5rem; font-size: .8125rem; }'],
   template: `
     <section class="mb-3 space-y-2 rounded-lg border border-outline-variant p-2 text-sm" aria-label="Resource and reminder import">
-      <label class="flex items-center gap-2 font-semibold"><input type="checkbox" name="wizard-resources-enabled"
-        [ngModel]="state().options['resourceReminders'] === true" (ngModelChange)="enabledChanged.emit($event)" />Import Resources &amp; Reminders</label>
+      <h4 class="font-semibold">Resources &amp; Reminders</h4>
       <p class="text-xs text-on-surface-variant">Resources track spendable uses. Reminders display information without spending it. Selected entries replace saved definitions or are added again if deleted. Spent uses are preserved.</p>
-      @if (state().options['resourceReminders'] === true) {
         @for (column of columns(); track column.id) {
           @let config = setting(column);
           <div class="rounded bg-surface-container p-2">
@@ -66,7 +64,6 @@ import { RESOURCE_MODE_LABELS } from '../models/source-resource-labels';
             }
           </div>
         } @empty { <p class="text-xs text-on-surface-variant">No supported resources or reminders at this class level.</p> }
-      }
     </section>`,
 })
 export class WizardResourcesComponent {
@@ -76,7 +73,6 @@ export class WizardResourcesComponent {
   readonly sheet = input.required<ExportedCharacter>();
   readonly state = input.required<WizardState>();
   readonly columns = input.required<WizardResourceColumn[]>();
-  readonly enabledChanged = output<boolean>();
   readonly edited = output<void>();
   setting(column: WizardResourceColumn) { return resourceImportSetting(this.sheet(), this.state(), column); }
   numeric(column: WizardResourceColumn) { return typeof column.value === 'number'; }

@@ -40,7 +40,10 @@ export function wizardResourceColumns(parent: ContentRecord, subclass: ContentRe
     .filter(table => !table.spellSlots && !table.id.endsWith(':fixed') && !table.id.includes(':optional:'))
     .flatMap(table => (table.rows[level - 1] ?? []).flatMap((raw, column) => {
       const value = literalCell(raw);
-      const name = table.labels[column]?.replace(/\{@\w+ ([^{}]*)\}/g, (_tag, body: string) => body.split('|')[0]);
+      const name = table.labels[column]?.replace(/\{@\w+ ([^{}]*)\}/g, (tag: string, body: string) => {
+        const [short, description] = body.split('|');
+        return (/^\{@tip /i.test(tag) && description?.trim()) || short.trim();
+      });
       if (value === undefined || !name || excludedSpellColumn(name)) return [];
       return [{ id: wizardEditorId('resource', identity, selectionId, table.id, String(column)),
         sourceId: table.subclass ? subclassId : parentId, owner: table.owner, table: table.title,
@@ -50,7 +53,7 @@ export function wizardResourceColumns(parent: ContentRecord, subclass: ContentRe
 
 export function resourceImportSetting(sheet: ExportedCharacter, state: WizardState, column: WizardResourceColumn): ResourceImportSetting {
   const existing = sheet.resources?.find(resource => resource.id === column.id);
-  return { enabled: !!existing && !!sheet.creatorWizard?.baseline.some(entry => entry.path[0] === 'resources' && entry.path[1] === column.id),
+  return { enabled: true,
     ...(existing ? { name: existing.name, recovery: existing.recovery,
       ...(typeof column.value === 'number' ? { kind: existing.mode === 'note' ? 'note' as const : 'counter' as const } : {}) } : {}),
     ...state.resourceImports?.[column.id] };
@@ -89,7 +92,6 @@ export function resourceImportName(sheet: ExportedCharacter, state: WizardState,
 /** Each association is selected explicitly; names never decide ownership, costs or recovery. */
 export function wizardResourceValues(sheet: ExportedCharacter, state: WizardState, columns: WizardResourceColumn[],
   sources: readonly FeatureSource[] = sheet.character?.featureSources ?? []): PrefillValue[] {
-  if (state.options['resourceReminders'] !== true) return [];
   const selected = columns.filter(column => resourceImportSetting(sheet, state, column).enabled);
   const combined = new Set(selected.flatMap(column => {
     const reminder = resourceImportReminder(sheet, state, column, columns);
@@ -118,7 +120,6 @@ export function wizardResourceValues(sheet: ExportedCharacter, state: WizardStat
 
 export interface WizardConsumption {
   featureId: string;
-  sourceIds: string[];
   record: ContentRecord;
 }
 export interface ResourceSuggestion {
@@ -128,6 +129,7 @@ export interface ResourceSuggestion {
   source?: string;
   manual?: string;
   selected: boolean;
+  options?: { id: string; label: string; selected: boolean }[];
 }
 
 function matchesResourceName(left: string, right: string): boolean {
@@ -135,19 +137,18 @@ function matchesResourceName(left: string, right: string): boolean {
   return a === b || a + 's' === b || b + 's' === a;
 }
 
-/** Only one matching counter can be offered for confirmation.
- * Work on the merged draft, where removed resources and protected feature edits are known. */
+/** Resolve declared costs on the merged draft. Existing player links always win. */
 export function suggestResourceLinks(draft: ExportedCharacter, consumers: WizardConsumption[],
-  accepted: ReadonlySet<string>): ResourceSuggestion[] {
+  mappings: ReadonlyMap<string, readonly string[]>): ResourceSuggestion[] {
   const suggestions: ResourceSuggestion[] = [];
-  for (const { featureId, sourceIds, record } of consumers) {
+  for (const { featureId, record } of consumers) {
     const raw = object(record.data['consumes']);
     if (!raw || typeof raw['name'] !== 'string' || !raw['name'].trim()) continue;
     const entry = draft.features?.find(item => item.editorId === featureId);
     if (!entry || entry.resourceLinks?.length || entry.contentReference?.key !== record.key) continue;
     const name = raw['name'].trim();
-    const matches = draft.resources?.filter(pool => pool.mode !== 'note' && sourceIds.includes(pool.sourceId)
-      && matchesResourceName(pool.name, name)) ?? [];
+    const counters = (draft.resources ?? []).filter(pool => pool.mode !== 'note');
+    const matches = counters.filter(pool => matchesResourceName(pool.name, name));
     const min = raw['amountMin'], max = raw['amountMax'];
     const fixed = raw['amount'] === undefined && min === undefined && max === undefined ? 1 : raw['amount'];
     const item: ResourceSuggestion = { id: featureId, feature: entry.name, cost: name, selected: false };
@@ -158,15 +159,20 @@ export function suggestResourceLinks(draft: ExportedCharacter, consumers: Wizard
       item.manual = 'No valid cost specified';
     } else {
       item.cost = resourceCostLabel(limits) + ' × ' + name;
-      if (matches.length !== 1) {
-        item.manual = matches.length ? 'Multiple matching counters' : 'No matching counter';
+      const source = (pool: SourceResource) => draft.character?.featureSources?.find(s => s.editorId === pool.sourceId)?.name;
+      item.id = JSON.stringify([featureId, name, limits]);
+      let selected = matches;
+      if (matches.length === 1) {
+        item.source = source(matches[0]);
       } else {
-        const pool = matches[0];
-        item.id = JSON.stringify([featureId, pool.id, limits]);
-        item.source = draft.character?.featureSources?.find(source => source.editorId === pool.sourceId)?.name;
-        item.selected = accepted.has(item.id);
-        if (item.selected) entry.resourceLinks = [{ resourceId: pool.id, ...limits }];
+        item.manual = matches.length ? 'Multiple matching counters' : 'No matching counter';
+        const chosen = mappings.get(item.id);
+        if (chosen) selected = counters.filter(pool => chosen.includes(pool.id));
+        item.options = counters.map(pool => ({ id: pool.id, selected: selected.includes(pool),
+          label: [pool.name, source(pool) || 'Unassigned', pool.total.kind === 'fixed' ? pool.total.value + ' uses' : undefined].filter(Boolean).join(' · ') }));
       }
+      item.selected = selected.length > 0;
+      if (item.selected) entry.resourceLinks = selected.map(pool => ({ resourceId: pool.id, ...limits }));
     }
     suggestions.push(item);
   }

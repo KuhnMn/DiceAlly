@@ -22,7 +22,7 @@ describe('Wizard resource mapping', () => {
     const type=(name:string)=>fixture.nativeElement.querySelector(`[aria-label="Entry type for ${name}"]`) as HTMLSelectElement;
     const change=async(input:HTMLSelectElement,value:string)=>{input.value=value;input.dispatchEvent(new Event('change'));await fixture.whenStable();};
     await change(type('Bonus'),'note');
-    expect(state.resourceImports!['bonus']).toMatchObject({enabled:false,kind:'note'});
+    expect(state.resourceImports!['bonus']).toMatchObject({enabled:true,kind:'note'});
     const reminder=fixture.nativeElement.querySelector('[aria-label="Reminder for Number"]') as HTMLSelectElement;
     expect([...reminder.options].map(option=>option.value)).toEqual(['','bonus']);
     await change(reminder,'bonus');
@@ -47,7 +47,8 @@ describe('Wizard resource mapping', () => {
     const fixture=TestBed.createComponent(WizardResourcesComponent);
     fixture.componentRef.setInput('sheet',sheet);fixture.componentRef.setInput('state',state);fixture.componentRef.setInput('columns',columns);
     await fixture.whenStable();
-    fixture.nativeElement.querySelector('[aria-label="Import Wizard: Prepared Spells"]').click();
+    expect(fixture.nativeElement.querySelector('[aria-label="Import Wizard: Prepared Spells"]').checked).toBe(true);
+    expect(fixture.nativeElement.querySelector('[name="wizard-resources-enabled"]')).toBeNull();
     await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('[aria-label="Recovery for Prepared Spells"]')).toBeNull();
     expect(fixture.nativeElement.querySelector('[aria-label="Reminder for Prepared Spells"]')).toBeNull();
@@ -67,8 +68,9 @@ describe('Wizard resource mapping', () => {
     fixture.componentRef.setInput('sheet',sheet); fixture.componentRef.setInput('state',state); fixture.componentRef.setInput('columns',columns);
     await fixture.whenStable();
     const counter=fixture.nativeElement.querySelector('[aria-label="Import Soulknife: Number"]') as HTMLInputElement;
-    expect(counter.checked).toBe(false);
-    counter.click();await fixture.whenStable();
+    expect(counter.checked).toBe(true);
+    fixture.nativeElement.querySelector('[aria-label="Import Rogue: Cantrips Known"]').click();
+    await fixture.whenStable();
     const reminder=fixture.nativeElement.querySelector('[aria-label="Reminder for Number"]') as HTMLSelectElement;
     expect([...reminder.options].map(option=>option.value)).toEqual(['','die']);
     reminder.value='die';reminder.dispatchEvent(new Event('change'));await fixture.whenStable();

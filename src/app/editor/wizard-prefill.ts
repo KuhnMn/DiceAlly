@@ -186,10 +186,13 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
   const matchNotices: string[] = [];
   const reused = new Set<string>();
   const defaults = emptyBasicCharacter();
-  const enabled = (scope: string) => scope === 'resourceReminders' ? state.options['resourceReminders'] === true : scope === 'sources'
+  const enabled = (scope: string) => scope === 'resourceReminders' ? true : scope === 'sources'
     ? state.options['features'] !== false || state.options['spells'] !== false
     : state.options[scope] !== false;
-  const desired = new Map(values.filter(entry => enabled(entry.scope)).map(entry => [JSON.stringify(entry.path), entry]));
+  const resourceOwners = new Set(values.filter(entry => entry.path[0] === 'resources')
+    .map(entry => (entry.value as { sourceId: string }).sourceId));
+  const desired = new Map(values.filter(entry => enabled(entry.scope)
+    || entry.path[0] === 'sources' && resourceOwners.has(entry.path[1])).map(entry => [JSON.stringify(entry.path), entry]));
   for (const [key, entry] of desired) {
     // Shared source definitions are owned by features/spells, never by an unrelated section.
     let current = readWizardValue(sheet, entry.path);
@@ -321,6 +324,7 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
     }
   }
   for (const key of protectedKeys) if (!baseline[key]) protectedKeys.delete(key);
+  delete nextState.options['resourceReminders'];
   delete nextState.releasedValues;
   sheet.creatorWizard = { ...nextState, ...(Object.keys(releases).length ? { releasedValues: releases } : {}), baseline: Object.values(baseline),
     protectedPaths: [...protectedKeys].map(key => JSON.parse(key) as string[]) };
