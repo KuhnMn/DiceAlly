@@ -17,7 +17,7 @@ export interface SelectOption { value: string; label: string; disabled?: boolean
     <div cdkOverlayOrigin #origin="cdkOverlayOrigin" (keydown)="keydown($event)">
       <button #trigger type="button" class="editor-input flex items-center justify-between gap-2 text-left" [class.compact-select]="compact()"
         aria-haspopup="dialog" [attr.aria-expanded]="open" [attr.aria-controls]="popupId" [attr.aria-label]="label()"
-        [disabled]="disabled()" (click)="toggle()">
+        [disabled]="disabled()" (click)="toggle($event)">
         @let selectedOption = currentOption;
         <span class="min-w-0 flex-1 truncate">{{ selectedOption?.label ?? placeholder() }}</span>
         @if (selectedOption?.badge) { <span class="shrink-0 rounded bg-on-surface/10 px-1.5 py-0.5 text-xs font-medium">{{ selectedOption?.badge }}</span> }
@@ -27,11 +27,11 @@ export interface SelectOption { value: string; label: string; disabled?: boolean
     <ng-template cdkConnectedOverlay #overlay="cdkConnectedOverlay" [cdkConnectedOverlayOrigin]="origin" [cdkConnectedOverlayOpen]="open"
       [cdkConnectedOverlayPositions]="positions" [cdkConnectedOverlayWidth]="popupWidth"
       [cdkConnectedOverlayPush]="true" [cdkConnectedOverlayViewportMargin]="12"
-      (attach)="trackOrigin(overlay)" (positionChange)="$event.scrollableViewProperties.isOriginOutsideView && (open = false)"
+      (attach)="trackOrigin(overlay)" (positionChange)="checkOrigin($event.scrollableViewProperties.isOriginOutsideView)"
       (overlayOutsideClick)="open = false" (detach)="open = false">
-        <div #popup [id]="popupId" role="dialog" cdkTrapFocus [attr.aria-label]="label() + ' options'" (keydown)="keydown($event)"
+        <div #popup [id]="popupId" role="dialog" tabindex="-1" cdkTrapFocus [attr.aria-label]="label() + ' options'" (keydown)="keydown($event)"
           class="flex max-h-[calc(100dvh-1.5rem)] w-full flex-col rounded-lg border-2 border-outline-variant bg-surface p-2 text-on-surface shadow-xl">
-          <input #searchInput type="search" class="editor-input mb-2 shrink-0" [(ngModel)]="search" [ngModelOptions]="{standalone: true}"
+          <input type="search" class="editor-input mb-2 shrink-0" [(ngModel)]="search" [ngModelOptions]="{standalone: true}"
             [attr.aria-label]="'Search ' + label()" placeholder="Search…" />
           <div role="listbox" [attr.aria-label]="label()" class="min-h-0 max-h-72 overflow-y-auto overscroll-contain space-y-0.5">
             @for (option of filtered; track option.value) {
@@ -61,9 +61,16 @@ export class SearchableSelectComponent {
     { originX: 'start', originY: 'top', overlayX: 'start', overlayY: 'bottom', offsetY: -4 },
   ];
   popupWidth = 280;
-  @ViewChild('popup') private popup?: ElementRef<HTMLElement>;
+  private touchOpen = false;
+  private initialHeight = 0;
+  private panel?: HTMLElement;
+  @ViewChild('popup') set popup(element: ElementRef<HTMLElement> | undefined) {
+    this.panel = element?.nativeElement;
+    // Keep focus inside the overlay without summoning a soft keyboard on tap.
+    const target = this.touchOpen ? this.panel : this.panel?.querySelector('input');
+    target?.focus({ preventScroll: true });
+  }
   @ViewChild('trigger') private trigger?: ElementRef<HTMLButtonElement>;
-  @ViewChild('searchInput') set searchInput(field: ElementRef<HTMLInputElement> | undefined) { field?.nativeElement.focus(); }
   open = false;
   search = '';
   get currentOption() { return this.options().find(option => option.value === this.value()); }
@@ -84,9 +91,22 @@ export class SearchableSelectComponent {
     }
   }
 
-  toggle() {
+  private viewportHeight() { return window.visualViewport?.height ?? window.innerHeight; }
+
+  checkOrigin(outside: boolean) {
+    if (!outside) return;
+    // A keyboard resize can temporarily put the trigger behind the dialog footer.
+    if (this.touchOpen && this.panel?.querySelector('input:focus') && this.viewportHeight() < this.initialHeight) return;
+    this.open = false;
+  }
+
+  toggle(event?: MouseEvent) {
     this.open = !this.open;
     if (this.open) {
+      const pointer = (event as PointerEvent | undefined)?.pointerType;
+      this.touchOpen = pointer === 'touch' || pointer === 'pen'
+        || (!pointer && !!event?.detail && !!window.matchMedia?.('(pointer: coarse)').matches);
+      this.initialHeight = this.viewportHeight();
       this.search = '';
       this.popupWidth = Math.min(Math.max(this.trigger?.nativeElement.getBoundingClientRect().width ?? 0, 280), window.innerWidth - 24);
     }
@@ -97,7 +117,7 @@ export class SearchableSelectComponent {
     if (event.key === 'Escape' && this.open) { event.preventDefault(); event.stopPropagation(); this.close(); return; }
     if (!this.open && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) { event.preventDefault(); this.toggle(); return; }
     if (!this.open) return;
-    const buttons = Array.from(this.popup?.nativeElement.querySelectorAll<HTMLButtonElement>('[role="option"]:not(:disabled)') ?? []);
+    const buttons = Array.from(this.panel?.querySelectorAll<HTMLButtonElement>('[role="option"]:not(:disabled)') ?? []);
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       const index = buttons.indexOf(event.target as HTMLButtonElement);

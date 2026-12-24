@@ -13,6 +13,32 @@ describe('Shared searchable dropdown', () => {
     expect(fixture.componentInstance.filtered.map(option => option.value)).toEqual(['mark', 'other']);
   });
 
+  it('lets touch users open the list before searching and keeps the focused search during keyboard resize', async () => {
+    const fixture = TestBed.createComponent(SearchableSelectComponent);
+    fixture.componentRef.setInput('options', [{ value: 'fighter', label: 'Fighter' }]);
+    await fixture.whenStable();
+    const select = fixture.componentInstance;
+    const trigger = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+    trigger.dispatchEvent(new PointerEvent('click', { bubbles: true, pointerType: 'touch', detail: 1 }));
+    await fixture.whenStable();
+    const panel = document.getElementById(select.popupId)!;
+    expect(document.activeElement).toBe(panel);
+    const input = panel.querySelector('input')!;
+    input.focus();
+    const height = window.innerHeight;
+    try {
+      window.innerHeight = height / 2;
+      select.checkOrigin(true);
+      expect(select.open).toBe(true);
+      expect(document.activeElement).toBe(input);
+    } finally {
+      window.innerHeight = height;
+    }
+    select.checkOrigin(true);
+    expect(select.open).toBe(false);
+    fixture.destroy();
+  });
+
   it('searches inside the popup, skips disabled options and restores trigger focus after selection', async () => {
     const fixture = TestBed.createComponent(SearchableSelectComponent);
     fixture.componentRef.setInput('options', [
