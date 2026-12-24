@@ -1,13 +1,15 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, signal } from '@angular/core';
 import { ExportedCharacter } from '../models/character.model';
 import { UiIconComponent } from '../ui-icon.component';
-import { CatalogDialogComponent } from './catalog-dialog.component';
+import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
 import { wizardStatus } from './wizard-bookkeeping';
 import { readWizardValue, toggleWizardRelease, wizardReleased } from './wizard-prefill';
 
+let nextOrigin = 0;
+
 @Component({
   selector: 'app-wizard-origin',
-  imports: [UiIconComponent, CatalogDialogComponent],
+  imports: [UiIconComponent, OverlayModule],
   host: { class: 'inline-flex shrink-0 align-middle', '(click)': '$event.stopPropagation()' },
   template: `
     @let info = status();
@@ -15,30 +17,70 @@ import { readWizardValue, toggleWizardRelease, wizardReleased } from './wizard-p
       <button type="button" class="relative z-10 inline-grid size-7 place-items-center rounded-full text-base hover:bg-surface-container-highest focus-visible:outline-2"
         [class.text-primary]="info.icon === 'wand' || info.icon === 'sparkles'"
         [class.text-tertiary]="info.icon === 'lock'" [class.text-on-surface-variant]="info.icon === 'edit'"
-        [title]="info.title + ' · ' + info.detail" [attr.aria-label]="label() + ' · ' + info.title"
-        aria-haspopup="dialog" [attr.aria-expanded]="open" (click)="open = true">
+        cdkOverlayOrigin #anchor="cdkOverlayOrigin" #trigger
+        [attr.aria-label]="label() + ' · ' + info.title" [attr.aria-expanded]="open()"
+        [attr.aria-describedby]="open() ? descriptionId : null"
+        (mouseenter)="show()" (mouseleave)="leave()" (focus)="show()" (blur)="leave()"
+        (click)="show()" (keydown.escape)="close(); $event.stopPropagation()"
+        (keydown)="tabToAction($event)">
         <app-ui-icon [name]="info.icon" />
       </button>
-    }
-    @if (open) {
-      <app-catalog-dialog [title]="label()" [subtitle]="info.title" [compact]="true" (closed)="open = false">
-        <div class="space-y-3 text-sm leading-relaxed">
-          <p>{{ info.detail }}</p>
+      <ng-template cdkConnectedOverlay [cdkConnectedOverlayOrigin]="anchor" [cdkConnectedOverlayOpen]="open()"
+        [cdkConnectedOverlayPositions]="positions" [cdkConnectedOverlayPush]="true" [cdkConnectedOverlayViewportMargin]="8"
+        (overlayOutsideClick)="close()" (detach)="close()">
+        <div class="wizard-hint" (mouseenter)="show()" (mouseleave)="leave()"
+          (focusin)="show()" (focusout)="leave()" (keydown.escape)="trigger.focus(); close(); $event.stopPropagation()">
+          <strong>{{ info.title }}</strong>
+          <p [id]="descriptionId">{{ info.detail }}</p>
           @if (info.action) {
-            <p>Your current value stays in place until you review and apply the Class Wizard with this section enabled. Only this entry is affected.</p>
-            <button type="button" class="action-button" (click)="toggle()">{{ info.action }}</button>
+            <button type="button" class="mt-1 py-1 font-semibold text-primary underline" (click)="trigger.focus(); toggle()"
+              (keydown.tab)="$event.preventDefault(); trigger.focus(); close()">{{ info.action }}</button>
           }
         </div>
-      </app-catalog-dialog>
+      </ng-template>
     }
   `,
+  styles: [`
+    .wizard-hint {
+      width: min(15rem, calc(100vw - 1rem));
+      padding: .5rem .75rem;
+      border-radius: .625rem;
+      border: 1px solid var(--md-sys-color-outline-variant);
+      background: var(--md-sys-color-surface-container-high);
+      color: var(--md-sys-color-on-surface);
+      box-shadow: 0 4px 14px rgb(0 0 0 / .18);
+      font-size: .8125rem;
+      line-height: 1.4;
+    }
+  `],
 })
 export class WizardOriginComponent {
   readonly sheet = input.required<ExportedCharacter>();
   readonly path = input.required<string[]>();
   readonly label = input.required<string>();
   readonly edited = output<void>();
-  open = false;
+  readonly open = signal(false);
+  readonly descriptionId = 'wizard-origin-' + nextOrigin++;
+  readonly positions: ConnectedPosition[] = [
+    { originX: 'center', originY: 'bottom', overlayX: 'center', overlayY: 'top' },
+    { originX: 'center', originY: 'top', overlayX: 'center', overlayY: 'bottom' },
+  ];
+  private timer?: ReturnType<typeof setTimeout>;
+  show() { clearTimeout(this.timer); this.open.set(true); }
+  close() { clearTimeout(this.timer); this.open.set(false); }
+  leave() {
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.close(), 150);
+  }
+  ngOnDestroy() { clearTimeout(this.timer); }
+  tabToAction(event: KeyboardEvent) {
+    if (event.key !== "Tab") return;
+    const action = document.getElementById(this.descriptionId)?.nextElementSibling;
+    if (!event.shiftKey && action instanceof HTMLButtonElement) {
+      event.preventDefault();
+      action.focus();
+    } else this.close();
+  }
 
   status(): { icon: string; title: string; detail: string; action?: string; visible?: boolean } {
     const sheet = this.sheet(), history = sheet.creatorWizard, path = this.path();
@@ -46,32 +88,32 @@ export class WizardOriginComponent {
     const entry = history?.baseline?.find(row => matches(row.path));
     const kept = !!history?.protectedPaths?.some(matches);
     const current = readWizardValue(sheet, path);
-    const disabled = entry && history?.options[entry.scope] === false ? 'This section is off in the wizard. Enable it to receive updates. ' : '';
+    const disabled = entry && history?.options[entry.scope] === false ? 'Enable this section in the wizard first. ' : '';
     if (wizardReleased(sheet, path, current)) {
-      return { icon: 'sparkles', title: 'Ready for Wizard', detail: disabled + 'The next matching wizard suggestion can replace this value only while it stays unchanged.', action: 'Cancel handover' };
+      return { icon: 'sparkles', title: 'Ready for Wizard', detail: disabled + 'Apply the wizard to use its next suggestion. Further edits stay protected.', action: 'Cancel handover' };
     }
     const managed = entry && wizardStatus(entry, current, kept) === 'Matches wizard';
     if (path[0] === 'resources') {
       return { icon: managed ? 'wand' : 'edit', title: managed ? 'Class Wizard' : 'Manual resource',
-        detail: 'Selecting this resource in the wizard replaces its definition, even after manual edits. Spent uses are kept.' };
+        detail: 'Selecting this resource in the wizard replaces edits but keeps spent uses.' };
     }
-    if (managed) return { icon: 'wand', title: 'Class Wizard', detail: disabled + 'Matches the last wizard proposal. Applying the wizard can update or remove this entry when its section is enabled.' };
+    if (managed) return { icon: 'wand', title: 'Class Wizard', detail: disabled + 'Applying the wizard can update or remove this entry.' };
     if (entry || kept) {
       return { icon: 'lock', title: current === undefined ? 'Removed' : kept ? 'Protected' : 'Modified',
-        detail: disabled + (current === undefined ? 'The wizard keeps this entry removed. Allow it to return if the wizard proposes it again.'
-          : 'The wizard normally keeps this value unless you override edits. Allow a matching suggestion to replace it without overriding the whole section.'),
+        detail: disabled + (current === undefined ? 'Allow the wizard to restore this entry if suggested again.'
+          : 'The wizard keeps your edit. Allow its next suggestion for this value only.'),
         action: 'Allow Wizard update' };
     }
     const empty = current == null || current === 'NONE' || current === false;
     const canLink = ['character', 'dice', 'slots', 'species', 'speeds'].includes(path[0]);
     return { icon: 'edit', title: 'Manual', visible: !empty,
-      detail: 'No wizard link is recorded. You can edit this value directly.',
+      detail: 'This value has no wizard link.',
       action: canLink ? 'Allow Wizard update' : undefined };
   }
 
   toggle() {
     toggleWizardRelease(this.sheet(), this.path());
-    this.open = false;
+    this.close();
     this.edited.emit();
   }
 }
