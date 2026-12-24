@@ -576,6 +576,11 @@ import { ViewerVisibilityToggleComponent } from './viewer-visibility-toggle.comp
                 }
               </div>
 
+              @if (character()?.immunities?.length) {
+                <div><div class="text-xs text-on-surface-variant uppercase font-semibold mb-1">Immunities</div>
+                  @for (item of character()?.immunities; track item) { <div>{{item}}</div> }
+                </div>
+              }
               <div>
                 <div class="text-xs text-on-surface-variant uppercase font-semibold mb-1">(Dis)Advantages</div>
                 @if (advantageItems().length > 0) {

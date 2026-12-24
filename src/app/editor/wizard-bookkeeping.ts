@@ -34,6 +34,8 @@ export function createWizardBaseline(entry: {
       fieldFingerprints: Object.fromEntries(Object.entries(entry.value).filter(([key]) => key !== 'used')
         .map(([key, value]) => [key, wizardFingerprint(value)])),
     } : {}),
+    ...(['features','species'].includes(entry.path[0]) && (entry.value as {uses?: unknown[]})?.uses?.length
+      ? {fieldFingerprints:{uses:wizardFingerprint((entry.value as {uses: unknown[]}).uses)}} : {}),
     ...(editFingerprint !== fingerprint ? { editFingerprint } : {}) };
 }
 

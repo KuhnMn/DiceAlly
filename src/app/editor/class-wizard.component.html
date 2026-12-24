@@ -266,6 +266,9 @@
         </details>
       }
       @for (message of proposal()?.hpErrors ?? []; track message) { <p role="alert" class="mb-2 text-sm text-error">{{ friendlyMessage(message) }}</p> }
+      @for (option of proposal()?.movementOptions ?? []; track option[0]) {
+        <label class="flex gap-2 text-sm"><input type="checkbox" [name]="option[0]" [(ngModel)]="state.options[option[0]]" (ngModelChange)="rebuild()" />{{option[1]}} · Check armor and other requirements</label>
+      }
       <app-wizard-resources [sheet]="sheet()" [state]="state" [columns]="proposal()?.resourceColumns ?? []"
         (edited)="rebuild()" />
       @if (proposal()?.resourceSuggestions?.length) {

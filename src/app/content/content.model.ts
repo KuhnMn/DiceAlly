@@ -20,6 +20,7 @@ export interface ContentLink {
   reference?: string;
 }
 export interface ContentRecord {
+  foundry?: JsonObject;
   key: string;
   kind: string;
   name: string;

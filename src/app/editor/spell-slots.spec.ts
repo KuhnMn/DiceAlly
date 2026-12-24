@@ -124,7 +124,7 @@ describe('Spell Slots editor', () => {
     const rest = TestBed.inject(RestService); rest.performShortRest(sheet);
     expect(sheet.character!.spellSlots['Wizard'].map(slot => slot.used)).toEqual([0, 2, 3, 3]);
     rest.performLongRest(sheet);
-    expect(sheet.character!.spellSlots['Wizard'].map(slot => slot.used)).toEqual([0, 1, 0, 3]);
+    expect(sheet.character!.spellSlots['Wizard'].map(slot => slot.used)).toEqual([0, 0, 0, 3]);
   });
 
   it('keeps the source picker and used counts unchanged when a move would collide', async () => {

@@ -61,15 +61,15 @@ export class RestService {
     // Restore feature uses with LONG_REST or SHORT_REST condition
     this.restoreFeatureUses(character, 'LONG_REST');
     this.restoreFeatureUses(character, 'SHORT_REST');
-    this.restoreFeatureUsesOne(character, 'SHORT_REST_ONE');
+    this.restoreFeatureUses(character, 'SHORT_REST_ONE');
 
     // Restore spell slots and uses with LONG_REST
     this.restoreSpellSlots(character, 'LONG_REST');
     this.restoreSpellSlots(character, 'SHORT_REST');
-    this.restoreOneSpellSlot(character);
+    this.restoreSpellSlots(character, 'SHORT_REST_ONE');
     this.restoreSpellUses(character, 'LONG_REST');
     this.restoreSpellUses(character, 'SHORT_REST');
-    this.restoreSpellUsesOne(character, 'SHORT_REST_ONE');
+    this.restoreSpellUses(character, 'SHORT_REST_ONE');
 
     // Clear temp HP
     char.tempHp = 0;
@@ -99,7 +99,7 @@ export class RestService {
 
   private restoreFeatureUses(
     character: ExportedCharacter,
-    condition: 'LONG_REST' | 'SHORT_REST'
+    condition: 'LONG_REST' | 'SHORT_REST' | 'SHORT_REST_ONE'
   ): void {
     // Features and companions share the same use/recovery settings.
     if (character.features || character.monsters || character.objects) {
@@ -190,7 +190,7 @@ export class RestService {
 
   private restoreSpellUses(
     character: ExportedCharacter,
-    condition: 'LONG_REST' | 'SHORT_REST'
+    condition: 'LONG_REST' | 'SHORT_REST' | 'SHORT_REST_ONE'
   ): void {
     // Restore uses in spells
     if (character.spells) {
@@ -229,7 +229,7 @@ export class RestService {
 
   private restoreSpellSlots(
     character: ExportedCharacter,
-    condition: 'LONG_REST' | 'SHORT_REST'
+    condition: 'LONG_REST' | 'SHORT_REST' | 'SHORT_REST_ONE'
   ): void {
     if (!character.character?.spellSlots) return;
 

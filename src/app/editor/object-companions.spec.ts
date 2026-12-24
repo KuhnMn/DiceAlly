@@ -80,7 +80,7 @@ describe('Object companions', () => {
     const rest = TestBed.inject(RestService); rest.performShortRest(sheet);
     expect(object.uses.map(use => use.used)).toEqual([0, 2, 3, 3]);
     expect(summarizeRest(before, sheet)).toContain('Ballista (SHORT_REST_ONE) uses: 1 restored');
-    rest.performLongRest(sheet); expect(object.uses.map(use => use.used)).toEqual([0, 1, 0, 3]);
+    rest.performLongRest(sheet); expect(object.uses.map(use => use.used)).toEqual([0, 0, 0, 3]);
     expect(object.hitPoints).toEqual(before.objects![0].hitPoints);
     object.hitPoints.current = -1;
     expect(() => portableCharacter(sheet)).toThrow('current HP');

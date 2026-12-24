@@ -67,7 +67,7 @@ export function applySessionAction(state: HealthPlayState,maxHp: number,pools: r
           if (long) used = action.policy === 'web-viewer-v1' ? 0 : Math.max(0,oldUsed-Math.max(1,Math.floor(pool.total/2)));
         } else if (long && pool.kind === 'spell-slots' && action.policy === 'android-v1') used = 0;
         else if (pool.regain === 'SHORT_REST' || (long && pool.regain === 'LONG_REST')) used = 0;
-        else if (pool.regain === 'SHORT_REST_ONE') used = long && action.policy === 'android-v1' ? 0 : Math.max(0,oldUsed-1);
+        else if (pool.regain === 'SHORT_REST_ONE') used = long ? 0 : Math.max(0,oldUsed-1);
         // Unknown/orphan resources stay intact. Only supplied definitions participate in rest.
         Object.defineProperty(result.resources,pool.id,{ value: { ...(Object.hasOwn(result.resources,pool.id) ? result.resources[pool.id] : {}),used },enumerable: true,writable: true,configurable: true });
       }

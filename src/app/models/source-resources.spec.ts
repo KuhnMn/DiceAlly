@@ -117,7 +117,7 @@ describe('Source resources', () => {
     recoverResources(sheet, 'short');
     expect(sheet.resources!.map((p) => p.used)).toEqual([0, 3, 2, 3, 3]);
     recoverResources(sheet, 'long');
-    expect(sheet.resources!.map((p) => p.used)).toEqual([0, 0, 1, 3, 3]);
+    expect(sheet.resources!.map((p) => p.used)).toEqual([0, 0, 0, 3, 3]);
   });
   it('preserves pools and links through portable serialization and rejects corrupt counters and links', () => {
     const sheet: ExportedCharacter = {

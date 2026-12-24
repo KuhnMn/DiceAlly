@@ -32,7 +32,7 @@ describe('Pure play-state operations', () => {
     const original = state(); original.resources = { slots: { used: 2 },one: { used: 3 } };
     const pools: RestPool[] = [{ id: 'slots',kind: 'spell-slots',total: 2,regain: 'MANUAL' },{ id: 'one',kind: 'feature-uses',total: 5,regain: 'SHORT_REST_ONE' }];
     expect(applySessionAction(original,30,pools,{ type: 'rest',rest: 'long',policy: 'android-v1' }).resources).toEqual({ slots: { used: 0 },one: { used: 0 } });
-    expect(applySessionAction(original,30,pools,{ type: 'rest',rest: 'long',policy: 'web-viewer-v1' }).resources).toEqual({ slots: { used: 2 },one: { used: 2 } });
+    expect(applySessionAction(original,30,pools,{ type: 'rest',rest: 'long',policy: 'web-viewer-v1' }).resources).toEqual({ slots: { used: 2 },one: { used: 0 } });
     expect(applySessionAction(original,30,pools,{ type: 'set-used',poolId: 'slots',used: 9 }).resources['slots'].used).toBe(2);
     expect(() => applySessionAction(original,30,pools,{ type: 'set-used',poolId: 'missing',used: 1 })).toThrow();
     expect(() => applySessionAction(original,30,pools,{ type: 'damage',amount: NaN })).toThrow();

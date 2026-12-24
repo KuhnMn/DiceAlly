@@ -98,6 +98,11 @@ export function prefillCombatAction(sheet: ExportedCharacter, resource: CombatRe
     const prepared = prepareSpellCombatFields(spell, spellCastingStats(sheet, (resource as SpellEntryFull).castingSourceName, helpers), helpers.spellRangeLabel(spell.range), sheet.character?.level);
     actionType = prepared.actionType ?? 'OTHER'; range = prepared.range ?? ''; hitOrDc = prepared.hitOrDc ?? ''; damageOrHeal = prepared.damageOrHeal ?? '';
   }
+  const hint = (resource as FeatureEntryFull).combatHint;
+  actionType = hint?.actionType ?? actionType;
+  range = hint?.range ?? range;
+  hitOrDc = hint?.hitOrDc ?? hitOrDc;
+  damageOrHeal = hint?.damageOrHeal ?? damageOrHeal;
   return { editorId: newEditorId(), name, range, actionType, hitOrDc, damageOrHeal,
     sourceSnapshot: { name, range, actionType, hitOrDc, damageOrHeal }, sourceOption: monsterOption,
     sourceOptionName: type === 'MONSTER' || type === 'OBJECT' ? companionCombatOptions(resource as Companion)[monsterOption]?.name : undefined,

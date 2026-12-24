@@ -62,6 +62,6 @@ describe('Monster creator', () => {
     }));
     const rest = TestBed.inject(RestService); rest.performShortRest(sheet);
     expect(monster.uses.map(use => use.used)).toEqual([0, 2, 3, 3]);
-    rest.performLongRest(sheet); expect(monster.uses.map(use => use.used)).toEqual([0, 1, 0, 3]);
+    rest.performLongRest(sheet); expect(monster.uses.map(use => use.used)).toEqual([0, 0, 0, 3]);
   });
 });

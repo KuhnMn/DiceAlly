@@ -1,8 +1,12 @@
+import { rows as foundryRows } from '../content/foundry';
+import { foundryUses, FormulaContext, quantity } from './foundry-values';
+import { foundryCost, combatHint } from './foundry-links';
+import { resolveUsesTotal } from '../models/uses-total';
 import { describeGrants, groupWizardGrants, sharedFeatureId } from './wizard-origins';
 import { removeClassSources } from './wizard-class-removal';
 import { featureTraits, followSlots } from './wizard-feature-grants';
 import { effectiveSpecies } from './wizard-integrity';
-import { declaredResourceColumns, WizardConsumption, suggestResourceLinks, WizardResourceColumn, wizardResourceColumns, wizardResourceValues } from './wizard-resources';
+import { mergeDeclared, declaredResourceColumns, WizardConsumption, suggestResourceLinks, WizardResourceColumn, wizardResourceColumns, wizardResourceValues } from './wizard-resources';
 import { matchesSourceBooks } from '../content/source-book-selection';
 import { additionalSpells, SPELL_GRANT_LISTS } from '../content/additional-spells';
 import { wizardSpellLists } from './wizard-spell-lists';
@@ -281,16 +285,19 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
   }
   // 2. Copy feature/species snapshots and register any spell definitions they own.
   const proficiencySources = new Map<string, ProficiencySource>();
+  const contexts = new Map<string, FormulaContext>();
+  const character = {...sheet.character, abilityScores:scores, level:state.classes.reduce((n,c) => n+c.level,0)};
+  const pb = resolveUsesTotal({kind:'proficiency-bonus',multiplier:1},character);
   for (const instance of features.instances) {
     const record = instance.snapshot; const grant = instance.grants[0];
     const sourceName = sourceNames.get(`${grant.selectionId}:${grant.ownerKey}`)!;
     const id = sharedFeatureId(sheet, record.key, wizardEditorId('feature', revision.sourceIdentity, grant.selectionId, record.key));
     const ownerId = wizardEditorId('source', revision.sourceIdentity, grant.selectionId, grant.ownerKey);
-    const declared = declaredResourceColumns(records.get(record.key) ?? record, ownerId);
-    for (const column of declared) {
-      if (resourceColumns.some(c => c.sourceId === ownerId && c.name === column.name)) continue;
-      resourceColumns.push(column);
-    }
+    const row = state.classes.find(c => c.selectionId === grant.selectionId)!;
+    const context = {level:row.level, pb, character, parent:records.get(row.classKey),
+      subclass:row.subclassKey ? records.get(row.subclassKey) : undefined};
+    contexts.set(id,context);
+    mergeDeclared(resourceColumns, declaredResourceColumns(records.get(record.key) ?? record, ownerId, context));
     const feature = createFeatureEntry(record, revision, {
       editorId: id, sourceName, userAdded: false,
     });
@@ -373,7 +380,7 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
         candidates: choice.candidates.map(value => ({ value, label: choice.label === 'size' ? sizeName(value) : capitalizeFirst(value) })) })));
       if (state.options['species'] !== false) { warnings.push(...species.diagnostics); warnings.push(...species.warnings); }
       put('species', `${record.name} species`, ['species'], { editorId: wizardEditorId('species', revision.sourceIdentity, record.key), name: record.name, source: record.publication,
-        userAdded: false, contentReference: reference(record), entity: speciesSnapshot(record), notes: [], uses: [] });
+        userAdded: false, contentReference: reference(record), entity: speciesSnapshot(record), notes: [], uses: foundryUses(record.foundry,{level:totalLevel,pb,character}) });
       for (const contribution of species.generated) {
         const value = object(contribution.value);
         if (contribution.field === 'sense') put('species', `${value!['sense']} sense`, ['character', 'senses', capitalizeFirst(String(value!['sense']))], value!['range']);
@@ -631,6 +638,50 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
   });
   // 4. Reconcile with the last baseline. Manual changes and annotations take precedence.
   const proposedSources = values.filter(entry => entry.path[0] === 'sources').map(entry => entry.value as FeatureSource);
+  const movementOptions = new Map<string,string>();
+  const targets = new Set(values.flatMap(v => {
+    const key = v.path[0] === 'features' && (v.value as FeatureEntryFull).contentReference?.key;
+    const record = key && records.get(key);
+    return record ? foundryCost(record)?.key ?? [] : [];
+  }));
+  for (const grant of values) {
+    if (grant.path[0] !== 'features') continue;
+    const feature = grant.value as FeatureEntryFull;
+    const key = feature.contentReference?.key;
+    const record = key && records.get(key);
+    if (!record || !record.foundry || feature.userAdded) continue;
+    const context = contexts.get(grant.path[1]) ?? {level:totalLevel,pb,character};
+    // Transfer effects may still depend on armor or other play-time conditions.
+    const walk = values.find(v => v.path[0] === 'speeds' && v.path[1] === 'walk');
+    if (walk && featuresEnabled && state.options['species'] !== false) {
+      for (const effect of foundryRows(record.foundry['effects'])) {
+        if (!effect['transfer'] || effect['disabled'] || effect['duration']) continue;
+        for (const change of foundryRows(effect['changes'])) {
+          if (change['key'] !== 'system.attributes.movement.walk' || change['mode'] !== 'ADD') continue;
+          const feet = quantity(change['value'],context);
+          const option = 'walk:' + grant.path[1];
+          if (!feet || movementOptions.has(option)) continue;
+          movementOptions.set(option,record.name + ' (+' + feet + ' ft walking speed)');
+          const speed = walk.value as import('../models/character-speed').CharacterSpeed;
+          if (state.options[option] && speed.value.kind === 'fixed') speed.value.feet += feet;
+        }
+      }
+    }
+    const uses = foundryUses(record.foundry,context);
+    const hint = combatHint(record,context);
+    if (hint) feature.combatHint = hint;
+    if (resourceColumns.some(c => c.featureKey === key)) continue;
+    const owner = proposedSources.find(s => s.name === feature.featureSourceName);
+    const tablePool = resourceColumns.find(c => c.kind === 'counter' && c.sourceId === owner?.editorId
+      && [normalize(record.name),normalize(record.name)+'s'].includes(normalize(c.name)));
+    if ((targets.has(record.key) || tablePool) && uses.length === 1 && owner?.editorId && uses[0].tag === record.name) {
+      const use = uses[0];
+      mergeDeclared(resourceColumns,[{id:wizardEditorId('pool',owner.editorId,record.key,record.name),
+        sourceId:owner.editorId,owner:owner.name ?? record.name,table:record.name,featureKey:record.key,
+        name:record.name,kind:'counter',value:resolveUsesTotal(use.total,character),total:use.total,
+        recovery:use.freeUsesRegainCondition === 'MANUAL' ? undefined : use.freeUsesRegainCondition as WizardResourceColumn['recovery']}]);
+    } else if (uses.length && !feature.uses?.length) feature.uses = uses;
+  }
   const removals: ReturnType<typeof removeClassSources> = [];
   if (sheet.creatorWizard?.classes.some(old => !state.classes.some(row => row.classKey === old.classKey))) {
     sheet = structuredClone(sheet);
@@ -701,12 +752,12 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
     if (grant.path[0] !== 'features') continue;
     const key = (grant.value as FeatureEntryFull).contentReference?.key;
     const record = key && records.get(key);
-    if (record && record.data['consumes']) consumers.push({ featureId: grant.path[1], record });
+    if (record && (record.data['consumes'] || foundryCost(record))) consumers.push({ featureId: grant.path[1], record, columns:resourceColumns });
   }
   const resourceSuggestions = featuresEnabled ? suggestResourceLinks(proposal.sheet, consumers, acceptedLinks) : [];
   applyWizardBonusEdits(proposal.sheet, bonusEdits);
   applyAbilityBonuses(proposal.sheet);
-  return { ...proposal, notices: [...new Set([...notices, ...proposal.matches])], castingDetails, resourceColumns, resourceSuggestions, values, hpContributions, hpErrors, errors: [...new Set(errors)], warnings: [...new Set(warnings)], choices: uniqueChoices, unresolved,
+  return { ...proposal, movementOptions, notices: [...new Set([...notices, ...proposal.matches])], castingDetails, resourceColumns, resourceSuggestions, values, hpContributions, hpErrors, errors: [...new Set(errors)], warnings: [...new Set(warnings)], choices: uniqueChoices, unresolved,
     summary: { level: proposal.sheet.character?.level ?? state.classes.reduce((sum, entry) => sum + entry.level, 0), maxHp: state.options['hp'] === false ? sheet.character?.maxHp ?? 0 : Math.max(0, maxHp),
       features: values.filter(entry => entry.path[0] === 'features').length, spells: spells.size } };
 }

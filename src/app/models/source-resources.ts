@@ -89,7 +89,7 @@ export function recoverResources(sheet: ExportedCharacter, rest: 'short' | 'long
     if (resource.mode === 'note') continue;
     if (
       resource.recovery === 'SHORT_REST' ||
-      (rest === 'long' && resource.recovery === 'LONG_REST')
+      (rest === 'long' && ['LONG_REST','SHORT_REST_ONE'].includes(resource.recovery))
     )
       resource.used = 0;
     else if (resource.recovery === 'SHORT_REST_ONE') resource.used = Math.max(0, resource.used - 1);

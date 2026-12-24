@@ -1,3 +1,5 @@
+import { FormulaContext, quantity, limit } from './foundry-values';
+import { foundryCost } from './foundry-links';
 import { classResourceTables, resourceCell } from '../compendium/class-resources';
 import { ContentRecord, normalize, object } from '../content/content.model';
 import { SourceEntry } from '../content/content-entries';
@@ -9,8 +11,10 @@ import type { PrefillValue, WizardState } from './wizard-prefill';
 export interface WizardResourceColumn {
   id: string; sourceId: string; owner: string; table: string; name: string;
   kind: 'counter' | 'note'; value: number | string;
-  recovery?: 'SHORT_REST' | 'LONG_REST';
+  recovery?: 'SHORT_REST' | 'LONG_REST' | 'SHORT_REST_ONE';
   reminderId?: string;
+  featureKey?: string;
+  total?: SourceResource['total'];
 }
 export type ResourceImportSetting = NonNullable<WizardState['resourceImports']>[string];
 
@@ -54,15 +58,12 @@ export function wizardResourceColumns(parent: ContentRecord, subclass: ContentRe
 }
 
 /** Schema resourcesArray. A dicePool explicitly declares both pieces of one pool.
- * Never evaluate formulas or infer a relationship between independent table columns. */
-export function declaredResourceColumns(record: ContentRecord, sourceId: string): WizardResourceColumn[] {
+ * Only bounded arithmetic expressions with known context are accepted. */
+export function declaredResourceColumns(record: ContentRecord, sourceId: string, context?: FormulaContext): WizardResourceColumn[] {
   const pools = record.data['resources'];
   if (!Array.isArray(pools)) return [];
   const columns: WizardResourceColumn[] = [];
-  const integer = (raw: unknown) => {
-    const n = typeof raw === 'string' && /^\d+$/.test(raw) ? Number(raw) : raw;
-    return typeof n === 'number' && Number.isSafeInteger(n) && n > 0 ? n : undefined;
-  };
+  const integer = (raw: unknown) => quantity(raw,context);
   for (const raw of pools) {
     const pool = object(raw);
     const name = pool?.['name'];
@@ -71,16 +72,16 @@ export function declaredResourceColumns(record: ContentRecord, sourceId: string)
     if (pool['type'] !== 'pointPool' && pool['type'] !== 'dicePool') continue;
     const id = wizardEditorId('pool', sourceId, record.key, name);
     if (columns.some(c => c.id === id)) continue;
-    const counter: WizardResourceColumn = { id, sourceId, owner: record.name, table: record.key,
-      kind: 'counter', name, value: count, recovery: pool['recharge'] === 'restShort' ? 'SHORT_REST'
+    const counter: WizardResourceColumn = { id, sourceId, owner: record.name, table: record.publication,
+      kind: 'counter', name, value: count, featureKey: record.key, total:limit(pool['count'],context), recovery: pool['recharge'] === 'restShort' ? 'SHORT_REST'
         : pool['recharge'] === 'restLong' ? 'LONG_REST' : undefined };
     columns.push(counter);
     if (pool['type'] !== 'dicePool') continue;
     const number = integer(pool['number']), faces = integer(pool['faces']);
     if (!number || !faces) continue;
     counter.reminderId = wizardEditorId('pool-die', id);
-    columns.push({ id: counter.reminderId, sourceId, owner: record.name, table: record.key,
-      name: name + ' die', value: number + 'd' + faces, kind: 'note' });
+    columns.push({ id: counter.reminderId, sourceId, owner: record.name, table: record.publication,
+      name: /die$/i.test(name) ? name + ' Size' : name + ' die', value: number + 'd' + faces, kind: 'note' });
   }
   return columns;
 }
@@ -144,7 +145,7 @@ export function wizardResourceValues(sheet: ExportedCharacter, state: WizardStat
       id: column.id, sourceId: existing?.sourceId ?? column.sourceId, name: resourceImportName(sheet, state, column, columns),
       mode: kind === 'counter' ? reminder ? 'both' : 'counter' : 'note',
       note: String(reminder?.value ?? (kind === 'note' ? column.value : '')),
-      total: { kind: 'fixed', value: kind === 'counter' ? Number(column.value) : 0 }, used: 0,
+      total: kind === 'counter' && column.total ? column.total : { kind: 'fixed', value: kind === 'counter' ? Number(column.value) : 0 }, used: 0,
       recovery: setting.recovery ?? 'NONE',
       features: existing?.features ?? previousReminder?.features ?? placement.features,
       spells: existing?.spells ?? previousReminder?.spells ?? placement.spells,
@@ -154,7 +155,28 @@ export function wizardResourceValues(sheet: ExportedCharacter, state: WizardStat
   });
 }
 
+// Reuse existing table identities, including per-column choices and spent uses.
+export function mergeDeclared(columns: WizardResourceColumn[], declared: WizardResourceColumn[]) {
+  for (const pool of declared.filter(c => c.kind === 'counter')) {
+    const owned = columns.filter(c => c.sourceId === pool.sourceId);
+    const aliases = [pool.name];
+    if (pool.name === 'Psionic Energy Die') aliases.push('Soulknife Energy Die');
+    const counters = owned.filter(c => c.kind === 'counter' && aliases.some(n =>
+      matchesResourceName(n,c.name) || c.name === n + ' Number' || c.name === n.replace(/Die$/, 'Dice')));
+    if (counters.length > 1) continue;
+    const counter = counters[0] ?? pool;
+    if (!counters.length) columns.push(pool);
+    else Object.assign(counter,{featureKey:pool.featureKey,recovery:pool.recovery,total:pool.total,value:pool.value});
+    const die = declared.find(c => c.id === pool.reminderId);
+    if (!die) continue;
+    const sizes = owned.filter(c => c.kind === 'note' && aliases.some(n => c.name === n + ' Size' || c.name === n));
+    if (sizes.length > 1) continue;
+    if (!sizes.length) columns.push(die);
+    counter.reminderId = sizes[0]?.id ?? die.id;
+  }
+}
 export interface WizardConsumption {
+  columns?: WizardResourceColumn[];
   featureId: string;
   record: ContentRecord;
 }
@@ -177,16 +199,23 @@ function matchesResourceName(left: string, right: string): boolean {
 export function suggestResourceLinks(draft: ExportedCharacter, consumers: WizardConsumption[],
   mappings: ReadonlyMap<string, readonly string[]>): ResourceSuggestion[] {
   const suggestions: ResourceSuggestion[] = [];
-  for (const { featureId, record } of consumers) {
-    const raw = object(record.data['consumes']);
+  for (const { featureId, record, columns } of consumers) {
+    const extra = foundryCost(record);
+    const raw = object(record.data['consumes']) ?? object(extra);
     if (!raw || typeof raw['name'] !== 'string' || !raw['name'].trim()) continue;
     const entry = draft.features?.find(item => item.editorId === featureId);
     if (!entry || entry.resourceLinks?.length || entry.contentReference?.key !== record.key) continue;
     const name = raw['name'].trim();
     const counters = (draft.resources ?? []).filter(pool => pool.mode !== 'note');
-    const matches = counters.filter(pool => matchesResourceName(pool.name, name));
+    const direct = extra?.key ? columns?.filter(c => c.featureKey === extra.key) : undefined;
+    const named = counters.filter(pool => matchesResourceName(pool.name, name) ||
+      columns?.some(c => c.id === pool.id && matchesResourceName(c.name,name)));
+    const local = named.filter(pool => draft.character?.featureSources?.some(s =>
+      s.editorId === pool.sourceId && s.name === entry.featureSourceName));
+    const matches = direct?.length ? counters.filter(pool => direct.some(c => c.id === pool.id))
+      : extra?.key ? [] : local.length === 1 ? local : named;
     const min = raw['amountMin'], max = raw['amountMax'];
-    const fixed = raw['amount'] === undefined && min === undefined && max === undefined ? 1 : raw['amount'];
+    const fixed = raw['amount'] === undefined && min === undefined && max === undefined ? extra?.amount ?? 1 : raw['amount'];
     const item: ResourceSuggestion = { id: featureId, feature: entry.name, cost: name, selected: false };
     const limits = typeof fixed === 'number' && min === undefined && max === undefined ? { amount: fixed }
       : fixed === undefined && typeof min === 'number' && typeof max === 'number'

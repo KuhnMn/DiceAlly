@@ -1814,3 +1814,53 @@ describe('Wizard feat choices', () => {
     expect(f.run().choices.some(c => c.featHint)).toBe(false);
   });
 });
+
+describe('Foundry supplements', () => {
+  it('updates untouched level-based limits, retains manual trackers and reuses table resources', () => {
+    const f = fixture();
+    f.find('class','Mage').data['classTableGroups'] = [{colLabels:['Gift'],rows:Array.from({length:20},()=>[2])}];
+    const system = {'uses.max':2,'uses.recovery':[{period:'lr',type:'recoverAll'},{period:'sr',type:'formula',formula:'1'}]};
+    f.find('classFeature','Gift').foundry = {name:'Gift',system};
+    f.find('classFeature','Greater Gift').foundry = {name:'Greater Gift',system:{...system,'uses.max':'@classes.mage.levels'}};
+    const run = (sheet=f.sheet) => previewClassWizard(sheet,f.state,f.revision,f.index).sheet;
+    const tracker = (sheet:typeof f.sheet) => sheet.features!.find(x=>x.name==='Greater Gift')!.uses![0];
+    const first = run();
+    expect(first.resources).toMatchObject([{name:'Gift',recovery:'SHORT_REST_ONE'}]);
+    expect(first.features!.find(x=>x.name==='Gift')!.uses).toEqual([]);
+    tracker(first).used = 2;
+    f.state.classes[0].level = 5;
+    const second = run(first);
+    expect(tracker(second)).toMatchObject({used:2,total:{value:5}});
+    tracker(second).total = {kind:'fixed',value:8};
+    f.state.classes[0].level = 6;
+    expect(tracker(run(second))).toMatchObject({used:2,total:{value:8}});
+  });
+  it('uses the owner UID even when another class has the same pool, without duplicating granted uses', () => {
+    const f = fixture();
+    for (const name of ['Gift','Training']) {
+      const row = f.find('classFeature',name);
+      row.data['resources'] = [{type:'dicePool',name:'Energy Die',count:'2 * PB',number:1,
+        faces:'(6 + ((ceil((<$level$> + 2) / 6) - 1) * 2))',recharge:'restLong'}];
+    }
+    const feature = f.find('classFeature','Greater Gift');
+    feature.data['immune'] = ['fire'];
+    feature.foundry = {activities:[{activation:{type:'bonus'},range:{units:'ft',value:30},
+      healing:{number:1,denomination:10,types:['healing'],bonus:'@classes.mage.levels'},consumption:{targets:[
+      {type:'itemUses',value:'2',target:{prop:'classFeature',uid:'Gift|Mage|TEST|1'}}
+    ]}}],system:{'uses.max':'@prof','uses.recovery':[{period:'lr',type:'recoverAll'},{period:'sr',type:'formula',formula:'1'}]}};
+    const run = (sheet=f.sheet) => previewClassWizard(sheet,f.state,f.revision,f.index).sheet;
+    const first = run();
+    expect(first.resources).toHaveLength(2);
+    const pool = first.resources!.find(r=>r.total.kind==='proficiency-bonus')!;
+    expect(pool).toMatchObject({mode:'both',note:'1d6',recovery:'LONG_REST',total:{multiplier:2}});
+    const granted = first.features!.find(x=>x.name==='Greater Gift')!;
+    expect(granted.resourceLinks).toEqual([{resourceId:pool.id,amount:2}]);
+    expect(granted.combatHint).toMatchObject({actionType:'BONUS',range:'30 ft',damageOrHeal:'1d10 + 3 healing'});
+    expect(first.character?.immunities).toEqual(['Fire damage']);
+    expect(granted.uses).toMatchObject([{freeUsesRegainCondition:'SHORT_REST_ONE'}]);
+    granted.uses![0].used=1;
+    const next = run(first);
+    expect(next.resources).toHaveLength(2);
+    expect(next.features!.find(x=>x.name==='Greater Gift')?.uses).toMatchObject([{used:1}]);
+  });
+});

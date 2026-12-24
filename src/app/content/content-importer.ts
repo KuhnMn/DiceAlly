@@ -1,3 +1,4 @@
+import { FoundryIndex, supplements } from './foundry';
 import { ContentCache } from './content-cache';
 import { mapContent } from './content-adapter';
 import { ADAPTER_VERSION, ContentSource, HomebrewFile, ImportDiagnostic, ImportProgress, ImportRevision, object, sourceIdentity, validateSource } from './content.model';
@@ -99,8 +100,21 @@ export async function importContent(cache: ContentCache, options: ImportOptions,
       revision.metrics.records += templates.length;
       revision.files.push(file);
     }
+    const foundry = new FoundryIndex();
+    for (const [file,kinds] of Object.entries(supplements)) {
+      signal?.throwIfAborted();
+      try {
+        const result = await fetcher(rawUrl(source, commit, file), signal);
+        if (!object(result.value)) continue;
+        foundry.add(result.value,kinds);
+        revision.files.push(file);
+        bytes += result.bytes;
+      } catch {
+        signal?.throwIfAborted(); // Optional files are absent on older mirrors.
+      }
+    }
     return await finalizeContentImport(cache, revision, {
-      signal, progress: options.progress, overlay, bytes, started,
+      foundry, signal, progress: options.progress, overlay, bytes, started,
     });
   } catch (error) {
     await cache.discard(revision.id).catch(() => undefined);

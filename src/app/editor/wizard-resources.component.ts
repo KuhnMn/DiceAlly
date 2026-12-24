@@ -26,7 +26,7 @@ import { RESOURCE_MODE_LABELS } from '../models/source-resource-labels';
                     (ngModelChange)="update(column, {enabled: $event})" [ngModelOptions]="{standalone:true}" [disabled]="attached"
                     [attr.aria-label]="'Import ' + column.owner + ': ' + column.name" />
                   <span class="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
-                    <span class="font-medium">{{ column.name }} <span class="text-primary">· {{ column.value }}</span></span>
+                    <span class="font-medium">{{ column.name }} <span class="text-primary">· {{ column.value }} @if (column.total; as total) { @if (total.kind === 'proficiency-bonus') { ({{ total.multiplier }} × PB) } }</span></span>
                     @if (!numeric(column) || attached || typeLabel(column) === modes.both) {
                       <span class="text-xs text-on-surface-variant">{{ attached ? 'Attached Reminder' : typeLabel(column) }}</span>
                     }

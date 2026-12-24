@@ -56,9 +56,9 @@ function collection(sheet: ExportedCharacter, path: string[], create = false): {
     list = sheet.character?.proficiencies?.[field];
     if (!list && create) list = sheet.character!.proficiencies![field] = [];
     index = list?.indexOf(id) ?? -1;
-  } else if (kind === 'resistances') {
-    list = sheet.character?.resistances;
-    if (!list && create) list = sheet.character!.resistances = [];
+  } else if (kind === 'resistances' || kind === 'immunities') {
+    list = sheet.character?.[kind];
+    if (!list && create) list = sheet.character![kind] = [];
     index = list?.indexOf(id) ?? -1;
   }
   return list ? { list, index } : undefined;
@@ -240,7 +240,15 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
           next['resourceLinks'] = structuredClone(existing['resourceLinks']);
           if (existing['hidden'] !== undefined) next['hidden'] = existing['hidden'];
           next['notes'] = structuredClone(existing['notes'] ?? []);
-          if (Array.isArray(existing['uses']) && existing['uses'].length) next['uses'] = structuredClone(existing['uses']);
+          const uses = existing['uses'];
+          if (Array.isArray(uses) && uses.length) {
+            // Generated limits may scale. Only carry spent counts when the definition is untouched.
+            const fresh = next['uses'];
+            if (old?.fieldFingerprints?.['uses'] === wizardFingerprint(uses) && Array.isArray(fresh)
+              && fresh.length === uses.length && fresh.every((item,i) => item.tag === uses[i].tag)) {
+              fresh.forEach((item,i) => item.used = uses[i].used);
+            } else next['uses'] = structuredClone(uses);
+          }
         }
       }
       if (replacement) {

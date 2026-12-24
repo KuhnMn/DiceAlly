@@ -105,6 +105,13 @@
     <div class="flex gap-2"><label class="flex-1 min-w-0"><span class="sr-only">Add Resistance</span><input name="resistance" class="editor-input" [(ngModel)]="editor.resistanceInput" placeholder="Add resistance" (keydown.enter)="$event.preventDefault(); editor.addResistance()" /></label><button type="button" class="secondary-button" (click)="editor.addResistance()" [disabled]="!editor.resistanceInput.trim()">Add</button></div>
     <div class="flex flex-wrap gap-2 mt-3">@for (resistance of editor.resistances; track $index; let i = $index) { <span class="inline-flex items-center"><button type="button" class="rounded-full border border-secondary px-3 py-1.5 text-sm bg-secondary-container text-on-secondary-container hover:bg-secondary hover:text-on-secondary transition-colors" [attr.aria-label]="'Remove resistance ' + resistance" (click)="editor.removeResistance(i)">{{ resistance }} <span aria-hidden="true" class="ml-2"><app-ui-icon name="close" /></span></button><app-wizard-origin [sheet]="editor.sheet" [path]="['resistances', resistance]" [label]="resistance" (edited)="editor.changed()" /></span> }</div>
   </div>
+  @if (editor.sheet.character?.immunities?.length) {
+    <h4 class="mt-3 font-semibold">Immunities</h4>
+    @for (value of editor.sheet.character?.immunities; track value; let i = $index) {
+      <button type="button" class="secondary-button" (click)="editor.sheet.character!.immunities!.splice(i,1); editor.changed()">{{value}} ×</button>
+      <app-wizard-origin [sheet]="editor.sheet" [path]="['immunities', value]" [label]="value" (edited)="editor.changed()" />
+    }
+  }
 </section>
 <section appCreatorSection="senses" area="basic" heading="Senses" icon="eye" [summary]="editor.senseSummary">
   <div>

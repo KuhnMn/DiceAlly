@@ -590,6 +590,7 @@ export interface SpellEntryFull extends ViewerEntryVisibility {
 }
 
 export interface FeatureEntryFull extends ViewerEntryVisibility {
+  combatHint?: CombatSourceSnapshot;
   resourceLinks?: import('./source-resources').ResourceCost[];
   /** Character acquisition level when compatibility rules defer a source feature. */
   acquiredAtLevel?: number;
@@ -764,6 +765,7 @@ export interface CharacterData {
   spellSlots?: Record<string, SpellSlot[]>;
   advantageOn?: AdvantageOn[];
   resistances?: string[];
+  immunities?: string[];
   senses?: Record<string, number> | Record<string, unknown>;
   calculateAC?: boolean;
   calculateSavingThrowBonuses?: boolean;

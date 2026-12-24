@@ -8,6 +8,9 @@ import { seedWizardIdentity } from './wizard-seed';
 import { seedResourceImports } from './wizard-resources';
 import { wizardBonuses } from './wizard-ability-bonuses';
 import { readWizardValue } from './wizard-prefill';
+import { RECOVERY_OPTIONS } from './recovery-options';
+import { RESOURCE_RECOVERY_OPTIONS } from '../models/source-resources';
+import { FeatureUses } from '../models/character.model';
 import { valueLabel } from './wizard-review';
 
 export interface LiveHint { text: string; origins?: WizardOrigin[]; calculation?: string }
@@ -60,7 +63,13 @@ export class WizardLivePreview {
       const text = state.options[grant.scope] === false ? 'Section disabled.'
         : hp && proposal.hpErrors.length ? 'Check HP rolls in the wizard.'
         : 'Wizard suggests ' + valueLabel(grant.value) + (delta ? ' (' + (delta > 0 ? '+' : '') + delta + ')' : '');
-      result.set(JSON.stringify(grant.path), { text, origins: grant.origins,
+      const entry = grant.value as { uses?: FeatureUses[]; recovery?: string } | undefined;
+      const details = grant.path[0] === 'resources'
+        ? RESOURCE_RECOVERY_OPTIONS.find(option => option.value === entry?.recovery)?.label
+        : ['features','species'].includes(grant.path[0]) && Array.isArray(entry?.uses)
+          ? entry.uses.map(use => [use.tag,valueLabel(use.total),
+            RECOVERY_OPTIONS.find(o => o.value === use.freeUsesRegainCondition)?.label].filter(Boolean).join(' · ')).join(', ') : '';
+      result.set(JSON.stringify(grant.path), { text: details && text.startsWith('Wizard suggests') ? text + ' · ' + details : text, origins: grant.origins,
         calculation: hp && !proposal.hpErrors.length ? proposal.hpContributions.map(c =>
           c.label + ' · ' + c.rolls.join(' + ') + ' + ' + c.level + ' × (' + c.constitutionModifier + ' CON + ' + c.extraHpPerLevel + ' extra) = ' + c.total).join(' · ') : undefined });
     }

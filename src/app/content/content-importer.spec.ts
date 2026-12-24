@@ -275,3 +275,18 @@ describe('Content importer', () => {
   });
 
 });
+
+it('merges optional Foundry grants with canonical entries from the pinned commit',async () => {
+  const cache = new MemoryCache();
+  const base = fixture();
+  const revision = await importContent(cache,{namespace:'supplement',source:DEFAULT_CONTENT_SOURCE},async (url,signal) => {
+    if (url.endsWith('class/foundry.json')) return {bytes:10,value:{classFeature:[
+      {name:'Ability',source:'TEST',className:'Mage',classSource:'TEST',level:1,entryData:{resist:['fire']}},
+      {name:'Ability',source:'TEST',className:'Mage',classSource:'TEST',level:2,entryData:{resist:['cold']}}
+    ]}};
+    if (url.includes('foundry-')) throw new Error('optional file absent');
+    return base(url,signal);
+  });
+  const result = await cache.get(revision.id,entityKey('classFeature',{name:'Ability',source:'TEST',className:'Mage',classSource:'TEST',level:1}));
+  expect(result?.data['resist']).toEqual(['fire']);
+});

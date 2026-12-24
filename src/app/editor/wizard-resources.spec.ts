@@ -1,7 +1,8 @@
+import {quantity, recovery} from './foundry-values';
 import { mapContent } from '../content/content-adapter';
 import { emptyBasicCharacter } from './basic-info';
 import { mergeWizardPrefill, WizardState } from './wizard-prefill';
-import { declaredResourceColumns, seedResourceImports, wizardResourceColumns, wizardResourceValues } from './wizard-resources';
+import { mergeDeclared, declaredResourceColumns, seedResourceImports, wizardResourceColumns, wizardResourceValues } from './wizard-resources';
 import { SourceResource } from '../models/source-resources';
 import { portableCharacter } from '../characters/portable-character';
 import { readWizardBookkeeping } from './wizard-bookkeeping';
@@ -233,5 +234,35 @@ describe('Explicit resource imports',()=>{
     const result=mergeWizardPrefill(first,next.state,wizardResourceValues(first,next.state,next.columns)).sheet;
     expect(result.resources![0]).toMatchObject({name:'Legacy custom name',total:{ kind: 'fixed', value: 6 },note:'D8'});
     expect(result.creatorWizard!.baseline[0].fieldFingerprints).toBeDefined();
+  });
+});
+
+describe('Foundry scaling and recovery', () => {
+  it('calculates only bounded expressions and resolves class scales at the selected level', () => {
+    const {parent} = fixture();
+    parent.foundry = {advancement:[{type:'ScaleValue',configuration:{type:'number',identifier:'focus',scale:{2:{value:2},5:{value:5}}}}]};
+    const context = {level:6,pb:3,parent};
+    expect(quantity('@scale.'+parent.name.toLowerCase()+'.focus',context)).toBe(5);
+    parent.foundry = {advancement:[{type:'ScaleValue',title:'Wild Shape Uses',configuration:{type:'number',scale:{2:{value:2},6:{value:3}}}}]};
+    expect(quantity('@scale.'+parent.name.toLowerCase()+'.wild-shape-uses',context)).toBe(3);
+    expect(quantity('floor((<$level$> + 1) / 8) + 4',context)).toBe(4);
+    expect(quantity('6 + ((ceil((<$level$> + 2) / 6) - 1) * 2)',context)).toBe(8);
+    expect(quantity('globalThis.alert(1)',context)).toBeUndefined();
+    expect(quantity('1 / 0',context)).toBeUndefined();
+    expect(quantity('max(1, @unknown)',context)).toBeUndefined();
+    expect(recovery([{period:'lr',type:'recoverAll'},{period:'sr',type:'formula',formula:'2'}])).toBeUndefined();
+  });
+  it('keeps the existing table ids when a declared pool describes both columns', () => {
+    const f = fixture();
+    const [die,count] = f.columns.filter(c=>c.sourceId==='soulknife-source');
+    die.name='Soulknife Energy Die Size';
+    count.name='Soulknife Energy Die Number';
+    f.subclass.data['resources']=[{type:'dicePool',name:'Psionic Energy Die',count:'2 * PB',number:1,faces:8,recharge:'restLong'}];
+    const columns = [die,count];
+    mergeDeclared(columns,declaredResourceColumns(f.subclass,count.sourceId,{level:5,pb:3}));
+    expect(columns).toHaveLength(2);
+    expect(wizardResourceValues(f.sheet,f.state,columns).map(r=>r.value)).toMatchObject([
+      {id:count.id,mode:'both',recovery:'LONG_REST',total:{kind:'proficiency-bonus',multiplier:2}}
+    ]);
   });
 });

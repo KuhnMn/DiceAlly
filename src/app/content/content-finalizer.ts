@@ -16,6 +16,7 @@ export class ContentImportError extends Error {
   constructor(message: string, readonly diagnostics: ImportDiagnostic[], readonly revision?: ImportRevision) { super(message); }
 }
 export interface FinalizationOptions {
+  foundry?: import('./foundry').FoundryIndex;
   signal?: AbortSignal;
   progress?: (progress: ImportProgress) => void;
   overlay?: unknown;
@@ -105,6 +106,8 @@ export async function finalizeContentImport(cache: ContentCache, revision: Impor
   await cache.visit(revision.id, async record => {
     signal?.throwIfAborted();
     if (!shouldProcess(record)) return;
+    options.foundry?.enrich(record);
+    if (record.kind === 'species' && record.foundry) { await queue(record); return; }
     if (!isClassKind(record.kind) && !isCharacterOptionKind(record.kind) && record.kind !== 'item' && record.kind !== 'monster' && !isReferenceKind(record.kind)) return;
     try { await queue(isReferenceKind(record.kind) ? await canonicalReferenceRecord(record) : isClassKind(record.kind) ? canonicalClassRecord(record) : record.kind === 'item' ? canonicalItemRecord(record) : record.kind === 'monster' ? canonicalMonsterRecord(record) : canonicalCharacterOption(record)); }
     catch (error) { diagnostics.push({ severity: 'error', phase: 'materialize', file: record.file, record: record.key, entryName: record.name, message: String(error) }); }

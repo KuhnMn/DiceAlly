@@ -35,6 +35,14 @@ export function featureTraits(sources: Iterable<ProficiencySource>, state: Wizar
   choices: WizardChoice[], warnings: string[]) {
   const senses = new Map<string, { base: number; bonus: number; owners: Set<string> }>();
   for (const { id, record } of sources) {
+    for (const field of ['immune','conditionImmune']) {
+      const grants = record.data[field];
+      if (!Array.isArray(grants)) continue;
+      for (const item of grants) if (typeof item === 'string' && item.trim()) {
+        const value = capitalizeFirst(item.trim()) + (field === 'immune' ? ' damage' : ' condition');
+        values.push({scope:'features',label:value + ' immunity',origin:record.name,path:['immunities',value],value});
+      }
+    }
     const resist = record.data['resist'];
     for (const [index, item] of (Array.isArray(resist) ? resist : []).entries()) {
       let selected: string[];
