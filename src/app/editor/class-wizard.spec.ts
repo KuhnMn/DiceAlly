@@ -549,6 +549,13 @@ describe('Subclass-granted spell prefill', () => {
     expect(result.sheet.spells!.filter(spell => spell.name === 'Mage Hand').map(spell => spell.listType).sort()).toEqual(['KNOWN', 'PREPARED']);
     expect(result.sheet.spells!.find(spell => spell.name === 'Mage Hand' && spell.listType === 'PREPARED')!.castingSourceName).toBe('Arcane Trickster (XPHB)');
     expect(result.sheet.spells!.filter(spell => spell.name !== 'Mage Hand').every(spell => spell.listType === 'KNOWN')).toBe(true);
+    expect(result.castingDetails.get('rogue')).toEqual({ source: 'Arcane Trickster (XPHB)', ability: 'INT',
+      progression: '1/3 caster', automatic: [{ source: 'Arcane Trickster (XPHB)', count: 3 }], extra: 0 });
+    state.classes[0].spellList = 'Wizard';
+    const overlapping = previewClassWizard(emptyBasicCharacter(), state, f.revision, records);
+    expect(overlapping.castingDetails.get('rogue')).toEqual(result.castingDetails.get('rogue'));
+    expect(overlapping.sheet.spells).toHaveLength(result.sheet.spells!.length);
+    delete state.classes[0].spellList;
     state.classes[0].level = 2;
     expect(previewClassWizard(emptyBasicCharacter(), state, f.revision, records).sheet.spells ?? []).toEqual([]);
   });
@@ -1079,6 +1086,17 @@ describe('Optional class wizard prefill', () => {
     f.state.classes[1] = { selectionId: 'second', classKey: secondMage.key, level: 1 };
     const combined = previewClassWizard(f.sheet, f.state, f.revision, f.index).sheet;
     expect(combined.character!.spellSlots!['Shared Spellcasting'].map(slot => slot.total)).toEqual([4, 3]);
+  });
+
+  it('shows the actual list destination separately for each class, including renamed sources', () => {
+    const f = fixture();
+    const sheet = previewClassWizard(f.sheet, f.state, f.revision, f.index).sheet;
+    sheet.character!.featureSources!.find(source => source.name === 'Mage (TEST)')!.name = 'My magic';
+    const preview = previewClassWizard(sheet, sheet.creatorWizard!, f.revision, f.index);
+    expect(preview.castingDetails.get('mage')).toMatchObject({ source: 'My magic', progression: 'Full caster' });
+    expect(preview.castingDetails.get('mage')!.extra).toBe(2);
+    expect(preview.castingDetails.get('mage')!.automatic).toEqual([{ source: 'School (TEST)', count: 1 }]);
+    expect(preview.castingDetails.get('fighter')).toMatchObject({ progression: '', extra: 0 });
   });
 
   it('removes empty slot source buckets when a spellcasting subclass is removed', () => {

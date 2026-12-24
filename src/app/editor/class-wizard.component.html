@@ -70,10 +70,38 @@
             </div>
             @if (selection.classKey) {
               <label class="block mt-2"><span class="field-label">Matching subclass</span><app-searchable-select [id]="'wizard-subclass-' + position" label="Subclass" [options]="subclassChoices(selection)" [value]="selection.subclassKey ?? ''" (selected)="selection.subclassKey = $event || undefined; rebuild()" /></label>
-              <div class="grid sm:grid-cols-2 gap-2 mt-2">
-                <label><span class="field-label">Prefill Spelllist</span><app-searchable-select label="Spelllist" [options]="spellListChoices" [value]="selection.spellList ?? ''" (selected)="selection.spellList = $event; rebuild()" /></label>
-                <label class="flex items-center gap-2 text-sm"><input type="checkbox" [name]="'wizard-spellbook-' + position" [(ngModel)]="selection.useSpellbook" (ngModelChange)="rebuild()" />Use a spellbook</label>
-              </div>
+              @let casting = proposal()?.castingDetails?.get(selection.selectionId);
+              @if (casting && (casting.progression || casting.automatic.length)) {
+                <section class="mt-3 rounded-lg bg-surface-container-high p-2.5">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <h5 class="text-sm font-semibold min-w-0 mr-auto">Spellcasting</h5>
+                    @if (casting.ability) { <span class="rounded bg-surface-container px-1.5 py-0.5 text-xs text-primary">{{ casting.ability }}</span> }
+                    @if (casting.progression) { <span class="rounded bg-surface-container px-1.5 py-0.5 text-xs text-primary">{{ casting.progression }}</span> }
+                  </div>
+                  @if (state.options['spells'] === false) {
+                    <p class="mt-1 text-xs text-on-surface-variant">Spells &amp; Slots is off in Choices.</p>
+                  } @else {
+                    @for (grant of casting.automatic; track grant.source) {
+                      <p class="mt-1 text-sm break-words"><strong>{{ grant.source }}</strong> · {{ grant.count }} {{ grant.count === 1 ? 'spell' : 'spells' }} included automatically</p>
+                    }
+                  }
+                  @if (casting.progression) {
+                    <div class="grid sm:grid-cols-[minmax(0,1fr)_auto] items-end gap-x-4 gap-y-1 mt-2">
+                      <div class="min-w-0">
+                        <span class="field-label">Spell list to import</span>
+                        <app-searchable-select label="Spell list to import" [options]="spellListChoices" [value]="selection.spellList ?? ''" (selected)="selection.spellList = $event; rebuild()" />
+                      </div>
+                      <label class="flex items-center gap-2 text-sm min-h-11"><input type="checkbox" [name]="'wizard-spellbook-' + position" [(ngModel)]="selection.useSpellbook" (ngModelChange)="rebuild()" />Use a spellbook</label>
+                    </div>
+                    <p class="mt-1 text-xs text-on-surface-variant break-words" aria-live="polite">
+                      Casting source · <strong>{{ casting.source }}</strong>
+                      @if (selection.spellList && state.options['spells'] !== false) {
+                        · {{ casting.extra }} extra {{ casting.extra === 1 ? 'spell' : 'spells' }} from {{ selection.spellList }}
+                      }
+                    </p>
+                  }
+                </section>
+              }
             }
           </article>
         } @empty { <p class="text-sm text-on-surface-variant">Add your starting class to begin.</p> }
