@@ -23,7 +23,7 @@ export const tutorialSteps: readonly TutorialStep[] = [
   { id: 'wizard', title: 'Try the Class Wizard', route: '/tutorial/creator', page: 'Basic Info', actions: [
     { icon: 'wand', control: 'Class Wizard', detail: 'Tap Wizard in the Creator toolbar. Check that Base Stats shows Constitution 16. Under Classes & Species, choose a class and set Level to 1.' },
     { icon: 'list', control: 'Choices', detail: 'Make the selections shown for your class. If you have no rules installed, close the wizard and continue with Rowan’s example entries.' },
-    { icon: 'check', control: 'Review → Apply to Draft', detail: 'Open Wizard HP Calculation and find your Constitution modifier. Then apply the proposal. Leave Override Edits off for this exercise.' },
+    { icon: 'check', control: 'Review → Apply to Draft', detail: 'Open Wizard HP Calculation and find your Constitution modifier. Then apply the proposal.' },
   ] },
   { id: 'configure-feature', title: 'Configure Rallying Signal', route: '/tutorial/creator', page: 'Species & Features', actions: [
     { icon: 'chevron', control: 'Rallying Signal', detail: 'Tap its row under Features to reveal the entry tools.' },
@@ -92,10 +92,10 @@ export const tutorialTopics = [
     ['Proficiency choices', 'A small label beside an option shows where you already have that proficiency. Manual means it is on your sheet. A source name shows another wizard choice or a fixed grant. You can still select it.'],
     ['Feat choices', 'In Choices, look for your class and level. For Ability Score Improvement, select that feat or another you qualify for. Suggested categories appear first, including Origin and Dragonmark for custom backgrounds. You can choose other feat categories if your campaign allows them. Choose Link Existing to use a feat already on your sheet. Check prerequisites yourself. Character Review lists unfinished picks after you apply.'],
     ['Stat bonuses', 'When Use Feature Stat Bonuses is on, open Stat Bonuses in Choices to allocate background and feat bonuses. For a custom background, expand its row and choose a Bonus Type. Fixed bonuses apply automatically. Review shows the totals used for HP and spell uses. You can leave unfinished bonuses for Basic Info.'],
-    ['Extra HP per level', 'In Choices, expand HP per Level and select Extra HP per Level to enter a bonus. This includes earlier levels across classes. Check Wizard HP Calculation in Review. Manual maximum HP stays protected unless you select Override edits.'],
+    ['Extra HP per level', 'In Choices, expand HP per Level and select Extra HP per Level to enter a bonus. This includes earlier levels across classes. Check Wizard HP Calculation in Review. Manual maximum HP stays protected until you allow updates beside Max HP.'],
     ['What happens to HP?', 'Changing Constitution updates your modifier. Your Max HP stays editable until you apply a new HP proposal or enter a value yourself. Open Wizard HP Calculation during Review to see the breakdown.'],
     ['Reading wizard labels', 'Matches wizard means your value equals the last tracked suggestion. Differs from wizard means it has changed. Kept by wizard means an existing value was protected. Editable base appears when there is no comparison. Check Values for other tracked entries.'],
-    ['Level up', 'Reopen the Wizard on your saved character, change the class level, and review the new proposal. Enabled sections update their wizard-managed entries. Override Edits replaces eligible manual values in the selected section. Apply updates your draft, then Save persists it.'],
+    ['Level up', 'Reopen the Wizard on your saved character, change the class level, and review the new proposal. Enabled sections update their wizard-managed entries. Use the icon beside a value in the Creator to allow wizard updates. Missing entries are filled again. Apply updates your draft, then Save persists it.'],
   ] },
   { id: 'features', title: 'Features, Species & Background', entries: [
     ['Find or create an entry', 'Use Species & Features to add entries from your selected books or create a custom feature. Edit the background under Basic Info. Open a row to inspect its rules and configuration.'],

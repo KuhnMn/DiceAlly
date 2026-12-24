@@ -25,7 +25,7 @@ import { speciesSpeedEntries } from '../content/species-speed-projection';
 import { sizeName } from '../size-names';
 import { DEFENSE_ABILITIES } from './basic-info';
 import { spellSnapshot } from './spell-selection';
-import { PrefillValue, WizardState, mergeWizardPrefill } from './wizard-prefill';
+import { PrefillValue, WizardState, mergeWizardPrefill, wizardReleased } from './wizard-prefill';
 import { wizardLevelHp, contentReference, sourceAbilityFlags, speciesSnapshot, spellUseTrackers } from './editor-content-helpers';
 import { isCompleteSelection } from '../rules/spell-choice';
 import { createFeatureEntry } from './feature-selection';
@@ -107,7 +107,7 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
   catalogVisible: (record: ContentRecord) => boolean, bonusEdits: ReadonlyMap<string, WizardBonusEdit>,
   scores: AbilityScores | undefined, acceptedLinks: ReadonlySet<string>) {
   const notices: string[] = [];
-  const speciesKey = effectiveSpecies(sheet, state, overrideSections.includes('species'), notices);
+  const speciesKey = effectiveSpecies(sheet, state, overrideSections.includes('species') || wizardReleased(sheet, ['species'], sheet.species), notices);
   state = { ...state, speciesKey };
   const index: ContentRulesIndex = { records, sourceIdentity: revision.sourceIdentity, revisionId: revision.id };
   const resourceColumns: WizardResourceColumn[] = [];

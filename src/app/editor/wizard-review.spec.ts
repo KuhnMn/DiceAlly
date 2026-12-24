@@ -35,14 +35,14 @@ describe('Wizard review grouping', () => {
     expect(wizardReviewValues(changes[1], before, after, [])).toEqual({ before: 'Sage', after: 'Not Set' });
   });
 
-  it('distinguishes a retained manual value from the wizard suggestion and preserves removed entries', () => {
+  it('distinguishes a retained manual value from the wizard suggestion', () => {
     const hp: PrefillChange = { path: ['character', 'maxHp'], label: 'Maximum HP', action: 'Keep' };
     const sheet: ExportedCharacter = { character: { maxHp: 50 } };
     const values = wizardReviewValues(hp, sheet, sheet, [{ ...hp, scope: 'hp', value: 28 }]);
     expect(values).toMatchObject({ before: '50', after: '50', suggested: '28' });
-    const removed = wizardReviewValues({ ...change('Gift', 'Keep'), keepReason: 'removed' }, {}, {}, [{ path: ['spells', 'Gift'], scope: 'spells', label: 'Gift', value: { name: 'Gift' } }]);
+    const removed = wizardReviewValues({ ...change('Gift', 'Keep'), keepReason: 'matching' }, {}, {}, [{ path: ['spells', 'Gift'], scope: 'spells', label: 'Gift', value: { name: 'Gift' } }]);
     expect(removed).toMatchObject({ before: 'Not Set', after: 'Not Set', suggested: 'Gift' });
-    expect(removed.detail).toContain('stays removed');
+    expect(removed.detail).toContain('No duplicate');
   });
 
   it('shows existing manual duplicates as kept entries rather than describing them as removed', () => {

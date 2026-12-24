@@ -3,7 +3,7 @@ import { ExportedCharacter } from '../models/character.model';
 import { UiIconComponent } from '../ui-icon.component';
 import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
 import { wizardStatus } from './wizard-bookkeeping';
-import { readWizardValue, toggleWizardRelease, wizardReleased } from './wizard-prefill';
+import { clearProficiency, emptyWizardValue, readWizardValue, toggleWizardRelease, wizardReleased } from './wizard-prefill';
 
 let nextOrigin = 0;
 
@@ -16,7 +16,7 @@ let nextOrigin = 0;
     @if (info.visible !== false) {
       <button type="button" class="relative z-10 inline-grid size-7 place-items-center rounded-full text-base hover:bg-surface-container-highest focus-visible:outline-2"
         [class.text-primary]="info.icon === 'wand' || info.icon === 'sparkles'"
-        [class.text-tertiary]="info.icon === 'lock'" [class.text-on-surface-variant]="info.icon === 'edit'"
+        [class.text-tertiary]="info.icon === 'edit-sparkles'" [class.text-on-surface-variant]="info.icon === 'edit'"
         cdkOverlayOrigin #anchor="cdkOverlayOrigin" #trigger
         [attr.aria-label]="label() + ' · ' + info.title" [attr.aria-expanded]="open()"
         [attr.aria-describedby]="open() ? descriptionId : null"
@@ -33,14 +33,20 @@ let nextOrigin = 0;
           <strong>{{ info.title }}</strong>
           <p [id]="descriptionId">{{ info.detail }}</p>
           @if (info.action) {
-            <button type="button" class="mt-1 py-1 font-semibold text-primary underline" (click)="trigger.focus(); toggle()"
-              (keydown.tab)="$event.preventDefault(); trigger.focus(); close()">{{ info.action }}</button>
+            <div class="mt-2 grid gap-1.5">
+              <button type="button" class="rounded-md bg-primary text-on-primary" (click)="trigger.focus(); toggle()">{{ info.action }}</button>
+              @if (isProficiency()) {
+                <button type="button" class="rounded-md border border-outline bg-surface" (click)="trigger.focus(); clear()">Clear proficiency</button>
+              }
+            </div>
           }
         </div>
       </ng-template>
     }
   `,
   styles: [`
+    .wizard-hint button { min-height: 2rem; padding: .25rem .5rem; font-weight: 600; cursor: pointer; }
+    .wizard-hint button:hover { filter: brightness(1.12); }
     .wizard-hint {
       width: min(15rem, calc(100vw - 1rem));
       padding: .5rem .75rem;
@@ -75,7 +81,7 @@ export class WizardOriginComponent {
   ngOnDestroy() { clearTimeout(this.timer); }
   tabToAction(event: KeyboardEvent) {
     if (event.key !== "Tab") return;
-    const action = document.getElementById(this.descriptionId)?.nextElementSibling;
+    const action = document.getElementById(this.descriptionId)?.parentElement?.querySelector('button');
     if (!event.shiftKey && action instanceof HTMLButtonElement) {
       event.preventDefault();
       action.focus();
@@ -88,6 +94,7 @@ export class WizardOriginComponent {
     const entry = history?.baseline?.find(row => matches(row.path));
     const kept = !!history?.protectedPaths?.some(matches);
     const current = readWizardValue(sheet, path);
+    if (emptyWizardValue(path, current)) return { icon: 'edit', title: '', detail: '', visible: false };
     const disabled = entry && history?.options[entry.scope] === false ? 'Enable this section in the wizard first. ' : '';
     if (wizardReleased(sheet, path, current)) {
       return { icon: 'sparkles', title: 'Ready for Wizard', detail: disabled + 'Apply the wizard to use its next suggestion. Further edits stay protected.', action: 'Cancel handover' };
@@ -99,16 +106,26 @@ export class WizardOriginComponent {
     }
     if (managed) return { icon: 'wand', title: 'Class Wizard', detail: disabled + 'Applying the wizard can update or remove this entry.' };
     if (entry || kept) {
-      return { icon: 'lock', title: current === undefined ? 'Removed' : kept ? 'Protected' : 'Modified',
-        detail: disabled + (current === undefined ? 'Allow the wizard to restore this entry if suggested again.'
-          : 'The wizard keeps your edit. Allow its next suggestion for this value only.'),
+      return { icon: 'edit-sparkles', title: kept ? 'Protected' : 'Modified',
+        detail: disabled + 'Your edit takes priority over the wizard. Allow its next suggestion for this value only.',
         action: 'Allow Wizard update' };
     }
-    const empty = current == null || current === 'NONE' || current === false;
-    const canLink = ['character', 'dice', 'slots', 'species', 'speeds'].includes(path[0]);
-    return { icon: 'edit', title: 'Manual', visible: !empty,
+
+    const canLink = this.isProficiency() || ['character', 'dice', 'slots', 'species', 'speeds'].includes(path[0]);
+    return { icon: 'edit', title: 'Manual', visible: true,
       detail: 'This value has no wizard link.',
       action: canLink ? 'Allow Wizard update' : undefined };
+  }
+
+  isProficiency() {
+    const path = this.path();
+    return path[0] === 'saves' || (path[0] === 'character' && path[1] === 'proficiencies');
+  }
+
+  clear() {
+    clearProficiency(this.sheet(), this.path());
+    this.close();
+    this.edited.emit();
   }
 
   toggle() {

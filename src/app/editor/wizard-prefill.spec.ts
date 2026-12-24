@@ -34,12 +34,11 @@ describe('Wizard manual edit override', () => {
     expect(mergeWizardPrefill(sheet, history, [hp]).sheet.character!.maxHp).toBe(21);
   });
 
-  it('restores a released removal only when the wizard proposes it again', () => {
+  it('restores a removed language without a release', () => {
     const language = { path: ['languages', 'Elvish'], value: 'Elvish', scope: 'proficiencies', label: 'Elvish' };
     const sheet = mergeWizardPrefill(emptyBasicCharacter(), state(), [language]).sheet;
     sheet.character!.proficiencies!.languages = [];
     const history = sheet.creatorWizard!;
-    toggleWizardRelease(sheet, language.path);
     expect(mergeWizardPrefill(sheet, history, [language]).sheet.character!.proficiencies!.languages).toEqual(['Elvish']);
   });
 
@@ -101,12 +100,30 @@ describe('Wizard manual edit override', () => {
     const feature: PrefillValue = { path: ['features', 'generated'], value: { editorId: 'generated', name: 'Gift' }, scope: 'features', label: 'Gift' };
     const initial = mergeWizardPrefill(emptyBasicCharacter(), state(), [feature]).sheet;
     initial.features = [];
-    const kept = mergeWizardPrefill(initial, initial.creatorWizard!, [feature]);
-    expect(kept.changes[0].keepReason).toBe('removed');
-    expect(kept.sheet.features).toEqual([]);
-    expect(mergeWizardPrefill(kept.sheet, kept.sheet.creatorWizard!, [feature], ['features']).sheet.features).toHaveLength(1);
-    const disabled = { ...kept.sheet.creatorWizard!, options: { features: false } };
-    expect(mergeWizardPrefill(kept.sheet, disabled, [feature], ['features']).sheet.features).toEqual([]);
+    initial.creatorWizard!.protectedPaths = [feature.path];
+    const disabled = { ...initial.creatorWizard!, options: { features: false } };
+    const skipped = mergeWizardPrefill(initial, disabled, [feature]).sheet;
+    expect(skipped.features).toEqual([]);
+    expect(skipped.creatorWizard!.baseline).toEqual([]);
+    expect(skipped.creatorWizard!.protectedPaths).toEqual([]);
+    const restored = mergeWizardPrefill(initial, initial.creatorWizard!, [feature]);
+    expect(restored.changes[0].action).toBe('Fill');
+    expect(restored.sheet.features).toHaveLength(1);
+    expect(restored.sheet.creatorWizard!.protectedPaths).toEqual([]);
+  });
+
+  it('refills untrained skills and detaches edits when their grant expires', () => {
+    const skill = { path: ['character', 'proficiencies', 'skills', 'STEALTH'], scope: 'proficiencies', label: 'Stealth', value: 'PROFICIENT' };
+    const sheet = mergeWizardPrefill(emptyBasicCharacter(), state(), [skill]).sheet;
+    sheet.character!.proficiencies!.skills!['STEALTH'] = 'NONE';
+    sheet.creatorWizard!.protectedPaths = [skill.path];
+    const restored = mergeWizardPrefill(sheet, sheet.creatorWizard!, [skill]).sheet;
+    expect(restored.character!.proficiencies!.skills!['STEALTH']).toBe('PROFICIENT');
+    restored.character!.proficiencies!.skills!['STEALTH'] = 'HALF';
+    const manual = mergeWizardPrefill(restored, restored.creatorWizard!, []).sheet;
+    expect(manual.character!.proficiencies!.skills!['STEALTH']).toBe('HALF');
+    expect(manual.creatorWizard!.baseline).toEqual([]);
+    expect(manual.creatorWizard!.protectedPaths).toEqual([]);
   });
 
   it('replaces a matching manually added feature without duplication and keeps annotations and combat links', () => {

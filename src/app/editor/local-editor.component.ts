@@ -40,6 +40,7 @@ import { OtherProficienciesComponent } from './other-proficiencies.component';
 import { FeaturesEditorComponent } from './features-editor.component';
 import { SpellsEditorComponent } from './spells-editor.component';
 import { SourceBookFilterComponent } from './source-book-filter.component';
+import { forgetEmptyWizardValues } from './wizard-prefill';
 import { ClassWizardComponent } from './class-wizard.component';
 import { SpeciesEditorComponent } from './species-editor.component';
 import { IndexedDbContentCache } from '../content/content-cache';
@@ -186,7 +187,7 @@ export class LocalEditorComponent implements OnInit {
     });
   }
 
-  changed() { this.draftRevision.update(n => n + 1); applyAbilityBonuses(this.sheet); this.character.description = characterDescription(this.sheet, true); this.view.markForCheck(); this.message.set(''); this.error.set(''); }
+  changed() { forgetEmptyWizardValues(this.sheet); this.draftRevision.update(n => n + 1); applyAbilityBonuses(this.sheet); this.character.description = characterDescription(this.sheet, true); this.view.markForCheck(); this.message.set(''); this.error.set(''); }
   canLeave() { return !this.unsaved || this.dialogs.confirm('You have unsaved changes. Leave without saving?', 'Unsaved Changes', 'Leave Without Saving'); }
   updateSharedAccess(role: AccessRole | null) {
     this.sharedRole.set(role);

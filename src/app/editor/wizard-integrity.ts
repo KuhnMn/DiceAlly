@@ -13,7 +13,7 @@ export function effectiveSpecies(sheet: ExportedCharacter, state: WizardState, o
     // Existing grants still belong to the saved species, never to a pending selection.
     return baseline && saved?.speciesKey === key ? key : undefined;
   }
-  if (!state.speciesKey || state.speciesKey === key) return state.speciesKey;
+  if (!existing || !state.speciesKey || state.speciesKey === key) return state.speciesKey;
   const annotated = existing?.uses?.length || existing?.notes?.some(group =>
     group.tag !== 'Choices' || group.wizardChoiceHash !== wizardFingerprint(group.notes));
   const edited = baseline
@@ -23,7 +23,7 @@ export function effectiveSpecies(sheet: ExportedCharacter, state: WizardState, o
   if (annotated || (!override && (edited || protectedSpecies))) {
     notices.push(annotated
       ? 'Kept ' + existing?.name + ' and its notes or trackers. Change the species in Species & Features to review them first.'
-      : 'Kept your species choice. Enable Override edits for Species & Movement to use the new selection.');
+      : 'Kept your species choice. Use the icon beside your species in the Creator to allow a wizard update.');
     return key;
   }
   return state.speciesKey;

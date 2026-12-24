@@ -9,7 +9,7 @@ import { ADAPTER_VERSION, DEFAULT_CONTENT_SOURCE, ImportRevision, sourceIdentity
 import { IndexedDbContentCache } from '../content/content-cache';
 import { emptyBasicCharacter, validateBasicInfo } from './basic-info';
 import { IndexedDbCharacterRepository } from '../characters/indexeddb-character-repository';
-import { WizardState } from './wizard-prefill';
+import { toggleWizardRelease, WizardState } from './wizard-prefill';
 import { matchesSubclass, previewClassWizard } from './class-wizard-preview';
 import { ClassWizardComponent } from './class-wizard.component';
 import { primaryWalkingSpeed, walkingSpeedFeet } from '../models/character-speed';
@@ -1068,7 +1068,7 @@ describe('Optional class wizard prefill', () => {
     expect(saved.features![0].contentReference!.commit).toBe(f.revision.commit);
   });
 
-  it('repeats without duplication and preserves manual HP, deletions, source names, notes and used counters', () => {
+  it('refills deletions once and preserves manual HP, source settings, notes and used counters', () => {
     const f = fixture(); const first = previewClassWizard(f.sheet, f.state, f.revision, f.index).sheet;
     const repeated = previewClassWizard(first, first.creatorWizard!, f.revision, f.index);
     expect(repeated.changes).toEqual([]); expect(repeated.sheet.features).toHaveLength(4);
@@ -1082,7 +1082,7 @@ describe('Optional class wizard prefill', () => {
     const next = previewClassWizard(first, nextState, f.revision, f.index).sheet;
     expect(next.character!.maxHp).toBe(123); expect(next.character!.level).toBe(5);
     expect(next.character!.featureSources![0].customDc).toBe(19);
-    expect(next.features!.find(feature => feature.editorId === removedId)).toBeUndefined();
+    expect(next.features!.filter(feature => feature.editorId === removedId)).toHaveLength(1);
     expect(next.features![0].notes![0]).toEqual({ tag: 'Tactics', notes: ['Keep me'], isEditable: false });
     expect((next.character!.hitDice as { total: number; used: number }[])[0]).toMatchObject({ total: 4, used: 2 });
     expect(next.character!.spellSlots!['Mage (TEST)'][0].used).toBe(2);
@@ -1096,6 +1096,7 @@ describe('Optional class wizard prefill', () => {
     const next = previewClassWizard(first, state, f.revision, f.index).sheet;
     expect(next.features!.some(feature => feature.name === 'Greater Gift')).toBe(false);
     expect(next.features!.some(feature => feature.name === 'School Gift')).toBe(true);
+    expect(next.creatorWizard!.baseline.some(entry => entry.path[1] === subclassFeature.editorId)).toBe(false);
     expect(next.character!.featureSources!.some(source => source.name === subclassFeature.featureSourceName)).toBe(true);
   });
 
@@ -1334,20 +1335,19 @@ describe('Optional class wizard prefill', () => {
     await component.whenStable(); await component.componentInstance.loadContent();
     const wizard = component.componentInstance; wizard.addClass(); wizard.selectClass(wizard.state.classes[0], f.find('class', 'Mage').key);
     f.sheet.character!.maxHp = 50; wizard.rebuild();
-    expect(wizard.overrideSections).toEqual([]);
     expect(wizard.proposal()!.sheet.character!.maxHp).toBe(50);
     wizard.stage = 2;
     component.changeDetectorRef.markForCheck(); await component.whenStable();
     const protectedEdits = () => component.nativeElement.querySelector('[aria-label="Protected edits"]')?.textContent ?? '';
     expect(protectedEdits()).toContain('Maximum HP · 50 (wizard suggests 8)');
     const override = component.nativeElement.querySelector('input[aria-label="Override manual edits for Maximum HP"]');
-    override.click(); await component.whenStable();
-    expect(wizard.overrideSections).toEqual(['hp']);
+    expect(override).toBeNull();
+    toggleWizardRelease(f.sheet, ['character', 'maxHp']);
+    wizard.rebuild(); component.changeDetectorRef.markForCheck(); await component.whenStable();
     expect(protectedEdits()).not.toContain('Maximum HP');
     expect(wizard.proposal()!.sheet.character!.maxHp).toBe(8);
     expect(f.sheet.character!.maxHp).toBe(50);
     wizard.state.options['hp'] = false; wizard.rebuild();
-    expect(wizard.overrideSections).toEqual([]);
     expect(wizard.proposal()!.sheet.character!.maxHp).toBe(50);
     wizard.state.options['hp'] = true; wizard.stage = 1;
     expect(wizard.subclasses(wizard.state.classes[0]).map(record => record.name)).toEqual(['School']);

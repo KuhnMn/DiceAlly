@@ -99,11 +99,10 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
   readonly choiceEditorPages = WIZARD_CHOICE_PAGES;
   readonly retainedEdits = computed(() => {
     const edits = this.proposal()?.changes.filter(change => change.action === 'Keep'
-      && ['existing', 'edited', 'protected', 'removed'].includes(change.keepReason ?? '')) ?? [];
+      && ['existing', 'edited', 'protected'].includes(change.keepReason ?? '')) ?? [];
     // Show protected HP first so the difference from calculated HP is apparent.
     return edits.sort((a, b) => Number(b.path[1] === 'maxHp') - Number(a.path[1] === 'maxHp')).map(change => {
       const value = this.changeValues(change.path)!;
-      if (value.after === 'Not Set') return change.label + ' stays removed';
       const current = value.after === change.label ? change.label : change.label + ' · ' + value.after;
       return value.suggested ? current + ' (wizard suggests ' + value.suggested + ')' : current;
     });
@@ -189,14 +188,6 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
   set stage(value: number) { this.currentStage.set(value); }
   choiceSearch: Record<string, string> = {};
   leaveManual = false;
-  readonly overrideEdits: Record<string, boolean> = {};
-  get overrideSections() {
-    const sections = this.sections.filter(section => this.overrideEdits[section.key] && this.state.options[section.key] !== false).map(section => section.key);
-    // Only override a shared source when every enabled section using it opts in.
-    const sourceSections = ['features', 'spells'].filter(key => this.state.options[key] !== false);
-    if (sourceSections.length && sourceSections.every(key => sections.includes(key))) sections.push('sources');
-    return sections;
-  }
   differentRevision = false;
   savedRevisionAvailable = false;
   private destroyed = false;
@@ -360,7 +351,7 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
   rebuild() {
     const revision = this.revision(); if (!revision) return;
     try {
-      const preview = () => previewClassWizard(this.scoreDraft(), this.state, revision, this.records, this.sourceBooks.selected(), this.overrideSections,
+      const preview = () => previewClassWizard(this.scoreDraft(), this.state, revision, this.records, this.sourceBooks.selected(), [],
         record => this.sourceBooks.isVisible(record), this.bonusEdits, this.acceptedLinks);
       let proposal = preview();
       const unseeded = proposal.resourceColumns.filter(column => !this.seededResourceImports.has(column.id));
@@ -392,7 +383,7 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
   }
   choiceSource(choice: WizardChoice) { return choice.ownerKey ? this.label(choice.ownerKey) : ''; }
   sectionStatus(key: string) {
-    return this.state.options[key] === false ? 'Edit Manually' : this.overrideEdits[key] ? 'Replace Manual Values' : 'Preserve Manual Edits';
+    return this.state.options[key] === false ? 'Edit Manually' : 'Preserve Manual Edits';
   }
   changeValues(path: string[]) { return this.reviewValues().get(JSON.stringify(path)); }
   hpExplanation(part: WizardHpContribution) {

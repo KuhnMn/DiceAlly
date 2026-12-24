@@ -62,7 +62,7 @@ describe('Character overview', () => {
     sheet.character!.hitDice[0].total = 6;
     expect(wizardComparison(sheet)[1].status).toBe('Changed');
     sheet.character!.hitDice = [];
-    expect(wizardComparison(sheet)[1].status).toBe('Removed');
+    expect(wizardComparison(sheet)).toHaveLength(1);
   });
 
   it('keeps manual AC separate from its automatic preview and temporary override', async () => {

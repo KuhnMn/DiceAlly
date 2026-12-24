@@ -5,7 +5,7 @@ import { EDITOR_PAGES, EditorPage } from './editor-pages';
 import { uniqueSpellCount } from './spell-selection';
 import { wizardFollowUps } from './wizard-guidance';
 import { wizardStatus } from './wizard-bookkeeping';
-import { readWizardValue, wizardReleased } from './wizard-prefill';
+import { emptyWizardValue, readWizardValue, wizardReleased } from './wizard-prefill';
 
 export interface CreatorTarget { wizard?: boolean; page: EditorPage; section?: string; field?: 'name' | 'maxHp'; }
 
@@ -128,7 +128,7 @@ function wizardPage([kind, field]: string[]): EditorPage {
 export function wizardComparison(sheet: ExportedCharacter) {
   const history = sheet.creatorWizard;
   const protectedKeys = new Set(history?.protectedPaths?.map(path => JSON.stringify(path)));
-  return (history?.baseline ?? []).map(entry => {
+  return (history?.baseline ?? []).filter(entry => !emptyWizardValue(entry.path, readWizardValue(sheet, entry.path))).map(entry => {
     const current = readWizardValue(sheet, entry.path);
     const status = wizardReleased(sheet, entry.path, current) ? 'Ready for Wizard' : wizardStatus(entry, current, protectedKeys.has(JSON.stringify(entry.path)));
     return { label: entry.label, page: wizardPage(entry.path), status, path: entry.path };

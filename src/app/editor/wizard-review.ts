@@ -102,7 +102,7 @@ export function wizardReviewValues(change: PrefillChange, before: ExportedCharac
     const differences = suggested ? reviewDifferences(next, suggested.value, change.path[0]) : [];
     if (differences.length) result.differences = differences;
     if (suggested && valueLabel(suggested.value) !== result.after) result.suggested = valueLabel(suggested.value);
-    result.detail = next == null ? 'This entry stays removed. The wizard will not add it again.'
+    result.detail = next == null ? 'A matching entry already exists. No duplicate will be added.'
       : change.keepReason === 'annotations' ? 'This setup no longer adds this entry. It stays on your character because it has notes or recorded uses.'
       : change.keepReason === 'linked' ? change.path[0] === 'resources'
         ? 'This resource stays because a feature or spell still uses it.'

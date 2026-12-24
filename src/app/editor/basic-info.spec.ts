@@ -478,7 +478,16 @@ describe('Basic Info editor', () => {
     }
     editor.setPage(editor.pages.indexOf('Proficiencies & More')); fixture.changeDetectorRef.markForCheck(); await fixture.whenStable();
     expect(fixture.nativeElement.querySelectorAll('button[id^="skill-"]').length).toBe(18);
-    editor.proficiencies.cycleSkillLevel('STEALTH'); expect(editor.proficiencies.skillLevel('STEALTH')).toBe('NONE');
+    const row = fixture.nativeElement.querySelector('#skill-STEALTH').closest('li');
+    row.querySelector('app-wizard-origin button').click();
+    await fixture.whenStable();
+    const clear = document.querySelector<HTMLButtonElement>('.wizard-hint button:last-child')!;
+    expect(clear.textContent).toContain('Clear proficiency');
+    clear.click();
+    await fixture.whenStable();
+    expect(row.querySelector('app-wizard-origin button')).toBeNull();
+    expect(editor.proficiencies.skillBonus('STEALTH')).toBe(-1);
+    expect(editor.proficiencies.skillLevel('STEALTH')).toBe('NONE');
     editor.proficiencies.cycleSkillLevel('STEALTH'); expect(editor.proficiencies.skillLevel('STEALTH')).toBe('HALF');
     editor.proficiencies.cycleSkillLevel('STEALTH'); expect(editor.proficiencies.skillLevel('STEALTH')).toBe('PROFICIENT');
     editor.proficiencies.cycleSkillLevel('STEALTH'); expect(editor.proficiencies.skillLevel('STEALTH')).toBe('EXPERTISE');

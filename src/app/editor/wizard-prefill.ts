@@ -1,13 +1,13 @@
 import { clearReplacedFeat } from './wizard-integrity';
 import { comparableWizardValue, wizardFingerprint } from './wizard-fingerprint';
-import { createWizardBaseline, readWizardBookkeeping } from './wizard-bookkeeping';
+import { createWizardBaseline, readWizardBookkeeping, wizardStatus } from './wizard-bookkeeping';
 import { ExportedCharacter, FeatureEntryFull, SpellEntryFull } from '../models/character.model';
 import { emptyBasicCharacter } from './basic-info';
 
 export type WizardState = NonNullable<ExportedCharacter['creatorWizard']>;
 export type WizardClass = WizardState['classes'][number];
 export interface PrefillValue { repeatableFeat?: boolean; path: string[]; value: unknown; scope: string; label: string; origin?: string; combinedResourceId?: string; }
-export type PrefillKeepReason = 'existing' | 'edited' | 'removed' | 'protected' | 'matching' | 'annotations' | 'linked';
+export type PrefillKeepReason = 'existing' | 'edited' | 'protected' | 'matching' | 'annotations' | 'linked';
 export interface PrefillChange { path: string[]; label: string; action: 'Fill' | 'Update' | 'Remove' | 'Keep'; keepReason?: PrefillKeepReason; }
 
 type MutableObject = Record<string, unknown>;
@@ -71,6 +71,33 @@ export function readWizardValue(sheet: ExportedCharacter, path: string[]): unkno
     return group.list[group.index];
   }
   return objectAt(sheet, path.slice(0, -1))?.[path.at(-1)!];
+}
+
+export function emptyWizardValue(path: string[], value: unknown) {
+  return value == null || (path[1] === 'proficiencies' && (value === 'NONE' || value === false));
+}
+
+/** A deleted grant is an empty slot, never a permanent opt-out. */
+export function forgetEmptyWizardValues(sheet: ExportedCharacter) {
+  const history = sheet.creatorWizard;
+  if (!history) return;
+  const present = (path: string[]) => !emptyWizardValue(path, readWizardValue(sheet, path));
+  history.baseline = history.baseline.filter(entry => present(entry.path));
+  history.protectedPaths = history.protectedPaths.filter(present);
+  if (history.releasedValues) {
+    for (const key of Object.keys(history.releasedValues)) {
+      let path: unknown;
+      try { path = JSON.parse(key); } catch { path = null; }
+      if (!Array.isArray(path) || !path.every(p => typeof p === 'string') || !present(path)) delete history.releasedValues[key];
+    }
+    if (!Object.keys(history.releasedValues).length) delete history.releasedValues;
+  }
+}
+
+export function clearProficiency(sheet: ExportedCharacter, path: string[]) {
+  if (path[0] !== 'saves' && !(path[0] === 'character' && path[1] === 'proficiencies')) return;
+  write(sheet, path, undefined);
+  forgetEmptyWizardValues(sheet);
 }
 
 function releaseFingerprint(path: string[], current: unknown) {
@@ -149,11 +176,12 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
   overrideSections: readonly string[] = [], replacedFeats: ReadonlyMap<string, string> = new Map()) {
   const sheet = structuredClone(original);
   const nextState = structuredClone(state);
-  const bookkeeping = readWizardBookkeeping(original.creatorWizard ?? {});
-  const releases = { ...original.creatorWizard?.releasedValues };
-  const previous = Object.fromEntries(bookkeeping.baseline.map(entry => [JSON.stringify(entry.path), entry]));
+  if (sheet.creatorWizard) Object.assign(sheet.creatorWizard, readWizardBookkeeping(sheet.creatorWizard));
+  forgetEmptyWizardValues(sheet);
+  const releases = { ...sheet.creatorWizard?.releasedValues };
+  const previous = Object.fromEntries((sheet.creatorWizard?.baseline ?? []).map(entry => [JSON.stringify(entry.path), entry]));
   const baseline = structuredClone(previous);
-  const protectedKeys = new Set(bookkeeping.protectedPaths.map(path => JSON.stringify(path)));
+  const protectedKeys = new Set((sheet.creatorWizard?.protectedPaths ?? []).map(path => JSON.stringify(path)));
   const changes: PrefillChange[] = [];
   const matchNotices: string[] = [];
   const reused = new Set<string>();
@@ -165,6 +193,7 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
   for (const [key, entry] of desired) {
     // Shared source definitions are owned by features/spells, never by an unrelated section.
     let current = readWizardValue(sheet, entry.path);
+    if (emptyWizardValue(entry.path, current)) current = undefined;
     // A single release never authorizes adopting a different entry with a similar name.
     const released = !!releases[key] && wizardReleased(original, entry.path, current);
     delete releases[key];
@@ -194,7 +223,6 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
           : 'Found multiple copies of ' + entry.label + '. Check Species & Features. No copy was added.');
       }
       const keepReason: PrefillKeepReason = matches.length ? 'matching'
-        : old && current === undefined ? 'removed'
         : old && manuallyChanged ? 'edited'
         : protectedKeys.has(key) ? 'protected' : 'existing';
       protectedKeys.add(key); changes.push({ path: entry.path, label: entry.label, action: 'Keep', keepReason });
@@ -282,16 +310,17 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
       : path[0] === 'sources' && source?.name && (sheet.features?.some(feature => feature.featureSourceName === source.name)
         || sheet.spells?.some(spell => spell.castingSourceName === source.name) || sheet.character?.spellSlots?.[source.name]?.length || sheet.resources?.some(resource => resource.sourceId === path[1]));
     if (current !== undefined && (hasAnnotations(current) || stillLinked
-      || !overrideManualEdits && (protectedKeys.has(key) || wizardFingerprint(current) !== entry.fingerprint))) {
+      || !overrideManualEdits && (protectedKeys.has(key) || wizardStatus(entry, current, false) !== 'Matches wizard'))) {
       const keepReason: PrefillKeepReason = hasAnnotations(current) ? 'annotations' : stillLinked ? 'linked'
-        : wizardFingerprint(current) !== entry.fingerprint ? 'edited' : 'protected';
-      protectedKeys.add(key); changes.push({ path, label: entry.label, action: 'Keep', keepReason });
+        : wizardStatus(entry, current, false) !== 'Matches wizard' ? 'edited' : 'protected';
+      delete baseline[key]; protectedKeys.delete(key); changes.push({ path, label: entry.label, action: 'Keep', keepReason });
     } else {
       if (current !== undefined) changes.push({ path, label: entry.label, action: 'Remove' });
       // Required basic values (such as Walk speed) return to their editor defaults.
       write(sheet, path, readWizardValue(defaults, path)); delete baseline[key]; protectedKeys.delete(key);
     }
   }
+  for (const key of protectedKeys) if (!baseline[key]) protectedKeys.delete(key);
   delete nextState.releasedValues;
   sheet.creatorWizard = { ...nextState, ...(Object.keys(releases).length ? { releasedValues: releases } : {}), baseline: Object.values(baseline),
     protectedPaths: [...protectedKeys].map(key => JSON.parse(key) as string[]) };

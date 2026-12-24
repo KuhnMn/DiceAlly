@@ -26,7 +26,9 @@ export class ProficienciesEditorModel extends EditorPageModel {
   skillBonus(key: string) { return this.character.proficiencies?.skillMiscBonuses?.[key] ?? 0; }
   setSkillLevel(key: string, level: string) {
     const proficiencies = this.character.proficiencies ??= {};
-    (proficiencies.skills ??= {})[key] = level; this.changed();
+    if (level === 'NONE') delete proficiencies.skills?.[key];
+    else (proficiencies.skills ??= {})[key] = level;
+    this.changed();
   }
   setSkillBonus(key: string, bonus: number | null) {
     this.setMiscBonus('skillMiscBonuses', key, bonus);
