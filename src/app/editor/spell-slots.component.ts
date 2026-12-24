@@ -1,3 +1,4 @@
+import { WizardOriginComponent } from './wizard-origin.component';
 import { RecoveryIndicatorComponent } from '../recovery-indicator.component';
 import { UiIconComponent } from '../ui-icon.component';
 import { InfoButtonComponent } from '../info-button.component';
@@ -9,7 +10,7 @@ import { RECOVERY_OPTIONS } from './recovery-options';
 import { FeatureSourcePickerComponent } from './feature-source-picker.component';
 
 @Component({
-  selector: 'app-editor-spell-slots', imports: [InfoButtonComponent, RecoveryIndicatorComponent, UiIconComponent, FormsModule, FeatureSourcePickerComponent],
+  selector: 'app-editor-spell-slots', imports: [WizardOriginComponent, InfoButtonComponent, RecoveryIndicatorComponent, UiIconComponent, FormsModule, FeatureSourcePickerComponent],
   templateUrl: './spell-slots.component.html', styleUrls: ['./editor.css', './editor-slots.css', './editor-steppers.css'],
 })
 export class SpellSlotsComponent {

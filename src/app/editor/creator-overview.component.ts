@@ -1,3 +1,4 @@
+import { WizardOriginComponent } from './wizard-origin.component';
 import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
 import { abilityScoreFormula } from '../models/ability-score-bonuses';
 import { ExportedCharacter } from '../models/character.model';
@@ -14,7 +15,7 @@ export type OverviewView = 'Pages' | 'Values' | 'Review';
 // Each opening gets a new snapshot of the editor inputs. No work on normal keystrokes.
 @Component({
   selector: 'app-creator-overview',
-  imports: [CatalogDialogComponent, UiIconComponent],
+  imports: [WizardOriginComponent, CatalogDialogComponent, UiIconComponent],
   templateUrl: './creator-overview.component.html',
   styleUrl: './creator-overview.component.css',
 })
@@ -42,7 +43,10 @@ export class CreatorOverviewComponent implements OnInit {
     return saved ? creatorChanges(saved, this.sheet()) : [];
   });
   readonly review = computed(() => creatorReview(this.sheet()));
-  readonly history = computed(() => wizardComparison(this.sheet()));
+  readonly edited = output<void>();
+  private readonly revision = signal(0);
+  refreshHistory() { this.revision.update(value => value + 1); this.edited.emit(); }
+  readonly history = computed(() => { this.revision(); return wizardComparison(this.sheet()); });
   readonly wizardGroups = computed(() => EDITOR_PAGES.map(page => ({
     page, entries: this.history().filter(entry => entry.page === page)
   })).filter(group => group.entries.length));

@@ -1,3 +1,4 @@
+import { WizardOriginComponent } from './wizard-origin.component';
 import { UsesTotalEditor } from './uses-total-editor';
 import { Component, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -8,7 +9,7 @@ import { RESOURCE_MODE_LABELS } from '../models/source-resource-labels';
 import { USES_TOTAL_OPTIONS, USES_ABILITY_OPTIONS, USES_PB_MULTIPLIERS, usesTotalSelection, setUsesAbility, setUsesMultiplier } from '../models/uses-total';
 @Component({
   selector: 'app-source-resources-editor',
-  imports: [FormsModule, UiIconComponent],
+  imports: [WizardOriginComponent, FormsModule, UiIconComponent],
   styleUrls: ['./editor.css', './source-category-options.css', './source-resources-editor.component.css'],
   template: ` <section [class.editor-card]="!source()">
     <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -35,7 +36,7 @@ import { USES_TOTAL_OPTIONS, USES_ABILITY_OPTIONS, USES_PB_MULTIPLIERS, usesTota
           [open]="newest === resource.id"
         >
           <summary class="cursor-pointer p-2 text-sm font-semibold">
-            {{ resource.name }}
+            {{ resource.name }} <app-wizard-origin [sheet]="sheet()" [path]="['resources', resource.id]" [label]="resource.name" (edited)="change()" />
             <span class="ml-2 text-xs font-normal text-primary">{{ modes[resource.mode] }}</span>
             <span class="text-xs font-normal text-on-surface-variant"
               >· {{ sourceName(resource.sourceId) }}</span

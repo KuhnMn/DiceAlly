@@ -66,6 +66,7 @@
       <app-editor-entry-row [sheet]="sheet()" [resource]="spell" [name]="spell.name" [expanded]="expanded.has(spell)" (detailsRequested)="toggle(spell)" (removeRequested)="remove(spell)"
         [showRemove]="spell.listType !== 'PREPARED'" [removalDisabled]="!!removal" [removalTitle]="removal"
         [notesCount]="tracked.notes?.length || 0" [usesCount]="tracked.uses?.length || 0" [resourceLinksCount]="tracked.resourceLinks?.length ?? 0">
+        <app-wizard-origin entry-origin [sheet]="sheet()" [path]="['spells', spell.editorId ?? '']" [label]="spell.name || 'Unnamed entry'" (edited)="change()" />
         <ng-container entry-metadata>
           <span class="shrink-0 rounded bg-purple-container px-1 text-on-purple-container">{{ helpers.spellLevelLabel(spell) }}</span>
           @if (spell.entity?.school; as school) { <span class="shrink-0 rounded bg-teal-container px-1 text-on-teal-container" [title]="helpers.spellSchoolLabel(school)">{{ shortSchoolLabel(school) }}</span> }

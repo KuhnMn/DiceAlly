@@ -1,3 +1,4 @@
+import { WizardOriginComponent } from './wizard-origin.component';
 import { EditorEntryRowComponent } from './editor-entry-row.component';
 import { DescriptionDialogComponent } from './description-dialog.component';
 import { CatalogResultRowComponent } from './catalog-result-row.component';
@@ -23,7 +24,7 @@ import { speciesMovementText } from '../content/species-compatibility';
 
 @Component({
   selector: 'app-editor-species',
-  imports: [EditorEntryRowComponent, CatalogResultRowComponent, ListControlsComponent, DescriptionDialogComponent, CombatBookmarkComponent, UiIconComponent, FormsModule, RouterLink, SpeciesDetailsComponent, EntryAnnotationsComponent, CatalogDialogComponent, SourceBookFilterComponent, RemoveEntryDialogComponent],
+  imports: [WizardOriginComponent, EditorEntryRowComponent, CatalogResultRowComponent, ListControlsComponent, DescriptionDialogComponent, CombatBookmarkComponent, UiIconComponent, FormsModule, RouterLink, SpeciesDetailsComponent, EntryAnnotationsComponent, CatalogDialogComponent, SourceBookFilterComponent, RemoveEntryDialogComponent],
   templateUrl: './species-editor.component.html',
   styleUrls: ['./editor.css', './editor-feature-fields.css'],
 })

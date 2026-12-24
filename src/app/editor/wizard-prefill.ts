@@ -72,6 +72,34 @@ export function readWizardValue(sheet: ExportedCharacter, path: string[]): unkno
   }
   return objectAt(sheet, path.slice(0, -1))?.[path.at(-1)!];
 }
+
+function releaseFingerprint(path: string[], current: unknown) {
+  return wizardFingerprint(current, ['features', 'spells', 'species'].includes(path[0]));
+}
+
+export function wizardReleased(sheet: ExportedCharacter, path: string[], current: unknown) {
+  const hash = sheet.creatorWizard?.releasedValues?.[JSON.stringify(path)];
+  return !!hash && hash === releaseFingerprint(path, current);
+}
+
+function emptyWizardState(): WizardState {
+  return { revisionId: '', classes: [], answers: {}, options: {}, baseline: [], protectedPaths: [] };
+}
+
+export function toggleWizardRelease(sheet: ExportedCharacter, path: string[]) {
+  const history = sheet.creatorWizard ??= emptyWizardState();
+  const current = readWizardValue(sheet, path), key = JSON.stringify(path);
+  if (!wizardReleased(sheet, path, current)) {
+    (history.releasedValues ??= {})[key] = releaseFingerprint(path, current);
+    return;
+  }
+  delete history.releasedValues![key];
+  if (!Object.keys(history.releasedValues!).length) {
+    delete history.releasedValues;
+    if (same(history, emptyWizardState())) delete sheet.creatorWizard;
+  }
+}
+
 function write(sheet: ExportedCharacter, path: string[], value: unknown) {
   if (path[0] === 'character' || path[0] === 'species') {
     const parent = objectAt(sheet, path.slice(0, -1), value !== undefined);
@@ -122,6 +150,7 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
   const sheet = structuredClone(original);
   const nextState = structuredClone(state);
   const bookkeeping = readWizardBookkeeping(original.creatorWizard ?? {});
+  const releases = { ...original.creatorWizard?.releasedValues };
   const previous = Object.fromEntries(bookkeeping.baseline.map(entry => [JSON.stringify(entry.path), entry]));
   const baseline = structuredClone(previous);
   const protectedKeys = new Set(bookkeeping.protectedPaths.map(path => JSON.stringify(path)));
@@ -135,11 +164,15 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
   const desired = new Map(values.filter(entry => enabled(entry.scope)).map(entry => [JSON.stringify(entry.path), entry]));
   for (const [key, entry] of desired) {
     // Shared source definitions are owned by features/spells, never by an unrelated section.
-    const overrideManualEdits = overrideSections.includes(entry.scope)
-      || entry.path[0] === 'resources' && entry.scope === 'resourceReminders';
     let current = readWizardValue(sheet, entry.path);
+    // A single release never authorizes adopting a different entry with a similar name.
+    const released = !!releases[key] && wizardReleased(original, entry.path, current);
+    delete releases[key];
+    const sectionOverride = overrideSections.includes(entry.scope)
+      || entry.path[0] === 'resources' && entry.scope === 'resourceReminders';
+    const overrideManualEdits = released || sectionOverride;
     const matches = collisions(sheet, entry);
-    const replacement = overrideManualEdits && current === undefined && matches.length === 1 ? matches[0] : undefined;
+    const replacement = sectionOverride && current === undefined && matches.length === 1 ? matches[0] : undefined;
     if (replacement) current = replacement;
     const old = previous[key];
     // Compare definition-only fingerprints here; notes and trackers are preserved separately.
@@ -218,6 +251,7 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
   const obsolete = Object.entries(previous).filter(([key, entry]) => !desired.has(key) && enabled(entry.scope))
     .sort(([a], [b]) => Number(JSON.parse(a)[0] === 'sources') - Number(JSON.parse(b)[0] === 'sources'));
   for (const [key, entry] of obsolete) {
+    delete releases[key];
     const overrideManualEdits = overrideSections.includes(entry.scope);
     const path = JSON.parse(key) as string[]; const current = readWizardValue(sheet, path);
     if (entry.manualSkill && current === 'EXPERTISE') {
@@ -258,7 +292,8 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
       write(sheet, path, readWizardValue(defaults, path)); delete baseline[key]; protectedKeys.delete(key);
     }
   }
-  sheet.creatorWizard = { ...nextState, baseline: Object.values(baseline),
+  delete nextState.releasedValues;
+  sheet.creatorWizard = { ...nextState, ...(Object.keys(releases).length ? { releasedValues: releases } : {}), baseline: Object.values(baseline),
     protectedPaths: [...protectedKeys].map(key => JSON.parse(key) as string[]) };
   return { sheet, changes, matches: matchNotices };
 }

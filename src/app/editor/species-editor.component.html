@@ -6,7 +6,8 @@
   @if (selected; as species) {
     <div class="rounded-lg bg-surface-container">
     <app-editor-entry-row [sheet]="sheet()" [resource]="species" [name]="species.name || 'Unnamed species'" [expanded]="expanded" (detailsRequested)="expanded = !expanded" (removeRequested)="remove()" [notesCount]="species.notes?.length || 0" [usesCount]="species.uses?.length || 0">
-      <span entry-metadata class="min-w-0 truncate rounded bg-surface-container-highest px-1 text-on-surface" [title]="species.source">{{ species.source }}</span>
+      <app-wizard-origin entry-origin [sheet]="sheet()" [path]="['species']" [label]="species.name || 'Unnamed entry'" (edited)="change()" />
+        <span entry-metadata class="min-w-0 truncate rounded bg-surface-container-highest px-1 text-on-surface" [title]="species.source">{{ species.source }}</span>
       @if (expanded) {
         <div class="space-y-3">
           <p class="text-sm">Movement: {{ movementText(species.entity) }}</p>

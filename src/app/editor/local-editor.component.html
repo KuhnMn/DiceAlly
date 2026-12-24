@@ -42,7 +42,7 @@
   <app-character-update-notice [characterId]="character.characterUuid" [characterName]="character.name || 'Unnamed Character'" [dirty]="unsaved" [loadedVersion]="version" [busy]="busy()" (refresh)="refreshCharacter()" />
   }
   @if (overview; as initial) {
-    <app-creator-overview [sheet]="sheet" [saved]="savedState" [current]="page" [initial]="initial" [canEdit]="!editingBlocked() && !busy()"
+    <app-creator-overview (edited)="changed()" [sheet]="sheet" [saved]="savedState" [current]="page" [initial]="initial" [canEdit]="!editingBlocked() && !busy()"
       (closed)="overview = null" (go)="jumpTo($event)" (wizard)="overview = null; wizardOpen = true" />
   }
   @if (wizardOpen) {

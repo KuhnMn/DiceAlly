@@ -20,21 +20,17 @@
         <div class="flex items-center gap-1">
           <div>
             <label [for]="field.key" class="font-medium">{{ field.label }}</label>
-            <span class="block text-xs text-on-surface-variant" [id]="field.key + '-source'">
-              {{ field.key === 'level' ? (editor.sheet.classes?.length ? 'From classes' : 'Manual') : editor.hpSource }}
-            </span>
+            @if (field.key === 'level') {
+              <span class="block text-xs text-on-surface-variant" id="level-source">{{ editor.sheet.classes?.length ? 'From classes' : 'Manual' }}</span>
+            } @else {
+              <app-wizard-origin id="maxHp-source" [sheet]="editor.sheet" [path]="['character', 'maxHp']" [label]="field.label" (edited)="editor.changed()" />
+            }
           </div>
-          @if (field.key === 'maxHp') {
-            <app-info-button title="Maximum HP">
-              <p>Max HP is editable. Changing Constitution or class levels here leaves it in place.</p>
-              <p>Open Class Wizard and review Wizard HP Calculation for a new proposal. Values compares tracked HP with the last proposal.</p>
-            </app-info-button>
-          }
         </div>
         @if (field.key === 'level' && editor.sheet.classes?.length) { <strong class="text-xl tabular-nums">{{ editor.character.level }}</strong> } @else {
         <div class="stat-stepper">
           <button type="button" class="stepper-button" [attr.aria-label]="'Decrease ' + field.label" (click)="editor.adjust(field.key, -1)"><app-ui-icon name="minus" /></button>
-          <input [id]="field.key" [attr.aria-describedby]="field.key + '-source'" [name]="field.key" type="number" required [min]="field.minimum" step="1" class="editor-input text-center" [(ngModel)]="editor.character[field.key]" (ngModelChange)="editor.changed()" />
+          <input [id]="field.key" [attr.aria-describedby]="field.key === 'level' ? 'level-source' : null" [name]="field.key" type="number" required [min]="field.minimum" step="1" class="editor-input text-center" [(ngModel)]="editor.character[field.key]" (ngModelChange)="editor.changed()" />
           <button type="button" class="stepper-button" [attr.aria-label]="'Increase ' + field.label" (click)="editor.adjust(field.key, 1)"><app-ui-icon name="plus" /></button>
         </div>
         }
@@ -76,7 +72,7 @@
         @for (die of editor.hitDice; track $index; let i = $index) {
           <div class="rounded-lg bg-surface-container p-3 space-y-3">
             <div class="flex items-center justify-between gap-3">
-              <h3 class="font-semibold">{{ die.total }}{{ die.dieType }}</h3>
+              <h3 class="font-semibold">{{ die.total }}{{ die.dieType }}</h3><app-wizard-origin [sheet]="editor.sheet" [path]="['dice', die.dieType]" [label]="die.dieType + ' hit dice'" (edited)="editor.changed()" />
               <button type="button" class="secondary-button" [attr.aria-label]="'Remove ' + die.dieType + ' hit dice'" (click)="editor.removeHitDice(i)">Remove</button>
             </div>
             <div class="stepper-field flex flex-wrap items-center justify-between gap-3">
@@ -107,7 +103,7 @@
   <div>
 
     <div class="flex gap-2"><label class="flex-1 min-w-0"><span class="sr-only">Add Resistance</span><input name="resistance" class="editor-input" [(ngModel)]="editor.resistanceInput" placeholder="Add resistance" (keydown.enter)="$event.preventDefault(); editor.addResistance()" /></label><button type="button" class="secondary-button" (click)="editor.addResistance()" [disabled]="!editor.resistanceInput.trim()">Add</button></div>
-    <div class="flex flex-wrap gap-2 mt-3">@for (resistance of editor.resistances; track $index; let i = $index) { <button type="button" class="rounded-full border border-secondary px-3 py-1.5 text-sm bg-secondary-container text-on-secondary-container hover:bg-secondary hover:text-on-secondary transition-colors" [attr.aria-label]="'Remove resistance ' + resistance" (click)="editor.removeResistance(i)">{{ resistance }} <span aria-hidden="true" class="ml-2"><app-ui-icon name="close" /></span></button> }</div>
+    <div class="flex flex-wrap gap-2 mt-3">@for (resistance of editor.resistances; track $index; let i = $index) { <span class="inline-flex items-center"><button type="button" class="rounded-full border border-secondary px-3 py-1.5 text-sm bg-secondary-container text-on-secondary-container hover:bg-secondary hover:text-on-secondary transition-colors" [attr.aria-label]="'Remove resistance ' + resistance" (click)="editor.removeResistance(i)">{{ resistance }} <span aria-hidden="true" class="ml-2"><app-ui-icon name="close" /></span></button><app-wizard-origin [sheet]="editor.sheet" [path]="['resistances', resistance]" [label]="resistance" (edited)="editor.changed()" /></span> }</div>
   </div>
 </section>
 <section appCreatorSection="senses" area="basic" heading="Senses" icon="eye" [summary]="editor.senseSummary">
@@ -120,7 +116,7 @@
     </div>
     <div class="sense-list mt-3">@for (sense of editor.senses; track sense[0]) {
       <div class="sense-card flex flex-wrap items-center justify-between gap-2 rounded-lg border-2 border-outline-variant bg-surface-container p-3">
-        <label [for]="'sense-' + sense[0]" class="flex-1 min-w-0 break-words">{{ sense[0] }}</label>
+        <label [for]="'sense-' + sense[0]" class="flex-1 min-w-0 break-words">{{ sense[0] }}</label><app-wizard-origin [sheet]="editor.sheet" [path]="['character', 'senses', sense[0]]" [label]="sense[0]" (edited)="editor.changed()" />
         <div class="flex items-center gap-2"><input [id]="'sense-' + sense[0]" [name]="'sense-' + sense[0]" type="number" required min="0" step="1" class="editor-input !w-24" [ngModel]="sense[1]" (ngModelChange)="editor.updateSense(sense[0], $event)" /><span class="text-sm">ft</span><button type="button" class="secondary-button icon-button" [attr.aria-label]="'Remove sense ' + sense[0]" (click)="editor.removeSense(sense[0])"><app-ui-icon name="close" /></button></div>
       </div>
     }</div>
@@ -136,7 +132,7 @@
       <div class="rounded-lg border border-outline-variant p-3">
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-[1fr_1fr_auto]">
           <label><span class="field-label">Type</span><select [name]="'speed-type-' + speed.id" class="editor-input capitalize" [ngModel]="speed.type" (ngModelChange)="editor.setSpeedType(speed, $event)" [disabled]="editor.isPrimaryWalk(speed)">@for (type of editor.speedTypes; track type) { <option [value]="type">{{ type }}</option> }</select></label>
-          <label><span class="field-label">Value (ft)</span><input [id]="'speed-' + speed.id" [name]="'speed-' + speed.id" type="number" min="0" step="1" class="editor-input" [ngModel]="speed.value.kind === 'fixed' ? speed.value.feet : null" (ngModelChange)="editor.setSpeedFeet(speed, $event)" [required]="speed.type === 'walk'" placeholder="Equal to walking speed" /></label>
+          <div><div class="flex items-center"><label class="field-label" [for]="'speed-' + speed.id">Value (ft)</label><app-wizard-origin [sheet]="editor.sheet" [path]="['speeds', speed.id]" [label]="speed.type + ' speed'" (edited)="editor.changed()" /></div><input [id]="'speed-' + speed.id" [name]="'speed-' + speed.id" type="number" min="0" step="1" class="editor-input" [ngModel]="speed.value.kind === 'fixed' ? speed.value.feet : null" (ngModelChange)="editor.setSpeedFeet(speed, $event)" [required]="speed.type === 'walk'" placeholder="Equal to walking speed" /></div>
           @if (!editor.isPrimaryWalk(speed)) { <button type="button" class="secondary-button icon-button self-end" [attr.aria-label]="'Remove ' + speed.type + ' speed'" (click)="editor.removeSpeed(speed)"><app-ui-icon name="close" /></button> }
         </div>
         @if (!editor.isPrimaryWalk(speed)) { <label class="mt-2 block"><span class="field-label">Condition (optional)</span><input [name]="'speed-condition-' + speed.id" class="editor-input" [ngModel]="speed.condition ?? ''" (ngModelChange)="editor.setSpeedCondition(speed, $event)" /></label> }

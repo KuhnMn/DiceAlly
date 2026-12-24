@@ -1,11 +1,48 @@
 import { emptyBasicCharacter } from './basic-info';
-import { mergeWizardPrefill, PrefillValue, WizardState } from './wizard-prefill';
+import { toggleWizardRelease, mergeWizardPrefill, PrefillValue, WizardState } from './wizard-prefill';
 import { applyAbilityBonuses, asiBonusOptions, setAbilityBonusesEnabled } from '../models/ability-score-bonuses';
 
 const state = (): WizardState => ({ revisionId: 'test', classes: [], answers: {}, options: {}, baseline: [], protectedPaths: [] });
 const hp: PrefillValue = { path: ['character', 'maxHp'], value: 20, scope: 'hp', label: 'Maximum HP' };
 
 describe('Wizard manual edit override', () => {
+  it('can undo a first handover without leaving a wizard history on a manual character', () => {
+    const sheet = emptyBasicCharacter();
+    sheet.character!.maxHp = 15;
+    toggleWizardRelease(sheet, hp.path);
+    expect(mergeWizardPrefill(sheet, state(), [hp]).sheet.character!.maxHp).toBe(20);
+    toggleWizardRelease(sheet, hp.path);
+    expect(sheet.creatorWizard).toBeUndefined();
+    expect(sheet.character!.maxHp).toBe(15);
+  });
+
+  it('releases only the selected entry, even with equal values, and respects subsequent edits', () => {
+    const sense = { path: ['character', 'senses', 'Sight'], value: 30, scope: 'hp', label: 'Sight' };
+    const sheet = mergeWizardPrefill(emptyBasicCharacter(), state(), [hp, sense]).sheet;
+    const history = sheet.creatorWizard!;
+    history.protectedPaths = [hp.path, sense.path];
+    toggleWizardRelease(sheet, hp.path);
+    const disabled = mergeWizardPrefill(sheet, { ...history, options: { hp: false } }, [hp, sense]).sheet;
+    expect(disabled.creatorWizard!.releasedValues).toEqual(history.releasedValues);
+    const next = mergeWizardPrefill(disabled, history, [hp, sense]).sheet;
+    expect(next.creatorWizard!.protectedPaths).toEqual([sense.path]);
+    expect(next.creatorWizard!.releasedValues).toBeUndefined();
+    const updated = mergeWizardPrefill(next, history, [{ ...hp, value: 25 }, { ...sense, value: 60 }]).sheet;
+    expect(updated.character!.maxHp).toBe(25);
+    expect(updated.character!.senses!['Sight']).toBe(30);
+    sheet.character!.maxHp = 21;
+    expect(mergeWizardPrefill(sheet, history, [hp]).sheet.character!.maxHp).toBe(21);
+  });
+
+  it('restores a released removal only when the wizard proposes it again', () => {
+    const language = { path: ['languages', 'Elvish'], value: 'Elvish', scope: 'proficiencies', label: 'Elvish' };
+    const sheet = mergeWizardPrefill(emptyBasicCharacter(), state(), [language]).sheet;
+    sheet.character!.proficiencies!.languages = [];
+    const history = sheet.creatorWizard!;
+    toggleWizardRelease(sheet, language.path);
+    expect(mergeWizardPrefill(sheet, history, [language]).sheet.character!.proficiencies!.languages).toEqual(['Elvish']);
+  });
+
   it('retains hidden presentation state while updating generated definitions', () => {
     const original = emptyBasicCharacter();
     const feature: PrefillValue = { path: ['features', 'gift'], value: { editorId: 'gift', name: 'Gift' }, scope: 'features', label: 'Gift' };

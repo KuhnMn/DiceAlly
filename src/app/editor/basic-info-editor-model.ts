@@ -1,7 +1,6 @@
 import { EditorPageModel, EditorFormContext } from './editor-page-model';
 import { CharacterHelpersService } from '../sheet/character-helpers.service';
 import { compactList } from './creator-section.component';
-import { wizardStatus } from './wizard-bookkeeping';
 import { DEFENSE_ABILITIES } from './basic-info';
 import { AbilityScores, HitDieEntry } from '../models/character.model';
 import { AppDialogService } from '../services/app-dialog.service';
@@ -37,15 +36,6 @@ export class BasicInfoEditorModel extends EditorPageModel {
       ? classes.map(entry => entry.name + ' ' + entry.level).join(' / ')
       : 'Level ' + (this.character.level ?? '–');
     return levels + ' · ' + (this.character.maxHp ?? '–') + ' HP';
-  }
-  get hpSource() {
-    const history = this.sheet.creatorWizard;
-    const isHp = (path: string[]) => path[0] === 'character' && path[1] === 'maxHp';
-    const entry = history?.baseline?.find(row => isHp(row.path));
-    if (!entry || this.character.maxHp == null) return 'Editable base';
-    const status = wizardStatus(entry, this.character.maxHp, !!history?.protectedPaths?.some(isHp));
-    if (status === 'Changed') return 'Differs from wizard';
-    return status === 'Kept existing' ? 'Kept by wizard' : status;
   }
   get resistanceSummary() { return compactList(this.resistances); }
   get diceSummary() { return this.legacyHitDice || this.hitDice.map(d => d.total + d.dieType).join(' · ') || 'None'; }

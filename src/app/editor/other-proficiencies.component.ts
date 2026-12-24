@@ -1,3 +1,4 @@
+import { WizardOriginComponent } from './wizard-origin.component';
 import { ConfigurationHelpComponent } from './configuration-help.component';
 import { SpellSlotsComponent } from './spell-slots.component';
 import { SourceResourcesEditorComponent } from './source-resources-editor.component';
@@ -22,7 +23,7 @@ import { SOURCE_ABILITIES, SourceAbility, SourceUsage } from '../models/feature-
 import { SOURCE_ABILITY_STATE_LABELS, cycleSourceAbility, editableSourceAbilities, sourceAbilityState } from './source-ability-selection';
 
 @Component({
-  selector: 'app-other-proficiencies', imports: [ConfigurationHelpComponent, SourceResourcesEditorComponent, SpellSlotsComponent, CreatorSectionComponent, UiIconComponent, FormsModule, RouterLink, SearchableSelectComponent, EntryRendererComponent],
+  selector: 'app-other-proficiencies', imports: [WizardOriginComponent, ConfigurationHelpComponent, SourceResourcesEditorComponent, SpellSlotsComponent, CreatorSectionComponent, UiIconComponent, FormsModule, RouterLink, SearchableSelectComponent, EntryRendererComponent],
   templateUrl: './other-proficiencies.component.html', styleUrls: ['./editor.css', './editor-proficiencies.css', './source-category-options.css'],
   styles: [`
     .source-editor { container-type: inline-size; }

@@ -68,7 +68,9 @@
               <details>
                 <summary>{{ group.page }} · {{ group.entries.length }}</summary>
                 @for (entry of group.entries; track $index) {
-                  <div class="entry"><span>{{ entry.label }}</span><span>{{ entry.status }}</span></div>
+                  <div class="entry"><span>{{ entry.label }}</span><span>{{ entry.status }} @if (canEdit() && entry.path[1] !== 'level') {
+                    <app-wizard-origin [sheet]="sheet()" [path]="entry.path" [label]="entry.label" (edited)="refreshHistory()" />
+                  }</span></div>
                 }
                 <button type="button" class="link" (click)="go.emit(group)">Open {{ group.page }} ›</button>
               </details>

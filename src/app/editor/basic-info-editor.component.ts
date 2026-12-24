@@ -1,3 +1,4 @@
+import { WizardOriginComponent } from './wizard-origin.component';
 import { MasonryCardsDirective } from './masonry-cards.directive';
 import { CreatorSectionComponent } from './creator-section.component';
 import { Component, TemplateRef, input } from '@angular/core';
@@ -11,7 +12,7 @@ import { ClassesEditorComponent } from './classes-editor.component';
 
 @Component({
   selector: 'app-editor-basic-info',
-  imports: [MasonryCardsDirective, CreatorSectionComponent, FormsModule, NgTemplateOutlet, UiIconComponent, InfoButtonComponent, BackgroundEditorComponent, ClassesEditorComponent],
+  imports: [WizardOriginComponent, MasonryCardsDirective, CreatorSectionComponent, FormsModule, NgTemplateOutlet, UiIconComponent, InfoButtonComponent, BackgroundEditorComponent, ClassesEditorComponent],
   templateUrl: './basic-info-editor.component.html',
   styleUrls: ['./editor.css', './editor-steppers.css', './editor-proficiencies.css'],
   host: { class: 'block min-w-0 space-y-4' },

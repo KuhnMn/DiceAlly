@@ -3,7 +3,9 @@
   <section appCreatorSection="weapons" area="proficiencies" heading="Combat Proficiencies" icon="swords" [summary]="combatSummary">
 
     <div class="space-y-3">@for (option of combatOptions; track option.key) {
-      <label class="flex items-center gap-3 text-sm"><input type="checkbox" [name]="option.key" [ngModel]="combatValue(option.key)" (ngModelChange)="setCombat(option.key, $event)" />{{ option.label }}</label>
+      <div class="flex items-center"><label class="flex items-center gap-3 text-sm"><input type="checkbox" [name]="option.key" [ngModel]="combatValue(option.key)" (ngModelChange)="setCombat(option.key, $event)" />{{ option.label }}</label>
+        @if (option.key !== 'initiative') { <app-wizard-origin [sheet]="sheet()" [path]="['character', 'proficiencies', option.key]" [label]="option.label" (edited)="change()" /> }
+      </div>
     }</div>
   </section>
   <section appCreatorSection="tools" area="proficiencies" heading="Tools" icon="box" [summary]="compactList(toolNames)">
@@ -13,12 +15,12 @@
       <app-searchable-select label="Tools" placeholder="Select a Tool" [options]="toolChoices"
         [disabled]="loadingTools()" (selected)="addTool($event)" />
     }
-    <div class="flex flex-wrap gap-2 mt-3">@for (name of toolNames; track name) { <button type="button" class="rounded-full border border-secondary px-3 py-1 text-sm bg-secondary-container text-on-secondary-container hover:bg-secondary hover:text-on-secondary transition-colors" [attr.aria-label]="'Remove tool ' + name" (click)="removeTool(name)">{{ name }} <span aria-hidden="true"><app-ui-icon name="close" /></span></button> }</div>
+    <div class="flex flex-wrap gap-2 mt-3">@for (name of toolNames; track name) { <span class="inline-flex items-center"><button type="button" class="rounded-full border border-secondary px-3 py-1 text-sm bg-secondary-container text-on-secondary-container hover:bg-secondary hover:text-on-secondary transition-colors" [attr.aria-label]="'Remove tool ' + name" (click)="removeTool(name)">{{ name }} <span aria-hidden="true"><app-ui-icon name="close" /></span></button><app-wizard-origin [sheet]="sheet()" [path]="['character', 'proficiencies', 'tools', name]" [label]="name" (edited)="change()" /></span> }</div>
   </section>
   <section appCreatorSection="languages" area="proficiencies" heading="Languages" icon="book" [summary]="compactList(languages)">
 
     <div class="flex gap-2"><label class="flex-1 min-w-0"><span class="sr-only">Language</span><input class="editor-input" name="new-language" [(ngModel)]="languageInput" placeholder="Add a language" (keydown.enter)="$event.preventDefault(); addLanguage()" /></label><button type="button" class="action-button" [disabled]="!languageInput.trim()" (click)="addLanguage()">Add</button></div>
-    <div class="flex flex-wrap gap-2 mt-3">@for (language of languages; track $index; let i = $index) { <button type="button" class="rounded-full border border-secondary px-3 py-1 text-sm bg-secondary-container text-on-secondary-container hover:bg-secondary hover:text-on-secondary transition-colors" [attr.aria-label]="'Remove language ' + language" (click)="removeLanguage(i)">{{ language }} <span aria-hidden="true"><app-ui-icon name="close" /></span></button> }</div>
+    <div class="flex flex-wrap gap-2 mt-3">@for (language of languages; track $index; let i = $index) { <span class="inline-flex items-center"><button type="button" class="rounded-full border border-secondary px-3 py-1 text-sm bg-secondary-container text-on-secondary-container hover:bg-secondary hover:text-on-secondary transition-colors" [attr.aria-label]="'Remove language ' + language" (click)="removeLanguage(i)">{{ language }} <span aria-hidden="true"><app-ui-icon name="close" /></span></button><app-wizard-origin [sheet]="sheet()" [path]="['languages', language]" [label]="language" (edited)="change()" /></span> }</div>
   </section>
   <section appCreatorSection="other" area="proficiencies" heading="Other Proficiencies" icon="file" [summary]="customProficiencies.length || 'None'">
 
@@ -33,6 +35,7 @@
           }
           </div>
           <div class="ml-auto flex shrink-0 items-center gap-1">
+            <app-wizard-origin [sheet]="sheet()" [path]="['custom', text]" [label]="proficiencyLabel(text)" (edited)="change()" />
             <button type="button" class="secondary-button compact-button !px-2 !py-1" (click)="editingCustom = editingCustom === i ? null : i">{{ editingCustom === i ? 'Done' : 'Edit' }}</button>
             <button type="button" class="secondary-button compact-button icon-button !min-h-8 !min-w-8" [attr.aria-label]="'Remove proficiency ' + (i + 1)" title="Remove Proficiency" (click)="removeCustomProficiency(i)"><app-ui-icon name="close" /></button>
           </div>
@@ -89,7 +92,7 @@
         } @else {
           <div class="source-editor space-y-3">
             <div class="flex items-end gap-2">
-              <label class="min-w-0 flex-1"><span class="field-label">Source name</span><input class="editor-input" [name]="'source-name-' + i" [value]="source.name ?? ''" (change)="renameSource(source, $event)" /></label>
+              <app-wizard-origin [sheet]="sheet()" [path]="['sources', source.editorId ?? '']" [label]="source.name || 'Source'" (edited)="change()" /><label class="min-w-0 flex-1"><span class="field-label">Source name</span><input class="editor-input" [name]="'source-name-' + i" [value]="source.name ?? ''" (change)="renameSource(source, $event)" /></label>
               <button type="button" class="secondary-button compact-button icon-button shrink-0" [attr.aria-label]="'Remove source ' + (source.name || 'Unnamed')" title="Remove source" (click)="removeSource(i)"><app-ui-icon name="trash" /></button>
             </div>
             <fieldset class="min-w-0">

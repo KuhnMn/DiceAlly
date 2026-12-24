@@ -25,7 +25,7 @@
           }
         </button>
         <strong class="font-mono font-bold" [attr.aria-label]="skill.name + ' total bonus'">{{ editor.skillTotal(skill.key, skill.ability) }}</strong>
-        <span class="min-w-0 leading-tight">{{ skill.name }} <span class="text-xs text-on-surface-variant">({{ skill.ability.toUpperCase() }})</span></span>
+        <span class="min-w-0 leading-tight">{{ skill.name }} <span class="text-xs text-on-surface-variant">({{ skill.ability.toUpperCase() }})</span>@if (editor.skillLevel(skill.key) !== 'NONE' || editor.sheet.creatorWizard) { <app-wizard-origin [sheet]="editor.sheet" [path]="['character', 'proficiencies', 'skills', skill.key]" [label]="skill.name" (edited)="editor.changed()" /> }</span>
         <label><span class="sr-only">{{ skill.name }} manual bonus</span><input [id]="'skill-bonus-' + skill.key" [name]="'skill-bonus-' + skill.key" type="number" step="1" class="editor-input text-center min-h-9 !py-0 !px-1" [ngModel]="editor.skillBonus(skill.key)" (ngModelChange)="editor.setSkillBonus(skill.key, $event)" /></label>
       </li>
     }
@@ -48,7 +48,7 @@
           @if (editor.saveProficient(ability.abbreviation)) { <span class="text-primary" aria-hidden="true">●</span> }
         </button>
         <strong class="font-mono font-bold" [title]="editor.saveCalculation(ability.key).source" [attr.aria-label]="ability.label + ' saving throw total'">{{ editor.saveTotal(ability.key) }}</strong>
-        <span class="min-w-0 leading-tight">{{ ability.label }} <span class="text-xs text-on-surface-variant">({{ ability.abbreviation.toUpperCase() }})</span></span>
+        <span class="min-w-0 leading-tight">{{ ability.label }} <span class="text-xs text-on-surface-variant">({{ ability.abbreviation.toUpperCase() }})</span><app-wizard-origin [sheet]="editor.sheet" [path]="['saves', ability.abbreviation.toUpperCase()]" [label]="ability.label + ' save'" (edited)="editor.changed()" /></span>
         <label><span class="sr-only">{{ ability.label }} saving throw manual bonus</span><input [id]="'save-bonus-' + ability.abbreviation" [name]="'save-bonus-' + ability.abbreviation" type="number" step="1" class="editor-input text-center min-h-9 !py-0 !px-1" [ngModel]="editor.saveBonus(ability.abbreviation)" (ngModelChange)="editor.setSaveBonus(ability.abbreviation, $event)" /></label>
       </li>
     }

@@ -912,6 +912,8 @@ export interface ExportedCharacter {
     resourceImports?: Record<string, { enabled: boolean; kind?: 'counter' | 'note'; name?: string; reminderId?: string; recovery?: string }>;
     baseline: { path: string[]; fingerprint: string; editFingerprint?: string; manualSkill?: true; fieldFingerprints?: Record<string, string>; scope: string; label: string }[];
     protectedPaths: string[][];
+    /** One-shot consent for specific proposals, keyed by serialized wizard path. */
+    releasedValues?: Record<string, string>;
   };
   portaitUrl?: string | null;
   character?: CharacterData;

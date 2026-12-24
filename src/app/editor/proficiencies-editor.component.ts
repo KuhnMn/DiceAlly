@@ -1,3 +1,4 @@
+import { WizardOriginComponent } from './wizard-origin.component';
 import { CreatorSectionComponent } from './creator-section.component';
 import { Component, input } from '@angular/core';
 import { FormsModule, ControlContainer, NgForm } from '@angular/forms';
@@ -8,7 +9,7 @@ import { InfoButtonComponent } from '../info-button.component';
 
 @Component({
   selector: 'app-editor-proficiencies',
-  imports: [CreatorSectionComponent, FormsModule, OtherProficienciesComponent, MasonryCardsDirective, InfoButtonComponent],
+  imports: [WizardOriginComponent, CreatorSectionComponent, FormsModule, OtherProficienciesComponent, MasonryCardsDirective, InfoButtonComponent],
   templateUrl: './proficiencies-editor.component.html',
   styleUrls: ['./editor.css', './editor-proficiencies.css'],
   host: { class: 'block min-w-0 space-y-4' },
