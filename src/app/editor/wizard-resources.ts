@@ -2,7 +2,7 @@ import { classResourceTables, resourceCell } from '../compendium/class-resources
 import { ContentRecord, normalize, object } from '../content/content.model';
 import { SourceEntry } from '../content/content-entries';
 import { ExportedCharacter, FeatureSource } from '../models/character.model';
-import { resourcePlacement, SourceResource } from '../models/source-resources';
+import { resourceCostLabel, resourcePlacement, SourceResource, validResourceAmount } from '../models/source-resources';
 import { wizardEditorId } from './editor-identity';
 import type { PrefillValue, WizardState } from './wizard-prefill';
 
@@ -130,7 +130,7 @@ export interface ResourceSuggestion {
   selected: boolean;
 }
 
-/** Only an explicit, fixed cost and one matching counter can be offered for confirmation.
+/** Only an explicit cost or range and one matching counter can be offered for confirmation.
  * Work on the merged draft, where removed resources and protected feature edits are known. */
 export function suggestResourceLinks(draft: ExportedCharacter, consumers: WizardConsumption[],
   accepted: ReadonlySet<string>): ResourceSuggestion[] {
@@ -143,21 +143,23 @@ export function suggestResourceLinks(draft: ExportedCharacter, consumers: Wizard
     const name = raw['name'].trim();
     const matches = draft.resources?.filter(pool => pool.mode !== 'note' && sourceIds.includes(pool.sourceId)
       && normalize(pool.name) === normalize(name)) ?? [];
-    const amount = raw['amount'], min = raw['amountMin'], max = raw['amountMax'];
-    const range = typeof min === 'number' && typeof max === 'number' ? `${min}–${max}` : undefined;
+    const fixed = raw['amount'], min = raw['amountMin'], max = raw['amountMax'];
     const item: ResourceSuggestion = { id: featureId, feature: entry.name, cost: name, selected: false };
-    if (typeof amount !== 'number' || !Number.isSafeInteger(amount) || amount < 1 || min !== undefined || max !== undefined) {
-      item.manual = range ? 'Variable cost · ' + range : 'No fixed cost specified';
+    const limits = typeof fixed === 'number' && min === undefined && max === undefined ? { amount: fixed }
+      : fixed === undefined && typeof min === 'number' && typeof max === 'number'
+        ? { amount: min, amountMax: max } : undefined;
+    if (!limits || !validResourceAmount(limits, limits.amount)) {
+      item.manual = 'No valid cost specified';
     } else {
-      item.cost = amount + ' × ' + name;
+      item.cost = resourceCostLabel(limits) + ' × ' + name;
       if (matches.length !== 1) {
         item.manual = matches.length ? 'Multiple matching counters' : 'No matching counter';
       } else {
         const pool = matches[0];
-        item.id = JSON.stringify([featureId, pool.id, amount]);
+        item.id = JSON.stringify([featureId, pool.id, limits]);
         item.source = draft.character?.featureSources?.find(source => source.editorId === pool.sourceId)?.name;
         item.selected = accepted.has(item.id);
-        if (item.selected) entry.resourceLinks = [{ resourceId: pool.id, amount }];
+        if (item.selected) entry.resourceLinks = [{ resourceId: pool.id, ...limits }];
       }
     }
     suggestions.push(item);

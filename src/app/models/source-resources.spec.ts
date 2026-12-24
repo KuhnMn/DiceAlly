@@ -77,6 +77,22 @@ describe('Source resources', () => {
       spendResource({ resources: [pool({ mode: 'note' })] }, { resourceId: 'psi', amount: 1 }),
     ).toBeNull();
   });
+  it('validates inclusive variable costs and refuses out-of-range or unaffordable spends', () => {
+    const link = { resourceId: 'psi', amount: 2, amountMax: 6 };
+    const sheet: ExportedCharacter = { character: {}, resources: [pool()], features: [{ name: 'Strike', resourceLinks: [link] }] };
+    expect(portableCharacter(JSON.parse(JSON.stringify(sheet))).features![0].resourceLinks).toEqual([link]);
+    expect(spendResource(sheet, link, 2)?.resources![0].used).toBe(5);
+    expect(spendResource(sheet, link, 5)?.resources![0].used).toBe(8);
+    for (const amount of [0, 1, 2.5, 6, 7, NaN]) expect(spendResource(sheet, link, amount)).toBeNull();
+    expect(spendResource(sheet, { resourceId: 'psi', amount: 2 }, 3)).toBeNull();
+    for (const amountMax of [0, 1, 2.5, Infinity, Number.MAX_SAFE_INTEGER + 1]) {
+      const bad = { ...link, amountMax };
+      expect(() => validateResources({ features: [{ name: 'Invalid', resourceLinks: [bad] }] })).toThrow();
+      expect(resourceCosts(sheet, [bad])).toEqual([]);
+      expect(spendResource(sheet, bad, 2)).toBeNull();
+    }
+    expect(sheet.resources![0].used).toBe(3);
+  });
   it('offers only explicitly linked pools and ignores legacy source casting defaults', () => {
     const sheet: ExportedCharacter = {
       character: { featureSources: [{ editorId: 'source', name: 'Wizard' }] },

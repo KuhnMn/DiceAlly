@@ -1406,9 +1406,18 @@ describe('Wizard feat choices', () => {
     expect(confirm().resourceSuggestions[0].manual).toMatch(/Multiple/);
     expect(confirm().sheet.features!.find(x => x.name === 'Gift')!.resourceLinks).toBeUndefined();
     gift.data['consumes'] = { name: 'Focus Point', amountMin: 1, amountMax: 3 };
-    expect(confirm().resourceSuggestions[0].manual).toContain('1–3');
+    expect(confirm().resourceSuggestions[0]).toMatchObject({ cost: '1–3 × Focus Point', manual: 'Multiple matching counters' });
+    f.sheet.resources.pop();
+    const range = confirm().resourceSuggestions[0];
+    expect(range.selected).toBe(false);
+    const accepted = previewClassWizard(f.sheet, f.state, f.revision, f.index, [], [], undefined, undefined, new Set([range.id]));
+    expect(accepted.sheet.features!.find(x => x.name === 'Gift')!.resourceLinks)
+      .toEqual([{ resourceId: column.id, amount: 1, amountMax: 3 }]);
+    expect(accepted.sheet.resources!.find(pool => pool.id === column.id)!.used).toBe(0);
+    gift.data['consumes'] = { name: 'Focus Point', amountMin: 3, amountMax: 1 };
+    expect(confirm().resourceSuggestions[0].manual).toBeTruthy();
     gift.data['consumes'] = { name: 'Focus Point' };
-    expect(confirm().resourceSuggestions[0].manual).toMatch(/No fixed cost/);
+    expect(confirm().resourceSuggestions[0].manual).toMatch(/No valid cost/);
     f.state.options['features'] = false;
     expect(confirm().resourceSuggestions).toEqual([]);
   });

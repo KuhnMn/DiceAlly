@@ -53,6 +53,9 @@ app-entry-annotations-editor .annotation-panel {
 }
 .annotation-panel .resource-fields { grid-template-columns: minmax(0,1fr) 6rem auto; }
 .resource-fields label { min-width: 0; }
+@container (width > 32rem) {
+  .annotation-panel .resource-fields.variable-cost { grid-template-columns: minmax(0,1fr) 12rem auto; }
+}
 .entry-remove {
   display: grid;
   place-items: center;

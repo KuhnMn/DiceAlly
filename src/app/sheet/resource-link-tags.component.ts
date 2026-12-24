@@ -1,6 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { ExportedCharacter } from '../models/character.model';
-import { ResourceCost } from '../models/source-resources';
+import { ResourceCost, resourceCostLabel } from '../models/source-resources';
 import { UiIconComponent } from '../ui-icon.component';
 
 /** Compact, read-only costs for collapsed feature and spell lists. */
@@ -22,6 +22,7 @@ export class ResourceLinkTagsComponent {
   readonly links = input<ResourceCost[]>([]);
   readonly tags = computed(() => this.links().map(link => {
     const name = this.sheet().resources?.find(resource => resource.id === link.resourceId)?.name ?? 'Missing resource';
-    return { name, amount: link.amount, description: `Resource: ${name} · Cost: ${link.amount}` };
+    const amount = resourceCostLabel(link);
+    return { name, amount, description: `Resource: ${name} · Cost: ${amount}` };
   }));
 }

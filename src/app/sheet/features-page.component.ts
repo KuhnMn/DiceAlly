@@ -147,7 +147,7 @@ import { referenceDescription } from '../models/character-references';
                   </div>
 
                     <app-ability-bonus-summary [card]="true" [sheet]="characterData()" [sourceId]="bonusSourceId(feature)" />
-                    <app-resource-use [sheet]="characterData()!" [links]="feature.resourceLinks ?? []" />
+                    <app-resource-use [featureId]="feature.editorId" [sheet]="characterData()!" [links]="feature.resourceLinks ?? []" />
                     @if (feature.uses?.length) {
                       <div class="mt-2 sm:mt-4 border-t border-outline-variant pt-2 sm:pt-4">
                         <div class="feature-uses-row" data-horizontal-row role="region" aria-label="Use trackers" tabindex="0">

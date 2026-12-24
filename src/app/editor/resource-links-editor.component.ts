@@ -2,7 +2,7 @@ import { UiIconComponent } from '../ui-icon.component';
 import { Component, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ExportedCharacter } from '../models/character.model';
-import { ResourceCost } from '../models/source-resources';
+import { ResourceCost, validResourceAmount } from '../models/source-resources';
 @Component({
   selector: 'app-resource-links-editor',
   imports: [FormsModule, UiIconComponent],
@@ -22,7 +22,7 @@ import { ResourceCost } from '../models/source-resources';
       <p class="text-sm text-on-surface-variant">Link a shared resource and set how much each use costs.</p>
     }
     @for (link of entry().resourceLinks ?? []; track $index; let i = $index) {
-      <div class="entry-card resource-fields">
+      <div class="entry-card resource-fields" [class.variable-cost]="link.amountMax !== undefined">
         <label
           ><span class="field-label">Resource</span
           ><select
@@ -41,17 +41,20 @@ import { ResourceCost } from '../models/source-resources';
             }
           </select></label
         >
-        <label
-          ><span class="field-label">Cost per use</span
-          ><input
-            class="editor-input"
-            type="number"
-            min="1"
-            step="1"
-            [ngModel]="link.amount"
-            (ngModelChange)="cost(link, $event)"
-            [ngModelOptions]="{ standalone: true }"
-        /></label>
+        <div class="flex min-w-0 gap-2">
+          <label class="min-w-0 flex-1">
+            <span class="field-label">{{ link.amountMax === undefined ? 'Cost per use' : 'Minimum' }}</span>
+            <input class="editor-input" type="number" inputmode="numeric" min="1" step="1" [value]="link.amount"
+              (change)="cost(link, $any($event.target).valueAsNumber); $any($event.target).value = link.amount" />
+          </label>
+          @if (link.amountMax !== undefined) {
+            <label class="min-w-0 flex-1">
+              <span class="field-label">Maximum</span>
+              <input class="editor-input" type="number" inputmode="numeric" [min]="link.amount" step="1" [value]="link.amountMax"
+                (change)="maximum(link, $any($event.target).valueAsNumber); $any($event.target).value = link.amountMax" />
+            </label>
+          }
+        </div>
         <button
           type="button"
           class="entry-remove" title="Remove resource link"
@@ -60,6 +63,10 @@ import { ResourceCost } from '../models/source-resources';
         >
           <app-ui-icon name="trash" />
         </button>
+        <label class="col-span-full flex min-h-11 w-fit items-center gap-2 text-xs sm:min-h-8">
+          <input type="checkbox" [checked]="link.amountMax !== undefined" (change)="variable(link, $any($event.target).checked)" />
+          Variable cost
+        </label>
       </div>
     }
     @if (!pools.length) {
@@ -104,9 +111,21 @@ export class ResourceLinksEditorComponent {
     this.entry().resourceLinks!.splice(index, 1);
     this.edited.emit();
   }
+  variable(link: ResourceCost, enabled: boolean) {
+    if (enabled) link.amountMax = Math.min(Number.MAX_SAFE_INTEGER, link.amount + 1);
+    else delete link.amountMax;
+    this.edited.emit();
+  }
+  maximum(link: ResourceCost, amountMax: number) {
+    if (validResourceAmount({ ...link, amountMax }, link.amount)) {
+      link.amountMax = amountMax;
+      this.edited.emit();
+    }
+  }
   cost(link: ResourceCost, amount: number) {
     if (Number.isSafeInteger(amount) && amount > 0) {
       link.amount = amount;
+      if (link.amountMax !== undefined && link.amountMax < amount) link.amountMax = amount;
       this.edited.emit();
     }
   }

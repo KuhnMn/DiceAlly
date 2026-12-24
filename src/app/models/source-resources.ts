@@ -26,7 +26,19 @@ export function resourcePlacement(source: FeatureSource | undefined): Pick<Sourc
 }
 export interface ResourceCost {
   resourceId: string;
+  /** Fixed cost, or the inclusive minimum for a variable link. */
   amount: number;
+  amountMax?: number;
+}
+type CostLimits = Pick<ResourceCost, 'amount' | 'amountMax'>;
+export function validResourceAmount(cost: CostLimits, amount: number): boolean {
+  const max = cost.amountMax === undefined ? cost.amount : cost.amountMax;
+  return Number.isSafeInteger(cost.amount) && cost.amount > 0 && Number.isSafeInteger(max)
+    && Number.isSafeInteger(amount) && amount >= cost.amount && amount <= max;
+}
+export function resourceCostLabel(cost: CostLimits): string {
+  return cost.amountMax !== undefined && cost.amountMax > cost.amount
+    ? `${cost.amount}–${cost.amountMax}` : String(cost.amount);
 }
 export function resourceTotal(resource: SourceResource, sheet?: ExportedCharacter): number {
   return resolveUsesTotal(resource.total, sheet?.character);
@@ -41,8 +53,7 @@ export function resourceCosts(
   const costs = [...links];
   return costs.filter(
     (cost, index) =>
-      Number.isSafeInteger(cost.amount) &&
-      cost.amount > 0 &&
+      validResourceAmount(cost, cost.amount) &&
       costs.findIndex((entry) => entry.resourceId === cost.resourceId) === index &&
       sheet.resources?.some(
         (resource) => resource.id === cost.resourceId && resource.mode !== 'note',
@@ -53,23 +64,23 @@ export function resourceCosts(
 export function spendResource(
   sheet: ExportedCharacter,
   cost: ResourceCost,
+  amount = cost.amount,
 ): ExportedCharacter | null {
   const pool = sheet.resources?.find((resource) => resource.id === cost.resourceId);
   if (
     !pool ||
     pool.mode === 'note' ||
-    !Number.isSafeInteger(cost.amount) ||
-    cost.amount <= 0 ||
+    !validResourceAmount(cost, amount) ||
     !Number.isSafeInteger(pool.used) ||
     pool.used < 0 ||
     !Number.isSafeInteger(resourceTotal(pool, sheet)) ||
-    remainingResource(pool, sheet) < cost.amount
+    remainingResource(pool, sheet) < amount
   )
     return null;
   return {
     ...sheet,
     resources: sheet.resources!.map((resource) =>
-      resource.id === pool.id ? { ...resource, used: resource.used + cost.amount } : resource,
+      resource.id === pool.id ? { ...resource, used: resource.used + amount } : resource,
     ),
   };
 }
@@ -126,8 +137,7 @@ export function validateResources(sheet: ExportedCharacter): void {
           (link) =>
             !link ||
             typeof link.resourceId !== 'string' ||
-            !Number.isSafeInteger(link.amount) ||
-            link.amount < 1,
+            !validResourceAmount(link, link.amount),
         ))
     )
       throw new Error('Invalid resource link.');

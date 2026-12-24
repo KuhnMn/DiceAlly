@@ -1,5 +1,6 @@
 import { featureUsesTotal } from '../models/uses-total';
-import { ResourceCost, resourceTotal, resourceCosts, remainingResource, spendResource } from '../models/source-resources';
+import { ResourceAmountComponent, resourceAmount } from './resource-amount.component';
+import { ResourceCost, validResourceAmount, resourceTotal, resourceCosts, remainingResource, spendResource } from '../models/source-resources';
 import { Component, DestroyRef, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
 import { ExportedCharacter, SpellEntryFull, SpellSlot } from '../models/character.model';
 import { CharacterStore } from '../stores/character.store';
@@ -33,13 +34,19 @@ interface CastingPool {
 @Component({
   selector: 'app-spell-cast-control',
   host: { class: 'block border-t border-outline-variant pt-3' },
-  imports: [UiIconComponent, ResourceSelectComponent],
+  imports: [UiIconComponent, ResourceSelectComponent, ResourceAmountComponent],
   template: `
     <section aria-label="Cast spell" class="space-y-2">
       @let slots = !resource() || resource()?.kind === 'slot';
       <app-resource-select label="Casting Resource" ariaLabel="Casting resource" [value]="resource()?.key ?? ''"
         [options]="resourceOptions()" [disabled]="pending()" (changed)="setResource($event)"
         [placeholder]="resources().length ? 'Choose a Resource' : 'No Resources Available'" />
+      @if (resource()?.cost; as cost) {
+        @if (cost.amountMax !== undefined) {
+          <app-resource-amount [cost]="cost" [remaining]="resource()!.remaining" [disabled]="pending()"
+            [amount]="amount()" (changed)="amount.set($event); feedback.set('')" />
+        }
+      }
       <div class="flex min-h-16 min-w-0 items-end gap-2">
         @if (slots) {
           <app-resource-select class="min-w-0 flex-1" label="Cast Level" ariaLabel="Cast level" [value]="level() === null ? '' : '' + level()"
@@ -190,15 +197,17 @@ export class SpellCastControlComponent {
     });
   }
   readonly upcasting = () => this.resource()?.kind === 'slot' && this.level()! > this.baseLevel()!;
+  readonly amount = resourceAmount(() => this.resource()?.cost, () => this.spellKey());
   castCost(): number | null {
     const resource = this.resource();
-    return resource?.kind === 'resource' ? resource.cost!.amount : resource?.kind === 'use' ? 1 : null;
+    return resource?.kind === 'resource' ? this.amount() : resource?.kind === 'use' ? 1 : null;
   }
   private available() {
     const resource = this.resource();
     const remaining = resource?.kind === 'slot' ? this.pool()?.remaining ?? 0 : resource?.remaining ?? 0;
+    const amount = this.amount();
     return !!this.liveSheet()?.character && this.level() !== null && this.levels().includes(this.level()!)
-      && (resource?.kind === 'resource' ? remaining >= resource.cost!.amount : remaining > 0)
+      && (resource?.kind === 'resource' ? amount !== null && validResourceAmount(resource.cost!, amount) && remaining >= amount : remaining > 0)
       && (resource?.kind !== 'use' || this.level() === this.baseLevel());
   }
   readonly canCast = () => !this.pending() && this.available();
@@ -237,7 +246,7 @@ export class SpellCastControlComponent {
         const tag = this.trackedSpell()?.spell.uses?.[resource.useIndex!]?.tag;
         return `${cast} using ${tag ? `${tag} (1 use)` : '1 use'}.`;
       }
-      case 'resource': return `${cast} using ${this.usageOptions()[0].label} (Cost: ${resource.cost!.amount}).`;
+      case 'resource': return `${cast} using ${this.usageOptions()[0].label} (Cost: ${this.amount()}).`;
     }
   }
 
@@ -245,10 +254,10 @@ export class SpellCastControlComponent {
     if (!this.canCast()) return;
     const spellKey = this.spellKey(), resourceKey = this.resource()!.key, level = this.level();
     const resourceLabel = this.resource()!.label, resourceTotal = this.resource()!.total;
-    const resourceCost = JSON.stringify(this.resource()?.cost);
+    const resourceCost = JSON.stringify(this.resource()?.cost), amount = this.amount();
     const concentration = this.requiresConcentration(), track = this.trackConcentration();
     const stillCurrent = () => !this.destroyed && this.available() && spellKey === this.spellKey() && resourceKey === this.resource()?.key && level === this.level()
-      && resourceLabel === this.resource()?.label && resourceTotal === this.resource()?.total && JSON.stringify(this.resource()?.cost) === resourceCost;
+      && amount === this.amount() && resourceLabel === this.resource()?.label && resourceTotal === this.resource()?.total && JSON.stringify(this.resource()?.cost) === resourceCost;
     this.pending.set(true);
     try {
       if (!this.isPrepared()) {
@@ -273,7 +282,7 @@ export class SpellCastControlComponent {
           .map((slot, index) => index === pool.index ? { ...slot, used: (slot.used ?? 0) + 1 } : slot);
         next = { ...data, character: { ...data.character!, spellSlots: { ...data.character!.spellSlots, [pool.source]: slots } } };
       } else if (resource.kind === 'resource') {
-        const spent = spendResource(data, resource.cost!); if (!spent) return; next = spent;
+        const spent = spendResource(data, resource.cost!, amount!); if (!spent) return; next = spent;
       } else if (resource.kind === 'use') {
         const tracked = this.trackedSpell();
         if (!tracked) return;

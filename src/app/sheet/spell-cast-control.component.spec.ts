@@ -68,6 +68,27 @@ describe('Cast from spell details', () => {
     control.setResource('cantrip');expect(control.canCast()).toBe(true);
     fixture.destroy();
   });
+  it('selects a variable spell cost before casting and validates the latest balance', async () => {
+    const entry = spell(), value = sheet();
+    entry.resourceLinks = [{ resourceId: 'points', amount: 1, amountMax: 4 }];
+    value.spells = [entry];
+    value.resources = [{ id: 'points', sourceId: 'wizard', name: 'Points', mode: 'counter', note: '',
+      total: { kind: 'fixed', value: 5 }, used: 0, recovery: 'LONG_REST', features: true, spells: true }];
+    const { fixture, control, store } = setup(entry, value);
+    expect(fixture.nativeElement.querySelector('app-resource-amount')).toBeNull();
+    control.setResource('resource:points'); fixture.detectChanges();
+    const input = fixture.nativeElement.querySelector('input[aria-label="Resource cost"]');
+    input.value = '5'; input.dispatchEvent(new Event('input')); fixture.detectChanges();
+    expect(control.canCast()).toBe(false);
+    input.value = '3'; input.dispatchEvent(new Event('input')); fixture.detectChanges();
+    expect(control.castCost()).toBe(3);
+    await control.cast(); fixture.detectChanges();
+    expect(control.feedback()).toContain('Cost: 3');
+    expect(store.characterData()!.resources![0].used).toBe(3);
+    expect(control.canCast()).toBe(false);
+    expect(store.characterData()!.character!.spellSlots).toEqual(value.character!.spellSlots);
+    fixture.destroy();
+  });
   it('casts using a linked source resource instead of spending a spell slot', async () => {
     const entry=spell(), value=sheet(); value.spells=[entry];
     value.character!.featureSources=[{editorId:'wizard',name:'Wizard'}];

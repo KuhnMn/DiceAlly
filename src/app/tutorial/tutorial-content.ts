@@ -115,7 +115,7 @@ export const tutorialTopics = [
   { id: 'resources', title: 'Sources & Spell Slots', entries: [
     ['Sources and spell slots', 'Add a feature source and choose whether it is general, spellcasting, or both. Open the source to edit Settings or Resources. Spellcasting sources also have a Spell Slots tab for levels, totals, and recovery.'],
     ['Trackers and reminders', 'Add a resource to a source. Counter tracks spending, Note is a reminder, and Both combines them. Choose Features, Spells, or both for its display and set its recovery.'],
-    ['Linking and spending', 'Open a feature or spell, tap Resources, then Link Resource. Set Cost per use. The list tag shows the link and cost. Use or Cast deducts the selected resource when enough remains. Use a resource for a shared pool and Uses for a charge specific to one entry.'],
+    ['Linking and spending', 'Open a feature or spell, tap Resources, then Link Resource. Set Cost per use or enable Variable cost and enter a minimum and maximum. The list tag shows the cost or range. Choose the amount on your sheet before tapping Use or Cast. Use or Cast deducts the selected resource when enough remains. Use a resource for a shared pool and Uses for a charge specific to one entry.'],
   ] },
   { id: 'spells', title: 'Spells & Casting', entries: [
     ['Build your spell list', 'Choose Add to Spell List, select a casting source and add spells from the catalog. Available spells shows the spells already on your list that match your search and filters.'],
