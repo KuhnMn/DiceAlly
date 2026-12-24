@@ -20,27 +20,34 @@ import { RESOURCE_MODE_LABELS } from '../models/source-resource-labels';
         @for (column of columns(); track column.id) {
           @let config = setting(column);
           <div class="rounded bg-surface-container p-2">
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <label class="flex min-h-8 min-w-0 flex-1 items-center gap-2"><input type="checkbox" [ngModel]="config.enabled"
-              (ngModelChange)="update(column, {enabled: $event})" [ngModelOptions]="{standalone:true}" [disabled]="combined(column)"
-              [attr.aria-label]="'Import ' + column.owner + ': ' + column.name" />
-              <span class="min-w-0 flex-1">{{ column.name }} <span class="text-primary">· {{ column.value }}</span></span>
-              @if (!numeric(column) || combined(column) || typeLabel(column) === modes.both) {
-                <span class="text-xs text-on-surface-variant">{{ combined(column) ? 'Attached Reminder' : typeLabel(column) }}</span>
+            @let attached = combined(column);
+            <div class="grid min-w-0 items-center gap-x-3 gap-y-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+              <div class="min-w-0">
+                <label class="flex min-h-8 items-center gap-2">
+                  <input type="checkbox" class="shrink-0" [ngModel]="config.enabled"
+                    (ngModelChange)="update(column, {enabled: $event})" [ngModelOptions]="{standalone:true}" [disabled]="attached"
+                    [attr.aria-label]="'Import ' + column.owner + ': ' + column.name" />
+                  <span class="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+                    <span class="font-medium">{{ column.name }} <span class="text-primary">· {{ column.value }}</span></span>
+                    @if (!numeric(column) || attached || typeLabel(column) === modes.both) {
+                      <span class="text-xs text-on-surface-variant">{{ attached ? 'Attached Reminder' : typeLabel(column) }}</span>
+                    }
+                  </span>
+                </label>
+                <p class="text-[11px] text-on-surface-variant">{{ column.owner }} · {{ column.table }}</p>
+              </div>
+              @if (numeric(column)) {
+                <label class="flex min-w-0 items-center justify-between gap-2 text-xs text-on-surface-variant">
+                  <span class="shrink-0">Entry Type</span>
+                  <select class="editor-input !w-auto" [ngModel]="kind(column)" (ngModelChange)="update(column, {kind:$event})"
+                    [ngModelOptions]="{standalone:true}" [attr.aria-label]="'Entry type for ' + column.name">
+                    <option value="counter">{{ modes.counter }}</option>
+                    <option value="note">{{ modes.note }}</option>
+                  </select>
+                </label>
               }
-            </label>
-            @if (numeric(column)) {
-              <label class="ml-auto flex items-center gap-2 text-xs text-on-surface-variant"><span>Entry Type</span>
-                <select class="editor-input !w-auto" [ngModel]="kind(column)" (ngModelChange)="update(column, {kind:$event})"
-                  [ngModelOptions]="{standalone:true}" [attr.aria-label]="'Entry type for ' + column.name">
-                  <option value="counter">{{ modes.counter }}</option>
-                  <option value="note">{{ modes.note }}</option>
-                </select>
-              </label>
-            }
             </div>
-            <p class="text-[11px] text-on-surface-variant">{{ column.owner }} · {{ column.table }}</p>
-            @if (config.enabled && !combined(column)) {
+            @if (config.enabled && !attached) {
               <div class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <label><span class="field-label">{{ kind(column) === 'counter' ? 'Resource Name' : 'Reminder Name' }}</span><input class="editor-input" [ngModel]="name(column)"
                   (ngModelChange)="update(column, {name:$event})" [ngModelOptions]="{standalone:true}" /></label>

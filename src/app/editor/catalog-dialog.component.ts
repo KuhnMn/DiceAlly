@@ -27,14 +27,16 @@ import { UiIconComponent } from '../ui-icon.component';
     .catalog-window { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
     :host { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 1rem; }
     .catalog-backdrop { position: absolute; inset: 0; background: rgb(0 0 0 / .55); cursor: default; }
-    .catalog-window { position: relative; width: min(100%, 56rem); max-height: calc(100dvh - 2rem); display: flex; flex-direction: column; overflow: hidden; border: 2px solid var(--md-sys-color-outline-variant); border-radius: .5rem; background: var(--md-sys-color-surface-container-low); color: var(--md-sys-color-on-surface); box-shadow: 0 1rem 3rem rgb(0 0 0 / .3); }
+    .catalog-window { position: relative; width: min(100%, 56rem); max-height: calc(100dvh - 2rem); display: flex; flex-direction: column; overflow: clip; border: 2px solid var(--md-sys-color-outline-variant); border-radius: .5rem; background: var(--md-sys-color-surface-container-low); color: var(--md-sys-color-on-surface); box-shadow: 0 1rem 3rem rgb(0 0 0 / .3); }
     .catalog-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem; border-bottom: 2px solid var(--md-sys-color-outline-variant); background: var(--md-sys-color-surface-container); }
     .catalog-header h2 { font-size: 1.125rem; font-weight: 700; color: var(--md-sys-color-primary); }
     .catalog-header p { font-size: .75rem; color: var(--md-sys-color-on-surface-variant); margin-top: .25rem; }
     .catalog-header > div { min-width: 0; flex: 1; }
     .catalog-close { flex-shrink: 0; white-space: nowrap; }
     .catalog-close-icon { display: none; }
-    .catalog-body { padding: 1rem; overflow-y: auto; overscroll-behavior: contain; }
+    /* Only the body scrolls, including when a wizard step moves keyboard focus. */
+    .catalog-header, .catalog-footer { flex-shrink: 0; }
+    .catalog-body { min-height: 0; flex: 1 1 auto; padding: 1rem; overflow-y: auto; overscroll-behavior: contain; }
     .catalog-footer:not(:empty) { padding: .75rem 1rem; border-top: 2px solid var(--md-sys-color-outline-variant); background: var(--md-sys-color-surface-container); }
     @media (max-width: 600px) {
       .catalog-close { display: flex; align-items: center; justify-content: center; width: 2.75rem; height: 2.75rem; padding: 0; font-size: 1.25rem; }
@@ -45,8 +47,8 @@ import { UiIconComponent } from '../ui-icon.component';
     }
     :host(.compact) { padding: 1rem; }
     :host(.compact) .catalog-window { width: min(100%, 28rem); height: auto; max-height: calc(100dvh - 2rem); border-radius: .5rem; }
-    :host(.compact) .catalog-header { flex-shrink: 0; gap: .5rem; padding: .75rem; }
-    :host(.compact) .catalog-body { min-height: 0; padding: .75rem; }
+    :host(.compact) .catalog-header { gap: .5rem; padding: .75rem; }
+    :host(.compact) .catalog-body { padding: .75rem; }
   `],
 })
 export class CatalogDialogComponent implements OnInit, OnDestroy {
