@@ -3,7 +3,7 @@ import { ExportedCharacter } from '../models/character.model';
 import { UiIconComponent } from '../ui-icon.component';
 import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
 import { LiveHint, WizardLivePreview } from './wizard-live-preview';
-import { wizardStatus } from './wizard-bookkeeping';
+import { featureEdits, wizardStatus } from './wizard-bookkeeping';
 import { clearProficiency, emptyWizardValue, readWizardValue, toggleWizardRelease, wizardReleased } from './wizard-prefill';
 
 let nextOrigin = 0;
@@ -119,10 +119,17 @@ export class WizardOriginComponent {
     const current = readWizardValue(sheet, path);
     if (emptyWizardValue(path, current)) return { icon: 'edit', title: '', detail: '', visible: false };
     const disabled = entry && history?.options[entry.scope] === false ? 'Enable this section in the wizard first. ' : '';
+    const edits = entry ? featureEdits(entry,current) : [];
+    const reset = edits.length ? 'Applying the wizard after handover resets notes, use limits and resource links. ' : '';
     if (wizardReleased(sheet, path, current)) {
-      return { icon: 'sparkles', title: 'Ready for Wizard', detail: disabled + 'Apply the wizard to use its next suggestion. Further edits stay protected.', action: 'Cancel handover' };
+      return { icon: 'sparkles', title: 'Ready for Wizard', detail: disabled + reset + 'Apply the wizard to use its next suggestion. Further edits stay protected.', action: 'Cancel handover' };
     }
     const managed = entry && wizardStatus(entry, current, kept) === 'Matches wizard';
+    if (edits.length) {
+      const fields = edits.map(key => ({notes:'Notes',uses:'Uses',resourceLinks:'Resource links'})[key]);
+      return {icon:entry?.locked ? 'lock' : 'edit-sparkles', title:entry?.locked ? 'Locked' : 'Modified',
+        detail:disabled + fields.join(', ') + ' edited manually. ' + reset, action:'Reset feature on next apply'};
+    }
     if (entry?.locked) return { icon: 'lock', title: 'Locked', detail: 'Keep this value during wizard updates.', action: 'Allow Wizard Update' };
     if (managed && path[1] !== 'level') return { icon: 'wand', title: 'Class Wizard', detail: 'Applying the wizard can update this value.', action: 'Keep Current Value' };
     if (path[0] === 'resources') {

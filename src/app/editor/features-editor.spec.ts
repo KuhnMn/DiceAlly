@@ -1,3 +1,4 @@
+import { createWizardBaseline } from './wizard-bookkeeping';
 import { canonicalClassRecord, isClassKind } from '../content/class-adapter';
 import 'fake-indexeddb/auto';
 import { TestBed } from '@angular/core/testing';
@@ -46,6 +47,32 @@ async function catalog() {
 
 describe('Feature editor', () => {
   beforeEach(() => TestBed.configureTestingModule({ imports: [FeaturesEditorComponent], providers: [provideRouter([])] }));
+
+  it('updates the feature badge on annotation edits and allows an explicit reset', async () => {
+    const sheet = featureSheet();
+    sheet.features = [{editorId:'gift',name:'Gift',featureSourceName:'First',notes:[],uses:[]}];
+    const value = sheet.features[0];
+    sheet.creatorWizard = {revisionId:'test',classes:[],answers:{},options:{},protectedPaths:[],
+      baseline:[createWizardBaseline({value,path:['features','gift'],scope:'features',label:'Gift'})]};
+    const fixture = TestBed.createComponent(FeaturesEditorComponent);
+    fixture.componentRef.setInput('sheet',sheet);
+    await fixture.whenStable();
+    const button = () => fixture.nativeElement.querySelector('app-wizard-origin button') as HTMLButtonElement;
+    expect(button().ariaLabel).toContain('Class Wizard');
+    annotationEditor(fixture.componentInstance).addUses(value);
+    await fixture.whenStable();
+    expect(button().ariaLabel).toContain('Modified');
+    value.notes = [{tag:'Strategy',notes:['My note']}];
+    fixture.componentInstance.change();
+    button().click();
+    await fixture.whenStable();
+    const hint = document.querySelector('.wizard-hint')!;
+    expect(hint.textContent).toContain('Notes, Uses');
+    hint.querySelector('button')!.click();
+    await fixture.whenStable();
+    expect(button().ariaLabel).toContain('Ready for Wizard');
+    expect(value.notes).toHaveLength(1);
+  });
 
   it('matches the visible sheet order across sources, categories and searches without changing the saved order', () => {
     const sheet = { ...featureSheet(), features: [

@@ -14,10 +14,23 @@ export interface WizardBaselineEntry {
   fieldFingerprints?: Record<string, string>;
 }
 
+const emptyList = wizardFingerprint([]);
+export function featureEdits(entry: WizardBaselineEntry, current: unknown) {
+  if (entry.path[0] !== 'features' || !current || typeof current !== 'object') return [];
+  const feature = current as Record<string,unknown>;
+  return (['notes','uses','resourceLinks'] as const).filter(key => {
+    const expected = entry.fieldFingerprints?.[key];
+    // Older releases did not distinguish automatically attached links from manual ones.
+    if (key === 'resourceLinks' && !expected) return false;
+    return wizardFingerprint(feature[key] ?? []) !== (expected ?? emptyList);
+  });
+}
+
 export function wizardStatus(entry: WizardBaselineEntry, current: unknown, protectedValue: boolean) {
   if (current === undefined) return 'Removed';
   if (entry.locked) return 'Locked';
   if (protectedValue) return 'Kept existing';
+  if (featureEdits(entry,current).length) return 'Changed';
   const definition = ['features', 'spells', 'species'].includes(entry.path[0]);
   return wizardFingerprint(current, definition) === (entry.editFingerprint ?? entry.fingerprint)
     ? 'Matches wizard' : 'Changed';
@@ -34,7 +47,10 @@ export function createWizardBaseline(entry: {
       fieldFingerprints: Object.fromEntries(Object.entries(entry.value).filter(([key]) => key !== 'used')
         .map(([key, value]) => [key, wizardFingerprint(value)])),
     } : {}),
-    ...(['features','species'].includes(entry.path[0]) && (entry.value as {uses?: unknown[]})?.uses?.length
+    ...(entry.path[0] === 'features' ? {fieldFingerprints:Object.fromEntries(
+      ['notes','uses','resourceLinks'].map(key => [key,wizardFingerprint((entry.value as Record<string,unknown>)?.[key] ?? [])])
+    )} : {}),
+    ...(entry.path[0] === 'species' && (entry.value as {uses?: unknown[]})?.uses?.length
       ? {fieldFingerprints:{uses:wizardFingerprint((entry.value as {uses: unknown[]}).uses)}} : {}),
     ...(editFingerprint !== fingerprint ? { editFingerprint } : {}) };
 }

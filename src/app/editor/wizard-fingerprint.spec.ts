@@ -1,6 +1,6 @@
-import { readWizardBookkeeping } from './wizard-bookkeeping';
+import { readWizardBookkeeping, wizardStatus, featureEdits } from './wizard-bookkeeping';
 import { emptyBasicCharacter } from './basic-info';
-import { PrefillValue, WizardState, mergeWizardPrefill } from './wizard-prefill';
+import { PrefillValue, WizardState, mergeWizardPrefill, toggleWizardRelease, wizardReleased } from './wizard-prefill';
 import { wizardFingerprint } from './wizard-fingerprint';
 import { normalizeCharacterEditorIdentity } from './editor-identity';
 
@@ -61,4 +61,28 @@ describe('Compact wizard baselines', () => {
     expect(wizardFingerprint({ total: 5 })).not.toBe(wizardFingerprint({ total: 4 }));
     expect(wizardFingerprint(undefined)).not.toBe(wizardFingerprint('undefined'));
   });
+});
+
+it('tracks manual feature annotations, ignores spent charges and resets only on explicit handover', () => {
+  const grant = {path:['features','gift'],scope:'features',label:'Gift',value:{editorId:'gift',name:'Gift',notes:[],
+    uses:[{tag:'Gift',total:{kind:'fixed',value:3},used:0,freeUsesRegainCondition:'LONG_REST'}]}};
+  const sheet = mergeWizardPrefill(emptyBasicCharacter(),state(),[grant]).sheet;
+  const entry = sheet.creatorWizard!.baseline[0];
+  const feature = sheet.features![0];
+  feature.uses![0].used = 2;
+  expect(wizardStatus(entry,feature,false)).toBe('Matches wizard');
+  feature.notes = [{tag:'Strategy',notes:['My note']}];
+  expect(featureEdits(entry,feature)).toEqual(['notes']);
+  expect(wizardStatus(entry,feature,false)).toBe('Changed');
+  feature.uses![0].total = {kind:'fixed',value:9};
+  expect(featureEdits(entry,feature)).toEqual(['notes','uses']);
+  const kept = mergeWizardPrefill(sheet,sheet.creatorWizard!,[grant]).sheet;
+  expect(kept.features![0]).toMatchObject({notes:feature.notes,uses:[{total:{value:9},used:2}]});
+  toggleWizardRelease(kept,grant.path);
+  kept.features![0].notes![0].notes.push('More');
+  expect(wizardReleased(kept,grant.path,kept.features![0])).toBe(false);
+  toggleWizardRelease(kept,grant.path);
+  const reset = mergeWizardPrefill(kept,kept.creatorWizard!,[grant]).sheet;
+  expect(reset.features![0]).toMatchObject({notes:[],uses:[{total:{value:3},used:2}]});
+  expect(wizardStatus(reset.creatorWizard!.baseline[0],reset.features![0],false)).toBe('Matches wizard');
 });

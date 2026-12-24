@@ -101,7 +101,7 @@ export function clearProficiency(sheet: ExportedCharacter, path: string[]) {
 }
 
 function releaseFingerprint(path: string[], current: unknown) {
-  return wizardFingerprint(current, ['features', 'spells', 'species'].includes(path[0]));
+  return wizardFingerprint(current, ['spells', 'species'].includes(path[0]));
 }
 
 export function wizardReleased(sheet: ExportedCharacter, path: string[], current: unknown) {
@@ -237,14 +237,20 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
         const next = proposed as MutableObject; const existing = current as MutableObject;
         for (const counter of ['used', 'overrideFeet']) if (existing[counter] !== undefined) next[counter] = existing[counter];
         if (['features', 'spells', 'species'].includes(entry.path[0])) {
-          next['resourceLinks'] = structuredClone(existing['resourceLinks']);
+          const resetFeature = released && entry.path[0] === 'features';
+          if (!resetFeature) next['resourceLinks'] = structuredClone(existing['resourceLinks']);
           if (existing['hidden'] !== undefined) next['hidden'] = existing['hidden'];
-          next['notes'] = structuredClone(existing['notes'] ?? []);
+          if (!resetFeature) next['notes'] = structuredClone(existing['notes'] ?? []);
           const uses = existing['uses'];
           if (Array.isArray(uses) && uses.length) {
             // Generated limits may scale. Only carry spent counts when the definition is untouched.
             const fresh = next['uses'];
-            if (old?.fieldFingerprints?.['uses'] === wizardFingerprint(uses) && Array.isArray(fresh)
+            if (resetFeature && Array.isArray(fresh)) {
+              for (const [i,item] of fresh.entries()) {
+                const prior = uses.find(u => u.tag === item.tag) ?? (uses.length === fresh.length ? uses[i] : undefined);
+                if (prior) item.used = prior.used;
+              }
+            } else if (old?.fieldFingerprints?.['uses'] === wizardFingerprint(uses) && Array.isArray(fresh)
               && fresh.length === uses.length && fresh.every((item,i) => item.tag === uses[i].tag)) {
               fresh.forEach((item,i) => item.used = uses[i].used);
             } else next['uses'] = structuredClone(uses);
@@ -271,6 +277,9 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
       write(sheet, entry.path, proposed);
     }
     baseline[key] = createWizardBaseline({ path: [...entry.path], value: entry.value, scope: entry.scope, label: entry.label });
+    if (entry.path[0] === 'features' && !released && old?.fieldFingerprints?.['resourceLinks']) {
+      baseline[key].fieldFingerprints!['resourceLinks'] = old.fieldFingerprints['resourceLinks'];
+    }
     if (entry.origins?.length) baseline[key].origins = entry.origins;
     if (old?.locked && !released) baseline[key].locked = true;
     if (manualSkill || (baseline[key].locked && old?.manualSkill)) baseline[key].manualSkill = true;

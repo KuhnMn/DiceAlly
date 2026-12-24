@@ -1,3 +1,4 @@
+import { wizardFingerprint } from './wizard-fingerprint';
 import { FormulaContext, quantity, limit } from './foundry-values';
 import { foundryCost } from './foundry-links';
 import { classResourceTables, resourceCell } from '../compendium/class-resources';
@@ -237,7 +238,11 @@ export function suggestResourceLinks(draft: ExportedCharacter, consumers: Wizard
           label: [pool.name, source(pool) || 'Unassigned', pool.total.kind === 'fixed' ? pool.total.value + ' uses' : undefined].filter(Boolean).join(' · ') }));
       }
       item.selected = selected.length > 0;
-      if (item.selected) entry.resourceLinks = selected.map(pool => ({ resourceId: pool.id, ...limits }));
+      if (item.selected) {
+        entry.resourceLinks = selected.map(pool => ({ resourceId: pool.id, ...limits }));
+        const baseline = draft.creatorWizard?.baseline.find(b => b.path[0] === 'features' && b.path[1] === featureId);
+        if (baseline) (baseline.fieldFingerprints ??= {})['resourceLinks'] = wizardFingerprint(entry.resourceLinks);
+      }
     }
     suggestions.push(item);
   }
