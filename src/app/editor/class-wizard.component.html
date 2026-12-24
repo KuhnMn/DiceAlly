@@ -132,12 +132,87 @@
       }
       @for (message of proposal()?.errors ?? []; track message) { <p role="alert" class="text-sm text-error mt-2">{{ friendlyMessage(message) }}</p> }
     } @else if (stage === 2) {
-      <h3 data-wizard-stage tabindex="-1" class="font-semibold mb-2">Choose What to Prefill</h3>
-      <p class="mb-3 text-xs text-on-surface-variant">Replacing a feat also removes its notes, trackers and custom settings. Use the icon next to a value in the Creator to allow updates. Missing entries are added again. Add text-only grants in Proficiencies &amp; More.</p>
-      <ng-container [ngTemplateOutlet]="keptValues" />
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-4">@for (section of sections; track section.key) {
-        <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg border border-outline-variant p-2">
-          @if (section.key === 'hp') {
+      @let required = (proposal()?.unresolved?.length ?? 0) + pendingBonuses().length;
+      @let completed = (proposal()?.choices?.length ?? 0) + bonuses().length - required;
+      <h3 data-wizard-stage tabindex="-1" class="font-semibold mb-2">Required Choices · {{ required }} remaining</h3>
+      <ng-template #choiceGroup let-done>
+      <div class="space-y-3">@for (choice of proposal()?.choices ?? []; track choice.id; let position = $index) {
+        @if (choiceComplete(choice) === done) {
+        @let selected = selectedAnswers(choice);
+        <section [attr.data-choice-id]="choice.id" tabindex="-1" class="rounded-lg border-2 border-outline-variant bg-surface-container p-3 focus-visible:outline-2 focus-visible:outline-primary">
+          <div class="flex flex-wrap justify-between gap-2 text-sm mb-2"><h3 class="font-semibold capitalize">{{ choice.label }}</h3><span class="text-xs" [class.text-primary]="choiceComplete(choice)" [class.text-on-surface-variant]="!choiceComplete(choice)">@if (choiceComplete(choice)) { Finished &middot; }{{ selected.length }} / {{ choice.count }}</span></div>
+          @if (done) {
+            <p class="mb-2 text-sm text-primary">{{ choiceSummary(choice) }}</p>
+          }
+          @if (choice.featHint) { <p class="mb-2 text-xs text-on-surface-variant">{{ choice.featHint }}</p> }
+          @if (choice.featHint && choice.count === 1) {
+            <app-searchable-select [label]="choice.label" [options]="featOptions(choice)" [value]="state.answers[choice.id]?.[0] ?? ''" (selected)="selectFeat(choice, $event)" />
+          } @else {
+          @if (choiceSource(choice)) { <p class="mb-2 text-xs text-on-surface-variant">From: {{ choiceSource(choice) }}</p> }
+          @if (choice.searchable !== false && choice.candidates.length > 12) { <input class="editor-input mb-2" [name]="'wizard-choice-search-' + position" [(ngModel)]="choiceSearch[choice.id]" placeholder="Search options…" [attr.aria-label]="'Search ' + choice.label" /> }
+          <div class="flex flex-wrap gap-1 max-h-48 overflow-y-auto">@for (candidate of choices(choice); track candidate.value) {
+            <button type="button" class="spell-filter-chip text-left" [class.spell-filter-active]="selected.includes(candidate.value)" [attr.aria-pressed]="selected.includes(candidate.value)" [disabled]="choice.count > 1 && selected.length >= choice.count && !selected.includes(candidate.value)" (click)="toggleChoice(choice, candidate.value)">{{ candidate.label | capitalizeFirst }}
+              @if (candidate.expertise) { <span role="img" aria-label="Expertise" title="Expertise" class="ml-1 text-tertiary">✪</span> }
+              @if (candidate.badge) { <span class="ml-1 rounded bg-current/10 px-1.5 py-0.5 text-xs font-medium">{{ candidate.badge }}</span> }
+              @if (candidate.takenBy) {
+              <span class="ml-1 inline-block max-w-full break-words rounded bg-current/10 px-1.5 py-0.5 text-[0.6875rem] font-normal"><span class="sr-only">Already proficient via </span>{{ candidate.takenBy }}</span>
+            }</button>
+          } @empty { <p class="text-xs text-on-surface-variant">No matching options. You can finish this selection manually.</p> }</div>
+          }
+        </section>
+        }
+      }</div>
+      @if (done ? bonuses().length > pendingBonuses().length : pendingBonuses().length) {
+        <section class="mt-4 space-y-2" aria-label="Stat Bonuses">
+          <h3 class="font-semibold text-sm">Stat Bonuses</h3>
+          @for (bonus of bonuses(); track bonus.id) {
+          @if (bonus.pending !== done) {
+            @let expanded = expandedBonuses.get(bonus.id) ?? bonus.pending;
+            <div class="rounded-lg border border-outline-variant bg-surface-container">
+              <button type="button" [attr.data-choice-id]="bonus.id" [attr.aria-expanded]="expanded"
+                class="flex w-full min-h-11 items-center gap-2 p-2.5 text-left text-sm"
+                (click)="expandedBonuses.set(bonus.id, !expanded)">
+                <span class="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                  <span class="font-semibold">{{ bonus.label }}</span>
+                  <span class="block text-xs text-on-surface-variant">{{ bonus.kind }} · <span [class.text-primary]="bonus.pending">{{ bonus.summary }}</span></span>
+                </span>
+                <app-ui-icon [name]="expanded ? 'chevron-down' : 'right'" />
+              </button>
+              @if (expanded) {
+                <div class="border-t border-outline-variant p-2">
+                  <app-ability-bonus-editor [sheet]="proposal()!.sheet" [sourceId]="bonus.id" [showSource]="false"
+                    [inlineConfiguration]="true" (edited)="editBonus(bonus.id)" />
+                </div>
+              }
+            </div>
+          }
+          }
+        </section>
+      }
+      </ng-template>
+      @if (required) {
+        <ng-container [ngTemplateOutlet]="choiceGroup" [ngTemplateOutletContext]="{ $implicit: false }" />
+      } @else { <p class="text-sm text-on-surface-variant">All choices complete.</p> }
+      @if (bonuses().length) { <ng-container [ngTemplateOutlet]="statTotals" /> }
+      @if (completed) {
+        <details class="mt-3 rounded-lg border border-outline-variant p-3">
+          <summary class="cursor-pointer font-semibold">Completed Choices ({{ completed }})</summary>
+          <div class="mt-3"><ng-container [ngTemplateOutlet]="choiceGroup" [ngTemplateOutletContext]="{ $implicit: true }" /></div>
+        </details>
+      }
+      @if (needsManualReview) {
+        <div class="rounded border border-outline-variant bg-surface-container p-3 mt-4">
+          <p class="font-semibold text-sm mb-2">Finish manually if needed</p>
+          <p class="text-xs text-on-surface-variant">Unfinished or unsupported options are omitted from the prefill. You can configure them on the character afterward.</p>
+          @for (message of proposal()?.warnings ?? []; track message) { <p class="text-xs text-on-surface-variant mt-1 break-words">{{ friendlyMessage(message) }}</p> }
+          <label class="flex items-start gap-2 text-sm mt-3"><input type="checkbox" name="wizard-leave-manual" [(ngModel)]="leaveManual" />Leave these options for manual editing</label>
+        </div>
+      }
+      <details class="mt-3 rounded-lg border border-outline-variant p-3" [open]="!!proposal()?.hpErrors?.length">
+        <summary class="cursor-pointer font-semibold">Optional Configuration
+          <span class="block text-xs font-normal text-on-surface-variant">HP · Resources &amp; Reminders · Feature Costs</span>
+        </summary>
+        <div class="mt-3 space-y-3">
             <label class="block min-w-0 flex-1 text-sm font-medium">
               Maximum HP
               <select class="editor-input" name="wizard-hp-mode" [ngModel]="hpMode" (ngModelChange)="setHpMode($event)">
@@ -145,12 +220,6 @@
                 <option value="keep">Keep current HP</option>
               </select>
             </label>
-          } @else {
-          <label class="flex items-center gap-2 text-sm"><input type="checkbox" [name]="'wizard-scope-' + section.key" [ngModel]="state.options[section.key] !== false" (ngModelChange)="state.options[section.key] = $event; rebuild()" /><span>{{ section.label }}@if (state.options[section.key] === false) {<span class="mt-0.5 block text-[11px] text-on-surface-variant">{{ sectionStatus(section.key) }}</span>}</span></label>
-          }
-
-        </div>
-      }</div>
       @if (hpMode !== 'keep') {
         <details class="mb-4 rounded-lg border border-outline-variant bg-surface-container p-3" [open]="hasSavedExtraHp">
           <summary class="cursor-pointer text-sm font-semibold">HP per Level
@@ -210,72 +279,22 @@
           }
         </div>
       }
-      @if (proposal()?.unresolved?.length || pendingBonuses().length) {
-        <details open class="mb-3 rounded-lg border border-outline-variant bg-surface-container p-2.5" aria-label="Open wizard decisions">
-          <summary class="cursor-pointer text-sm font-semibold">Open Decisions ({{ proposal()!.unresolved.length + pendingBonuses().length }})</summary>
-          <div class="mt-1 flex flex-wrap gap-1.5">@for (choice of proposal()!.unresolved; track choice.id) {
-            <button type="button" class="secondary-button compact-button text-left" (click)="openChoice(choice)">{{ choice.label | capitalizeFirst }} <app-ui-icon name="down" /></button>
-          }
-          @for (bonus of pendingBonuses(); track bonus.id) {
-            <button type="button" class="secondary-button compact-button text-left" (click)="openBonus(bonus.id)">{{ bonus.label }} · Stat Bonus <app-ui-icon name="down" /></button>
-          }</div>
-        </details>
-      }
-      <div class="space-y-3">@for (choice of proposal()?.choices ?? []; track choice.id; let position = $index) {
-        @let selected = selectedAnswers(choice);
-        <section [attr.data-choice-id]="choice.id" tabindex="-1" class="rounded-lg border-2 border-outline-variant bg-surface-container p-3 focus-visible:outline-2 focus-visible:outline-primary">
-          <div class="flex flex-wrap justify-between gap-2 text-sm mb-2"><h3 class="font-semibold capitalize">{{ choice.label }}</h3><span class="text-xs" [class.text-primary]="choiceComplete(choice)" [class.text-on-surface-variant]="!choiceComplete(choice)">@if (choiceComplete(choice)) { Finished &middot; }{{ selected.length }} / {{ choice.count }}</span></div>
-          @if (choice.featHint) { <p class="mb-2 text-xs text-on-surface-variant">{{ choice.featHint }}</p> }
-          @if (choice.featHint && choice.count === 1) {
-            <app-searchable-select [label]="choice.label" [options]="featOptions(choice)" [value]="state.answers[choice.id]?.[0] ?? ''" (selected)="selectFeat(choice, $event)" />
-          } @else {
-          @if (choiceSource(choice)) { <p class="mb-2 text-xs text-on-surface-variant">From: {{ choiceSource(choice) }}</p> }
-          @if (choice.searchable !== false && choice.candidates.length > 12) { <input class="editor-input mb-2" [name]="'wizard-choice-search-' + position" [(ngModel)]="choiceSearch[choice.id]" placeholder="Search options…" [attr.aria-label]="'Search ' + choice.label" /> }
-          <div class="flex flex-wrap gap-1 max-h-48 overflow-y-auto">@for (candidate of choices(choice); track candidate.value) {
-            <button type="button" class="spell-filter-chip text-left" [class.spell-filter-active]="selected.includes(candidate.value)" [attr.aria-pressed]="selected.includes(candidate.value)" [disabled]="choice.count > 1 && selected.length >= choice.count && !selected.includes(candidate.value)" (click)="toggleChoice(choice, candidate.value)">{{ candidate.label | capitalizeFirst }}
-              @if (candidate.expertise) { <span role="img" aria-label="Expertise" title="Expertise" class="ml-1 text-tertiary">✪</span> }
-              @if (candidate.badge) { <span class="ml-1 rounded bg-current/10 px-1.5 py-0.5 text-xs font-medium">{{ candidate.badge }}</span> }
-              @if (candidate.takenBy) {
-              <span class="ml-1 inline-block max-w-full break-words rounded bg-current/10 px-1.5 py-0.5 text-[0.6875rem] font-normal"><span class="sr-only">Already proficient via </span>{{ candidate.takenBy }}</span>
-            }</button>
-          } @empty { <p class="text-xs text-on-surface-variant">No matching options. You can finish this selection manually.</p> }</div>
-          }
-        </section>
-      } @empty { @if (!bonuses().length) { <p class="text-sm text-on-surface-variant">No additional selections are needed.</p> } }</div>
-      @if (bonuses().length) {
-        <section class="mt-4 space-y-2" aria-label="Stat Bonuses">
-          <h3 class="font-semibold text-sm">Stat Bonuses</h3>
-          @for (bonus of bonuses(); track bonus.id) {
-            @let expanded = expandedBonuses.get(bonus.id) ?? bonus.pending;
-            <div class="rounded-lg border border-outline-variant bg-surface-container">
-              <button type="button" [attr.data-choice-id]="bonus.id" [attr.aria-expanded]="expanded"
-                class="flex w-full min-h-11 items-center gap-2 p-2.5 text-left text-sm"
-                (click)="expandedBonuses.set(bonus.id, !expanded)">
-                <span class="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                  <span class="font-semibold">{{ bonus.label }}</span>
-                  <span class="block text-xs text-on-surface-variant">{{ bonus.kind }} · <span [class.text-primary]="bonus.pending">{{ bonus.summary }}</span></span>
-                </span>
-                <app-ui-icon [name]="expanded ? 'chevron-down' : 'right'" />
-              </button>
-              @if (expanded) {
-                <div class="border-t border-outline-variant p-2">
-                  <app-ability-bonus-editor [sheet]="proposal()!.sheet" [sourceId]="bonus.id" [showSource]="false"
-                    [inlineConfiguration]="true" (edited)="editBonus(bonus.id)" />
-                </div>
-              }
-            </div>
-          }
-          <ng-container [ngTemplateOutlet]="statTotals" />
-        </section>
-      }
-      @if (needsManualReview) {
-        <div class="rounded border border-outline-variant bg-surface-container p-3 mt-4">
-          <p class="font-semibold text-sm mb-2">Finish manually if needed</p>
-          <p class="text-xs text-on-surface-variant">Unfinished or unsupported options are omitted from the prefill. You can configure them on the character afterward.</p>
-          @for (message of proposal()?.warnings ?? []; track message) { <p class="text-xs text-on-surface-variant mt-1 break-words">{{ friendlyMessage(message) }}</p> }
-          <label class="flex items-start gap-2 text-sm mt-3"><input type="checkbox" name="wizard-leave-manual" [(ngModel)]="leaveManual" />Leave these options for manual editing</label>
         </div>
-      }
+      </details>
+      <details class="mt-3 rounded-lg border border-outline-variant p-3">
+        <summary class="cursor-pointer font-semibold">Advanced Settings
+          <span class="block text-xs font-normal text-on-surface-variant">Prefill Sections · {{ disabledSections() }}</span>
+        </summary>
+        <div class="mt-3 grid gap-2 sm:grid-cols-2">
+          @for (section of sections; track section.key) {
+            @if (section.key !== 'hp') {
+          <label class="flex items-center gap-2 text-sm"><input type="checkbox" [name]="'wizard-scope-' + section.key" [ngModel]="state.options[section.key] !== false" (ngModelChange)="state.options[section.key] = $event; rebuild()" /><span>{{ section.label }}@if (state.options[section.key] === false) {<span class="mt-0.5 block text-[11px] text-on-surface-variant">{{ sectionStatus(section.key) }}</span>}</span></label>
+            }
+          }
+        </div>
+      </details>
+      <div class="mt-3"><ng-container [ngTemplateOutlet]="keptValues" /></div>
+      <p class="text-xs text-on-surface-variant">Replacing a feat also removes its notes, trackers and custom settings.</p>
     } @else {
       <h3 data-wizard-stage tabindex="-1" class="font-semibold mb-1">Review the Prefill</h3>
       <p class="mb-3 text-xs text-on-surface-variant">Current Draft <span aria-hidden="true">→</span> After Apply.</p>

@@ -1,6 +1,7 @@
 import { featureBonusSourceId } from '../models/ability-score-bonuses';
 import { ExportedCharacter } from '../models/character.model';
 import { wizardEditorId } from './editor-identity';
+import { wizardFingerprint } from './wizard-fingerprint';
 import type { PrefillChange, PrefillValue, WizardState } from './wizard-prefill';
 
 /** Work only on a detached proposal. Dropping a whole class also retires its dependent entries. */
@@ -45,6 +46,15 @@ export function removeClassSources(sheet: ExportedCharacter, state: WizardState,
   });
   if (sheet.features) sheet.features = sheet.features.filter(feature => {
     if (!feature.featureSourceName || !names.has(feature.featureSourceName)) return true;
+    const surviving = values.find(value => value.path[0] === 'features' && value.path[1] === feature.editorId);
+    if (surviving) {
+      // Reassigning ownership alone must not count as a manual definition edit.
+      const prior = sheet.creatorWizard?.baseline.find(row => row.path[0] === 'features' && row.path[1] === feature.editorId);
+      const unchanged = prior && wizardFingerprint(feature, true) === (prior.editFingerprint ?? prior.fingerprint);
+      feature.featureSourceName = (surviving.value as typeof feature).featureSourceName;
+      if (unchanged) prior.editFingerprint = wizardFingerprint(feature, true);
+      return true;
+    }
     if (feature.editorId) entries.add(feature.editorId);
     if (sheet.abilityBonuses) {
       const key = featureBonusSourceId(feature);

@@ -1,3 +1,4 @@
+import { WizardLivePreview } from './wizard-live-preview';
 import { creatorReview } from './creator-overview';
 import { createFeatureEntry } from './feature-selection';
 import { applyAbilityBonuses, setAbilityBonusesEnabled } from '../models/ability-score-bonuses';
@@ -347,6 +348,9 @@ describe('Subclass-granted spell prefill', () => {
     f.state.answers[mage.id] = ['arcana'];
     const double = run();
     expect(double.sheet.character!.proficiencies!.skills!['ARCANA']).toBe('EXPERTISE');
+    const origins = double.sheet.creatorWizard!.baseline.find(e => e.path.at(-1) === 'ARCANA')!.origins!;
+    expect(origins.map(o => o.label)).toEqual(['Mage (TEST)', 'Trail Guide']);
+    expect(origins.map(o => o.rank)).toEqual([1, 2]);
     expect(double.choices.find(c => c.id === background.id)!.candidates.find(c => c.value === 'arcana')!.expertise).toBe(true);
     f.state.answers[background.id] = [];
     expect(run(double.sheet).sheet.character!.proficiencies!.skills!['ARCANA']).toBe('PROFICIENT');
@@ -730,6 +734,25 @@ describe('Optional class wizard prefill', () => {
     component.destroy();
   });
 
+  it('recomputes HP from the current draft and leaves the protected value unchanged', async () => {
+    const f = fixture();
+    const cache = new IndexedDbContentCache();
+    await cache.stage({...f.revision,status:'staging'}); await cache.put(f.revision.id,f.records); await cache.activate(f.revision);
+    const choice = previewClassWizard(f.sheet,f.state,f.revision,f.index).choices.find(c => c.label === 'Mage: skill proficiencies')!;
+    f.state.answers[choice.id] = ['arcana'];
+    const sheet = previewClassWizard(f.sheet,f.state,f.revision,f.index).sheet;
+    sheet.character!.maxHp = 88;
+    const preview = TestBed.runInInjectionContext(() => new WizardLivePreview());
+    const first = await preview.hint(sheet, ['character', 'maxHp']);
+    expect(first.text).toContain('28');
+    expect(first.origins?.map(o => o.label)).toEqual(['Mage','Fighter']);
+    sheet.classes![0].level++;
+    preview.invalidate();
+    const next = await preview.hint(sheet, ['character', 'maxHp']);
+    expect(next.text).toContain('34');
+    expect(sheet.character!.maxHp).toBe(88);
+  });
+
   it('seeds current resource settings once on opening and keeps wizard edits through later level previews', async () => {
     const f=fixture();
     f.find('class','Mage').data['classTableGroups']=[{colLabels:['Points'],rows:Array.from({length:20},(_,index)=>[index+1])}];
@@ -801,6 +824,9 @@ describe('Optional class wizard prefill', () => {
       .find((button: unknown) => (button as HTMLButtonElement).textContent?.includes(choice.label)) as HTMLButtonElement;
     open.click(); await component.whenStable();
     expect(wizard.stage).toBe(2);
+    expect(component.nativeElement.textContent).toContain('Required Choices');
+    expect(component.nativeElement.textContent).toContain('Optional Configuration');
+    expect(component.nativeElement.textContent).toContain('Advanced Settings');
     expect(document.activeElement?.getAttribute('data-choice-id')).toBe(choice.id);
     expect(f.sheet).toEqual(before);
     wizard.goToStage(3); component.detectChanges(); await component.whenStable();

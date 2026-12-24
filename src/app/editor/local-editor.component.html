@@ -91,6 +91,7 @@
 
   @if (message()) { <p role="status" class="mb-4 rounded-lg border-2 border-secondary bg-secondary-container text-on-secondary-container p-3">{{ message() }}
     @if (message() === wizardAppliedMessage) {
+      <button type="button" class="secondary-button compact-button" [disabled]="busy() || editingBlocked()" (click)="undoWizard()">Undo</button>
       <button type="button" class="min-h-11 px-2 font-semibold underline" aria-haspopup="dialog" [disabled]="busy()" (click)="overview = 'Review'">Review character</button>
     }
   </p> }

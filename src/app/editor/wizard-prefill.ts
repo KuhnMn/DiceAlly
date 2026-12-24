@@ -1,12 +1,12 @@
 import { clearReplacedFeat } from './wizard-integrity';
 import { comparableWizardValue, wizardFingerprint } from './wizard-fingerprint';
 import { createWizardBaseline, readWizardBookkeeping, wizardStatus } from './wizard-bookkeeping';
-import { ExportedCharacter, FeatureEntryFull, SpellEntryFull } from '../models/character.model';
+import { ExportedCharacter, FeatureEntryFull, SpellEntryFull, WizardOrigin } from '../models/character.model';
 import { emptyBasicCharacter } from './basic-info';
 
 export type WizardState = NonNullable<ExportedCharacter['creatorWizard']>;
 export type WizardClass = WizardState['classes'][number];
-export interface PrefillValue { repeatableFeat?: boolean; path: string[]; value: unknown; scope: string; label: string; origin?: string; combinedResourceId?: string; }
+export interface PrefillValue { origins?: WizardOrigin[]; repeatableFeat?: boolean; path: string[]; value: unknown; scope: string; label: string; origin?: string; combinedResourceId?: string; }
 export type PrefillKeepReason = 'existing' | 'edited' | 'protected' | 'matching' | 'annotations' | 'linked';
 export interface PrefillChange { path: string[]; label: string; action: 'Fill' | 'Update' | 'Remove' | 'Keep'; keepReason?: PrefillKeepReason; }
 
@@ -216,7 +216,7 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
       && (current === 'PROFICIENT' && (manuallyChanged || protectedKeys.has(key))
         || current === 'EXPERTISE' && old?.manualSkill && !manuallyChanged);
     const restoreSkill = old?.manualSkill && entry.value === 'PROFICIENT' && current === 'EXPERTISE';
-    if ((!overrideManualEdits && !manualSkill && (protectedKeys.has(key) || manuallyChanged || matches.length > 0))
+    if ((old?.locked && !released) || (!overrideManualEdits && !manualSkill && (protectedKeys.has(key) || manuallyChanged || matches.length > 0))
       || matches.length > (replacement ? 1 : 0)) {
       if (entry.path[0] === 'features' && matches.length && !current) {
         for (const match of matches) if (match.editorId) reused.add(match.editorId);
@@ -263,7 +263,9 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
       write(sheet, entry.path, proposed);
     }
     baseline[key] = createWizardBaseline({ path: [...entry.path], value: entry.value, scope: entry.scope, label: entry.label });
-    if (manualSkill) baseline[key].manualSkill = true;
+    if (entry.origins?.length) baseline[key].origins = entry.origins;
+    if (old?.locked && !released) baseline[key].locked = true;
+    if (manualSkill || (baseline[key].locked && old?.manualSkill)) baseline[key].manualSkill = true;
   }
   // Combining a reminder explicitly replaces it with the counter's definition and name.
   // A recorded counter or referenced pool remains separate to preserve play state.
@@ -285,7 +287,7 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
     delete releases[key];
     const overrideManualEdits = overrideSections.includes(entry.scope);
     const path = JSON.parse(key) as string[]; const current = readWizardValue(sheet, path);
-    if (entry.manualSkill && current === 'EXPERTISE') {
+    if (!entry.locked && entry.manualSkill && current === 'EXPERTISE') {
       write(sheet, path, 'PROFICIENT');
       changes.push({ path, label: entry.label, action: 'Update' });
       delete baseline[key]; protectedKeys.delete(key);
@@ -312,7 +314,7 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
       ? [...(sheet.features ?? []), ...(sheet.spells ?? [])].some(entry => entry.resourceLinks?.some(link => link.resourceId === path[1]))
       : path[0] === 'sources' && source?.name && (sheet.features?.some(feature => feature.featureSourceName === source.name)
         || sheet.spells?.some(spell => spell.castingSourceName === source.name) || sheet.character?.spellSlots?.[source.name]?.length || sheet.resources?.some(resource => resource.sourceId === path[1]));
-    if (current !== undefined && (hasAnnotations(current) || stillLinked
+    if (current !== undefined && (entry.locked || hasAnnotations(current) || stillLinked
       || !overrideManualEdits && (protectedKeys.has(key) || wizardStatus(entry, current, false) !== 'Matches wizard'))) {
       const keepReason: PrefillKeepReason = hasAnnotations(current) ? 'annotations' : stillLinked ? 'linked'
         : wizardStatus(entry, current, false) !== 'Matches wizard' ? 'edited' : 'protected';

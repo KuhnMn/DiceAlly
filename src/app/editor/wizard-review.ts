@@ -56,7 +56,7 @@ function reviewDifferences(current: unknown, suggested: unknown, kind: string) {
       current: label(before[key], 'Saved Details'), suggested: label(after[key], 'Library Details') }));
 }
 
-function valueLabel(value: unknown): string {
+export function valueLabel(value: unknown): string {
   if (value == null) return 'Not Set';
   if (value === true) return 'Granted';
   if (value === false) return 'Not Granted';

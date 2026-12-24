@@ -1,6 +1,10 @@
 import { wizardFingerprint } from './wizard-fingerprint';
 
+import type { WizardOrigin } from '../models/character.model';
+
 export interface WizardBaselineEntry {
+  origins?: WizardOrigin[];
+  locked?: true;
   path: string[];
   scope: string;
   label: string;
@@ -12,6 +16,7 @@ export interface WizardBaselineEntry {
 
 export function wizardStatus(entry: WizardBaselineEntry, current: unknown, protectedValue: boolean) {
   if (current === undefined) return 'Removed';
+  if (entry.locked) return 'Locked';
   if (protectedValue) return 'Kept existing';
   const definition = ['features', 'spells', 'species'].includes(entry.path[0]);
   return wizardFingerprint(current, definition) === (entry.editFingerprint ?? entry.fingerprint)
@@ -53,7 +58,10 @@ export function readWizardBookkeeping(value: {
         || Array.isArray(entry.fieldFingerprints) || Object.values(entry.fieldFingerprints).some(hash => typeof hash !== 'string' || !/^fnv128:[a-f0-9]{32}$/.test(hash))))) {
       throw new Error('Unsupported wizard history format. Import a RAW character or a current export.');
     }
-    return { path: readPath(entry.path), scope: entry.scope, label: entry.label, fingerprint: entry.fingerprint,
+    const origins = Array.isArray(entry.origins) ? entry.origins.filter(o => o && typeof o.id === 'string'
+      && typeof o.label === 'string' && typeof o.kind === 'string') : [];
+    return { ...(origins.length ? { origins } : {}), ...(entry.locked === true ? { locked: true as const } : {}),
+      path: readPath(entry.path), scope: entry.scope, label: entry.label, fingerprint: entry.fingerprint,
       ...(entry.manualSkill === true && entry.path[0] === 'character' && entry.path[1] === 'proficiencies'
         && entry.path[2] === 'skills' && entry.path.length === 4 ? { manualSkill: true as const } : {}),
       ...(entry.fieldFingerprints ? { fieldFingerprints: { ...entry.fieldFingerprints } } : {}),

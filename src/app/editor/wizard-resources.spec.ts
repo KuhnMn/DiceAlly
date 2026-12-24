@@ -1,7 +1,7 @@
 import { mapContent } from '../content/content-adapter';
 import { emptyBasicCharacter } from './basic-info';
 import { mergeWizardPrefill, WizardState } from './wizard-prefill';
-import { seedResourceImports, wizardResourceColumns, wizardResourceValues } from './wizard-resources';
+import { declaredResourceColumns, seedResourceImports, wizardResourceColumns, wizardResourceValues } from './wizard-resources';
 import { SourceResource } from '../models/source-resources';
 import { portableCharacter } from '../characters/portable-character';
 import { readWizardBookkeeping } from './wizard-bookkeeping';
@@ -30,6 +30,23 @@ function combined(f: ReturnType<typeof fixture>) {
   return wizardResourceValues(f.sheet,f.state,f.columns);
 }
 describe('Explicit resource imports',()=>{
+  it('uses only declared pool relationships and rest rules, preserving manual choices', () => {
+    const f = fixture();
+    f.parent.data['resources'] = [
+      {name:'Dice', type:'dicePool', count:3, number:1, faces:8, recharge:'restShort'},
+      {name:'Points', type:'pointPool', count:5, recharge:'restLong'},
+      {name:'Other', type:'pointPool', count:5, recharge:'dawn'},
+      {name:'Formula', type:'pointPool', count:'level'}
+    ];
+    const columns = declaredResourceColumns(f.parent, 'source');
+    const run = () => wizardResourceValues(f.sheet, f.state, columns).map(v => v.value);
+    expect(run()).toMatchObject([{mode:'both', note:'1d8', recovery:'SHORT_REST'},
+      {mode:'counter', recovery:'LONG_REST'}, {mode:'counter', recovery:'NONE'}]);
+    f.state.resourceImports = {[columns[0].id]: {enabled:true, recovery:'NONE', reminderId:''}};
+    expect(run()[0]).toMatchObject({mode:'counter', recovery:'NONE'});
+    expect(run()).toHaveLength(4);
+  });
+
   it('defaults new wizard resources to their own source placement and retains existing resource overrides',()=>{
     const f=fixture();combined(f);
     const sources=[{editorId:'rogue-source',name:'Rogue',isGeneralFeatureSource:true,isSpellcastingSource:false},

@@ -9,6 +9,8 @@ import type { PrefillValue, WizardState } from './wizard-prefill';
 export interface WizardResourceColumn {
   id: string; sourceId: string; owner: string; table: string; name: string;
   kind: 'counter' | 'note'; value: number | string;
+  recovery?: 'SHORT_REST' | 'LONG_REST';
+  reminderId?: string;
 }
 export type ResourceImportSetting = NonNullable<WizardState['resourceImports']>[string];
 
@@ -51,9 +53,43 @@ export function wizardResourceColumns(parent: ContentRecord, subclass: ContentRe
     }));
 }
 
+/** Schema resourcesArray. A dicePool explicitly declares both pieces of one pool.
+ * Never evaluate formulas or infer a relationship between independent table columns. */
+export function declaredResourceColumns(record: ContentRecord, sourceId: string): WizardResourceColumn[] {
+  const pools = record.data['resources'];
+  if (!Array.isArray(pools)) return [];
+  const columns: WizardResourceColumn[] = [];
+  const integer = (raw: unknown) => {
+    const n = typeof raw === 'string' && /^\d+$/.test(raw) ? Number(raw) : raw;
+    return typeof n === 'number' && Number.isSafeInteger(n) && n > 0 ? n : undefined;
+  };
+  for (const raw of pools) {
+    const pool = object(raw);
+    const name = pool?.['name'];
+    const count = integer(pool?.['count']);
+    if (!pool || typeof name !== 'string' || !name.trim() || !count) continue;
+    if (pool['type'] !== 'pointPool' && pool['type'] !== 'dicePool') continue;
+    const id = wizardEditorId('pool', sourceId, record.key, name);
+    if (columns.some(c => c.id === id)) continue;
+    const counter: WizardResourceColumn = { id, sourceId, owner: record.name, table: record.key,
+      kind: 'counter', name, value: count, recovery: pool['recharge'] === 'restShort' ? 'SHORT_REST'
+        : pool['recharge'] === 'restLong' ? 'LONG_REST' : undefined };
+    columns.push(counter);
+    if (pool['type'] !== 'dicePool') continue;
+    const number = integer(pool['number']), faces = integer(pool['faces']);
+    if (!number || !faces) continue;
+    counter.reminderId = wizardEditorId('pool-die', id);
+    columns.push({ id: counter.reminderId, sourceId, owner: record.name, table: record.key,
+      name: name + ' die', value: number + 'd' + faces, kind: 'note' });
+  }
+  return columns;
+}
+
 export function resourceImportSetting(sheet: ExportedCharacter, state: WizardState, column: WizardResourceColumn): ResourceImportSetting {
   const existing = sheet.resources?.find(resource => resource.id === column.id);
-  return { enabled: true,
+  const attach = column.reminderId && !sheet.resources?.some(r => r.id === column.reminderId)
+    && !state.resourceImports?.[column.reminderId] && (!existing || existing.mode === 'both');
+  return { enabled: true, recovery: column.recovery, ...(attach ? { reminderId: column.reminderId } : {}),
     ...(existing ? { name: existing.name, recovery: existing.recovery,
       ...(typeof column.value === 'number' ? { kind: existing.mode === 'note' ? 'note' as const : 'counter' as const } : {}) } : {}),
     ...state.resourceImports?.[column.id] };
@@ -113,7 +149,7 @@ export function wizardResourceValues(sheet: ExportedCharacter, state: WizardStat
       features: existing?.features ?? previousReminder?.features ?? placement.features,
       spells: existing?.spells ?? previousReminder?.spells ?? placement.spells,
     };
-    return { path: ['resources', resource.id], scope: 'resourceReminders', label: `${column.owner}: ${resource.name}`, value: resource,
+    return { path: ['resources', resource.id], origins: [{ id: column.id, label: column.owner, kind: 'Resource' }], scope: 'resourceReminders', label: `${column.owner}: ${resource.name}`, value: resource,
       combinedResourceId: reminder?.id };
   });
 }

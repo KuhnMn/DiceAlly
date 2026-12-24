@@ -20,7 +20,7 @@ export function effectiveSpecies(sheet: ExportedCharacter, state: WizardState, o
     ? wizardFingerprint(existing, true) !== (baseline.editFingerprint ?? baseline.fingerprint)
     : !!existing;
   const protectedSpecies = saved?.protectedPaths.some(path => path[0] === 'species');
-  if (annotated || (!override && (edited || protectedSpecies))) {
+  if (annotated || (!override && (baseline?.locked || edited || protectedSpecies))) {
     notices.push(annotated
       ? 'Kept ' + existing?.name + ' and its notes or trackers. Change the species in Species & Features to review them first.'
       : 'Kept your species choice. Use the icon beside your species in the Creator to allow a wizard update.');

@@ -889,6 +889,14 @@ export interface WizardHpLevel {
   value?: number;
 }
 
+export interface WizardOrigin {
+  id: string;
+  kind: string;
+  label: string;
+  level?: number;
+  rank?: number;
+}
+
 export interface ExportedCharacter {
   resources?: import('./source-resources').SourceResource[];
   abilityBonuses?: import('./ability-score-bonuses').AbilityBonusState;
@@ -910,7 +918,7 @@ export interface ExportedCharacter {
     hpMode?: Exclude<WizardHpMode, 'custom'>;
     featChoices?: { id: string; label: string; featureId?: string; manual?: boolean; custom?: boolean }[];
     resourceImports?: Record<string, { enabled: boolean; kind?: 'counter' | 'note'; name?: string; reminderId?: string; recovery?: string }>;
-    baseline: { path: string[]; fingerprint: string; editFingerprint?: string; manualSkill?: true; fieldFingerprints?: Record<string, string>; scope: string; label: string }[];
+    baseline: { origins?: WizardOrigin[]; locked?: true; path: string[]; fingerprint: string; editFingerprint?: string; manualSkill?: true; fieldFingerprints?: Record<string, string>; scope: string; label: string }[];
     protectedPaths: string[][];
     /** One-shot consent for specific proposals, keyed by serialized wizard path. */
     releasedValues?: Record<string, string>;

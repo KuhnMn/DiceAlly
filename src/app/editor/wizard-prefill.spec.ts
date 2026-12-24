@@ -6,6 +6,20 @@ const state = (): WizardState => ({ revisionId: 'test', classes: [], answers: {}
 const hp: PrefillValue = { path: ['character', 'maxHp'], value: 20, scope: 'hp', label: 'Maximum HP' };
 
 describe('Wizard manual edit override', () => {
+  it('keeps an explicit lock across updates until a release or deletion', () => {
+    const first = mergeWizardPrefill(emptyBasicCharacter(), state(), [hp]).sheet;
+    first.creatorWizard!.baseline[0].locked = true;
+    const next = mergeWizardPrefill(first, first.creatorWizard!, [{...hp, value: 30}]).sheet;
+    expect(next.character!.maxHp).toBe(20);
+    expect(next.creatorWizard!.baseline[0].locked).toBe(true);
+    toggleWizardRelease(next, hp.path);
+    const released = mergeWizardPrefill(next, next.creatorWizard!, [{...hp, value: 30}]).sheet;
+    expect(released.character!.maxHp).toBe(30);
+    expect(released.creatorWizard!.baseline[0].locked).toBeUndefined();
+    delete first.character!.maxHp;
+    expect(mergeWizardPrefill(first, first.creatorWizard!, [hp]).sheet.creatorWizard!.baseline[0].locked).toBeUndefined();
+  });
+
   it('can undo a first handover without leaving a wizard history on a manual character', () => {
     const sheet = emptyBasicCharacter();
     sheet.character!.maxHp = 15;

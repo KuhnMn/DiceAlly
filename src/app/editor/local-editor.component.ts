@@ -30,6 +30,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ExportedCharacter } from '../models/character.model';
 import { CharacterHelpersService } from '../sheet/character-helpers.service';
+import { WizardLivePreview } from './wizard-live-preview';
 import { canonicalDocument } from '../rules/canonical-document';
 import { CharacterRecord } from '../characters/character-repository';
 import { CharacterLibraryService } from '../characters/character-library.service';
@@ -57,7 +58,7 @@ import { applyAbilityBonuses } from '../models/ability-score-bonuses';
 
 @Component({
   selector: 'app-local-editor',
-  providers: [CreatorSections],
+  providers: [CreatorSections, WizardLivePreview],
   imports: [NgTemplateOutlet, CreatorOverviewComponent, InfoButtonComponent, TutorialProgressComponent, BastionsEditorComponent, SheetSettingsEditorComponent, NotesEditorComponent, ScrollToTopComponent, SwipePagesDirective, CombatEditorComponent, CharacterUpdateNoticeComponent, SharedCharacterBannerComponent, UiIconComponent, ThemePickerComponent, MobileSheetActionsComponent, FormsModule, RouterLink, BasicInfoEditorComponent, AbilityScoresEditorComponent, ProficienciesEditorComponent, OtherProficienciesComponent, FeaturesEditorComponent, SpellsEditorComponent, SourceBookFilterComponent, ClassWizardComponent, SpeciesEditorComponent, ItemsEditorComponent, MonstersEditorComponent],
   templateUrl: './local-editor.component.html',
   styleUrls: ['./editor.css', './creator-register.css'],
@@ -137,9 +138,19 @@ export class LocalEditorComponent implements OnInit {
   // Navigation info is transient, so reloading the editor won't reopen the wizard.
   wizardOpen = this.router.currentNavigation()?.extras.info === 'guided-setup';
   readonly wizardAppliedMessage = 'Wizard prefill applied. Save when ready.';
+  private readonly liveWizard = inject(WizardLivePreview);
+  private undoDraft?: ExportedCharacter;
+  undoWizard() {
+    if (!this.undoDraft || this.busy() || this.editingBlocked()) return;
+    this.sheet = this.undoDraft;
+    this.changed();
+    this.message.set('Wizard changes undone.');
+  }
   applyWizard(sheet: ExportedCharacter) {
     if (this.editingBlocked()) return;
+    const before = structuredClone(this.sheet);
     this.sheet = sheet; this.wizardOpen = false; this.changed();
+    this.undoDraft = before;
     this.message.set(this.wizardAppliedMessage);
   }
   protected savedState = canonicalDocument(this.sheet);
@@ -149,7 +160,8 @@ export class LocalEditorComponent implements OnInit {
     if (this.busy() || page < 0 || page >= this.pages.length) return;
     this.page = page;
     this.view.markForCheck();
-    this.message.set(''); this.error.set('');
+    if (!this.undoDraft) this.message.set('');
+    this.error.set('');
   }
   private normalizeAbilities() {
     this.character.abilityScores ??= {};
@@ -187,7 +199,7 @@ export class LocalEditorComponent implements OnInit {
     });
   }
 
-  changed() { forgetEmptyWizardValues(this.sheet); this.draftRevision.update(n => n + 1); applyAbilityBonuses(this.sheet); this.character.description = characterDescription(this.sheet, true); this.view.markForCheck(); this.message.set(''); this.error.set(''); }
+  changed() { this.undoDraft = undefined; this.liveWizard.invalidate(); forgetEmptyWizardValues(this.sheet); this.draftRevision.update(n => n + 1); applyAbilityBonuses(this.sheet); this.character.description = characterDescription(this.sheet, true); this.view.markForCheck(); this.message.set(''); this.error.set(''); }
   canLeave() { return !this.unsaved || this.dialogs.confirm('You have unsaved changes. Leave without saving?', 'Unsaved Changes', 'Leave Without Saving'); }
   updateSharedAccess(role: AccessRole | null) {
     this.sharedRole.set(role);
@@ -252,6 +264,7 @@ export class LocalEditorComponent implements OnInit {
   }
 
   private resetInputs() {
+    this.undoDraft = undefined; this.liveWizard.invalidate();
     this.draftRevision.update(n => n + 1);
     this.page = 0;
     this.sections.reset();
@@ -300,6 +313,7 @@ export class LocalEditorComponent implements OnInit {
       if (this.tutorial) this.tutorial.save(snapshot);
       else this.version = key ? await this.sharing.save(key, snapshot, this.version) : await this.library.save(snapshot, this.version);
       this.view.markForCheck();
+      this.undoDraft = undefined;
       this.savedState = canonicalDocument(snapshot);
       this.message.set(this.tutorial ? 'Practice progress saved.' : key ? 'Shared character saved.' : 'Character saved on this device.');
     } catch (error) {

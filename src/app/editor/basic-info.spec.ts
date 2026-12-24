@@ -89,6 +89,7 @@ describe('Basic Info editor', () => {
     const fixture = TestBed.createComponent(LocalEditorComponent); await fixture.whenStable();
     const editor = fixture.componentInstance;
     editor.sheet.character!.name = 'Keep This Draft';
+    const beforeWizard = structuredClone(editor.sheet);
     editor.wizardOpen = true; fixture.changeDetectorRef.markForCheck(); await fixture.whenStable();
     const [block] = await fixture.getDeferBlocks(); await block.render(DeferBlockState.Complete);
     const wizard = fixture.debugElement.query(By.directive(ClassWizardComponent)).componentInstance as ClassWizardComponent;
@@ -97,6 +98,12 @@ describe('Basic Info editor', () => {
     expect(editor.sheet).toBe(draft); expect(editor.pages[editor.page]).toBe('Spells');
     expect(editor.wizardOpen).toBe(false); expect(editor.unsaved).toBe(true); expect(editor.version).toBe(0);
     expect(editor.character.name).toBe('Keep This Draft'); expect(editor.character.maxHp).toBe(28);
+    editor.undoWizard();
+    expect(editor.character.maxHp).toBe(beforeWizard.character!.maxHp);
+    expect(editor.character.name).toBe('Keep This Draft');
+    editor.applyWizard(draft);
+    editor.character.maxHp = 31; editor.changed(); editor.undoWizard();
+    expect(editor.character.maxHp).toBe(31);
     fixture.destroy();
   });
 

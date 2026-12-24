@@ -1,7 +1,8 @@
-import { Component, input, output, signal } from '@angular/core';
+import { Component, input, output, signal, inject } from '@angular/core';
 import { ExportedCharacter } from '../models/character.model';
 import { UiIconComponent } from '../ui-icon.component';
 import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
+import { LiveHint, WizardLivePreview } from './wizard-live-preview';
 import { wizardStatus } from './wizard-bookkeeping';
 import { clearProficiency, emptyWizardValue, readWizardValue, toggleWizardRelease, wizardReleased } from './wizard-prefill';
 
@@ -30,7 +31,12 @@ let nextOrigin = 0;
         (overlayOutsideClick)="close()" (detach)="close()">
         <div class="wizard-hint" (mouseenter)="show()" (mouseleave)="leave()"
           (focusin)="show()" (focusout)="leave()" (keydown.escape)="trigger.focus(); close(); $event.stopPropagation()">
-          <strong>{{ info.title }}</strong>
+          <strong>{{ label() }} · {{ info.title }}</strong>
+          @for (source of live().origins ?? entry()?.origins ?? []; track source.id) {
+            <p class="mt-1 text-xs text-on-surface-variant">{{ source.label }} · {{ source.kind }} @if (source.level) { · Level {{ source.level }} } @if (source.rank === 2) { · Expertise }</p>
+          }
+          @if (live().calculation) { <p class="mt-1 text-xs">{{ live().calculation }}</p> }
+          @if (live().text) { <p class="my-1 font-semibold text-primary">{{ live().text }}</p> }
           <p [id]="descriptionId">{{ info.detail }}</p>
           @if (info.action) {
             <div class="mt-2 grid gap-1.5">
@@ -72,7 +78,24 @@ export class WizardOriginComponent {
     { originX: 'center', originY: 'top', overlayX: 'center', overlayY: 'bottom' },
   ];
   private timer?: ReturnType<typeof setTimeout>;
-  show() { clearTimeout(this.timer); this.open.set(true); }
+  private readonly preview = inject(WizardLivePreview, { optional: true });
+  readonly live = signal<LiveHint>({ text: '' });
+  private request = 0;
+  entry() {
+    const key = JSON.stringify(this.path());
+    return this.sheet().creatorWizard?.baseline.find(row => JSON.stringify(row.path) === key);
+  }
+  show() {
+    clearTimeout(this.timer);
+    if (this.open()) return;
+    this.open.set(true);
+    if (!this.preview) return;
+    const request = ++this.request;
+    this.live.set({ text: 'Checking wizard…' });
+    void this.preview.hint(this.sheet(), this.path()).then(hint => {
+      if (request === this.request && this.open()) this.live.set(hint);
+    });
+  }
   close() { clearTimeout(this.timer); this.open.set(false); }
   leave() {
     clearTimeout(this.timer);
@@ -100,6 +123,8 @@ export class WizardOriginComponent {
       return { icon: 'sparkles', title: 'Ready for Wizard', detail: disabled + 'Apply the wizard to use its next suggestion. Further edits stay protected.', action: 'Cancel handover' };
     }
     const managed = entry && wizardStatus(entry, current, kept) === 'Matches wizard';
+    if (entry?.locked) return { icon: 'lock', title: 'Locked', detail: 'Keep this value during wizard updates.', action: 'Allow Wizard Update' };
+    if (managed && path[1] !== 'level') return { icon: 'wand', title: 'Class Wizard', detail: 'Applying the wizard can update this value.', action: 'Keep Current Value' };
     if (path[0] === 'resources') {
       return { icon: managed ? 'wand' : 'edit', title: managed ? 'Class Wizard' : 'Manual resource',
         detail: 'Selecting this resource in the wizard replaces edits but keeps spent uses.' };
@@ -129,7 +154,9 @@ export class WizardOriginComponent {
   }
 
   toggle() {
-    toggleWizardRelease(this.sheet(), this.path());
+    const entry = this.entry();
+    if (this.status().icon === 'wand' && entry) entry.locked = true;
+    else toggleWizardRelease(this.sheet(), this.path());
     this.close();
     this.edited.emit();
   }

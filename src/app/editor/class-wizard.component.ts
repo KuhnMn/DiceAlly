@@ -1,3 +1,4 @@
+import { seedWizardIdentity } from './wizard-seed';
 import { NgTemplateOutlet } from '@angular/common';
 import { spellRecordClasses } from '../content/spell-adapter';
 import { subclassChoices } from '../content/class-compatibility';
@@ -249,25 +250,7 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
   /** Opening the wizard reads the current identity without applying changes to the draft. */
   private seedFromSheet() {
     const sheet = this.sheet();
-    if (sheet.classes !== undefined) {
-      const saved = [...this.state.classes];
-      this.state.classes = sheet.classes.filter(row => !row.custom && row.classKey).map(row => {
-        const position = saved.findIndex(selection => selection.classKey === row.classKey);
-        const previous = position >= 0 ? saved.splice(position, 1)[0] : undefined;
-        const record = this.records.get(row.classKey!);
-        return {
-          ...(previous ?? {
-            selectionId: crypto.randomUUID(),
-            spellList: record && this.spellLists.includes(record.name) ? record.name : '',
-            useSpellbook: normalize(record?.name ?? '') === 'wizard',
-          }),
-          classKey: row.classKey!, subclassKey: row.subclassKey, level: row.level,
-        };
-      });
-    }
-    this.state.speciesKey = sheet.species?.contentReference?.key;
-    this.state.backgroundKey = sheet.background?.contentReference?.key;
-    this.state.customBackgroundName = sheet.background && !this.state.backgroundKey ? sheet.background.name : undefined;
+    seedWizardIdentity(sheet, this.state, this.records, () => this.spellLists);
   }
   label(key: string) {
     const record = this.records.get(key);
@@ -374,6 +357,16 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
       this.proposal.set(proposal); this.error.set('');
     }
     catch (error) { this.proposal.set(null); this.error.set(error instanceof Error ? error.message : String(error)); }
+  }
+  disabledSections() {
+    const off = this.sections.filter(section => this.state.options[section.key] === false);
+    return off.length ? 'Off · ' + off.map(section => section.label).join(', ') : 'All enabled';
+  }
+  choiceSummary(choice: WizardChoice) {
+    return this.selectedAnswers(choice).map(value => {
+      const item = choice.candidates.find(c => c.value === value);
+      return (item?.label ?? value) + (item?.expertise ? ' ✪ Expertise' : '');
+    }).join(', ');
   }
   choiceComplete(choice: WizardChoice) {
     return isCompleteSelection(this.state.answers[choice.id] ?? [], choice.count, choice.candidates.map(candidate => candidate.value));
