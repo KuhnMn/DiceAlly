@@ -1,3 +1,4 @@
+import { wizardFingerprint } from './wizard-fingerprint';
 import { rows as foundryRows } from '../content/foundry';
 import { foundryUses, FormulaContext, quantity } from './foundry-values';
 import { foundryCost, combatHint } from './foundry-links';
@@ -752,9 +753,25 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
     if (grant.path[0] !== 'features') continue;
     const key = (grant.value as FeatureEntryFull).contentReference?.key;
     const record = key && records.get(key);
-    if (record && (record.data['consumes'] || foundryCost(record))) consumers.push({ featureId: grant.path[1], record, columns:resourceColumns });
+    if (record && (record.data['consumes'] || foundryCost(record,resourceColumns.some(c => c.featureKey === record.key)))) consumers.push({ featureId: grant.path[1], record, columns:resourceColumns });
   }
   const resourceSuggestions = featuresEnabled ? suggestResourceLinks(proposal.sheet, consumers, acceptedLinks) : [];
+  // A later feature can turn an earlier local tracker into a shared resource.
+  // Move only the unchanged generated tracker after its replacement link exists.
+  for (const {featureId,record} of consumers) {
+    if (foundryCost(record,true)?.key !== record.key) continue;
+    const feature = proposal.sheet.features?.find(f => f.editorId === featureId);
+    if (feature?.uses?.length !== 1 || feature.resourceLinks?.length !== 1) continue;
+    const prior = sheet.creatorWizard?.baseline.find(b => b.path[0] === 'features' && b.path[1] === featureId);
+    if (prior?.locked || prior?.fieldFingerprints?.['uses'] !== wizardFingerprint(feature.uses)) continue;
+    const id = feature.resourceLinks[0].resourceId;
+    if (!resourceColumns.some(c => c.featureKey === record.key && c.id === id)) continue;
+    const pool = proposal.sheet.resources?.find(r => r.id === id);
+    if (!pool || pool.mode === 'note') continue;
+    if (!sheet.resources?.some(r => r.id === id)) pool.used = feature.uses[0].used;
+    else if (feature.uses[0].used) continue;
+    feature.uses = [];
+  }
   applyWizardBonusEdits(proposal.sheet, bonusEdits);
   applyAbilityBonuses(proposal.sheet);
   return { ...proposal, movementOptions, notices: [...new Set([...notices, ...proposal.matches])], castingDetails, resourceColumns, resourceSuggestions, values, hpContributions, hpErrors, errors: [...new Set(errors)], warnings: [...new Set(warnings)], choices: uniqueChoices, unresolved,

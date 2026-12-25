@@ -201,7 +201,7 @@ export function suggestResourceLinks(draft: ExportedCharacter, consumers: Wizard
   mappings: ReadonlyMap<string, readonly string[]>): ResourceSuggestion[] {
   const suggestions: ResourceSuggestion[] = [];
   for (const { featureId, record, columns } of consumers) {
-    const extra = foundryCost(record);
+    const extra = foundryCost(record,columns?.some(c => c.featureKey === record.key));
     const raw = object(record.data['consumes']) ?? object(extra);
     if (!raw || typeof raw['name'] !== 'string' || !raw['name'].trim()) continue;
     const entry = draft.features?.find(item => item.editorId === featureId);

@@ -4,14 +4,19 @@ import { rows } from '../content/foundry';
 import { BONUS_ABILITIES } from '../models/ability-score-bonuses';
 import { FormulaContext, quantity } from './foundry-values';
 
-export function foundryCost(record: ContentRecord) {
+export function foundryCost(record: ContentRecord, sharedPool = false) {
   const targets = rows(record.foundry?.['activities']).flatMap(activity =>
-    rows(object(activity['consumption'])?.['targets']).filter(t => t['type'] === 'itemUses' && t['target']));
+    rows(object(activity['consumption'])?.['targets']).filter(t => t['type'] === 'itemUses' && (t['target'] || sharedPool)));
   const unique = new Map(targets.map(t => [JSON.stringify(t),t]));
   if (unique.size !== 1) return;
   const target = object(targets[0]['target']);
   const amount = quantity(targets[0]['value']);
-  if (!target || !amount) return;
+  if (!amount) return;
+  // Foundry omits the target when spending the owning feature's own uses.
+  // Local trackers stay local unless the wizard has already created a shared pool.
+  if (sharedPool && targets[0]['target'] === undefined && !record.data['consumes'])
+    return {name:record.name, key:record.key, amount};
+  if (!target) return;
   const name = string(object(target['consumes'])?.['name']);
   const kind = target['prop'];
   if (name) return {name,amount};

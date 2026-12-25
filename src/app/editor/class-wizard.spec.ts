@@ -1816,6 +1816,38 @@ describe('Wizard feat choices', () => {
 });
 
 describe('Foundry supplements', () => {
+  it('shares one Second Wind pool between the owning activity and Tactical Mind', () => {
+    const f = fixture();
+    const fighter = f.find('class','Fighter');
+    fighter.data['classFeatures'] = ['Second Wind|Fighter|TEST|1','Tactical Mind|Fighter|TEST|2'];
+    for (const [i,name] of ['Second Wind','Tactical Mind'].entries()) {
+      const row = mapContent({classFeature:[{name,source:'TEST',className:'Fighter',classSource:'TEST',level:i+1}]},'test.json').records[0];
+      row.foundry = {name,system:i ? {} : {'uses.max':2},activities:[{consumption:{targets:[
+        {type:'itemUses',value:'1',...(i ? {target:{prop:'classFeature',uid:'Second Wind|Fighter|TEST|1'}} : {})}
+      ]}}]};
+      f.index.set(row.key,row);
+    }
+    const run = (sheet=f.sheet) => previewClassWizard(sheet,f.state,f.revision,f.index);
+    const levelOne = run();
+    expect(levelOne.resourceSuggestions).toHaveLength(0);
+    levelOne.sheet.features!.find(x=>x.name==='Second Wind')!.uses![0].used=1;
+    f.state.classes[1].level=2;
+    const first = run(levelOne.sheet).sheet;
+    expect(first.resources?.[0].used).toBe(1);
+    expect(first.resources).toHaveLength(1);
+    const pool = first.resources![0];
+    for (const name of ['Second Wind','Tactical Mind']) {
+      const feature = first.features!.find(x=>x.name===name)!;
+      expect(feature.resourceLinks).toEqual([{resourceId:pool.id,amount:1}]);
+      expect(feature.uses).toEqual([]);
+    }
+    pool.used=1;
+    first.features!.find(x=>x.name==='Second Wind')!.resourceLinks=[];
+    const next = run(first).sheet;
+    expect(next.resources).toMatchObject([{id:pool.id,used:1}]);
+    expect(next.features!.find(x=>x.name==='Second Wind')!.resourceLinks).toEqual([{resourceId:pool.id,amount:1}]);
+  });
+
   it('updates untouched level-based limits, retains manual trackers and reuses table resources', () => {
     const f = fixture();
     f.find('class','Mage').data['classTableGroups'] = [{colLabels:['Gift'],rows:Array.from({length:20},()=>[2])}];
