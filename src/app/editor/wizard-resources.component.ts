@@ -50,7 +50,7 @@ import { RESOURCE_MODE_LABELS } from '../models/source-resource-labels';
                 <label><span class="field-label">{{ kind(column) === 'counter' ? 'Resource Name' : 'Reminder Name' }}</span><input class="editor-input" [ngModel]="name(column)"
                   (ngModelChange)="update(column, {name:$event})" [ngModelOptions]="{standalone:true}" /></label>
                 @if (kind(column) === 'counter') {
-                  <label><span class="field-label">Resource Recovery</span><select class="editor-input" [ngModel]="config.recovery ?? 'NONE'"
+                  <label><span class="field-label">Resource Recovery</span><select class="editor-input" [ngModel]="config.recovery ?? 'LONG_REST'"
                     (ngModelChange)="update(column, {recovery:$event})" [ngModelOptions]="{standalone:true}" [attr.aria-label]="'Recovery for ' + column.name">
                     @for (option of recoveries; track option.value) { <option [value]="option.value">{{ option.label }}</option> }
                   </select></label>

@@ -103,11 +103,21 @@ export function foundryUses(data?: JsonObject, context?: FormulaContext): Featur
     const nested = object(system?.['uses']);
     const add = (max: unknown, rest: unknown, tag: string) => {
       const total = limit(max, context);
-      const freeUsesRegainCondition = rest === undefined ? 'MANUAL' : recovery(rest);
+      const freeUsesRegainCondition = rest == null || (Array.isArray(rest) && !rest.length) ? 'LONG_REST' : recovery(rest);
       if (total && freeUsesRegainCondition && !uses.some(u => u.tag === tag))
         uses.push({tag,total,used:0,freeUsesRegainCondition});
     };
-    add(system?.['uses.max'] ?? nested?.['max'], system?.['uses.recovery'] ?? nested?.['recovery'], string(row['name']));
+    const max = system?.['uses.max'] ?? nested?.['max'];
+    const rest = system?.['uses.recovery'] ?? nested?.['recovery'];
+    // A paid restore returns a charge to this feature, not to the named external pool.
+    const paidRestore = max == null && rows(row['activities']).some(action => {
+      const targets = rows(object(action['consumption'])?.['targets']);
+      return targets.some(t => t['type'] === 'itemUses' && !t['target'] && Number(t['value']) === -1)
+        && targets.some(t => t['type'] === 'itemUses' && object(t['target']) && quantity(t['value']));
+    });
+    if (paidRestore && !rows(row['activities']).some(action => object(action['uses'])?.['max'] != null))
+      add(1, rest, 'Free Use');
+    else add(max, rest, string(row['name']));
     for (const action of rows(row['activities'])) {
       const pool = object(action['uses']);
       if (pool && (pool['recovery'] || rows(object(action['consumption'])?.['targets']).some(t => t['type'] === 'activityUses'))) {

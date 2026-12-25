@@ -66,7 +66,7 @@ describe('Explicit resource imports',()=>{
     const count=f.columns.find(column=>column.name==='Number')!;
     f.state.resourceImports=f.only({[count.id]:{enabled:true}});
     expect(wizardResourceValues(f.sheet,f.state,f.columns).map(entry=>entry.value)).toEqual([
-      expect.objectContaining({mode:'counter',total:{ kind: 'fixed', value: 4 },note:'',recovery:'NONE'}),
+      expect.objectContaining({mode:'counter',total:{ kind: 'fixed', value: 4 },note:'',recovery:'LONG_REST'}),
     ]);
   });
   it('imports numeric spell counts as display text and updates them with the class level',()=>{

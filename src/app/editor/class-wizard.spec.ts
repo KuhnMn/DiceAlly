@@ -278,8 +278,8 @@ describe('Subclass-granted spell prefill', () => {
     record.data['classTableGroups']=[{colLabels:['Psi Dice','Uses'],rows:Array.from({length:20},()=>[{type:'dice',toRoll:[{number:2,faces:6}]},3])}];
     const first=previewClassWizard(f.sheet,f.state,f.revision,f.index).sheet;
     expect(first.resources!.filter(resource=>resource.name==='Psi Dice')[0].note).toBe('2d6');
-    expect(first.resources!.find(resource=>resource.name==='Uses')).toMatchObject({mode:'counter',total:{ kind: 'fixed', value: 3 },note:'',recovery:'NONE'});
-    expect(first.resources!.every(resource=>!resource.casting&&resource.recovery==='NONE')).toBe(true);
+    expect(first.resources!.find(resource=>resource.name==='Uses')).toMatchObject({mode:'counter',total:{ kind: 'fixed', value: 3 },note:'',recovery:'LONG_REST'});
+    expect(first.resources!.every(resource=>!resource.casting&&resource.recovery===(resource.mode==='note'?'NONE':'LONG_REST'))).toBe(true);
     expect(first.resources!.every(resource=>resource.features && resource.spells)).toBe(true);
     const resource=first.resources![0];resource.note='Personal note';
     const repeated=previewClassWizard(first,first.creatorWizard!,f.revision,f.index).sheet;
@@ -307,7 +307,7 @@ describe('Subclass-granted spell prefill', () => {
       const sourceId = result.character!.featureSources!.find(source => source.name === 'Soulknife (XPHB)')!.editorId;
       expect(result.resources).toEqual([
         expect.objectContaining({ name: 'Soulknife Energy Die Size', note: die, sourceId, mode: 'note', total: { kind: 'fixed', value: 0 }, used: 0, recovery: 'NONE' }),
-        expect.objectContaining({ name: 'Soulknife Energy Die Number', note: '', sourceId, mode: 'counter', total: { kind: 'fixed', value: Number(count) }, used: 0, recovery: 'NONE' }),
+        expect.objectContaining({ name: 'Soulknife Energy Die Number', note: '', sourceId, mode: 'counter', total: { kind: 'fixed', value: Number(count) }, used: 0, recovery: 'LONG_REST' }),
       ]);
     }
   });
@@ -1816,6 +1816,30 @@ describe('Wizard feat choices', () => {
 });
 
 describe('Foundry supplements', () => {
+  it('links a paid restore by internal name and keeps one free use through repeated previews', () => {
+    const f = fixture();
+    f.find('class','Mage').data['classTableGroups'] = [{colLabels:['Psionic Energy Die Number'],rows:[[2],[2],[4]]}];
+    f.find('classFeature','Gift').data['resources'] = [{name:'Psionic Energy Die',type:'pointPool',count:4}];
+    const feature = f.find('classFeature','Greater Gift');
+    feature.data['consumes'] = {name:'Psionic Energy Die'};
+    feature.foundry = {activities:[{consumption:{targets:[{type:'itemUses',value:'1'}]}},
+      {consumption:{targets:[{type:'itemUses',value:'1',target:{consumes:{name:'Psionic Energy Die'}}},
+        {type:'itemUses',value:'-1'}]}}]};
+    const run = (sheet=f.sheet) => previewClassWizard(sheet,f.state,f.revision,f.index).sheet;
+    const first = run();
+    expect(first.resources).toHaveLength(1);
+    const pool = first.resources![0];
+    const gift = first.features!.find(x=>x.name==='Greater Gift')!;
+    expect(gift.resourceLinks).toEqual([{resourceId:pool.id,amount:1}]);
+    expect(gift.uses).toMatchObject([{total:{kind:'fixed',value:1},freeUsesRegainCondition:'LONG_REST'}]);
+    pool.name='Custom';
+    gift.resourceLinks=[];
+    gift.uses![0].used=1;
+    const next = run(first).features!.find(x=>x.name==='Greater Gift')!;
+    expect(next.resourceLinks).toEqual([{resourceId:pool.id,amount:1}]);
+    expect(next.uses).toMatchObject([{used:1}]);
+  });
+
   it('shares one Second Wind pool between the owning activity and Tactical Mind', () => {
     const f = fixture();
     const fighter = f.find('class','Fighter');

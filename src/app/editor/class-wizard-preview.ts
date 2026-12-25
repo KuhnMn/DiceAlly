@@ -680,7 +680,7 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
       mergeDeclared(resourceColumns,[{id:wizardEditorId('pool',owner.editorId,record.key,record.name),
         sourceId:owner.editorId,owner:owner.name ?? record.name,table:record.name,featureKey:record.key,
         name:record.name,kind:'counter',value:resolveUsesTotal(use.total,character),total:use.total,
-        recovery:use.freeUsesRegainCondition === 'MANUAL' ? undefined : use.freeUsesRegainCondition as WizardResourceColumn['recovery']}]);
+        recovery:use.freeUsesRegainCondition as WizardResourceColumn['recovery']}]);
     } else if (uses.length && !feature.uses?.length) feature.uses = uses;
   }
   const removals: ReturnType<typeof removeClassSources> = [];

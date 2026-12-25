@@ -12,9 +12,10 @@ import type { PrefillValue, WizardState } from './wizard-prefill';
 export interface WizardResourceColumn {
   id: string; sourceId: string; owner: string; table: string; name: string;
   kind: 'counter' | 'note'; value: number | string;
-  recovery?: 'SHORT_REST' | 'LONG_REST' | 'SHORT_REST_ONE';
+  recovery?: 'SHORT_REST' | 'LONG_REST' | 'SHORT_REST_ONE' | 'NONE';
   reminderId?: string;
   featureKey?: string;
+  internalName?: string;
   total?: SourceResource['total'];
 }
 export type ResourceImportSetting = NonNullable<WizardState['resourceImports']>[string];
@@ -75,7 +76,7 @@ export function declaredResourceColumns(record: ContentRecord, sourceId: string,
     if (columns.some(c => c.id === id)) continue;
     const counter: WizardResourceColumn = { id, sourceId, owner: record.name, table: record.publication,
       kind: 'counter', name, value: count, featureKey: record.key, total:limit(pool['count'],context), recovery: pool['recharge'] === 'restShort' ? 'SHORT_REST'
-        : pool['recharge'] === 'restLong' ? 'LONG_REST' : undefined };
+        : pool['recharge'] === 'restLong' ? 'LONG_REST' : pool['recharge'] == null ? undefined : 'NONE' };
     columns.push(counter);
     if (pool['type'] !== 'dicePool') continue;
     const number = integer(pool['number']), faces = integer(pool['faces']);
@@ -147,7 +148,7 @@ export function wizardResourceValues(sheet: ExportedCharacter, state: WizardStat
       mode: kind === 'counter' ? reminder ? 'both' : 'counter' : 'note',
       note: String(reminder?.value ?? (kind === 'note' ? column.value : '')),
       total: kind === 'counter' && column.total ? column.total : { kind: 'fixed', value: kind === 'counter' ? Number(column.value) : 0 }, used: 0,
-      recovery: setting.recovery ?? 'NONE',
+      recovery: setting.recovery ?? (kind === 'counter' ? 'LONG_REST' : 'NONE'),
       features: existing?.features ?? previousReminder?.features ?? placement.features,
       spells: existing?.spells ?? previousReminder?.spells ?? placement.spells,
     };
@@ -166,6 +167,7 @@ export function mergeDeclared(columns: WizardResourceColumn[], declared: WizardR
       matchesResourceName(n,c.name) || c.name === n + ' Number' || c.name === n.replace(/Die$/, 'Dice')));
     if (counters.length > 1) continue;
     const counter = counters[0] ?? pool;
+    counter.internalName = pool.name;
     if (!counters.length) columns.push(pool);
     else Object.assign(counter,{featureKey:pool.featureKey,recovery:pool.recovery,total:pool.total,value:pool.value});
     const die = declared.find(c => c.id === pool.reminderId);
@@ -209,7 +211,9 @@ export function suggestResourceLinks(draft: ExportedCharacter, consumers: Wizard
     const name = raw['name'].trim();
     const counters = (draft.resources ?? []).filter(pool => pool.mode !== 'note');
     const direct = extra?.key ? columns?.filter(c => c.featureKey === extra.key) : undefined;
-    const named = counters.filter(pool => matchesResourceName(pool.name, name) ||
+    const internal = counters.filter(pool => columns?.some(c => c.id === pool.id && c.internalName
+      && matchesResourceName(c.internalName,name)));
+    const named = internal.length ? internal : counters.filter(pool => matchesResourceName(pool.name, name) ||
       columns?.some(c => c.id === pool.id && matchesResourceName(c.name,name)));
     const local = named.filter(pool => draft.character?.featureSources?.some(s =>
       s.editorId === pool.sourceId && s.name === entry.featureSourceName));
