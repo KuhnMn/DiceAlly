@@ -1,4 +1,4 @@
-DiceAlly 2.38.0 — Third-party notices
+DiceAlly 2.39.0 — Third-party notices
 
 ------------------------------------------------------------------------
 
