@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, effect, signal, untracked } from '@angular/core';
 import type { ContentRecord } from '../content/content.model';
 import { isReprinted, isReskinned } from '../content/content-visibility';
 import { individualSourceBooks, matchesSourceBooks } from '../content/source-book-selection';
@@ -19,6 +19,18 @@ export class SourceBookFilterService {
   });
   readonly hideReprinted = signal(this.readVisibility(REPRINT_STORAGE_KEY));
   readonly hideReskinned = signal(this.readVisibility(RESKIN_STORAGE_KEY));
+
+  /** Register in the component constructor so Angular disposes the effect with the editor. */
+  watchFilters(refresh: () => void, options: { skipInitial?: boolean } = {}) {
+    let skip = options.skipInitial;
+    return effect(() => {
+      this.selected();
+      this.hideReprinted();
+      this.hideReskinned();
+      if (skip) { skip = false; return; }
+      untracked(refresh);
+    });
+  }
 
   isVisible(record: ContentRecord, hideReprinted = this.hideReprinted(), hideReskinned = this.hideReskinned()) {
     return (!hideReprinted || !isReprinted(record)) && (!hideReskinned || !isReskinned(record));

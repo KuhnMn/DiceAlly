@@ -236,7 +236,7 @@ export class LocalEditorComponent implements OnInit {
     finally { this.reloading.set(false); }
   }
   @HostListener('window:beforeunload', ['$event']) beforeUnload(event: BeforeUnloadEvent) {
-    if (this.unsaved) { event.preventDefault(); event.returnValue = ''; }
+    if (this.unsaved) event.preventDefault();
   }
 
   newCharacter() {

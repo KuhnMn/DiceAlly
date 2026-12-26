@@ -734,6 +734,12 @@ describe('Optional class wizard prefill', () => {
     wizard.sourceBooks.setSelection(['TEST']);
     expect(wizard.spellLists).toEqual(['Mage']);
     expect(reads).toBe(initialReads);
+    wizard.records.delete(spell.key);
+    expect(wizard.spellLists).toEqual([]);
+    wizard.records.set(spell.key, spell);
+    expect(wizard.spellLists).toEqual(['Mage']);
+    wizard.records.clear();
+    expect(wizard.spellLists).toEqual([]);
     component.destroy();
   });
 

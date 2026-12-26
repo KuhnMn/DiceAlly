@@ -1,3 +1,4 @@
+import { recordsOfKind } from './wizard-catalog';
 import { characterOption } from '../content/character-option-adapter';
 import { ContentRecord, normalize, object } from '../content/content.model';
 import { ExportedCharacter } from '../models/character.model';
@@ -72,7 +73,7 @@ export function wizardFeatPicks(slots: FeatSlot[], sheet: ExportedCharacter, sta
   if (!slots.length) return { choices, picks, history };
   const managed = new Set(sheet.creatorWizard?.baseline.filter(b => b.path[0] === 'features').map(b => b.path[1]));
   const manual = sheet.features?.filter(f => featureTypeOf(f) === 'FEAT' && f.editorId && !managed.has(f.editorId)) ?? [];
-  const catalog = [...records.values()].filter(r => r.kind === 'feat' && visible(r)).sort((a,b) => a.name.localeCompare(b.name));
+  const catalog = recordsOfKind(records, 'feat').filter(r => visible(r)).sort((a,b) => a.name.localeCompare(b.name));
   const categories = new Map(catalog.map(record => [record.key, characterOption(record).category]));
   const claimed = new Map<string, string>();
   for (const slot of slots) {

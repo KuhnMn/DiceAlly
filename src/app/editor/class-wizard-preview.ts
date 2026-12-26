@@ -1,3 +1,4 @@
+import { recordsOfKind } from './wizard-catalog';
 import { childSlots, childStatus } from './wizard-ownership';
 import { rows as foundryRows } from '../content/foundry';
 import { foundryUses, FormulaContext, quantity } from './foundry-values';
@@ -252,8 +253,8 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
     const automatic = maxSpellLevel > 0 ? wizardSpellLists(parent, subclass, selection.level, records) : [];
     const list = normalize(selection.spellList ?? '');
     if (!list && !automatic.length) continue;
-    for (const record of records.values()) {
-      if (record.kind !== 'spell' || !matchesSourceBooks(record.publication, sourceBooks)) continue;
+    for (const record of recordsOfKind(records, 'spell')) {
+      if (!matchesSourceBooks(record.publication, sourceBooks)) continue;
       const spell = spellDefinition(record);
       if (spell.level > maxSpellLevel) continue;
       if (!catalogVisible(record) && !sheet.spells?.some(spell => spell.castingSourceName === castingSource
@@ -318,8 +319,7 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
   if (state.options['features'] !== false) warnings.push(...optional.diagnostics);
   for (const slot of optional.slots) {
     const owner = records.get(slot.ownerKey)!;
-    const candidates = [...records.values()].filter(record => record.kind === 'optionalfeature'
-      && characterOption(record).featureTypes.some(type => slot.featureTypes.includes(type))
+    const candidates = recordsOfKind(records, 'optionalfeature').filter(record => characterOption(record).featureTypes.some(type => slot.featureTypes.includes(type))
       && matchesSourceBooks(record.publication, sourceBooks)
       && (catalogVisible(record) || slot.selectedKeys.includes(record.key)));
     choices.push({ scope: 'features', ownerKey: owner.key, id: slot.id, label: `${owner.name}: optional features`, count: slot.count,
@@ -493,7 +493,7 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
         const answer = state.answers[slot.id]?.[0];
         let child: ContentRecord | undefined;
         if (slot.types) {
-          const candidates = [...records.values()].filter(r => r.kind === 'optionalfeature' && !optionalKeys.has(r.key)
+          const candidates = recordsOfKind(records, 'optionalfeature').filter(r => !optionalKeys.has(r.key)
             && characterOption(r).featureTypes.some(type => slot.types!.includes(type))
             && (visibleFeat(r) || answer === r.key));
           choices.push({ id: slot.id, label: slot.label, scope: 'features', count: 1, searchable: true,

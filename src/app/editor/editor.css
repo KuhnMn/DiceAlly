@@ -2,6 +2,8 @@
   display: block;
 }
 .editor-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
   border: 2px solid var(--md-sys-color-outline-variant);
   border-radius: .5rem;
   background: var(--md-sys-color-surface-container-low);
@@ -42,24 +44,25 @@
   outline: 2px solid var(--md-sys-color-primary);
   outline-offset: 3px;
 }
+.secondary-button, .action-button, .stepper-button {
+  border: 0;
+  border-radius: .5rem;
+  transition: background-color .15s, color .15s;
+}
 .secondary-button, .action-button {
   min-height: 2.25rem;
   padding: .5rem 1rem;
-  border-radius: .5rem;
   font-size: .875rem;
   font-weight: 500;
-  transition: background-color .15s, color .15s;
 }
 .secondary-button {
-  border: 0;
   background: var(--md-sys-color-surface-container-high);
   color: var(--md-sys-color-on-surface);
 }
 .secondary-button:hover {
   background: var(--md-sys-color-surface-container-highest);
 }
-.action-button {
-  border: 0;
+.action-button, .stepper-button {
   background: var(--md-sys-color-secondary-container);
   color: var(--md-sys-color-on-secondary-container);
 }
@@ -74,40 +77,25 @@
   background: color-mix(in srgb, var(--md-sys-color-tertiary) 90%, var(--md-sys-color-on-tertiary));
   color: var(--md-sys-color-on-tertiary);
 }
-.action-button:hover {
+.action-button:hover, .stepper-button:hover {
   background: var(--md-sys-color-secondary);
   color: var(--md-sys-color-on-secondary);
 }
 .stepper-button {
   width: 2.5rem;
   height: 2.5rem;
-  border: 0;
-  border-radius: .5rem;
-  background: var(--md-sys-color-secondary-container);
-  color: var(--md-sys-color-on-secondary-container);
   font-size: 1.125rem;
   flex-shrink: 0;
-  transition: background-color .15s, color .15s;
-}
-.stepper-button:hover {
-  background: var(--md-sys-color-secondary);
-  color: var(--md-sys-color-on-secondary);
 }
 button {
   cursor: pointer;
 }
 button:disabled { opacity: .5; cursor: default; }
 input[type=checkbox] {
+  flex-shrink: 0;
   width: 1.2rem;
   height: 1.2rem;
   accent-color: var(--md-sys-color-primary);
-}
-.editor-card {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-input[type=checkbox] {
-  flex-shrink: 0;
 }
 .automatic-calculation-control {
   display: flex;

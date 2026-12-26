@@ -16,8 +16,8 @@ import { ListControlsComponent } from '../list-controls.component';
 import { DescriptionDialogComponent } from './description-dialog.component';
 import { CombatBookmarkComponent } from './combat-bookmark.component';
 import { UiIconComponent } from '../ui-icon.component';
-import { newEditorId } from './editor-identity';
-import { ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { newEditorId, targetSourceName } from './editor-identity';
+import { ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, inject, input, output, signal } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -113,12 +113,7 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
   openCatalog() { this.catalogAdded = 0; this.catalogOpen = true; }
 
   constructor() {
-    let initial = true;
-    effect(() => {
-      this.sourceBooks.selected(); this.sourceBooks.hideReprinted(); this.sourceBooks.hideReskinned();
-      if (initial) { initial = false; return; }
-      untracked(() => { void this.refreshContent(); });
-    });
+    this.sourceBooks.watchFilters(() => { void this.refreshContent(); }, { skipInitial: true });
   }
 
   get sources() { return (this.sheet().character?.featureSources ?? []).filter(source => source.isSpellcastingSource && source.name?.trim()); }
@@ -127,7 +122,7 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
       .filter(name => !this.sources.some(source => source.name === name));
   }
   get targetSource() {
-    return this.selectedSource === undefined ? this.sources[0]?.name : this.sources.find(source => source.name === this.selectedSource)?.name;
+    return targetSourceName(this.sources, this.selectedSource);
   }
   get spells() { return this.sheet().spells ?? []; }
   private counts?: ReturnType<typeof spellSourceCounts>;

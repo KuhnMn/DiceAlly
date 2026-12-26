@@ -21,8 +21,8 @@ import { EditorListHeaderComponent } from './editor-list-header.component';
 import { DescriptionDialogComponent } from './description-dialog.component';
 import { CombatBookmarkComponent } from './combat-bookmark.component';
 import { UiIconComponent } from '../ui-icon.component';
-import { newEditorId } from './editor-identity';
-import { ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { newEditorId, targetSourceName } from './editor-identity';
+import { ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { IndexedDbContentCache } from '../content/content-cache';
@@ -100,17 +100,12 @@ export class FeaturesEditorComponent implements OnInit, OnDestroy, DoCheck {
   pendingRemoval?: FeatureEntryFull;
 
   constructor() {
-    let initial = true;
-    effect(() => {
-      this.sourceBooks.selected(); this.sourceBooks.hideReprinted(); this.sourceBooks.hideReskinned();
-      if (initial) { initial = false; return; }
-      untracked(() => { void this.refreshContent(); });
-    });
+    this.sourceBooks.watchFilters(() => { void this.refreshContent(); }, { skipInitial: true });
   }
 
   get sources() { return (this.sheet().character?.featureSources ?? []).filter(source => source.isGeneralFeatureSource && source.name?.trim()); }
   get targetSource() {
-    return this.selectedSource === undefined ? this.sources[0]?.name : this.sources.find(source => source.name === this.selectedSource)?.name;
+    return targetSourceName(this.sources, this.selectedSource);
   }
   get unassignedFeatures() { return (this.sheet().features ?? []).some(feature => !feature.featureSourceName); }
   get selected() {

@@ -333,7 +333,7 @@ describe('Feature editor', () => {
     expect(fighter.total).toBe(2);
     const fixture = TestBed.createComponent(FeaturesEditorComponent); const sheet = featureSheet();
     fixture.componentRef.setInput('sheet', sheet); await fixture.whenStable();
-    const editor = fixture.componentInstance; const notes = annotationEditor(editor); await editor.refreshContent();
+    const editor = fixture.componentInstance; await editor.refreshContent();
     const classes = data.records.filter(r => r.kind === 'classFeature');
     for (const record of classes) editor.add(record);
     editor.add(classes[0]); expect(sheet.features).toHaveLength(2);

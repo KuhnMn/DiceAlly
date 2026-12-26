@@ -1,3 +1,4 @@
+import { contentReference } from './editor-content-helpers';
 import { signal } from '@angular/core';
 import { IndexedDbContentCache } from '../content/content-cache';
 import { ContentRecord, ImportRevision } from '../content/content.model';
@@ -29,6 +30,11 @@ export class EditorCatalog {
   private timer?: ReturnType<typeof setTimeout>;
 
   constructor(private readonly cache: IndexedDbContentCache) {}
+
+  reference(record: ContentRecord) {
+    const revision = this.revision();
+    return revision ? contentReference(record, revision) : undefined;
+  }
 
   private invalidateSearch() {
     clearTimeout(this.timer);

@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnInit, OnDestroy, effect, inject, input, output, untracked } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, OnDestroy, inject, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { IndexedDbContentCache } from '../content/content-cache';
@@ -62,12 +62,7 @@ export class BastionsEditorComponent implements OnInit, OnDestroy {
   pendingRemoval?: FacilityEntry;
 
   constructor() {
-    let initial = true;
-    effect(() => {
-      this.sourceBooks.selected(); this.sourceBooks.hideReprinted(); this.sourceBooks.hideReskinned();
-      if (initial) { initial = false; return; }
-      untracked(() => { void this.refreshContent(); });
-    });
+    this.sourceBooks.watchFilters(() => { void this.refreshContent(); }, { skipInitial: true });
   }
   get facilities() { return this.sheet().bastion?.facilities ?? []; }
   get selected() {

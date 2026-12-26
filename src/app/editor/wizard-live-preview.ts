@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { IndexedDbContentCache } from '../content/content-cache';
-import { spellRecordClasses } from '../content/spell-adapter';
-import { ExportedCharacter, WizardOrigin } from '../models/character.model';
+import { WizardCatalog, WIZARD_KINDS } from './wizard-catalog';
+import { ExportedCharacter, FeatureUses, WizardOrigin } from '../models/character.model';
 import { activeContentRevision } from './active-content-revision';
 import { SourceBookFilterService } from './source-book-filter.service';
 import { seedWizardIdentity } from './wizard-seed';
@@ -10,7 +10,6 @@ import { wizardBonuses } from './wizard-ability-bonuses';
 import { readWizardValue } from './wizard-prefill';
 import { RECOVERY_OPTIONS } from './recovery-options';
 import { RESOURCE_RECOVERY_OPTIONS } from '../models/source-resources';
-import { FeatureUses } from '../models/character.model';
 import { valueLabel } from './wizard-review';
 
 export interface LiveHint { text: string; origins?: WizardOrigin[]; calculation?: string }
@@ -39,14 +38,15 @@ export class WizardLivePreview {
     const revision = pinned?.revision ?? await activeContentRevision(this.cache);
     if (!revision) return 'Import a library to see current suggestions.';
     const [content, tools, { previewClassWizard }] = await Promise.all([
-      this.cache.categories(revision.id, ['class','subclass','classFeature','subclassFeature','feat','optionalfeature','species','background','spell']),
+      this.cache.categories(revision.id, WIZARD_KINDS),
       this.cache.tools(revision.id), import('./class-wizard-preview')
     ]);
-    const records = new Map([...content, ...tools].map(r => [r.key, r]));
+    const records = new WizardCatalog();
+    for (const record of content) records.set(record.key, record);
+    for (const tool of tools) records.set(tool.key, tool);
     const state = structuredClone(saved ?? { revisionId: revision.id, classes: [], answers: {}, options: {}, baseline: [], protectedPaths: [] });
     state.revisionId = revision.id;
-    seedWizardIdentity(sheet, state, records, () => content.filter(r => r.kind === 'spell' && this.books.allowsRecord(r))
-      .flatMap(r => spellRecordClasses(r).filter(c => this.books.allows(c.source ?? r.publication)).map(c => c.name)));
+    seedWizardIdentity(sheet, state, records, () => records.spellLists(this.books));
     const build = () => previewClassWizard(sheet, state, revision, records, this.books.selected(), [], r => this.books.isVisible(r));
     let proposal = build();
     if (proposal.resourceColumns.length) {

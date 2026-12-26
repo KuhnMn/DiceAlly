@@ -1,3 +1,4 @@
+import { recordsOfKind } from './wizard-catalog';
 import { ContentRecord, entityKey, object } from '../content/content.model';
 import { characterOption } from '../content/character-option-adapter';
 import { isCompleteSelection } from '../rules/spell-choice';
@@ -36,7 +37,7 @@ export function wizardBackgroundFeats(background: ContentRecord, records: Readon
     const categories = kind === 'category' && Array.isArray(declared) && declared.length
       ? declared.filter((value): value is string => typeof value === 'string')
       : background.kind === 'background' ? ['O'] : [];
-    const candidates = [...records.values()].filter(record => record.kind === 'feat' && !feats.has(record.key) && visible(record))
+    const candidates = recordsOfKind(records, 'feat').filter(record => !feats.has(record.key) && visible(record))
       .map(record => ({ value: record.key, label: `${record.name} (${record.publication})`,
         ...featCategoryInfo(categories, characterOption(record).category) }))
       .sort((a, b) => suggestedFirst(a, b) || a.label.localeCompare(b.label));

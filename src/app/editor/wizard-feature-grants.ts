@@ -1,4 +1,4 @@
-import { ContentRecord, object } from '../content/content.model';
+import { object } from '../content/content.model';
 import { SPECIES_SENSES } from '../content/species.model';
 import { ProficiencySource } from '../rules/proficiency-rules';
 import { isCompleteSelection } from '../rules/spell-choice';

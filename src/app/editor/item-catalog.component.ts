@@ -24,7 +24,6 @@ import { newEditorId } from './editor-identity';
 import { itemSourceData } from '../content/item-adapter';
 import { itemRuleEntries } from '../content/item-resolver';
 import { EquipmentDetailsComponent } from '../sheet/equipment-details.component';
-import { contentReference } from './editor-content-helpers';
 
 /** Shared acquisition dialog for play and creation. Annotation editing belongs only to the creator. */
 @Component({
@@ -92,10 +91,6 @@ export class ItemCatalogComponent implements OnInit, OnDestroy, DoCheck {
   }
   searchChanged() { this.catalog.scheduleSearch(() => this.query()); }
   nextPage(direction: number) { void this.catalog.nextPage(direction, this.query()); }
-  catalogReference(record: ContentRecord) {
-    const revision = this.catalog.revision();
-    return revision ? contentReference(record, revision) : undefined;
-  }
   async openPreview(record: ContentRecord) {
     const revision = this.catalog.revision();
     if (!revision) return;

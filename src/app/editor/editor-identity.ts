@@ -44,3 +44,8 @@ export function normalizeCharacterEditorIdentity(input: ExportedCharacter): Expo
   if (sheet.species) normalizeEntry(sheet.species, 'species', 0);
   return sheet;
 }
+
+/** A removed selection must not silently redirect new features or spells to the first source. */
+export function targetSourceName(sources: readonly { name?: string }[], selected?: string) {
+  return selected === undefined ? sources[0]?.name : sources.find(source => source.name === selected)?.name;
+}

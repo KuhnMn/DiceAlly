@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { TestBed } from '@angular/core/testing';
-import { CombatAction, InventoryItem, Monster, SpellEntryFull } from '../models/character.model';
+import { InventoryItem, Monster, SpellEntryFull } from '../models/character.model';
 import { CharacterHelpersService } from '../sheet/character-helpers.service';
 import { CharacterLibraryService } from '../characters/character-library.service';
 import { CharacterInfoPageComponent } from '../sheet/character-info-page.component';

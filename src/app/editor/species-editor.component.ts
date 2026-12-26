@@ -6,7 +6,7 @@ import { ListControlsComponent } from '../list-controls.component';
 import { CombatBookmarkComponent } from './combat-bookmark.component';
 import { UiIconComponent } from '../ui-icon.component';
 import { newEditorId } from './editor-identity';
-import { ChangeDetectorRef, Component, OnDestroy, effect, inject, input, output, untracked } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, inject, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { IndexedDbContentCache } from '../content/content-cache';
@@ -50,10 +50,7 @@ export class SpeciesEditorComponent implements OnDestroy {
   customDescription = '';
   pendingChange?: { name: string; action: string; apply: () => void };
   constructor() {
-    effect(() => {
-      this.books.selected(); this.books.hideReprinted(); this.books.hideReskinned();
-      untracked(() => { if (this.catalogOpen) this.searchChanged(); });
-    });
+    this.books.watchFilters(() => { if (this.catalogOpen) this.searchChanged(); });
   }
   get selected() { return this.sheet().species; }
   readonly movementText = speciesMovementText;

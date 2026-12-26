@@ -2,7 +2,7 @@ import { EntryAnnotationsComponent } from './entry-annotations.component';
 import { AbilityBonusEditorComponent } from './ability-bonus-editor.component';
 import { backgroundBonusSourceId } from '../models/ability-score-bonuses';
 import { characterOptionSourceData } from '../content/character-option-adapter';
-import { ChangeDetectorRef, Component, OnDestroy, effect, inject, input, output, untracked } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, inject, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ExportedCharacter } from '../models/character.model';
@@ -71,7 +71,7 @@ export class BackgroundEditorComponent implements OnDestroy {
   catalogOpen = false;
   get summary() { return characterDescription(this.sheet(), true); }
   constructor() {
-    effect(() => { this.books.selected(); this.books.hideReprinted(); this.books.hideReskinned(); untracked(() => { if (this.catalogOpen) this.searchChanged(); }); });
+    this.books.watchFilters(() => { if (this.catalogOpen) this.searchChanged(); });
   }
   query() {
     const books = this.books.selected();

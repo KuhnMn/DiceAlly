@@ -1,4 +1,3 @@
-import { contentReference } from './editor-content-helpers';
 import { monsterDefinition } from '../content/monster-adapter';
 import { EditorCombatIndex } from './editor-combat-index';
 import { CatalogMembershipIndex, catalogEntryKeys } from './catalog-membership-index';
@@ -10,7 +9,7 @@ import { EditorListHeaderComponent } from './editor-list-header.component';
 import { DescriptionDialogComponent } from './description-dialog.component';
 import { CombatBookmarkComponent } from './combat-bookmark.component';
 import { UiIconComponent } from '../ui-icon.component';
-import { ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, effect, inject, input, output, untracked } from '@angular/core';
+import { ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, inject, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ExportedCharacter, Monster } from '../models/character.model';
@@ -47,10 +46,6 @@ export class MonstersEditorComponent implements OnInit, OnDestroy, DoCheck {
   ngDoCheck() { this.combatIndex.clear(); this.membership.clear(); }
   readonly edited = output<void>();
   readonly catalog = new EditorCatalog(new IndexedDbContentCache());
-  catalogReference(record: ContentRecord) {
-    const revision = this.catalog.revision();
-    return revision ? contentReference(record, revision) : undefined;
-  }
   readonly books = inject(SourceBookFilterService);
   private readonly view = inject(ChangeDetectorRef);
   readonly expanded = new Set<Companion>();
@@ -75,12 +70,7 @@ export class MonstersEditorComponent implements OnInit, OnDestroy, DoCheck {
   setMaxHp(monster: Companion, value: number | null) { setCompanionMaximumHitPoints(monster, value); this.change(); }
 
   constructor() {
-    let initial = true;
-    effect(() => {
-      this.books.selected(); this.books.hideReprinted(); this.books.hideReskinned();
-      if (initial) { initial = false; return; }
-      untracked(() => this.searchChanged());
-    });
+    this.books.watchFilters(() => this.searchChanged(), { skipInitial: true });
   }
   get monsters(): Companion[] { return this.selectedType === 'object' ? this.sheet().objects ?? [] : this.sheet().monsters ?? []; }
   get filteredMonsters() { return rankSearchResults(this.monsters.filter(monster => (monster.name ?? '').toLowerCase().includes(this.listSearch.trim().toLowerCase())), this.listSearch, monster => monster.name ?? ''); }

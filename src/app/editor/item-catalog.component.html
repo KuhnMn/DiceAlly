@@ -39,7 +39,7 @@
       @for (record of catalog.results(); track record.key) {
         <app-catalog-result-row [name]="record.name" destination="inventory" [alreadyAdded]="hasExisting(record)" [disabled]="adding || catalog.loading()" (addRequested)="add(record)">
           <span catalog-metadata class="min-w-0 truncate rounded bg-surface-container-highest px-1" [title]="record.publication">{{ record.publication }}</span>
-          <app-description-dialog catalog-description class="shrink-0 self-stretch" [title]="record.name" [publication]="record.publication" [reference]="catalogReference(record)" [compact]="true" (opened)="openPreview(record)">
+          <app-description-dialog catalog-description class="shrink-0 self-stretch" [title]="record.name" [publication]="record.publication" [reference]="catalog.reference(record)" [compact]="true" (opened)="openPreview(record)">
             @let selected = preview();
             @if (selected?.record === record && selected?.entity; as entity) {
               <app-equipment-details [entity]="entity" [showStatistics]="true" />

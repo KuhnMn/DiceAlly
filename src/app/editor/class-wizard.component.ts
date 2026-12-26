@@ -1,7 +1,7 @@
 import { WizardCompendiumComponent } from './wizard-compendium.component';
 import { seedWizardIdentity } from './wizard-seed';
 import { NgTemplateOutlet } from '@angular/common';
-import { spellRecordClasses } from '../content/spell-adapter';
+import { WizardCatalog, WIZARD_KINDS } from './wizard-catalog';
 import { subclassChoices } from '../content/class-compatibility';
 import { rankSearchResults, suggestedFirst } from '../search-ranking';
 import { UiIconComponent } from '../ui-icon.component';
@@ -11,7 +11,7 @@ import { WIZARD_CHOICE_PAGES, WIZARD_MANUAL_AREAS, wizardFollowUps } from './wiz
 import { EditorPage } from './editor-pages';
 import { isCompleteSelection } from '../rules/spell-choice';
 import { CapitalizeFirstPipe } from '../capitalize-first-pipe';
-import { AfterRenderRef, Component, ElementRef, Injector, OnDestroy, OnInit, afterNextRender, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { AfterRenderRef, Component, ElementRef, Injector, OnDestroy, OnInit, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { IndexedDbContentCache } from '../content/content-cache';
@@ -183,7 +183,7 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
   private readonly injector = inject(Injector);
   private focusRequest: AfterRenderRef | undefined;
   private readonly cache = new IndexedDbContentCache();
-  readonly records = new Map<string, ContentRecord>();
+  readonly records = new WizardCatalog();
   readonly reading = signal<{record: ContentRecord; revision: ImportRevision; subclass?: ContentRecord} | null>(null);
   private readonly namedChoices = new Map<string, ContentRecord[]>();
 
@@ -229,8 +229,6 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
     this.reading.set({record, revision, subclass: key ? this.records.get(key) : undefined});
   }
 
-  // Imported records remain unchanged inside the wizard. Reuse validated spell memberships across UI checks.
-  private readonly spellMemberships = new WeakMap<ContentRecord, ReturnType<typeof spellRecordClasses>>();
   state: WizardState = { revisionId: '', classes: [], answers: {}, options: {}, baseline: [], protectedPaths: [] };
   readonly steps = ['Base Stats', 'Classes & Species', 'Choices', 'Review'];
   readonly abilities = DEFENSE_ABILITIES;
@@ -269,10 +267,7 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
   private readonly seededResourceImports = new Set<string>();
 
   constructor() {
-    effect(() => {
-      this.sourceBooks.selected(); this.sourceBooks.hideReprinted(); this.sourceBooks.hideReskinned();
-      untracked(() => { if (this.revision()) this.rebuild(); });
-    });
+    this.sourceBooks.watchFilters(() => { if (this.revision()) this.rebuild(); });
   }
   async ngOnInit() {
     if (this.sheet().creatorWizard) this.state = structuredClone(this.sheet().creatorWizard!);
@@ -297,12 +292,12 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
       const revision = pinned ?? await activeContentRevision(this.cache);
       if (stale()) return;
       if (!revision) { this.error.set('Import content to use the wizard. Your current character stays editable.'); return; }
-      const kinds = ['class', 'subclass', 'classFeature', 'subclassFeature', 'feat', 'optionalfeature', 'species', 'background', 'spell'];
       const [records, tools, skills] = await Promise.all([
-        this.cache.categories(revision.id, kinds), this.cache.tools(revision.id), this.cache.categories(revision.id, ['skill']),
+        this.cache.categories(revision.id, WIZARD_KINDS), this.cache.tools(revision.id), this.cache.categories(revision.id, ['skill']),
       ]);
       if (stale()) return;
-      for (const record of [...records, ...tools]) this.records.set(record.key, record);
+      for (const record of records) this.records.set(record.key, record);
+      for (const tool of tools) this.records.set(tool.key, tool);
       for (const record of [...skills, ...tools]) {
         const name = normalize(record.name);
         const matches = this.namedChoices.get(name) ?? [];
@@ -332,8 +327,7 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
     try { const parts = JSON.parse(key); return `${parts[1]} (${parts[2]}) — content unavailable`; }
     catch { return 'Content unavailable'; }
   }
-  get classes() { return [...this.records.values()].filter(record => record.kind === 'class'
-    && this.sourceBooks.allowsRecord(record))
+  get classes() { return this.records.ofKind('class').filter(record => this.sourceBooks.allowsRecord(record))
     .sort((a, b) => this.label(a.key).localeCompare(this.label(b.key))); }
   classOptions(selection: WizardClass) {
     const choices = this.classes;
@@ -342,25 +336,22 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
   }
   subclasses(selection: WizardClass) {
     const owner = this.records.get(selection.classKey);
-    const candidates = [...this.records.values()].filter(record => matchesSubclass(record, selection.classKey, this.records)
+    const candidates = this.records.ofKind('subclass').filter(record => matchesSubclass(record, selection.classKey, this.records)
       && (record.key === selection.subclassKey || this.sourceBooks.allowsRecord(record)));
     return (owner ? subclassChoices(candidates, owner, selection.subclassKey) : candidates)
       .sort((a, b) => this.label(a.key).localeCompare(this.label(b.key)));
   }
   get species() {
-    return [...this.records.values()].filter(record => record.kind === 'species'
-      && (record.key === this.state.speciesKey || this.sourceBooks.allowsRecord(record)))
+    return this.records.ofKind('species').filter(record => (record.key === this.state.speciesKey || this.sourceBooks.allowsRecord(record)))
       .sort((a, b) => this.label(a.key).localeCompare(this.label(b.key)));
   }
-  get spellLists() { return [...new Set([...this.records.values()].filter(record => record.kind === 'spell' && this.sourceBooks.allowsRecord(record))
-    .flatMap(record => this.spellClasses(record).filter(entry => this.sourceBooks.allows(entry.source ?? record.publication)).map(entry => entry.name)))].sort(); }
-  private spellClasses(record: ContentRecord) {
-    let memberships = this.spellMemberships.get(record);
-    if (!memberships) {
-      memberships = spellRecordClasses(record);
-      this.spellMemberships.set(record, memberships);
+  private listCache?: { spells: readonly ContentRecord[]; names: () => string[] };
+  get spellLists() {
+    const spells = this.records.ofKind('spell');
+    if (this.listCache?.spells !== spells) {
+      this.listCache = { spells, names: computed(() => this.records.spellLists(this.sourceBooks)) };
     }
-    return memberships;
+    return this.listCache.names();
   }
   classChoices(selection: WizardClass): SelectOption[] {
     return [{ value: '', label: 'Select a class' }, ...this.classOptions(selection).map(record => ({
@@ -373,8 +364,8 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
   get spellListChoices(): SelectOption[] { return [{ value: '', label: 'No extra list' }, ...this.spellLists.map(name => ({ value: name, label: name }))]; }
   get speciesChoices(): SelectOption[] { return [{ value: '', label: 'No species' }, ...this.species.map(record => ({ value: record.key, label: this.label(record.key) }))]; }
   get backgroundChoices(): SelectOption[] {
-    return [{ value: '', label: 'No background' }, { value: 'CUSTOM', label: 'Custom background' }, ...[...this.records.values()]
-      .filter(record => record.kind === 'background' && (record.key === this.state.backgroundKey || this.sourceBooks.allowsRecord(record)))
+    return [{ value: '', label: 'No background' }, { value: 'CUSTOM', label: 'Custom background' }, ...this.records.ofKind('background')
+      .filter(record => (record.key === this.state.backgroundKey || this.sourceBooks.allowsRecord(record)))
       .sort((a, b) => a.name.localeCompare(b.name)).map(record => ({ value: record.key, label: this.label(record.key) }))];
   }
   get backgroundChoice() { return this.state.backgroundKey ?? (this.state.customBackgroundName !== undefined ? 'CUSTOM' : ''); }
