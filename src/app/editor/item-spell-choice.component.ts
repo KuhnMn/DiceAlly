@@ -4,22 +4,26 @@ import { ContentRecord } from '../content/content.model';
 import { spellDefinition } from '../content/spell-adapter';
 import { InventoryItem } from '../models/character.model';
 import { spellSchoolLabel } from '../models/spell-metadata';
+import { UiIconComponent } from '../ui-icon.component';
 import { EditorCatalog } from './editor-catalog';
 import { itemSpellChoice, setItemSpell } from './item-spell-choice';
 import { SourceBookFilterService } from './source-book-filter.service';
 
 @Component({
   selector: 'app-item-spell-choice',
+  imports: [UiIconComponent],
+  host: { class: 'block min-w-0' },
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="flex flex-wrap items-center gap-2 text-sm">
-      <button type="button" class="rounded border border-outline-variant px-3 py-1 text-primary"
+      <button type="button" class="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-secondary-container px-4 py-2 font-medium text-on-secondary-container focus-visible:outline-2 focus-visible:outline-primary"
         [attr.aria-expanded]="!!catalog" (click)="catalog ? close() : open()">
+        <app-ui-icon [name]="catalog ? 'close' : 'wand'" />
         {{ catalog ? 'Cancel' : choice ? 'Change Spell' : 'Choose Spell' }}
       </button>
       @if (choice; as selected) {
-        <strong>{{ selected.name }}</strong>
-        <button type="button" class="text-error" (click)="save()">Unlink Spell</button>
+        <strong class="min-w-0 break-words">{{ selected.name }}</strong>
+        <button type="button" class="min-h-10 px-2 text-error" (click)="save()">Unlink Spell</button>
       }
     </div>
     @if (catalog; as list) {
