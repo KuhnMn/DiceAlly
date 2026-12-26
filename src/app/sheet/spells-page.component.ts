@@ -1,4 +1,5 @@
-import { itemSpells, updateInventoryUse } from './item-spells';
+import { itemCastingOptions, itemSourceHint } from './item-casting-stats';
+import { ITEM_SPELL_TARGET, itemSpells, updateInventoryUse } from './item-spells';
 import { ResourceLinkTagsComponent } from './resource-link-tags.component';
 import { visibleInViewer } from '../models/entry-visibility';
 import { SourceResourcesComponent } from './source-resources.component';
@@ -79,11 +80,11 @@ type SpellRitualFilter = 'ALL' | 'RITUAL' | 'NON_RITUAL';
                         @if (spell.entity?.school) { <span class="rounded bg-teal-container px-2 py-0.5 text-xs text-on-teal-container">{{ helpers.spellSchoolLabel(spell.entity?.school ?? '') }}</span> }
                         @if (spell.entity?.meta?.ritual) { <span class="rounded bg-green-container px-2 py-0.5 text-xs text-on-green-container">Ritual</span> }
                         @if (requiresConcentration(spell)) { <span class="rounded bg-tertiary-container px-2 py-0.5 text-xs text-on-tertiary-container" title="Concentration" aria-label="Concentration">C</span> }
-                        @if (spell.castingSourceName) { <span class="text-xs bg-secondary-container text-on-secondary-container px-2 py-0.5 rounded">{{ spell.castingSourceName }}</span> }
+                        @if (spell.castingSourceName) { <span class="inline-flex items-center gap-1 text-xs bg-secondary-container text-on-secondary-container px-2 py-0.5 rounded">@if (spell.itemGrant) { <span role="img" aria-label="Item" title="Item"><app-ui-icon name="backpack" /></span> }{{ spell.castingSourceName }}</span> }
                         @if (spell.source) { <span class="text-xs bg-surface-container-highest text-on-surface px-2 py-0.5 rounded">{{ spell.source }}</span> }
                       </ng-template>
                       <ng-template #description>
-                      <app-spell-details [spell]="spell.entity" [castingStats]="spell.itemGrant ? { savingThrowDifficulty: castControl.resource()?.itemCast?.dc } : castingStats(spell.castingSourceName)" />
+                      <app-spell-details [spell]="spell.entity" [castingStats]="spell.itemGrant ? castControl.itemStats() : castingStats(spell.castingSourceName)" />
                       <div class="mt-3 pt-3 border-t border-outline-variant">
                         @if (spell.entity?.entries?.length) {
                           <div>
@@ -172,7 +173,7 @@ type SpellRitualFilter = 'ALL' | 'RITUAL' | 'NON_RITUAL';
       <div class="mb-3">
         @if (characterData()?.character; as character) {
           <app-feature-source-picker [character]="character" [sources]="pickerSources()"
-            heading="Casting Source" tone="spells"
+            id="spell-source-filter" heading="Casting Source" tone="spells" [itemSources]="itemSources()"
             [spellCounts]="spellView() === 'PREPARED' ? null : sourceSpellCounts()" [showStats]="spellView() === 'PREPARED'"
             [value]="spellCastingSourceFilter()" [orphanNames]="spellCastingSourcesList().slice(1)"
             (selected)="spellCastingSourceFilter.set($event)" />
@@ -271,7 +272,7 @@ type SpellRitualFilter = 'ALL' | 'RITUAL' | 'NON_RITUAL';
                         <span class="text-xs bg-surface-container-highest text-on-surface px-2 py-0.5 rounded">{{ spell.source }}</span>
                       }
                       @if (spell.castingSourceName) {
-                        <span class="text-xs bg-secondary-container text-on-secondary-container px-2 py-0.5 rounded">{{ spell.castingSourceName }}</span>
+                        <span class="inline-flex items-center gap-1 text-xs bg-secondary-container text-on-secondary-container px-2 py-0.5 rounded">@if (spell.itemGrant) { <span role="img" aria-label="Item" title="Item"><app-ui-icon name="backpack" /></span> }{{ spell.castingSourceName }}</span>
                       }
                     </div>
 
@@ -328,6 +329,18 @@ export class SpellsPageComponent {
   readonly showHidden = signal(false);
   spellView = signal<'PREPARED' | 'KNOWN' | 'SPELLBOOK'>('PREPARED');
   readonly viewerSpells = computed(() => [...this.characterData()?.spells ?? [], ...itemSpells(this.characterData())]);
+  readonly itemSources = computed(() => {
+    const sheet = this.characterData();
+    const sources = new Map<string, string>();
+    for (const { itemGrant, castingSourceName } of this.viewerSpells()) {
+      if (!itemGrant || !castingSourceName || sources.has(castingSourceName)) continue;
+      const entity = sheet?.inventory?.find(item => item.editorId === itemGrant.itemId)?.entity;
+      const dcs = new Set(entity?.attachedSpells?.flatMap(ref => ref.casts?.map(cast => cast.dc) ?? []));
+      const options = itemCastingOptions(entity, sheet?.character, this.helpers);
+      sources.set(castingSourceName, itemSourceHint(options, dcs, this.helpers));
+    }
+    return sources;
+  });
   readonly sourceSpellCounts = computed(() => {
     return spellSourceCounts(this.viewerSpells().filter(entry => this.showHidden() || visibleInViewer(entry)), this.pickerSources(), this.spellCastingSourcesList().slice(1));
   });
@@ -465,6 +478,24 @@ export class SpellsPageComponent {
       if (!targetId || (!targetId.startsWith('spell-'))) return;
       let destinationId = targetId;
       const spells = this.viewerSpells();
+      if (targetId.startsWith(ITEM_SPELL_TARGET)) {
+        const itemId = targetId.slice(ITEM_SPELL_TARGET.length);
+        const source = spells.find(entry => entry.itemGrant?.itemId === itemId);
+        this.store.setFeatureScrollTarget(null);
+        if (!source?.castingSourceName) return;
+        this.clearFilters();
+        this.spellView.set('PREPARED');
+        this.spellRitualFilter.set('ALL');
+        this.spellCastingSourceFilter.set(source.castingSourceName);
+        if (source.hidden) this.showHidden.set(true);
+        this.expandedItems.set(new Set());
+        setTimeout(() => {
+          const selected = document.querySelector<HTMLElement>('#spell-source-filter button[aria-pressed="true"]');
+          selected?.focus({ preventScroll: true });
+          selected?.scrollIntoView?.({ block: 'center', inline: 'nearest' });
+        });
+        return;
+      }
       const target = spells.find(spell => `spell-${spell.editorId ?? this.helpers.sourceId(spell.name + '-' + (spell.source ?? ''))}` === targetId);
       if (target) {
         const identity = spellIdentity(target);

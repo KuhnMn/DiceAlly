@@ -1,3 +1,5 @@
+import { itemCastingOptions } from './item-casting-stats';
+import { CharacterHelpersService } from './character-helpers.service';
 import { itemBalance, itemCost, spendItemCast } from './item-spells';
 import { featureUsesTotal } from '../models/uses-total';
 import { ResourceAmountComponent, resourceAmount } from './resource-amount.component';
@@ -73,10 +75,25 @@ interface CastingPool {
       @if (resource()?.itemCast; as cast) {
         <div class="space-y-1 text-sm text-on-surface-variant">
           <p>Cast Level {{ cast.mode === 'slot' ? cast.level : level() }}
-            @if (cast.dc) { · Save DC {{ cast.dc }} }
+            @if (cast.dc) { · Save DC {{ cast.dc }} (item) }
             @if (cast.activation) { · {{ cast.activation }} }
             @if (cast.pool) { · {{ resource()!.remaining }}/{{ resource()!.total }} remaining }
           </p>
+          @if (!cast.dc || spell().entity?.spellAttack?.length) {
+            @if (statOptions().length > 1) {
+              <app-resource-select label="Spellcasting stats" ariaLabel="Spellcasting stats" placeholder="Choose a source"
+                [value]="statChoice()" [options]="statOptions()" [disabled]="pending()" (changed)="statChoice.set($event)" />
+            }
+            @if (selectedStats(); as selected) {
+              <p class="border-l-2 border-green pl-2 text-xs" aria-live="polite">
+                {{ selected.label }}
+                @if (!cast.dc) { · Save DC {{ selected.stats.savingThrowDifficulty ?? '—' }} }
+                · Attack {{ selected.stats.attackModifier == null ? '—' : helpers.formatSigned(selected.stats.attackModifier) }}
+              </p>
+            } @else if (!statOptions().length) {
+              <p class="border-l-2 border-outline-variant pl-2 text-xs">No spellcasting stats configured. Check the item rules for {{ cast.dc ? 'the attack modifier' : 'save DC and attack modifier' }}.</p>
+            }
+          }
           @if (cast.condition) { <p class="border-l-2 border-primary pl-2">{{ cast.condition }}</p> }
         </div>
       } @else if (spell().itemGrant) {
@@ -111,6 +128,23 @@ export class SpellCastControlComponent {
     return typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 9 ? value : null;
   });
   private readonly spellKey = computed(() => JSON.stringify([this.spell().editorId ?? spellIdentity(this.spell()), this.baseLevel()]));
+  readonly helpers = inject(CharacterHelpersService);
+  readonly statChoice = linkedSignal(() => { this.spellKey(); return ''; });
+  readonly statOptions = computed(() => {
+    const id = this.spell().itemGrant?.itemId;
+    const sheet = this.liveSheet();
+    if (!id || !sheet) return [];
+    const item = sheet.inventory?.find(entry => entry.editorId === id);
+    return itemCastingOptions(item?.entity, sheet.character, this.helpers);
+  });
+  readonly selectedStats = computed(() => {
+    const options = this.statOptions();
+    return options.length === 1 ? options[0] : options.find(option => option.value === this.statChoice());
+  });
+  itemStats() {
+    const stats = this.selectedStats()?.stats;
+    return { attackModifier: stats?.attackModifier, savingThrowDifficulty: this.resource()?.itemCast?.dc ?? stats?.savingThrowDifficulty };
+  }
   private readonly selectedLevel = linkedSignal<number | null | undefined>(() => { this.spellKey(); return undefined; });
   readonly level = (): number | null => {
     const selected = this.selectedLevel(), levels = this.levels();

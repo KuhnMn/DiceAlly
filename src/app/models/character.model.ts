@@ -431,6 +431,7 @@ export interface Resistance {
 }
 
 export interface ItemEntity extends ItemChargeDefinition, ItemVehicleDefinition {
+  attachedSpells?: import('../content/attached-spells').AttachedSpells;
   id?: number;
   name: string;
   source: string;

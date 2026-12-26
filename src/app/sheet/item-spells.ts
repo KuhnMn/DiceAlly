@@ -6,6 +6,12 @@ function active(item: InventoryItem) {
   return !!item.editorId && (item.count ?? 1) > 0 && isItemEffectActive(item);
 }
 
+export const ITEM_SPELL_TARGET = 'spell-equipment:';
+
+export function hasItemSpells(item: InventoryItem): boolean {
+  return active(item) && !!item.entity?.attachedSpells?.some(ref => ref.spell && ref.casts?.length);
+}
+
 function tracker(item: InventoryItem, pool: string) {
   const matches = item.uses?.filter(use => use.itemPool === pool ||
     (pool === 'charges' && !use.itemPool && use.tag === 'Charges' && !use.userAdded));
@@ -14,12 +20,19 @@ function tracker(item: InventoryItem, pool: string) {
 
 /** Project active equipment without adding spellbook entries to the saved sheet. */
 export function itemSpells(sheet: ExportedCharacter | null): SpellEntryFull[] {
-  const items = sheet?.inventory?.filter(active) ?? [];
+  const items = sheet?.inventory?.filter(hasItemSpells) ?? [];
+  const names = new Set(['ALL', ...sheet?.character?.featureSources?.map(source => source.name) ?? [],
+    ...sheet?.spells?.map(spell => spell.castingSourceName) ?? []]);
   const counts = new Map<string, number>();
   return items.flatMap(item => {
-    const ordinal = (counts.get(item.name) ?? 0) + 1;
+    let ordinal = counts.get(item.name) ?? 0;
+    let castingSourceName: string;
+    do {
+      ordinal++;
+      castingSourceName = item.name + (ordinal > 1 ? ' #' + ordinal : '');
+    } while (names.has(castingSourceName));
     counts.set(item.name, ordinal);
-    const castingSourceName = item.name + (ordinal > 1 ? ' #' + ordinal : '');
+    names.add(castingSourceName);
     return (item.entity?.attachedSpells ?? []).flatMap(ref => {
       if (!ref.spell || !ref.casts?.length) return [];
       const uses = [...new Set(ref.casts.flatMap(cast => cast.pool ? tracker(item, cast.pool) ?? [] : []))];

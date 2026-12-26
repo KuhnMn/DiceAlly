@@ -1,3 +1,5 @@
+import { EquipmentPageComponent } from './equipment-page.component';
+import { sheetPageForAnchor } from '../models/sheet-pages';
 import { vi } from 'vitest';
 import { itemSpells } from './item-spells';
 import { foundryCasts } from '../content/foundry-item-casts';
@@ -560,6 +562,69 @@ describe('Equipped item casting', () => {
       uses: [{ tag: 'Charges', total: { kind: 'fixed', value: 4 }, used: 0 }] }));
     return value;
   }
+  it('jumps from equipment to the exact copy, clearing stale spell filters and marking the item source', () => {
+    const value = equipped(), store = TestBed.inject(CharacterStore);
+    const gear = TestBed.createComponent(EquipmentPageComponent);
+    gear.componentRef.setInput('characterData', value);
+    gear.componentInstance.toggleExpanded('item-b');
+    gear.detectChanges();
+    gear.componentInstance.navigateToSource.subscribe(target => {
+      expect(sheetPageForAnchor(target)).toBe(3);
+      store.setFeatureScrollTarget(target);
+    });
+    const fixture = TestBed.createComponent(SpellsPageComponent);
+    fixture.componentRef.setInput('characterData', value);
+    const page = fixture.componentInstance;
+    page.spellView.set('KNOWN');
+    page.spellLevelFilters.set([9]);
+    page.spellRitualFilter.set('NON_RITUAL');
+    page.searchQuery.set('elsewhere');
+    fixture.detectChanges();
+    gear.nativeElement.querySelector('dialog button[aria-label="Show spells from Wand"]').click();
+    gear.detectChanges();
+    fixture.detectChanges();
+    expect(gear.nativeElement.querySelector('dialog')).toBeNull();
+    expect(page.spellView()).toBe('PREPARED');
+    expect(page.searchQuery()).toBe('');
+    expect(page.spells().map(s => s.itemGrant?.itemId)).toEqual(['b']);
+    const selected = fixture.nativeElement.querySelector('#spell-source-filter button[aria-pressed="true"]');
+    expect(selected.textContent).toContain('Item');
+    expect(selected.textContent).toContain('Wand #2');
+    expect(selected.textContent).toContain('Save DC 15');
+    gear.destroy();
+    fixture.destroy();
+  });
+  it('shows the only configured spellcasting source and preserves a fixed item save DC', () => {
+    const value = equipped();
+    value.character!.featureSources = [{ name: 'Wizard', isSpellcastingSource: true, customToHit: 7, customDc: 16 }];
+    const cast = value.inventory![0].entity!.attachedSpells![0].casts![0];
+    delete cast.dc;
+    const { control, fixture } = setup(itemSpells(value)[0], value);
+    expect(control.itemStats()).toEqual({ attackModifier: 7, savingThrowDifficulty: 16 });
+    expect(fixture.nativeElement.textContent).toContain('Wizard');
+    expect(fixture.nativeElement.textContent).toContain('Attack +7');
+    cast.dc = 15;
+    expect(control.itemStats()).toEqual({ attackModifier: 7, savingThrowDifficulty: 15 });
+  });
+  it('keeps multiclass DC and attack together and honors an explicit item ability', () => {
+    const value = equipped();
+    value.character!.featureSources = [{ name: 'Wizard', isSpellcastingSource: true, customToHit: 7, customDc: 13 },
+      { name: 'Cleric', isSpellcastingSource: true, customToHit: 5, customDc: 16 }];
+    delete value.inventory![0].entity!.attachedSpells![0].casts![0].dc;
+    const { control, fixture } = setup(itemSpells(value)[0], value);
+    expect(control.selectedStats()).toBeUndefined();
+    const select = fixture.nativeElement.querySelector('select[aria-label="Spellcasting stats"]') as HTMLSelectElement;
+    select.value = control.statOptions()[1].value;
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(control.itemStats()).toEqual({ attackModifier: 5, savingThrowDifficulty: 16 });
+    const revised = structuredClone(value);
+    revised.inventory![0].entity!.item.attachedSpells = { ability: 'wis', will: ['Test Spell|TEST'] };
+    revised.abilityBonuses!.base.wisdom = 18;
+    TestBed.inject(CharacterStore).setCharacter(revised);
+    expect(control.selectedStats()?.label).toBe('WIS');
+    expect(control.itemStats()).toEqual({ attackModifier: 6, savingThrowDifficulty: 14 });
+  });
   it('renders the item source beside the class spell and updates the inventory from the spell tracker', () => {
     vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
     const value = equipped(), store = TestBed.inject(CharacterStore);

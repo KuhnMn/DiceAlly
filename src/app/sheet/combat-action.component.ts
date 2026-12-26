@@ -52,7 +52,7 @@ const LINK_STYLES = {
       @if (resource()) {
         @switch (action().linkedResourceType) {
           @case ('SPELL') { <app-spells-page [characterData]="sheet()" [detailEntry]="spell()!" [detailNavigation]="navigation" (detailClosed)="opened.set(false)" /> }
-          @case ('ITEM') { <app-equipment-page [characterData]="sheet()" [detailEntry]="item()!" [detailNavigation]="navigation" (detailClosed)="opened.set(false)" /> }
+          @case ('ITEM') { <app-equipment-page (navigateToSource)="navigateToSource.emit($event)" [characterData]="sheet()" [detailEntry]="item()!" [detailNavigation]="navigation" (detailClosed)="opened.set(false)" /> }
           @case ('MONSTER') { <app-monsters-page [characterData]="sheet()" [detailEntry]="companion()!" [detailNavigation]="navigation" (detailClosed)="opened.set(false)" /> }
           @case ('OBJECT') { <app-monsters-page [characterData]="sheet()" [detailEntry]="companion()!" [detailNavigation]="navigation" (detailClosed)="opened.set(false)" /> }
           @case ('SPECIES') { <app-features-page [characterData]="sheet()" [detailSpecies]="true" [detailNavigation]="navigation" (detailClosed)="opened.set(false)" /> }
@@ -86,6 +86,7 @@ export class CombatActionComponent {
   readonly sheet = input.required<ExportedCharacter>();
   readonly linkType = input<keyof typeof LINK_STYLES | null>(null);
   readonly navigable = input(false);
+  readonly navigateToSource = output<string>();
   readonly navigated = output<void>();
   readonly opened = signal(false);
   readonly style = computed(() => this.linkType() ? LINK_STYLES[this.linkType()!] : 'border-outline-variant text-on-surface hover:bg-surface-container-high');

@@ -33,6 +33,10 @@
               <button type="button" (click)="updateItemCount(item, '' + ((item.count ?? 1) + 1))" [attr.aria-label]="'Increase quantity of ' + item.name" class="flex h-8 w-8 items-center justify-center rounded border border-outline-variant bg-surface-container-high"><app-ui-icon name="plus" /></button>
             </div>
           }
+          @if (canOpenSpells(item)) {
+            <button type="button" class="inline-flex min-h-8 items-center gap-1 rounded-lg bg-purple-container px-2 py-1 text-xs font-semibold text-on-purple-container focus-visible:outline-2 focus-visible:outline-primary"
+              [attr.aria-label]="'Show spells from ' + item.name" (click)="openSpells(item)"><app-ui-icon name="wand" /> Spells <app-ui-icon name="right" /></button>
+          }
           <div class="ml-auto flex shrink-0 items-center gap-1" role="group" [attr.aria-label]="item.name + ' controls'">
             <app-item-container-controls [sheet]="characterData()!" [item]="item" (edited)="inventoryChanged()" />
             <button type="button" (click)="toggleEquipped(item)" [attr.aria-pressed]="item.isEquipped ?? false" [attr.aria-label]="(item.isEquipped ? 'Unequip ' : 'Equip ') + item.name" [title]="item.isEquipped ? 'Equipped: click to unequip' : 'Equip item'" class="flex h-8 w-8 items-center justify-center rounded text-xl text-green hover:bg-green-container focus-visible:outline-2 focus-visible:outline-primary"><app-ui-icon name="backpack" [filled]="item.isEquipped ?? false" /></button>
@@ -113,6 +117,12 @@
               [attr.aria-label]="(item.isAttuned ? 'Unattune ' : 'Attune ') + item.name" title="Attuned" (click)="toggleAttuned(item)">
               <app-ui-icon name="flame" [filled]="item.isAttuned ?? false" />
               <span class="item-action-label">Attuned</span><abbr class="item-action-short" title="Attuned">Att.</abbr>
+            </button>
+          }
+          @if (canOpenSpells(item)) {
+            <button type="button" class="item-action text-purple hover:bg-purple-container focus-visible:outline-2 focus-visible:outline-primary"
+              [attr.aria-label]="'Show spells from ' + item.name" title="Show item spells" (click)="openSpells(item)">
+              <app-ui-icon name="wand" /> Spells <app-ui-icon name="right" />
             </button>
           }
           <app-item-container-controls [labelled]="true" [sheet]="characterData()!" [item]="item" (edited)="inventoryChanged()" />
