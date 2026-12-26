@@ -1392,6 +1392,66 @@ describe('Optional class wizard prefill', () => {
     expect(f.sheet.creatorWizard.revisionId).toBe(f.revision.id);
   });
 
+  it('reads a class inside the filtered dropdown without selecting it or losing the wizard draft', async ({onTestFinished}) => {
+    if (!HTMLDialogElement.prototype.showModal) {
+      HTMLDialogElement.prototype.showModal = function() { this.open = true; };
+      onTestFinished(() => { Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal'); });
+    }
+    const f = fixture();
+    f.records.push({ key:'skill-arcana', kind:'skill', name:'Arcana', publication:'TEST', file:'skills.json', links:[],
+      data:{name:'Arcana',source:'TEST',entries:['Arcana description']} });
+    const cache = new IndexedDbContentCache();
+    await cache.stage({...f.revision, status:'staging'});
+    await cache.put(f.revision.id, f.records);
+    await cache.activate(f.revision);
+    await cache.saveSource('development-local', f.revision.source);
+    const component = TestBed.createComponent(ClassWizardComponent);
+    component.componentRef.setInput('sheet', f.sheet);
+    await component.whenStable();
+    const wizard = component.componentInstance;
+    await wizard.loadContent();
+    wizard.addClass();
+    wizard.stage = 1;
+    component.changeDetectorRef.markForCheck();
+    await component.whenStable();
+    const before = structuredClone(wizard.state);
+    component.nativeElement.querySelector('button[aria-label="Class"]').click();
+    await component.whenStable();
+    const filter = document.querySelector<HTMLInputElement>('input[aria-label="Search Class"]')!;
+    filter.value = 'Mage';
+    filter.dispatchEvent(new Event('input'));
+    await component.whenStable();
+    const read = document.querySelector<HTMLButtonElement>('button[aria-label="Read Mage (TEST) in the Compendium"]')!;
+    read.focus();
+    read.click();
+    await component.whenStable();
+    expect(wizard.reading()?.record.key).toBe(f.find('class','Mage').key);
+    expect(wizard.reading()?.revision.id).toBe(f.revision.id);
+    const dialog = component.nativeElement.querySelector('app-wizard-compendium dialog');
+    expect(dialog.querySelector('h2').textContent).toBe('Mage');
+    dialog.dispatchEvent(new Event('close'));
+    await component.whenStable();
+    expect(wizard.reading()).toBeNull();
+    expect(filter.isConnected).toBe(true);
+    expect(filter.value).toBe('Mage');
+    expect(wizard.state).toEqual(before);
+    expect(wizard.stage).toBe(1);
+    document.querySelector<HTMLButtonElement>('[role="dialog"] button[data-value]:not(:disabled)')!.click();
+    await component.whenStable();
+    expect(wizard.state.classes[0].classKey).toBe(f.find('class','Mage').key);
+    wizard.stage = 2;
+    component.changeDetectorRef.markForCheck();
+    await component.whenStable();
+    const beforeChoice = structuredClone(wizard.state.answers);
+    expect(wizard.bookRecord('arcana')?.key).toBe('skill-arcana');
+    expect(wizard.proposal()?.choices.some(choice => choice.candidates.some(c => c.value === 'arcana'))).toBe(true);
+    component.nativeElement.querySelector('button[aria-label="Read Arcana (TEST) in the Compendium"]').click();
+    await component.whenStable();
+    expect(wizard.reading()?.record.key).toBe('skill-arcana');
+    expect(wizard.state.answers).toEqual(beforeChoice);
+    component.destroy();
+  });
+
   it('loads the pinned local library, restricts subclass choices, reviews and applies a detached draft', async () => {
     const f = fixture(); const cache = new IndexedDbContentCache();
     await cache.stage({ ...f.revision, status: 'staging' }); await cache.put(f.revision.id, f.records); await cache.activate(f.revision);

@@ -15,6 +15,7 @@ export interface WizardResourceColumn {
   recovery?: 'SHORT_REST' | 'LONG_REST' | 'SHORT_REST_ONE' | 'NONE';
   reminderId?: string;
   featureKey?: string;
+  ownerKey?: string;
   internalName?: string;
   total?: SourceResource['total'];
 }
@@ -54,7 +55,7 @@ export function wizardResourceColumns(parent: ContentRecord, subclass: ContentRe
       });
       if (value === undefined || !name || excludedSpellColumn(name)) return [];
       return [{ id: wizardEditorId('resource', identity, selectionId, table.id, String(column)),
-        sourceId: table.subclass ? subclassId : parentId, owner: table.owner, table: table.title,
+        sourceId: table.subclass ? subclassId : parentId, ownerKey: table.subclass ? subclass?.key : parent.key, owner: table.owner, table: table.title,
         name, kind: typeof value === 'number' && !spellCountColumn(name) ? 'counter' as const : 'note' as const, value }];
     }));
 }
@@ -186,6 +187,7 @@ export interface WizardConsumption {
 export interface ResourceSuggestion {
   id: string;
   feature: string;
+  featureKey: string;
   cost: string;
   source?: string;
   manual?: string;
@@ -224,7 +226,7 @@ export function suggestResourceLinks(draft: ExportedCharacter, consumers: Wizard
       : extra?.key ? [] : local.length === 1 ? local : named;
     const min = raw['amountMin'], max = raw['amountMax'];
     const fixed = raw['amount'] === undefined && min === undefined && max === undefined ? extra?.amount ?? 1 : raw['amount'];
-    const item: ResourceSuggestion = { id: featureId, feature: entry.name, cost: name, selected: false };
+    const item: ResourceSuggestion = { id: featureId, featureKey: record.key, feature: entry.name, cost: name, selected: false };
     const limits = typeof fixed === 'number' && min === undefined && max === undefined ? { amount: fixed }
       : fixed === undefined && typeof min === 'number' && typeof max === 'number'
         ? { amount: min, amountMax: max } : undefined;

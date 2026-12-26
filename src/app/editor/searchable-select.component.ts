@@ -1,6 +1,7 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { rankSearchResults, suggestedFirst } from '../search-ranking';
 import { UiIconComponent } from '../ui-icon.component';
-import { Component, ElementRef, ViewChild, inject, input, output } from '@angular/core';
+import { Component, TemplateRef, ElementRef, ViewChild, inject, input, output } from '@angular/core';
 import { ScrollDispatcher } from '@angular/cdk/scrolling';
 import { CdkConnectedOverlay, ConnectedPosition, FlexibleConnectedPositionStrategy, OverlayModule } from '@angular/cdk/overlay';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
@@ -11,36 +12,48 @@ export interface SelectOption { value: string; label: string; disabled?: boolean
 /** A single selection with its search inside the dropdown window. */
 @Component({
   selector: 'app-searchable-select',
-  imports: [UiIconComponent, FormsModule, OverlayModule, CdkTrapFocus],
+  imports: [NgTemplateOutlet, UiIconComponent, FormsModule, OverlayModule, CdkTrapFocus],
   styleUrl: './editor.css',
   template: `
-    <div cdkOverlayOrigin #origin="cdkOverlayOrigin" (keydown)="keydown($event)">
-      <button #trigger type="button" class="editor-input flex items-center justify-between gap-2 text-left" [class.compact-select]="compact()"
-        aria-haspopup="dialog" [attr.aria-expanded]="open" [attr.aria-controls]="popupId" [attr.aria-label]="label()"
-        [disabled]="disabled()" (click)="toggle($event)">
-        @let selectedOption = currentOption;
-        <span class="min-w-0 flex-1 truncate">{{ selectedOption?.label ?? placeholder() }}</span>
-        @if (selectedOption?.badge) { <span class="shrink-0 rounded bg-on-surface/10 px-1.5 py-0.5 text-xs font-medium">{{ selectedOption?.badge }}</span> }
-        <span class="shrink-0 text-xs" aria-hidden="true"><app-ui-icon name="chevron-down" /></span>
-      </button>
+    <div class="flex min-w-0 items-center">
+      <div class="min-w-0 flex-1" cdkOverlayOrigin #origin="cdkOverlayOrigin" (keydown)="keydown($event)">
+        <button #trigger type="button" class="editor-input flex items-center justify-between gap-2 text-left" [class.compact-select]="compact()"
+          aria-haspopup="dialog" [attr.aria-expanded]="open" [attr.aria-controls]="popupId" [attr.aria-label]="label()"
+          [disabled]="disabled()" (click)="toggle($event)">
+          @let selectedOption = currentOption;
+          <span class="min-w-0 flex-1 truncate">{{ selectedOption?.label ?? placeholder() }}</span>
+          @if (selectedOption?.badge) { <span class="shrink-0 rounded bg-on-surface/10 px-1.5 py-0.5 text-xs font-medium">{{ selectedOption?.badge }}</span> }
+          <span class="shrink-0 text-xs" aria-hidden="true"><app-ui-icon name="chevron-down" /></span>
+        </button>
+      </div>
+      @if (optionAction() && value()) {
+        <ng-container [ngTemplateOutlet]="optionAction()" [ngTemplateOutletContext]="{ $implicit: value() }" />
+      }
     </div>
     <ng-template cdkConnectedOverlay #overlay="cdkConnectedOverlay" [cdkConnectedOverlayOrigin]="origin" [cdkConnectedOverlayOpen]="open"
       [cdkConnectedOverlayPositions]="positions" [cdkConnectedOverlayWidth]="popupWidth"
       [cdkConnectedOverlayPush]="true" [cdkConnectedOverlayViewportMargin]="12"
       (attach)="trackOrigin(overlay)" (positionChange)="checkOrigin($event.scrollableViewProperties.isOriginOutsideView)"
-      (overlayOutsideClick)="open = false" (detach)="open = false">
+      (overlayOutsideClick)="outside($event)" (detach)="open = false">
         <div #popup [id]="popupId" role="dialog" tabindex="-1" cdkTrapFocus [attr.aria-label]="label() + ' options'" (keydown)="keydown($event)"
           class="flex max-h-[calc(100dvh-1.5rem)] w-full flex-col rounded-lg border-2 border-outline-variant bg-surface p-2 text-on-surface shadow-xl">
           <input type="search" class="editor-input mb-2 shrink-0" [(ngModel)]="search" [ngModelOptions]="{standalone: true}"
             [attr.aria-label]="'Search ' + label()" placeholder="Search…" />
-          <div role="listbox" [attr.aria-label]="label()" class="min-h-0 max-h-72 overflow-y-auto overscroll-contain space-y-0.5">
+          <div [attr.role]="optionAction() ? 'group' : 'listbox'" [attr.aria-label]="label()" class="min-h-0 max-h-72 overflow-y-auto overscroll-contain space-y-0.5">
             @for (option of filtered; track option.value) {
-              <button type="button" role="option" [attr.data-value]="option.value" [attr.aria-selected]="value() === option.value"
-                [disabled]="option.disabled" [class.bg-secondary-container]="value() === option.value"
-                class="block w-full rounded px-2 py-1.5 text-left text-sm whitespace-normal break-words hover:bg-secondary-container focus:bg-secondary-container"
-                (click)="choose(option.value)">{{ option.label }}
-                  @if (option.badge) { <span class="ml-1 inline-block rounded bg-on-surface/10 px-1.5 py-0.5 text-xs font-medium">{{ option.badge }}</span> }
-              </button>
+              <div class="flex min-w-0 items-center">
+                <button type="button" [attr.role]="optionAction() ? null : 'option'" [attr.data-value]="option.value"
+                  [attr.aria-selected]="optionAction() ? null : value() === option.value"
+                  [attr.aria-pressed]="optionAction() ? value() === option.value : null"
+                  [disabled]="option.disabled" [class.bg-secondary-container]="value() === option.value"
+                  class="block min-w-0 flex-1 rounded px-2 py-1.5 text-left text-sm whitespace-normal break-words hover:bg-secondary-container focus:bg-secondary-container"
+                  (click)="choose(option.value)">{{ option.label }}
+                    @if (option.badge) { <span class="ml-1 inline-block rounded bg-on-surface/10 px-1.5 py-0.5 text-xs font-medium">{{ option.badge }}</span> }
+                </button>
+                @if (optionAction()) {
+                  <ng-container [ngTemplateOutlet]="optionAction()" [ngTemplateOutletContext]="{ $implicit: option.value }" />
+                }
+              </div>
             } @empty { <p class="p-2 text-xs text-on-surface-variant">No matching options.</p> }
           </div>
         </div>
@@ -48,6 +61,7 @@ export interface SelectOption { value: string; label: string; disabled?: boolean
   `,
 })
 export class SearchableSelectComponent {
+  readonly optionAction = input<TemplateRef<{ $implicit: string }> | null>(null);
   readonly options = input.required<SelectOption[]>();
   readonly value = input('');
   readonly label = input('Selection');
@@ -111,13 +125,18 @@ export class SearchableSelectComponent {
       this.popupWidth = Math.min(Math.max(this.trigger?.nativeElement.getBoundingClientRect().width ?? 0, 280), window.innerWidth - 24);
     }
   }
+  outside(event: MouseEvent) {
+    // A detail dialog above the list must leave its search and scroll position intact.
+    if (this.optionAction() && event.target instanceof Element && event.target.closest('dialog')) return;
+    this.open = false;
+  }
   choose(value: string) { this.selected.emit(value); this.close(); }
   close() { this.open = false; this.trigger?.nativeElement.focus(); }
   keydown(event: KeyboardEvent) {
     if (event.key === 'Escape' && this.open) { event.preventDefault(); event.stopPropagation(); this.close(); return; }
     if (!this.open && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) { event.preventDefault(); this.toggle(); return; }
     if (!this.open) return;
-    const buttons = Array.from(this.panel?.querySelectorAll<HTMLButtonElement>('[role="option"]:not(:disabled)') ?? []);
+    const buttons = Array.from(this.panel?.querySelectorAll<HTMLButtonElement>('button[data-value]:not(:disabled)') ?? []);
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
       const index = buttons.indexOf(event.target as HTMLButtonElement);

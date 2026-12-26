@@ -7,7 +7,7 @@
   <app-ability-score-grid [scores]="editor.abilityScores" [totals]="editor.automatic ? editor.bonusResult.effective : undefined"
     (edited)="editor.abilityScores[$event.key] = $event.value ?? undefined; editor.changed()" />
 </section>
-<section appCreatorSection="bonuses" area="basic" heading="Stat Bonus Settings" icon="sparkles" [summary]="editor.automatic ? 'Enabled' : 'Off'">
+<section appCreatorSection="bonuses" area="basic" heading="Stat Bonus Settings" icon="stat-bonus" [summary]="editor.automatic ? 'Enabled' : 'Off'">
 
   <div class="space-y-3">
 <div>

@@ -52,11 +52,11 @@ export const tutorialSteps: readonly TutorialStep[] = [
   ] },
   { id: 'background-bonus', title: 'Add a Background Bonus', route: '/tutorial/creator', page: 'Basic Info', actions: [
     { icon: 'book', control: 'Background', detail: 'Keep your current background or enter Trail Guide as a custom name. Under Stat Bonus Settings, keep Use Feature Stat Bonuses set to Yes.' },
-    { icon: 'sparkles', control: 'Stat Bonuses', detail: 'Open this tool below the background name. Set Bonus Type to +2 and +1 to two abilities. Choose Constitution for +2 and Wisdom for +1.' },
+    { icon: 'stat-bonus', control: 'Stat Bonuses', detail: 'Open this tool below the background name. Set Bonus Type to +2 and +1 to two abilities. Choose Constitution for +2 and Wisdom for +1.' },
   ] },
   { id: 'feat-bonus', title: 'Add a Feat Bonus', route: '/tutorial/creator', page: 'Species & Features', actions: [
     { icon: 'list', control: 'Feats', detail: 'Switch from Class Features to Feats, then expand Trail Training with the arrow on its row.' },
-    { icon: 'sparkles', control: 'Stat Bonuses', detail: 'Set Bonus Type to +2 to one ability and choose Intelligence. Keep the suggested maximum score. Look for the sparkle icon beside Trail Training.' },
+    { icon: 'stat-bonus', control: 'Stat Bonuses', detail: 'Set Bonus Type to +2 to one ability and choose Intelligence. Keep the suggested maximum score. Look for the sparkle icon beside Trail Training.' },
   ] },
   { id: 'check-bonuses', title: 'Check the Ability Score Formula', route: '/tutorial/sheet', sheetPage: 'Sheet', actions: [
     { icon: 'info', control: 'Constitution', detail: 'Tap the score on mobile or hover over it on desktop. The formula shows the base score and the bonus from your background.' },

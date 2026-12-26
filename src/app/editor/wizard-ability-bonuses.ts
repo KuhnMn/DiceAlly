@@ -39,6 +39,7 @@ export function wizardBonuses(sheet: ExportedCharacter) {
     const summary = contributions.filter(c => c.sourceId === id)
       .map(c => c.ability.toUpperCase() + ' ' + (c.applied >= 0 ? '+' : '') + c.applied + (c.applied !== c.requested ? ' (capped)' : ''))
       .join(' · ');
-    return [{ id, label, kind, pending, summary: summary || (configured ? result.status : 'No bonus') }];
+    const contentKey = (background ? sheet.background : kind === 'Species' ? sheet.species : feature)?.contentReference?.key;
+    return [{ id, label, kind, pending, contentKey, summary: summary || (configured ? result.status : 'No bonus') }];
   });
 }

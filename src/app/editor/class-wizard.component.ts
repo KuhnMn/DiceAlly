@@ -1,3 +1,4 @@
+import { WizardCompendiumComponent } from './wizard-compendium.component';
 import { seedWizardIdentity } from './wizard-seed';
 import { NgTemplateOutlet } from '@angular/common';
 import { spellRecordClasses } from '../content/spell-adapter';
@@ -19,7 +20,7 @@ import { AbilityScores, ExportedCharacter, WizardHpMode } from '../models/charac
 import { CatalogDialogComponent } from './catalog-dialog.component';
 import { SourceBookFilterComponent } from './source-book-filter.component';
 import { SourceBookFilterService } from './source-book-filter.service';
-import { WizardClass, WizardState } from './wizard-prefill';
+import { PrefillChange, readWizardValue, WizardClass, WizardState } from './wizard-prefill';
 import { WIZARD_SECTIONS, WizardChoice, WizardHpContribution, matchesSubclass, previewClassWizard } from './class-wizard-preview';
 import { applyAbilityBonuses } from '../models/ability-score-bonuses';
 import { AbilityBonusEditorComponent } from './ability-bonus-editor.component';
@@ -33,7 +34,7 @@ import { seedResourceImports } from './wizard-resources';
 
 @Component({
   selector: 'app-class-wizard',
-  imports: [AbilityBonusEditorComponent, AbilityScoreGridComponent, NgTemplateOutlet, WizardResourcesComponent, InfoButtonComponent, UiIconComponent, FormsModule, RouterLink, CatalogDialogComponent, SourceBookFilterComponent, SearchableSelectComponent, CapitalizeFirstPipe],
+  imports: [WizardCompendiumComponent, AbilityBonusEditorComponent, AbilityScoreGridComponent, NgTemplateOutlet, WizardResourcesComponent, InfoButtonComponent, UiIconComponent, FormsModule, RouterLink, CatalogDialogComponent, SourceBookFilterComponent, SearchableSelectComponent, CapitalizeFirstPipe],
   templateUrl: './class-wizard.component.html',
   styleUrls: ['./editor.css', './editor-spell-filters.css'],
 })
@@ -111,7 +112,7 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
   readonly reviewActionLabels = REVIEW_ACTION_LABELS;
   readonly reviewValues = computed(() => {
     const proposal = this.proposal();
-    return new Map(proposal?.changes.map(change => [JSON.stringify(change.path), wizardReviewValues(change, this.sheet(), proposal.sheet, proposal.values)]) ?? []);
+    return new Map(proposal?.changes.map(change => [JSON.stringify(change.path), { ...wizardReviewValues(change, this.sheet(), proposal.sheet, proposal.values), contentKey: this.reviewKey(change) }]) ?? []);
   });
   readonly reviewSummary = computed(() => {
     const before = this.sheet(), after = this.proposal()?.sheet;
@@ -183,6 +184,42 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
   private focusRequest: AfterRenderRef | undefined;
   private readonly cache = new IndexedDbContentCache();
   readonly records = new Map<string, ContentRecord>();
+  readonly reading = signal<{record: ContentRecord; revision: ImportRevision} | null>(null);
+  private readonly namedChoices = new Map<string, ContentRecord[]>();
+
+  // Only skills and tools can be proficiency choices without a content key.
+  bookRecord(value?: string, ownerKey?: string) {
+    if (!value) return;
+    if (value.startsWith('existing:')) {
+      const feature = this.sheet().features?.find(row => row.editorId === value.slice(9));
+      if (feature?.contentReference?.sourceIdentity !== this.revision()?.sourceIdentity) return;
+      return this.records.get(feature?.contentReference?.key ?? '');
+    }
+    const exact = this.records.get(value);
+    if (exact) return exact;
+    const matches = this.namedChoices.get(normalize(value))?.filter(r => this.sourceBooks.allowsRecord(r));
+    if (!matches?.length) return;
+    if (matches.length === 1) return matches[0];
+    const source = ownerKey && this.records.get(ownerKey)?.publication;
+    const local = matches.filter(record => record.publication === source);
+    return local.length === 1 ? local[0] : undefined;
+  }
+
+  private reviewKey(change: PrefillChange) {
+    const sheet = change.action === 'Remove' ? this.sheet() : this.proposal()?.sheet;
+    if (!sheet) return;
+    const value = readWizardValue(sheet, change.path) as { contentReference?: {key: string; sourceIdentity: string}; contentKey?: string } | undefined;
+    if (value?.contentReference?.sourceIdentity && value.contentReference.sourceIdentity !== this.revision()?.sourceIdentity) return;
+    return value?.contentReference?.key ?? value?.contentKey;
+  }
+
+  readEntry(event: MouseEvent, record: ContentRecord) {
+    event.preventDefault();
+    event.stopPropagation();
+    const revision = this.revision();
+    if (revision) this.reading.set({record, revision});
+  }
+
   // Imported records remain unchanged inside the wizard. Reuse validated spell memberships across UI checks.
   private readonly spellMemberships = new WeakMap<ContentRecord, ReturnType<typeof spellRecordClasses>>();
   state: WizardState = { revisionId: '', classes: [], answers: {}, options: {}, baseline: [], protectedPaths: [] };
@@ -234,23 +271,35 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
     await this.loadContent();
   }
   ngOnDestroy() { this.destroyed = true; this.focusRequest?.destroy(); }
+  private loadRequest = 0;
   async loadContent(useCurrent = false) {
+    const request = ++this.loadRequest;
+    const stale = () => this.destroyed || request !== this.loadRequest;
     this.loading.set(true); this.error.set(''); this.records.clear();
+    this.reading.set(null); this.namedChoices.clear();
     try {
       const revisions = await this.cache.revisions('development-local');
+      if (stale()) return;
       // The sheet holds the saved selection; state.revisionId changes when previewing another library.
       const savedRevisionId = this.sheet().creatorWizard?.revisionId;
       const saved = revisions.find(entry => entry.revision.id === savedRevisionId && entry.revision.status === 'ready')?.revision;
       this.savedRevisionAvailable = !!saved;
       const pinned = useCurrent ? undefined : saved;
       const revision = pinned ?? await activeContentRevision(this.cache);
+      if (stale()) return;
       if (!revision) { this.error.set('Import content to use the wizard. Your current character stays editable.'); return; }
       const kinds = ['class', 'subclass', 'classFeature', 'subclassFeature', 'feat', 'optionalfeature', 'species', 'background', 'spell'];
-      const [records, tools] = await Promise.all([
-        this.cache.categories(revision.id, kinds), this.cache.tools(revision.id),
+      const [records, tools, skills] = await Promise.all([
+        this.cache.categories(revision.id, kinds), this.cache.tools(revision.id), this.cache.categories(revision.id, ['skill']),
       ]);
-      if (this.destroyed) return;
+      if (stale()) return;
       for (const record of [...records, ...tools]) this.records.set(record.key, record);
+      for (const record of [...skills, ...tools]) {
+        const name = normalize(record.name);
+        const matches = this.namedChoices.get(name) ?? [];
+        matches.push(record);
+        this.namedChoices.set(name, matches);
+      }
       const savedRevision = this.sheet().creatorWizard?.revisionId;
       this.differentRevision = !!savedRevision && savedRevision !== revision.id;
       this.revision.set(revision);
@@ -260,8 +309,8 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
         this.seededFromSheet = true;
       }
       this.rebuild();
-    } catch (error) { this.error.set(String(error)); }
-    finally { this.loading.set(false); }
+    } catch (error) { if (!stale()) this.error.set(String(error)); }
+    finally { if (!stale()) this.loading.set(false); }
   }
   /** Opening the wizard reads the current identity without applying changes to the draft. */
   private seedFromSheet() {

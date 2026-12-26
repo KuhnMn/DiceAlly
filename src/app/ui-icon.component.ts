@@ -12,6 +12,7 @@ const ICON_PATHS: Record<string, string | undefined> = {
   backpack: 'M8 5V3h8v2M7 5h10a3 3 0 0 1 3 3v12H4V8a3 3 0 0 1 3-3ZM8 14h8v6M8 10h8',
   flame: 'M12 2c1 5 7 7 7 13a7 7 0 0 1-14 0c0-3 1-5 4-8 0 4 2 5 3 5 2-3 1-7 0-10Z',
   save: 'M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2ZM7 3v6h10V3M7 21v-8h10v8',
+  'stat-bonus': 'M2 6h5M4.5 3.5v5M9 4l2-1.5V10M4 21L20 3M11 18h5M13.5 15.5v5M18 16a2.3 2.3 0 1 1 4 1.5L18 22h4.5',
   'edit-sparkles': 'M14 6l4 4L8 20l-5 1 1-5L14 6ZM11 9l4 4M19 1v6M16 4h6M5 4v5M2.5 6.5h5M19 15v5M16.5 17.5h5',
   edit: 'm16 3 5 5-12 12-6 1 1-6ZM14 5l5 5',
   close: 'm6 6 12 12M6 18 18 6',

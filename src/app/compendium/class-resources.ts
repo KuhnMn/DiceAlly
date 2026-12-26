@@ -101,6 +101,7 @@ function ownerTables(owner: ContentRecord, selected: ContentRecord | null, subcl
 
 export function classResourceTables(owner: ContentRecord, selected: ContentRecord | null): ResourceTable[] {
   const subclass = selected && belongsToClass(selected, owner) ? selected : null;
+  if (owner.kind === 'subclass') return ownerTables(owner, owner, true);
   return [...ownerTables(owner, subclass, false), ...(subclass ? ownerTables(subclass, subclass, true) : [])];
 }
 

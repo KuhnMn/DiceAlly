@@ -1,4 +1,5 @@
-import { Component, input, output } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { Component, TemplateRef, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ExportedCharacter } from '../models/character.model';
 import { WizardState } from './wizard-prefill';
@@ -8,7 +9,7 @@ import { RESOURCE_MODE_LABELS } from '../models/source-resource-labels';
 
 @Component({
   selector: 'app-wizard-resources',
-  imports: [FormsModule],
+  imports: [FormsModule, NgTemplateOutlet],
   styleUrl: './editor.css',
   styles: ['.editor-input { min-height: 2rem; padding: .25rem .5rem; font-size: .8125rem; }'],
   template: `
@@ -32,7 +33,10 @@ import { RESOURCE_MODE_LABELS } from '../models/source-resource-labels';
                     }
                   </span>
                 </label>
-                <p class="text-[11px] text-on-surface-variant">{{ column.owner }} · {{ column.table }}</p>
+                <div class="flex items-center text-[11px] text-on-surface-variant">
+                  <span>{{ column.owner }} · {{ column.table }}</span>
+                  <ng-container [ngTemplateOutlet]="book()" [ngTemplateOutletContext]="{ $implicit: column.featureKey ?? column.ownerKey }" />
+                </div>
               </div>
               @if (numeric(column)) {
                 <label class="flex min-w-0 items-center justify-between gap-2 text-xs text-on-surface-variant">
@@ -70,6 +74,7 @@ export class WizardResourcesComponent {
   private readonly nameDrafts = new Map<string, string>();
   readonly modes = RESOURCE_MODE_LABELS;
   readonly recoveries = RESOURCE_RECOVERY_OPTIONS;
+  readonly book = input<TemplateRef<{ $implicit: string | undefined }> | null>(null);
   readonly sheet = input.required<ExportedCharacter>();
   readonly state = input.required<WizardState>();
   readonly columns = input.required<WizardResourceColumn[]>();

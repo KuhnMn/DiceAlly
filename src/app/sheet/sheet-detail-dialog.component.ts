@@ -53,6 +53,7 @@ let nextDialogId = 0;
 export class SheetDetailDialogComponent implements OnDestroy {
   readonly titleId = `sheet-detail-title-${nextDialogId++}`;
   readonly title = input.required<string>();
+  readonly pinnedEntry = input<Pick<ViewerRelatedEntries, 'record' | 'revision'>>();
   readonly reference = input<ContentReference>();
   readonly publication = input<string | null>();
   readonly library = signal<ViewerRelatedEntries | null>(null);
@@ -74,14 +75,17 @@ export class SheetDetailDialogComponent implements OnDestroy {
   private locked = false;
   constructor() {
     effect(() => {
-      const reference = this.reference();
+      const reference = this.reference(), pinned = this.pinnedEntry();
       const request = ++this.request;
       this.library.set(null);
       this.selected.set(null);
       this.history.length = 0;
       this.scrollPositions.length = 0;
-      if (reference) {
-        void this.relatedEntries.load(reference, () => request === this.request).then(value => {
+      if (pinned || reference) {
+        const current = () => request === this.request;
+        const loading = pinned ? this.relatedEntries.open(pinned.record, pinned.revision, current)
+          : this.relatedEntries.load(reference!, current);
+        void loading.then(value => {
           if (request === this.request) this.library.set(value);
         }).catch(() => { /* Library enrichment is optional; the saved detail stays available. */ });
       }

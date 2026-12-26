@@ -44,6 +44,7 @@ describe('Compendium source progression tables', () => {
     expect(classResourceTables(record, null).map(table => table.title)).toEqual(['Core']);
     const tables = classResourceTables(record, selected);
     expect(tables.map(table => table.title)).toEqual(['Core', 'School Only', 'Subclass Resources']);
+    expect(classResourceTables(selected, null)).toEqual([tables[2]]);
     expect(tables[2].subclass).toBe(true); expect(tables[2].rows[0][0]).toEqual(dice);
     expect(classResourceTables(record, subclass({ classSource: 'XPHB' })).map(table => table.title)).toEqual(['Core']);
   });
