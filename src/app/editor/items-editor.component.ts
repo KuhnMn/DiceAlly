@@ -1,3 +1,4 @@
+import { ItemSpellChoiceComponent } from './item-spell-choice.component';
 import { EditorListHeaderComponent } from './editor-list-header.component';
 import { ItemContainerControlsComponent } from './item-container-controls.component';
 import { isContainer, removeInventoryLayoutItem } from '../models/inventory-layout';
@@ -26,7 +27,7 @@ import { SourceBookFilterService } from './source-book-filter.service';
 @Component({
   providers: [EditorCombatIndex],
   selector: 'app-editor-items',
-  imports: [EditorListHeaderComponent, ItemContainerControlsComponent, EquipmentDetailsComponent, EditorEntryRowComponent, ListControlsComponent, DescriptionDialogComponent, CombatBookmarkComponent, FormsModule, EntryAnnotationsComponent, RemoveEntryDialogComponent, UiIconComponent, ItemCatalogComponent],
+  imports: [ItemSpellChoiceComponent, EditorListHeaderComponent, ItemContainerControlsComponent, EquipmentDetailsComponent, EditorEntryRowComponent, ListControlsComponent, DescriptionDialogComponent, CombatBookmarkComponent, FormsModule, EntryAnnotationsComponent, RemoveEntryDialogComponent, UiIconComponent, ItemCatalogComponent],
   templateUrl: './items-editor.component.html', changeDetection: ChangeDetectionStrategy.Eager,
  styleUrls: ['./editor.css', './editor-feature-fields.css', './editor-annotations.css'],
 })

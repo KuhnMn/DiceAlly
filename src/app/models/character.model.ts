@@ -431,6 +431,7 @@ export interface Resistance {
 }
 
 export interface ItemEntity extends ItemChargeDefinition, ItemVehicleDefinition {
+  spellScrollLevel?: number;
   attachedSpells?: import('../content/attached-spells').AttachedSpells;
   id?: number;
   name: string;
@@ -550,7 +551,7 @@ export interface DisplayMastery {
 }
 
 export interface ItemSpellCast {
-  mode: 'charges' | 'daily' | 'rest' | 'limited' | 'will' | 'ritual' | 'slot';
+  mode: 'manual' | 'charges' | 'daily' | 'rest' | 'limited' | 'will' | 'ritual' | 'slot';
   pool?: string;
   cost: number;
   level: number;
@@ -564,6 +565,7 @@ export interface ItemSpellCast {
   formula?: string;
 }
 export interface ItemAttachedSpell {
+  selectedByUser?: boolean;
   casts?: ItemSpellCast[];
   name: string;
   source?: string;

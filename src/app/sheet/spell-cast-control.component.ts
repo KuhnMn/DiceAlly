@@ -223,7 +223,7 @@ export class SpellCastControlComponent {
         }
         continue;
       }
-      const label = cast.mode === 'ritual' ? 'Ritual' : cast.mode === 'will' ? 'At Will'
+      const label = cast.mode === 'manual' ? 'Track manually' : cast.mode === 'ritual' ? 'Ritual' : cast.mode === 'will' ? 'At Will'
         : cast.mode === 'charges' ? (cast.cost ? 'Charges' : 'Free') : balance.use?.tag;
       resources.push({ key, itemCast: cast, kind: 'item', label: spell.castingSourceName + ' · ' + label,
         remaining: balance.remaining, total: balance.total, recovery: balance.use?.freeUsesRegainCondition });

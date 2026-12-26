@@ -1,3 +1,4 @@
+import { ItemSpellChoiceComponent } from '../editor/item-spell-choice.component';
 import { ItemContainerControlsComponent } from '../editor/item-container-controls.component';
 import { InventoryNode, inventoryTree, isContainer, removeInventoryLayoutItem } from '../models/inventory-layout';
 import { isSheetPageVisible } from '../models/sheet-pages';
@@ -24,7 +25,7 @@ import { CharacterStore } from '../stores/character.store';
 
 @Component({
   selector: 'app-equipment-page',
-  imports: [ItemContainerControlsComponent, ListControlsComponent, SheetListLayoutComponent, ItemRuleTagComponent, SheetDetailDialogComponent, HorizontalRowDirective, EquipmentDetailsComponent, ItemCatalogComponent, UiIconComponent, CommonModule, FormsModule, FeatureUsesComponent, FeatureNotesComponent],
+  imports: [ItemSpellChoiceComponent, ItemContainerControlsComponent, ListControlsComponent, SheetListLayoutComponent, ItemRuleTagComponent, SheetDetailDialogComponent, HorizontalRowDirective, EquipmentDetailsComponent, ItemCatalogComponent, UiIconComponent, CommonModule, FormsModule, FeatureUsesComponent, FeatureNotesComponent],
   styles: [`
     /* Theme colors are plain CSS utilities, not Tailwind responsive utilities. */
     @media (min-width: 768px) {

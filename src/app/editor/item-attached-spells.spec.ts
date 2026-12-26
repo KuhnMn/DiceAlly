@@ -1,3 +1,5 @@
+import { itemSpellChoice, setItemSpell } from './item-spell-choice';
+import { itemSpells, spendItemCast } from '../sheet/item-spells';
 import { ContentReferenceIndex, linkContent } from '../content/content-linker';
 import 'fake-indexeddb/auto';
 import { ContentRecord, ADAPTER_VERSION, DEFAULT_CONTENT_SOURCE, ImportRevision, entityKey, sourceIdentity } from '../content/content.model';
@@ -26,6 +28,31 @@ function fixture() {
 }
 
 describe('Attached equipment spell snapshots', () => {
+  it('keeps a personal spell across refresh and spends only the selected item charge', async () => {
+    const { item, spell, revision } = fixture();
+    item.links = [];
+    item.data = { name: item.name, source: item.publication, charges: 3, spellScrollLevel: 0 };
+    const cache = new IndexedDbContentCache();
+    await cache.stage(revision);
+    try {
+      await cache.put(revision.id, [item, spell]);
+      const entry = await createInventoryEntry(cache, item, revision);
+      expect(entry.entity?.item.spellScrollLevel).toBe(0);
+      entry.isEquipped = true;
+      const sheet = emptyBasicCharacter();
+      sheet.inventory = [entry];
+      setItemSpell(entry, itemSpellChoice(spell, true));
+      const refreshed = (await refreshCharacterDescriptions(sheet, cache, revision)).sheet;
+      const [grant] = itemSpells(refreshed);
+      expect(grant.name).toBe('Light');
+      expect(spendItemCast(refreshed, grant, grant.itemGrant!.casts[0], 0)?.inventory![0].uses![0].used).toBe(1);
+      setItemSpell(entry, itemSpellChoice(spell, false));
+      expect(itemSpells(sheet).map(s => s.itemGrant?.casts)).toEqual([[{ mode: 'manual', cost: 0, level: 0 }]]);
+      setItemSpell(entry);
+      expect(itemSpells(sheet)).toEqual([]);
+    } finally { await cache.discard(revision.id); }
+  });
+
   it('resolves the exact linked publication, deduplicates descriptions and retains usage alternatives offline', async () => {
     const { item, spell, revision } = fixture();
     const cache = new IndexedDbContentCache(); await cache.stage(revision); await cache.put(revision.id, [item, spell]);
