@@ -6,8 +6,13 @@
     <app-list-controls label="Search items" searchName="selected-item-search" [(query)]="listSearch" [hasFilters]="false" />
     <div class="rounded-lg bg-surface-container">
     @for (item of shownRows; track item.editorId ?? $index; let i = $index) {
+      @let spellCount = item.entity?.attachedSpells?.length ?? 0;
       <app-editor-entry-row [sheet]="sheet()" [resource]="item" [name]="item.name" [expanded]="expanded.has(item)" (detailsRequested)="toggle(item)" (removeRequested)="remove(item)" [notesCount]="item.notes?.length || 0" [usesCount]="item.uses?.length || 0">
         <ng-container entry-indicator>
+          @if (spellCount) {
+            <span role="img" [attr.aria-label]="'Linked spells: ' + spellCount" [title]="'Linked spells: ' + spellCount"
+              class="inline-flex items-center gap-0.5 text-primary"><app-ui-icon name="linked-spells" />{{ spellCount }}</span>
+          }
           @if (isContainer(item)) { <span role="img" aria-label="Container" title="Container" class="inline-flex items-center text-on-surface-variant"><app-ui-icon name="box" /></span> }
         </ng-container>
         <ng-container entry-metadata>
@@ -34,7 +39,7 @@
               @if (itemTypes.length && !filteredItemTypes.length) { <p class="text-xs text-on-surface-variant">No item types match the selected sources.</p> }
               @if (typesMessage) { <p class="text-xs text-on-surface-variant">{{ typesMessage }}</p> }
             }
-            <app-entry-annotations-editor #tools [entry]="item" [spellCount]="item.entity?.attachedSpells?.length ?? 0" (edited)="change()">
+            <app-entry-annotations-editor #tools [entry]="item" [spellCount]="spellCount" (edited)="change()">
               <ng-container annotation-spells>
                 @if (tools.activePanel === 'spells') {
                   <app-item-spell-choice [item]="item" (edited)="change()" />

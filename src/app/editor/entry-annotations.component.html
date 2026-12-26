@@ -8,7 +8,7 @@
       <button type="button" class="annotation-button" [attr.aria-expanded]="activePanel === 'spells'"
         [attr.aria-pressed]="activePanel === 'spells'" [attr.aria-controls]="'spells-panel-' + i"
         [class.bg-secondary-container]="activePanel === 'spells'" (click)="togglePanel('spells')">
-        <app-ui-icon name="wand" /> Link Spells @if (spellCount()) { <span class="tool-count">{{ spellCount() }}</span> }
+        <app-ui-icon name="linked-spells" /> Link Spells @if (spellCount()) { <span class="tool-count">{{ spellCount() }}</span> }
       </button>
     }
     @if (showNotes()) {
