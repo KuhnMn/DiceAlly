@@ -213,11 +213,16 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
     return value?.contentReference?.key ?? value?.contentKey;
   }
 
-  readEntry(event: MouseEvent, record: ContentRecord) {
+  readEntry(event: MouseEvent, record: ContentRecord, classKey?: string) {
     event.preventDefault();
     event.stopPropagation();
     const revision = this.revision();
     if (!revision) return;
+    const owner = classKey && this.records.get(classKey);
+    if (owner && owner.kind === 'class' && record.kind === 'subclass') {
+      this.reading.set({record: owner, revision, subclass: record});
+      return;
+    }
     const key = record.kind === 'class'
       ? this.state.classes.find(selection => selection.classKey === record.key)?.subclassKey
       : undefined;

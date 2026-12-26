@@ -1,8 +1,8 @@
-<ng-template #book let-value let-owner="owner">
+<ng-template #book let-classKey="classKey" let-value let-owner="owner">
   @if (bookRecord(value, owner); as record) {
     <button type="button" class="inline-flex size-9 shrink-0 items-center justify-center rounded-full text-base text-primary hover:bg-secondary-container focus-visible:outline-2"
       [title]="'Read ' + record.name + ' in the Compendium'" [attr.aria-label]="'Read ' + record.name + ' (' + record.publication + ') in the Compendium'"
-      (click)="readEntry($event, record)"><app-ui-icon name="book" /></button>
+      (click)="readEntry($event, record, classKey)"><app-ui-icon name="book" /></button>
   }
 </ng-template>
 <app-catalog-dialog title="Class Wizard" closeLabel="Cancel" subtitle="" (closed)="closed.emit()">
@@ -84,7 +84,10 @@
               <label><span class="field-label">Level</span><input class="editor-input" [id]="'wizard-level-' + position" [name]="'wizard-level-' + position" type="number" min="1" max="20" step="1" [(ngModel)]="selection.level" (ngModelChange)="rebuild()" /></label>
             </div>
             @if (selection.classKey) {
-              <label class="block mt-2"><span class="field-label">Matching subclass</span><app-searchable-select [optionAction]="book" [id]="'wizard-subclass-' + position" label="Subclass" [options]="subclassChoices(selection)" [value]="selection.subclassKey ?? ''" (selected)="selection.subclassKey = $event || undefined; rebuild()" /></label>
+              <ng-template #subclassBook let-key>
+                <ng-container [ngTemplateOutlet]="book" [ngTemplateOutletContext]="{ $implicit: key, classKey: selection.classKey }" />
+              </ng-template>
+              <label class="block mt-2"><span class="field-label">Matching subclass</span><app-searchable-select [optionAction]="subclassBook" [showSelectedAction]="false" [id]="'wizard-subclass-' + position" label="Subclass" [options]="subclassChoices(selection)" [value]="selection.subclassKey ?? ''" (selected)="selection.subclassKey = $event || undefined; rebuild()" /></label>
               @let casting = proposal()?.castingDetails?.get(selection.selectionId);
               @if (casting && (casting.progression || casting.automatic.length)) {
                 <section class="mt-3 rounded-lg bg-surface-container-high p-2.5">

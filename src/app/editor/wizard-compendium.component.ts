@@ -17,6 +17,10 @@ import { SheetDetailDialogComponent } from '../sheet/sheet-detail-dialog.compone
     <app-sheet-detail-dialog #reader [title]="record.name" [pinnedEntry]="entry()" (closed)="closed.emit()">
       <app-compendium-details [record]="record" [revision]="entry().revision" [itemView]="itemView()" />
       @if (record.kind === 'class') {
+        @if (entry().subclass; as subclass) {
+          <h3 class="mt-4 font-semibold">{{ subclass.name }}</h3>
+          <app-compendium-details [record]="subclass" [revision]="entry().revision" />
+        }
         <app-class-proficiencies [owner]="record" />
         <app-class-proficiencies [owner]="record" [multiclass]="true" />
       }

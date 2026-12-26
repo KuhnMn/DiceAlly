@@ -26,7 +26,7 @@ export interface SelectOption { value: string; label: string; disabled?: boolean
           <span class="shrink-0 text-xs" aria-hidden="true"><app-ui-icon name="chevron-down" /></span>
         </button>
       </div>
-      @if (optionAction() && value()) {
+      @if (showSelectedAction() && optionAction() && value()) {
         <ng-container [ngTemplateOutlet]="optionAction()" [ngTemplateOutletContext]="{ $implicit: value() }" />
       }
     </div>
@@ -61,6 +61,7 @@ export interface SelectOption { value: string; label: string; disabled?: boolean
   `,
 })
 export class SearchableSelectComponent {
+  readonly showSelectedAction = input(true);
   readonly optionAction = input<TemplateRef<{ $implicit: string }> | null>(null);
   readonly options = input.required<SelectOption[]>();
   readonly value = input('');
