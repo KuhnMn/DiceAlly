@@ -1,7 +1,7 @@
 import { clearRetiredEntry } from './wizard-integrity';
 import { comparableWizardValue, wizardFingerprint } from './wizard-fingerprint';
-import { ChildPosition, locateChild, canApply, hasChildren, mergeChildren, wizardDecision } from './wizard-ownership';
-import { createWizardBaseline, featureEdits, readWizardBookkeeping } from './wizard-bookkeeping';
+import { ChildField, ChildPosition, locateChild, canApply, hasChildren, mergeChildren, wizardDecision } from './wizard-ownership';
+import { WizardBaselineEntry, createWizardBaseline, featureEdits, readWizardBookkeeping } from './wizard-bookkeeping';
 import { ExportedCharacter, FeatureEntryFull, SpellEntryFull, WizardOrigin } from '../models/character.model';
 import { emptyBasicCharacter } from './basic-info';
 
@@ -9,7 +9,7 @@ export type WizardState = NonNullable<ExportedCharacter['creatorWizard']>;
 export type WizardClass = WizardState['classes'][number];
 export interface PrefillValue { origins?: WizardOrigin[]; repeatableFeat?: boolean; path: string[]; value: unknown; scope: string; label: string; origin?: string; combinedResourceId?: string; }
 export type PrefillKeepReason = 'existing' | 'edited' | 'protected' | 'matching' | 'linked';
-export interface PrefillChange { path: string[]; label: string; action: 'Fill' | 'Update' | 'Remove' | 'Keep'; keepReason?: PrefillKeepReason; }
+export interface PrefillChange { path: string[]; label: string; action: 'Fill' | 'Update' | 'Remove' | 'Keep'; keepReason?: PrefillKeepReason; removedCustomData?: ChildField[]; }
 
 type MutableObject = Record<string, unknown>;
 function objectAt(sheet: ExportedCharacter, path: string[], create = false): MutableObject | undefined {
@@ -199,7 +199,6 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
   const protectedKeys = new Set((sheet.creatorWizard?.protectedPaths ?? []).map(path => JSON.stringify(path)));
   const changes: PrefillChange[] = [];
   const matchNotices: string[] = [];
-  const reused = new Set<string>();
   const defaults = emptyBasicCharacter();
   const enabled = (scope: string) => scope === 'resourceReminders' ? true : scope === 'sources'
     ? state.options['features'] !== false || state.options['spells'] !== false
@@ -208,6 +207,50 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
     .map(entry => (entry.value as { sourceId: string }).sourceId));
   const desired = new Map(values.filter(entry => enabled(entry.scope)
     || entry.path[0] === 'sources' && resourceOwners.has(entry.path[1])).map(entry => [JSON.stringify(entry.path), entry]));
+  const obsolete = Object.entries(previous).filter(([key, entry]) => !desired.has(key) && (enabled(entry.scope) || retired.has(key)))
+    .sort(([,a], [,b]) => removalOrder(a.path[0]) - removalOrder(b.path[0]));
+  const consumer = (entry: WizardBaselineEntry) => entry.path[0] === 'features' || entry.path[0] === 'spells';
+  function retire(key: string, entry: WizardBaselineEntry, combined?: ReadonlySet<string>) {
+    if (entry.path[0] === 'features' && pendingFeats.has(entry.path[1])) return;
+    const path = entry.path, current = readWizardValue(sheet, path);
+    const status = wizardDecision(entry, current, protectedKeys.has(key), wizardReleased(original, path, current));
+    const combinedNote = path[0] === 'resources' && combined?.has(path[1]) && (current as {mode?: string})?.mode === 'note';
+    const removable = canApply(status) || status !== 'Locked' && (combinedNote || overrideSections.includes(entry.scope));
+    delete releases[key];
+    if (status !== 'Locked' && entry.manualSkill && current === 'EXPERTISE') {
+      write(sheet, path, 'PROFICIENT');
+      changes.push({ path, label: entry.label, action: 'Update' });
+      delete baseline[key]; protectedKeys.delete(key);
+      return;
+    }
+    // Only obsolete, managed IDs reach this point. Manual links and still-used copies survive.
+    const owner = path[0] === 'features' && replacedFeats.get(path[1]);
+    const feature = current as FeatureEntryFull | undefined;
+    const source = current as { name?: string } | undefined;
+    const stillLinked = path[0] === 'resources'
+      ? [...(sheet.features ?? []), ...(sheet.spells ?? [])].some(entry => entry.resourceLinks?.some(link => link.resourceId === path[1]))
+      : path[0] === 'sources' && source?.name && (sheet.features?.some(feature => feature.featureSourceName === source.name)
+        || sheet.spells?.some(spell => spell.castingSourceName === source.name) || sheet.character?.spellSlots?.[source.name]?.length || sheet.resources?.some(resource => resource.sourceId === path[1]));
+    if (current !== undefined && (stillLinked || !removable)) {
+      const keepReason: PrefillKeepReason = stillLinked ? 'linked' : status === 'Changed' ? 'edited' : 'protected';
+      delete baseline[key]; protectedKeys.delete(key); changes.push({ path, label: entry.label, action: 'Keep', keepReason });
+    } else {
+      const removedCustomData = featureEdits(entry, current);
+      if (current !== undefined) changes.push({ path, label: entry.label, action: 'Remove',
+        ...(removedCustomData.length ? {removedCustomData} : {}) });
+      if (owner && feature?.featEntity) {
+        matchNotices.push('Applying removes ' + feature.name + ' and its notes, trackers and custom settings.');
+      } else if (removedCustomData.length) {
+        matchNotices.push('Removing ' + entry.label + ' also removes its custom notes, trackers and resource links.');
+      }
+      if (retired.has(key) && path[0] === 'resources' && nextState.resourceImports) delete nextState.resourceImports[path[1]];
+      if (feature && hasChildren(path)) clearRetiredEntry(sheet, feature, path[0], owner || undefined, nextState.answers);
+      // Required basic values (such as Walk speed) return to their editor defaults.
+      write(sheet, path, readWizardValue(defaults, path)); delete baseline[key]; protectedKeys.delete(key);
+    }
+  }
+  // Expiring grants cannot satisfy a new owner's pick, even when both use the same library key.
+  for (const [key, entry] of obsolete) if (consumer(entry)) retire(key, entry);
   for (const [key, entry] of desired) {
     // Shared source definitions are owned by features/spells, never by an unrelated section.
     let current = readWizardValue(sheet, entry.path);
@@ -234,7 +277,6 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
     if (status === 'Locked' || (!overrideManualEdits && !manualSkill && (status === 'Kept existing' || manuallyChanged))
       || matches.length > (replacement ? 1 : 0)) {
       if (entry.path[0] === 'features' && matches.length && !current) {
-        for (const match of matches) if (match.editorId) reused.add(match.editorId);
         const source = (matches[0] as FeatureEntryFull).featureSourceName;
         matchNotices.push(matches.length === 1
           ? 'Using existing ' + entry.label + (source ? ' from ' + source : '') + '.'
@@ -250,6 +292,7 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
       if (restoreSkill) protectedKeys.add(key);
       else protectedKeys.delete(key);
       const proposed = structuredClone(entry.value);
+      let removedCustomData: ChildField[] | undefined;
       if (current && typeof current === 'object' && proposed && typeof proposed === 'object') {
         const next = proposed as MutableObject; const existing = current as MutableObject;
         for (const counter of ['used', 'overrideFeet']) if (existing[counter] !== undefined) next[counter] = existing[counter];
@@ -260,7 +303,8 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
         const prior = current as FeatureEntryFull | undefined;
         const changedIdentity = prior && prior.contentReference?.key !== (proposed as FeatureEntryFull).contentReference?.key;
         if (changedIdentity) clearRetiredEntry(sheet, prior, entry.path[0], undefined, nextState.answers);
-        if (changedIdentity && old && featureEdits(old, prior).length) {
+        if (old && (changedIdentity || released)) removedCustomData = featureEdits(old, prior);
+        if (changedIdentity && removedCustomData?.length) {
           matchNotices.push('Replacing ' + prior.name + ' removes its custom notes, trackers and resource links.');
         }
         if (!changedIdentity && existing['hidden'] !== undefined) next['hidden'] = existing['hidden'];
@@ -282,7 +326,8 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
           action.linkedResource.editorId = entry.path[1];
         }
       }
-      if (!same(current, proposed)) changes.push({ path: entry.path, label: entry.label, action: current === undefined ? 'Fill' : 'Update' });
+      if (!same(current, proposed)) changes.push({ path: entry.path, label: entry.label, action: current === undefined ? 'Fill' : 'Update',
+        ...(removedCustomData?.length ? {removedCustomData} : {}) });
       write(sheet, entry.path, proposed);
     }
     baseline[key] = nextBaseline;
@@ -294,51 +339,8 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
   const combined = new Set([...desired.values()].flatMap(entry =>
     entry.combinedResourceId && sheet.resources?.some(r => r.id === entry.path[1] && r.mode === 'both')
       ? [entry.combinedResourceId] : []));
-  // Consumers retire before their resources and sources. Only the parent decides retirement.
-  const obsolete = Object.entries(previous).filter(([key, entry]) => !desired.has(key) && (enabled(entry.scope) || retired.has(key)))
-    .sort(([,a], [,b]) => removalOrder(a.path[0]) - removalOrder(b.path[0]));
-  for (const [key, entry] of obsolete) {
-    if (entry.path[0] === 'features' && pendingFeats.has(entry.path[1])) continue;
-    const path = entry.path, current = readWizardValue(sheet, path);
-    const status = wizardDecision(entry, current, protectedKeys.has(key), wizardReleased(original, path, current));
-    const combinedNote = path[0] === 'resources' && combined.has(path[1]) && (current as {mode?: string})?.mode === 'note';
-    const removable = canApply(status) || status !== 'Locked' && (combinedNote || overrideSections.includes(entry.scope));
-    delete releases[key];
-    if (status !== 'Locked' && entry.manualSkill && current === 'EXPERTISE') {
-      write(sheet, path, 'PROFICIENT');
-      changes.push({ path, label: entry.label, action: 'Update' });
-      delete baseline[key]; protectedKeys.delete(key);
-      continue;
-    }
-    // A matched entry must survive this pass even when its old wizard path has expired.
-    if (path[0] === 'features' && reused.has(path[1])) {
-      delete baseline[key]; protectedKeys.delete(key);
-      continue;
-    }
-    // Only obsolete, managed IDs reach this point. Manual links and still-used copies survive.
-    const owner = path[0] === 'features' && replacedFeats.get(path[1]);
-    const feature = current as FeatureEntryFull | undefined;
-    const source = current as { name?: string } | undefined;
-    const stillLinked = path[0] === 'resources'
-      ? [...(sheet.features ?? []), ...(sheet.spells ?? [])].some(entry => entry.resourceLinks?.some(link => link.resourceId === path[1]))
-      : path[0] === 'sources' && source?.name && (sheet.features?.some(feature => feature.featureSourceName === source.name)
-        || sheet.spells?.some(spell => spell.castingSourceName === source.name) || sheet.character?.spellSlots?.[source.name]?.length || sheet.resources?.some(resource => resource.sourceId === path[1]));
-    if (current !== undefined && (stillLinked || !removable)) {
-      const keepReason: PrefillKeepReason = stillLinked ? 'linked' : status === 'Changed' ? 'edited' : 'protected';
-      delete baseline[key]; protectedKeys.delete(key); changes.push({ path, label: entry.label, action: 'Keep', keepReason });
-    } else {
-      if (current !== undefined) changes.push({ path, label: entry.label, action: 'Remove' });
-      if (owner && feature?.featEntity) {
-        matchNotices.push('Applying removes ' + feature.name + ' and its notes, trackers and custom settings.');
-      } else if (featureEdits(entry, current).length) {
-        matchNotices.push('Removing ' + entry.label + ' also removes its custom notes, trackers and resource links.');
-      }
-      if (retired.has(key) && path[0] === 'resources' && nextState.resourceImports) delete nextState.resourceImports[path[1]];
-      if (feature && hasChildren(path)) clearRetiredEntry(sheet, feature, path[0], owner || undefined, nextState.answers);
-      // Required basic values (such as Walk speed) return to their editor defaults.
-      write(sheet, path, readWizardValue(defaults, path)); delete baseline[key]; protectedKeys.delete(key);
-    }
-  }
+  // Check remaining references only after the new consumers and their links are in place.
+  for (const [key, entry] of obsolete) if (!consumer(entry)) retire(key, entry, combined);
   for (const key of protectedKeys) if (!baseline[key]) protectedKeys.delete(key);
   delete nextState.options['resourceReminders'];
   delete nextState.releasedValues;

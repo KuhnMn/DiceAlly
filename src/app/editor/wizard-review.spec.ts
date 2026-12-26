@@ -1,6 +1,6 @@
 import { ExportedCharacter, SpellEntryFull } from '../models/character.model';
 import { PrefillChange } from './wizard-prefill';
-import { groupWizardReview, REVIEW_ACTION_LABELS, wizardReviewValues } from './wizard-review';
+import { changedResourceCosts, groupWizardReview, REVIEW_ACTION_LABELS, wizardReviewValues } from './wizard-review';
 
 function spell(editorId: string, listType = 'KNOWN', level = 0, castingSourceName = 'Arcane Trickster'): SpellEntryFull {
   return { editorId, name: editorId, listType, castingSourceName,
@@ -9,6 +9,21 @@ function spell(editorId: string, listType = 'KNOWN', level = 0, castingSourceNam
 const change = (id: string, action: PrefillChange['action'] = 'Fill'): PrefillChange => ({ path: ['spells', id], label: id, action });
 
 describe('Wizard review grouping', () => {
+  it('groups new and changed costs by actual pool, excluding unchanged links', () => {
+    const pool = {id:'focus',name:'Focus',sourceId:'monk',mode:'counter' as const, note:'',
+      total:{kind:'fixed' as const,value:8},used:0,recovery:'NONE',features:true,spells:false};
+    const feature = (name:string,amount:number,resourceId='focus') =>
+      ({name,editorId:name,resourceLinks:[{resourceId,amount}]});
+    const before = {features:[feature('Step',1),feature('Burst',1)]};
+    const after = {resources:[pool,{...pool,id:'other',sourceId:'other'}],
+      character:{featureSources:[{editorId:'monk',name:'Monk'}]},
+      features:[feature('Step',1),feature('Burst',2),feature('Flurry',1),feature('Gift',1,'other')]};
+    expect(changedResourceCosts(before,after)).toEqual([
+      {resource:'Focus',source:'Monk',costs:['Burst × 2','Flurry × 1']},
+      {resource:'Focus',source:undefined,costs:['Gift × 1']},
+    ]);
+  });
+
   it('shows self-contained resource totals in summaries and retained differences', () => {
     const resource = { id: 'pool', sourceId: 'source', name: 'Pool', mode: 'counter' as const, note: '',
       total: { kind: 'proficiency-bonus' as const, multiplier: 0.5 as const }, used: 1,
@@ -126,6 +141,9 @@ describe('Wizard review grouping', () => {
       change('Protected', 'Keep'), change('Specific')];
     const review = groupWizardReview(changes, before, after);
     const groups = review[0].groups;
+    expect(review[0].counts).toEqual([
+      {action:'Fill',label:'added',count:5}, {action:'Remove',label:'removed',count:4}, {action:'Keep',label:'kept',count:1},
+    ]);
     const protectedGroup = groups.find(group => group.label === 'Arcane Trickster · Spelllist · Cantrips')!;
     expect(protectedGroup.entries).toEqual([change('Protected', 'Keep'), change('Specific')]);
     expect(protectedGroup.counts).toEqual([{ action: 'Fill', label: 'added', count: 1 }, { action: 'Keep', label: 'kept', count: 1 }]);

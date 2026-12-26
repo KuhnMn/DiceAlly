@@ -1444,6 +1444,38 @@ describe('Wizard feat choices', () => {
     const run = (sheet = f.sheet) => previewClassWizard(sheet, f.state, f.revision, f.index);
     return { ...f, run, feat: (name: string) => records.find(r => r.kind === 'feat' && r.name === name)! };
   }
+  it('retires the old owner before matching the same feat on a new class', () => {
+    const f = setup();
+    const hero = f.state.classes.pop()!;
+    const fighter = f.find('class','Fighter');
+    fighter.data['featProgression'] = [{name:'Fighting Style', category:['FS'], progression:{'1':1}}];
+    f.state.classes = [hero];
+    const pick = (sheet = f.sheet) => {
+      const slot = f.run(sheet).choices.find(c => c.label.includes('Fighting Style'))!;
+      f.state.answers[slot.id] = [f.feat('Defense').key];
+      return slot.id;
+    };
+    pick();
+    const first = f.run().sheet;
+    const old = first.features!.find(feature => feature.name === 'Defense')!;
+    old.notes = [{tag:'Old',notes:['Only for Hero']}];
+    old.uses = [{tag:'Uses',total:{kind:'fixed',value:1},used:1}];
+    f.state.classes = [{selectionId:hero.selectionId, classKey:fighter.key, level:1}];
+    const choice = pick(first);
+    const next = f.run(first);
+    const entries = next.sheet.features!.filter(feature => feature.name === 'Defense');
+    expect(entries).toHaveLength(1);
+    expect(entries[0]).toMatchObject({featureSourceName:'Fighter (TEST)', notes:[], uses:[]});
+    expect(entries[0].editorId).not.toBe(old.editorId);
+    expect(next.sheet.creatorWizard!.featChoices!.find(c => c.id === choice)?.featureId).toBe(entries[0].editorId);
+    expect(next.changes.filter(c => c.label === 'Defense').map(c => c.action)).toEqual(['Remove','Fill']);
+    expect(next.changes.find(c => c.label === 'Defense' && c.action === 'Remove')?.removedCustomData).toEqual(['notes','uses']);
+    expect(next.notices.join()).not.toContain('Using existing Defense');
+    expect(next.sheet.character!.featureSources!.map(s => s.name)).toEqual(['Fighter (TEST)']);
+    expect(f.run(next.sheet).sheet.features!.filter(feature => feature.name === 'Defense')).toEqual(entries);
+    expect(first.features).toContainEqual(old);
+  });
+
   it('follows declared feats and typed optional features, blocks cycles and retires dependent choices on swap', () => {
     const f = setup();
     const parent = f.feat('Defense'), child = f.feat('Alert');

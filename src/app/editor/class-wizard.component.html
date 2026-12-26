@@ -19,8 +19,13 @@
       }
     </ng-template>
     <ng-template #keptValues>
-      @for (notice of proposal()?.notices ?? []; track notice) {
-        <p class="mb-2 border-l-2 border-primary pl-2 text-sm text-on-surface-variant break-words">{{ notice }}</p>
+      @if (proposal()?.notices?.length) {
+        <details class="mb-2 rounded-lg border border-outline-variant p-3 text-sm">
+          <summary class="cursor-pointer font-semibold">Selection notes ({{ proposal()!.notices.length }})</summary>
+          <ul class="mt-2 space-y-1 text-xs text-on-surface-variant">
+            @for (notice of proposal()!.notices; track notice) { <li class="break-words">{{ notice }}</li> }
+          </ul>
+        </details>
       }
       @let edits = retainedEdits();
       @if (edits.length) {
@@ -301,12 +306,6 @@
     } @else {
       <h3 data-wizard-stage tabindex="-1" class="font-semibold mb-1">Review the Prefill</h3>
       <p class="mb-3 text-xs text-on-surface-variant">Current Draft <span aria-hidden="true">→</span> After Apply.</p>
-      @for (link of proposal()?.resourceSuggestions ?? []; track link.id) {
-        @if (link.selected) {
-          <p class="mb-2 break-words border-l-2 border-primary pl-2 text-sm">Link {{ link.feature }} · {{ link.cost }} · {{ link.source }}</p>
-        }
-      }
-      <ng-container [ngTemplateOutlet]="keptValues" />
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4">
         @for (stat of reviewSummary(); track stat.label) {
           <div class="min-w-0 rounded-lg border border-outline-variant bg-surface-container p-2" [attr.aria-label]="stat.label + ': ' + stat.before + ' → ' + stat.after">
@@ -315,6 +314,30 @@
           </div>
         }
       </div>
+      @if (customLosses().length) {
+        <details class="mb-3 rounded-lg border border-error p-3 text-sm">
+          <summary class="cursor-pointer font-semibold text-error">Custom data will be removed ({{ customLosses().length }})</summary>
+          <ul class="mt-2 space-y-1 text-xs">
+            @for (loss of customLosses(); track $index) { <li class="break-words">{{ loss }}</li> }
+          </ul>
+        </details>
+      }
+      @if (costGroups().length) {
+        <details class="mb-3 rounded-lg border border-outline-variant p-3 text-sm">
+          <summary class="cursor-pointer font-semibold">Resource costs ({{ costGroups().length }} {{ costGroups().length === 1 ? 'resource' : 'resources' }})</summary>
+          @for (group of costGroups(); track $index) {
+            <div class="mt-2 border-t border-outline-variant pt-2">
+              <strong>{{ group.resource }}</strong>
+              @if (group.source) { <span class="text-xs text-on-surface-variant"> · {{ group.source }}</span> }
+              <ul class="mt-1 flex flex-wrap gap-1">
+                @for (cost of group.costs; track $index) {
+                  <li class="rounded bg-surface-container-high px-2 py-1 text-xs break-words">{{ cost }}</li>
+                }
+              </ul>
+            </div>
+          }
+        </details>
+      }
       @if (changedScores().length) {
         <div class="mb-3 flex flex-wrap items-center gap-2 text-sm">
           <button type="button" class="min-h-9 font-semibold text-primary underline" (click)="goToStage(0)">Base Stats</button>
@@ -340,15 +363,10 @@
           <p class="border-t border-outline-variant px-3 py-2 text-on-surface-variant">Uses your current Constitution modifier and the chosen die result at each level. Custom class text does not contribute to this calculation. The Maximum HP card above shows what will actually be kept.</p>
         </details>
       }
-      <div class="mb-3 rounded-lg border border-outline-variant p-2.5 text-xs">
-        <p>Selected resources and reminders use the settings chosen in this wizard.
-          Other manual values are preserved.
-          Removing an entry also removes its notes, use trackers and resource links.</p>
-        <button type="button" class="mt-1 inline-flex min-h-8 items-center gap-1 text-primary underline" (click)="goToStage(2)">Adjust Prefill Sections <app-ui-icon name="left" /></button>
-      </div>
+      <button type="button" class="mb-2 inline-flex min-h-8 items-center gap-1 text-xs text-primary underline" (click)="goToStage(2)">Adjust Prefill Sections <app-ui-icon name="left" /></button>
       @if (needsManualReview) {
-        <section class="mb-3 rounded-lg border border-outline-variant bg-surface-container p-2.5" aria-label="Manual follow-up">
-          <h4 class="text-sm font-semibold">Left for Manual Editing</h4>
+        <details class="mb-3 rounded-lg border border-outline-variant bg-surface-container p-2.5" aria-label="Manual follow-up">
+          <summary class="cursor-pointer text-sm font-semibold">Left for Manual Editing ({{ pendingCount() }})</summary>
           <p class="mt-1 text-xs text-on-surface-variant">These decisions are still open. Return to an option here or configure it in the editor after applying.</p>
           @for (bonus of pendingBonuses(); track bonus.id) {
             <button type="button" class="secondary-button compact-button text-left" (click)="openBonus(bonus.id)">{{ bonus.label }} · Stat Bonus <app-ui-icon name="left" /></button>
@@ -360,15 +378,20 @@
             </div>
           }</div>
           @for (message of proposal()!.warnings; track message) { <p class="mt-1 border-l-2 border-outline-variant pl-2 text-xs text-on-surface-variant">{{ friendlyMessage(message) }}</p> }
-        </section>
+        </details>
       }
-      <div class="space-y-4">@for (section of reviewItems(); track section.label) {
-        <section>
-          <h4 class="mb-2 flex items-center justify-between gap-2 border-b border-outline-variant pb-1 text-sm font-bold">
-            {{ section.label }}<span class="text-xs font-normal text-on-surface-variant">{{ section.count }} {{ section.count === 1 ? 'entry' : 'entries' }}</span>
-          </h4>
-          <div class="space-y-2">@for (group of section.groups; track group.label) {
-            <details [open]="group.entries.length <= 6" class="rounded-lg border border-outline-variant bg-surface-container text-xs">
+      <div class="space-y-2">@for (section of reviewItems(); track section.label) {
+        <details class="rounded-lg border border-outline-variant bg-surface-container text-sm">
+          <summary class="cursor-pointer px-3 py-2.5">
+            <strong>{{ section.label }}</strong>
+            <span class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs text-on-surface-variant">
+              @for (count of section.counts; track count.action) {
+                <span [class.text-error]="count.action === 'Remove'">{{ count.count }} {{ count.label }}</span>
+              }
+            </span>
+          </summary>
+          <div class="divide-y divide-outline-variant">@for (group of section.groups; track group.label) {
+            <details [open]="section.groups.length === 1" class="border-t border-outline-variant text-xs">
               <summary class="cursor-pointer px-3 py-2">
                 <span class="font-semibold break-words">{{ group.label }}</span>
                 <span class="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-on-surface-variant">
@@ -403,11 +426,11 @@
               }</div>
             </details>
           }</div>
-        </section>
+        </details>
       } @empty { <p class="text-sm text-on-surface-variant">Your character already matches this prefill.</p> }</div>
       @if (followUps().length) {
-        <section class="mt-4 rounded-lg border border-outline-variant bg-surface-container p-3" aria-label="Setup suggestions">
-          <h4 class="text-sm font-semibold">Worth Checking</h4>
+        <details class="mt-4 rounded-lg border border-outline-variant bg-surface-container p-3" aria-label="Setup suggestions">
+          <summary class="cursor-pointer text-sm font-semibold">Worth Checking ({{ followUps().length }})</summary>
           <p class="mt-1 text-xs text-on-surface-variant">Based on what is currently entered. These suggestions are optional and do not check all character rules.</p>
           <div class="mt-2 divide-y divide-outline-variant">@for (item of followUps(); track item.id) {
             <div class="flex flex-wrap items-start justify-between gap-2 py-2 text-xs">
@@ -415,7 +438,7 @@
               <button type="button" class="secondary-button compact-button" [disabled]="!canReview" (click)="apply(item.page)" [attr.aria-label]="'Apply and open ' + item.page + ' for ' + item.label">Apply &amp; Open <app-ui-icon name="right" /></button>
             </div>
           }</div>
-        </section>
+        </details>
       }
       <details class="mt-3 rounded-lg border border-outline-variant p-3" aria-label="Continue in the editor">
         <summary class="cursor-pointer text-sm font-semibold">Continue in the Editor</summary>

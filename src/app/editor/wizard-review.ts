@@ -1,3 +1,4 @@
+import { resourceCostLabel } from '../models/source-resources';
 import { ExportedCharacter } from '../models/character.model';
 import { PrefillChange, PrefillValue, readWizardValue } from './wizard-prefill';
 import { object } from '../content/content.model';
@@ -16,7 +17,7 @@ export interface WizardReviewGroup {
   entries: PrefillChange[];
   counts: { action: PrefillChange['action']; label: string; count: number }[];
 }
-export interface WizardReviewSection { label: string; count: number; groups: WizardReviewGroup[]; }
+export interface WizardReviewSection { label: string; count: number; counts: WizardReviewGroup['counts']; groups: WizardReviewGroup[]; }
 export interface WizardReviewValues { before: string; after: string; suggested?: string; detail?: string; origin?: string; differences?: { label: string; current: string; suggested: string }[]; }
 
 const DETAIL_LABELS: Readonly<Record<string, string>> = {
@@ -113,6 +114,27 @@ export function wizardReviewValues(change: PrefillChange, before: ExportedCharac
   return result;
 }
 
+/** Review the applied costs, including explicit mappings, once per resource. */
+export function changedResourceCosts(before: ExportedCharacter, after: ExportedCharacter) {
+  const groups = new Map<string, { resource: string; source?: string; costs: string[] }>();
+  const pools = new Map(after.resources?.map(pool => [pool.id, pool]));
+  const sources = new Map(after.character?.featureSources?.map(source => [source.editorId, source.name]));
+  for (const kind of ['features', 'spells'] as const) {
+    const previous = new Map(before[kind]?.map(entry => [entry.editorId, entry.resourceLinks]));
+    for (const entry of after[kind] ?? []) {
+      for (const link of entry.resourceLinks ?? []) {
+        const pool = pools.get(link.resourceId);
+        if (!pool || previous.get(entry.editorId)?.some(old => old.resourceId === link.resourceId
+          && old.amount === link.amount && old.amountMax === link.amountMax)) continue;
+        const group = groups.get(pool.id) ?? {resource:pool.name, source:sources.get(pool.sourceId), costs:[] as string[]};
+        group.costs.push(entry.name + ' × ' + resourceCostLabel(link));
+        groups.set(pool.id, group);
+      }
+    }
+  }
+  return [...groups.values()];
+}
+
 /** Source groups retain every individual action, including protected edits and removed entries. */
 export function groupWizardReview(changes: PrefillChange[], before: ExportedCharacter, after: ExportedCharacter): WizardReviewSection[] {
   const sections = new Map<string, Map<string, PrefillChange[]>>();
@@ -154,14 +176,17 @@ export function groupWizardReview(changes: PrefillChange[], before: ExportedChar
     const entries = groups.get(group) ?? [];
     entries.push(change); groups.set(group, entries);
   }
+  const counts = (entries: PrefillChange[]) => (['Fill', 'Update', 'Remove', 'Keep'] as const).map(action => ({
+    action, label: ACTION_SUMMARIES[action], count: entries.filter(entry => entry.action === action).length,
+  })).filter(count => count.count > 0);
   return ['Character identity', 'Character stats', 'Feature (Re-)Sources', 'Resources & Reminders', 'Species & Movement', 'Proficiencies', 'Features', 'Spells & Slots']
-    .filter(label => sections.has(label)).map(label => ({
-      label, count: [...sections.get(label)!.values()].reduce((count, entries) => count + entries.length, 0),
-      groups: [...sections.get(label)!].sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true })).map(([label, entries]) => ({
-        label, entries,
-        counts: (['Fill', 'Update', 'Remove', 'Keep'] as const).map(action => ({
-          action, label: ACTION_SUMMARIES[action], count: entries.filter(entry => entry.action === action).length,
-        })).filter(count => count.count > 0),
-      })),
-    }));
+    .filter(label => sections.has(label)).map(label => {
+      const bySource = sections.get(label)!;
+      const all = [...bySource.values()].flat();
+      return {
+        label, count: all.length, counts: counts(all),
+        groups: [...bySource].sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true }))
+          .map(([label, entries]) => ({label, entries, counts: counts(entries)})),
+      };
+    });
 }

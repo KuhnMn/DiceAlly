@@ -5,7 +5,7 @@ import { subclassChoices } from '../content/class-compatibility';
 import { rankSearchResults, suggestedFirst } from '../search-ranking';
 import { UiIconComponent } from '../ui-icon.component';
 import { InfoButtonComponent } from '../info-button.component';
-import { groupWizardReview, REVIEW_ACTION_LABELS, wizardReviewValues } from './wizard-review';
+import { changedResourceCosts, groupWizardReview, REVIEW_ACTION_LABELS, wizardReviewValues } from './wizard-review';
 import { WIZARD_CHOICE_PAGES, WIZARD_MANUAL_AREAS, wizardFollowUps } from './wizard-guidance';
 import { EditorPage } from './editor-pages';
 import { isCompleteSelection } from '../rules/spell-choice';
@@ -85,9 +85,25 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
     this.goToStage(2);
     this.focusStage(id);
   }
-  get needsManualReview() {
-    return !!(this.pendingBonuses().length || this.proposal()?.unresolved.length || this.proposal()?.warnings.length);
-  }
+  readonly costGroups = computed(() => {
+    const proposal = this.proposal();
+    return proposal ? changedResourceCosts(this.sheet(), proposal.sheet) : [];
+  });
+  readonly customLosses = computed(() => this.proposal()?.changes.flatMap(change => {
+    const [kind, id] = change.path;
+    const species = kind === 'species' ? this.sheet().species : undefined;
+    const fields = (change.removedCustomData ?? []).map(field =>
+      ({uses:'use trackers', resourceLinks:'resource links', notes:'notes'})[field]);
+    const key = species ? 'species:' + (species.contentReference?.key ?? species.name)
+      : kind === 'features' ? 'feature:' + id : undefined;
+    if (key && this.sheet().abilityBonuses?.custom[key] && !this.proposal()?.sheet.abilityBonuses?.custom[key]) {
+      fields.push('stat bonuses');
+    }
+    return fields.length ? [(species?.name ?? change.label) + ' · ' + fields.join(', ')] : [];
+  }) ?? []);
+  get needsManualReview() { return this.pendingCount() > 0; }
+  readonly pendingCount = computed(() => this.pendingBonuses().length + (this.proposal()?.unresolved.length ?? 0)
+    + (this.proposal()?.warnings.length ?? 0));
   readonly reviewItems = computed(() => {
     const proposal = this.proposal();
     return proposal ? groupWizardReview(proposal.changes, this.sheet(), proposal.sheet) : [];
