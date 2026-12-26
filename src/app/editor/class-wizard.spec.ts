@@ -1429,6 +1429,9 @@ describe('Optional class wizard prefill', () => {
     expect(wizard.reading()?.revision.id).toBe(f.revision.id);
     const dialog = component.nativeElement.querySelector('app-wizard-compendium dialog');
     expect(dialog.querySelector('h2').textContent).toBe('Mage');
+    const table = 'table[aria-label="Class feature progression"]';
+    expect(dialog.querySelector(table).textContent).toContain('Greater Gift');
+    expect(dialog.querySelector(table).textContent).not.toContain('School Gift');
     dialog.dispatchEvent(new Event('close'));
     await component.whenStable();
     expect(wizard.reading()).toBeNull();
@@ -1439,6 +1442,14 @@ describe('Optional class wizard prefill', () => {
     document.querySelector<HTMLButtonElement>('[role="dialog"] button[data-value]:not(:disabled)')!.click();
     await component.whenStable();
     expect(wizard.state.classes[0].classKey).toBe(f.find('class','Mage').key);
+    wizard.state.classes[0].subclassKey = f.find('subclass','School').key;
+    wizard.readEntry(new MouseEvent('click'), f.find('class','Mage'));
+    await component.whenStable();
+    const combined = component.nativeElement.querySelector('app-wizard-compendium dialog');
+    expect(combined.querySelector(table).textContent).toContain('Greater Gift');
+    expect(combined.querySelector(table).textContent).toContain('School Gift');
+    combined.dispatchEvent(new Event('close'));
+    await component.whenStable();
     wizard.stage = 2;
     component.changeDetectorRef.markForCheck();
     await component.whenStable();

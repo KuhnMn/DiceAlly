@@ -184,7 +184,7 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
   private focusRequest: AfterRenderRef | undefined;
   private readonly cache = new IndexedDbContentCache();
   readonly records = new Map<string, ContentRecord>();
-  readonly reading = signal<{record: ContentRecord; revision: ImportRevision} | null>(null);
+  readonly reading = signal<{record: ContentRecord; revision: ImportRevision; subclass?: ContentRecord} | null>(null);
   private readonly namedChoices = new Map<string, ContentRecord[]>();
 
   // Only skills and tools can be proficiency choices without a content key.
@@ -217,7 +217,11 @@ export class ClassWizardComponent implements OnInit, OnDestroy {
     event.preventDefault();
     event.stopPropagation();
     const revision = this.revision();
-    if (revision) this.reading.set({record, revision});
+    if (!revision) return;
+    const key = record.kind === 'class'
+      ? this.state.classes.find(selection => selection.classKey === record.key)?.subclassKey
+      : undefined;
+    this.reading.set({record, revision, subclass: key ? this.records.get(key) : undefined});
   }
 
   // Imported records remain unchanged inside the wizard. Reuse validated spell memberships across UI checks.
