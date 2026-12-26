@@ -34,7 +34,9 @@
               @if (itemTypes.length && !filteredItemTypes.length) { <p class="text-xs text-on-surface-variant">No item types match the selected sources.</p> }
               @if (typesMessage) { <p class="text-xs text-on-surface-variant">{{ typesMessage }}</p> }
             }
-            <app-item-spell-choice [item]="item" (edited)="change()" />
+            @if (item.allowSpellChoice || hasItemSpellData(item)) {
+              <app-item-spell-choice [item]="item" (edited)="change()" />
+            }
             <app-entry-annotations-editor [entry]="item" (edited)="change()">
               <app-combat-bookmark annotation-combat [sheet]="sheet()" [resource]="item" type="ITEM" (edited)="change()" />
               <ng-container annotation-options>
@@ -42,6 +44,13 @@
                   [attr.aria-pressed]="item.allowMultiples ?? false" title="Enable or disable item stacking" (click)="setStackable(item, !item.allowMultiples)"><app-ui-icon name="stack" /> Stackable</button>
                 @if (item.allowMultiples) { <label class="flex items-center gap-1 text-xs"><span>Quantity</span><input class="editor-input !w-20 !min-h-8 !px-2 !py-1 !text-xs" type="number" min="0" step="1" [ngModel]="item.count ?? 1" (ngModelChange)="setCount(item, $event)" [name]="'item-count-' + i" /></label> }
                 <app-item-container-controls [editing]="true" [sheet]="sheet()" [item]="item" (edited)="change()" />
+                @if (!hasItemSpellData(item)) {
+                  <button type="button" class="annotation-button" [class.bg-secondary-container]="item.allowSpellChoice"
+                    [class.text-on-secondary-container]="item.allowSpellChoice" [attr.aria-pressed]="item.allowSpellChoice ?? false"
+                    title="Enable spell selection for this item" (click)="item.allowSpellChoice = !item.allowSpellChoice; change()">
+                    <app-ui-icon name="wand" /> Spell Link
+                  </button>
+                }
               </ng-container>
               <ng-container annotation-description>@if (item.entity) { <app-description-dialog annotation-description [dense]="true" [title]="item.name" [publication]="item.source" [reference]="item.contentReference" [label]="item.isDummy ? 'Description Preview' : 'Description'"><app-equipment-details [entity]="item.entity" [showStatistics]="true" /></app-description-dialog> }</ng-container>
             </app-entry-annotations-editor>

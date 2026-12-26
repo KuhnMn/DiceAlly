@@ -1,3 +1,4 @@
+import { hasItemSpellData } from './item-spell-choice';
 import { ItemSpellChoiceComponent } from './item-spell-choice.component';
 import { EditorListHeaderComponent } from './editor-list-header.component';
 import { ItemContainerControlsComponent } from './item-container-controls.component';
@@ -33,6 +34,7 @@ import { SourceBookFilterService } from './source-book-filter.service';
 })
 export class ItemsEditorComponent implements DoCheck, OnInit, OnDestroy {
   itemTypes: ContentRecord[] = [];
+  readonly hasItemSpellData = hasItemSpellData;
   readonly books = inject(SourceBookFilterService);
   get filteredItemTypes() { return this.itemTypes.filter(type => this.books.allowsRecord(type)); }
   typesMessage = '';

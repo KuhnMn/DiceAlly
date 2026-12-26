@@ -1,3 +1,4 @@
+import { hasItemSpellData } from '../editor/item-spell-choice';
 import { ItemSpellChoiceComponent } from '../editor/item-spell-choice.component';
 import { ItemContainerControlsComponent } from '../editor/item-container-controls.component';
 import { InventoryNode, inventoryTree, isContainer, removeInventoryLayoutItem } from '../models/inventory-layout';
@@ -84,6 +85,7 @@ import { CharacterStore } from '../stores/character.store';
   templateUrl: './equipment-page.component.html',
 })
 export class EquipmentPageComponent {
+  readonly hasItemSpellData = hasItemSpellData;
   /** Render the same source dialog in place, without mounting the catalog or consuming navigation. */
   readonly detailEntry = input<InventoryItem | null>(null);
   readonly detailNavigation = input<TemplateRef<unknown> | null>(null);

@@ -2,6 +2,10 @@ import { ContentRecord } from '../content/content.model';
 import { InventoryItem, ItemAttachedSpell } from '../models/character.model';
 import { spellSnapshot } from './spell-selection';
 
+export function hasItemSpellData(item: InventoryItem): boolean {
+  return item.entity?.item.spellScrollLevel != null || !!item.entity?.attachedSpells?.length;
+}
+
 export function setItemSpell(item: InventoryItem, choice?: ItemAttachedSpell) {
   const entity = item.entity ?? { item: { name: item.name, source: item.source || 'Custom' } };
   const attachedSpells = (entity.attachedSpells ?? []).filter(ref => !ref.selectedByUser);

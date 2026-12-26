@@ -28,6 +28,29 @@ describe('Items creator', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     TestBed.inject(SourceBookFilterService).setSelection([]);
   });
+  it('opts ordinary items into spell selection and keeps explicit levels and saved links visible', async () => {
+    vi.spyOn(IndexedDbContentCache.prototype, 'active').mockResolvedValue(undefined);
+    const fixture = TestBed.createComponent(ItemsEditorComponent);
+    const sheet = emptyBasicCharacter();
+    sheet.inventory = [
+      { editorId: 'gear', name: 'Rope' },
+      { editorId: 'scroll', name: 'Scroll', entity: { item: { name: 'Scroll', source: 'TEST', spellScrollLevel: 0 } } },
+      { editorId: 'linked', name: 'Ring', entity: { item: { name: 'Ring', source: 'TEST' },
+        attachedSpells: [{ name: 'Light', selectedByUser: true, usageNotes: [] }] } },
+    ];
+    fixture.componentRef.setInput('sheet', sheet);
+    for (const item of sheet.inventory) fixture.componentInstance.expanded.add(item);
+    await fixture.whenStable();
+    const pickers = () => fixture.nativeElement.querySelectorAll('app-item-spell-choice');
+    const toggle = fixture.nativeElement.querySelector('[title="Enable spell selection for this item"]');
+    expect(pickers()).toHaveLength(2);
+    toggle.click(); await fixture.whenStable();
+    expect(sheet.inventory[0].allowSpellChoice).toBe(true);
+    expect(pickers()).toHaveLength(3);
+    toggle.click(); await fixture.whenStable();
+    expect(pickers()).toHaveLength(2);
+  });
+
   it('resolves switch-weapon forms in the catalog description before adding the item', async () => {
     const cache = new IndexedDbContentCache();
     const imported = { ...revision, id: crypto.randomUUID(), status: 'staging' as const, source: { ...DEFAULT_CONTENT_SOURCE, owner: crypto.randomUUID() } };

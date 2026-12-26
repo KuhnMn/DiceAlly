@@ -638,6 +638,7 @@ export interface InventoryItem extends ViewerEntryVisibility {
   isAttuned?: boolean;
   count?: number;
   allowMultiples?: boolean;
+  allowSpellChoice?: boolean;
   uses?: FeatureUses[];
   notes?: FeatureNotes[];
   entity?: DisplayItem | null;
