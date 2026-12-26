@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { vi } from 'vitest';
@@ -10,6 +10,7 @@ import { applyHealthAdjustment } from './sheet-health';
 import { captureSwipePane } from './swipe-snapshot';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [SwipePagesDirective, BasicCombatActionsComponent],
   template: `<div appSwipePages [swipeMaxWidth]="maxWidth" [swipePrevious]="previous" [swipeNext]="next" (pageSwipe)="page = page + $event"><p>Page {{page}}</p><div data-horizontal-row><span>Slots</span></div><input /><label class="search-label"><span>Search</span><input type="search" /></label><label class="number-label"><span>Value</span><input type="number" /></label><label class="range-label"><span>Range</span><input type="range" /></label><input type="date" /><div contenteditable="true">Editable</div><textarea></textarea><select><option>Choice</option></select><label class="toggle-label"><input type="checkbox" /><span>Checkbox</span></label><input type="radio" /><button>Action</button><a href="#destination"><span>Linked entry</span></a><svg><path d="M0 0h10" /></svg><app-basic-combat-actions [actions]="[]" /><details><summary>Other Section</summary></details><dialog><span>Detail text</span></dialog></div>`,
 })
@@ -74,7 +75,7 @@ describe('Mobile page swipes', () => {
       const outgoing = document.querySelector('[data-swipe-snapshot]') as HTMLElement;
       expect(outgoing.inert).toBe(true);
       expect(outgoing.getAttribute('aria-hidden')).toBe('true');
-      expect((outgoing.firstElementChild as HTMLElement).style.transform).toBe('translate3d(-100px, 0, 0)');
+      expect((outgoing.firstElementChild as HTMLElement).style.transform).toBe('translate3d(-100px, 0px, 0px)');
       expect(host.style.opacity).toBe('0');
       expect(pages).toEqual([]);
       touch(content, 'touchend', 140, 205);
@@ -102,7 +103,7 @@ describe('Mobile page swipes', () => {
     expect(pages).toEqual([]);
     fixture.componentInstance.next = false; fixture.detectChanges();
     touch(content, 'touchstart', 280, 200); touch(content, 'touchmove', 180, 200);
-    expect((document.querySelector('[data-swipe-snapshot]')!.firstElementChild as HTMLElement).style.transform).toBe('translate3d(-20px, 0, 0)');
+    expect((document.querySelector('[data-swipe-snapshot]')!.firstElementChild as HTMLElement).style.transform).toBe('translate3d(-20px, 0px, 0px)');
     touch(content, 'touchend', 100, 200);
     expect(pages).toEqual([]);
     fixture.destroy();

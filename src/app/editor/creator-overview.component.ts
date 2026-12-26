@@ -1,5 +1,5 @@
 import { WizardOriginComponent } from './wizard-origin.component';
-import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { abilityScoreFormula } from '../models/ability-score-bonuses';
 import { ExportedCharacter } from '../models/character.model';
 import { CharacterHelpersService } from '../sheet/character-helpers.service';
@@ -17,6 +17,7 @@ export type OverviewView = 'Pages' | 'Values' | 'Review';
   selector: 'app-creator-overview',
   imports: [WizardOriginComponent, CatalogDialogComponent, UiIconComponent],
   templateUrl: './creator-overview.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './creator-overview.component.css',
 })
 export class CreatorOverviewComponent implements OnInit {

@@ -1,6 +1,7 @@
 import { Injectable, OnDestroy, computed, effect, inject, signal, untracked } from '@angular/core';
 import { IndexedDbContentCache, RevisionRemovalProgress } from './content-cache';
 import { ContentSource, ImportDiagnostic, ImportProgress, ImportRevision, SupplementProfile, validateSource } from './content.model';
+import { IMPORT_BUSY } from './import-activity';
 import { ContentImportRequest } from './content-import-request';
 import { resolveCommit } from './github-source';
 import { requiresContentReimport } from './content-compatibility';
@@ -72,7 +73,7 @@ export class ContentImportService implements OnDestroy {
   set homebrewUrl(value: string) { this.supplementInputs.brew.url = value; }
   get homebrewFile() { return this.supplementInputs.brew.file; }
   set homebrewFile(value: File | undefined) { this.supplementInputs.brew.file = value; }
-  readonly busy = signal(false);
+  readonly busy = inject(IMPORT_BUSY);
   readonly importing = signal(false);
   readonly importTitle = signal('Importing Game Data');
   phaseLabel(phase: ImportProgress['phase']): string {

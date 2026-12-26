@@ -1,6 +1,6 @@
 import { AppDialogService } from '../services/app-dialog.service';
 import { UiIconComponent } from '../ui-icon.component';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ExportedCharacter, Note } from '../models/character.model';
 import { CharacterStore } from '../stores/character.store';
@@ -10,6 +10,7 @@ import { RemoveEntryDialogComponent } from '../editor/remove-entry-dialog.compon
   selector: 'app-notes-page',
   imports: [UiIconComponent, FormsModule, RemoveEntryDialogComponent],
   templateUrl: './notes-page.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host { display: block; min-width: 0; }
     input, textarea { font-size: 1rem; width: 100%; min-width: 0; padding: .5rem .625rem; border: 1px solid var(--md-sys-color-outline-variant); border-radius: .375rem; background: var(--md-sys-color-surface-container-low); color: var(--md-sys-color-on-surface); }

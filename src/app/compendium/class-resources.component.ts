@@ -1,4 +1,4 @@
-import { Component, computed, input, signal } from '@angular/core';
+import { Component, computed, input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ContentRecord } from '../content/content.model';
 import { EntryRendererComponent } from '../entries/entry-renderer.component';
 import { classCastingNotes, classGrantedSpells, classResourceTables, groupGrantedSpells, resourceCell, ResourceTable } from './class-resources';
@@ -7,6 +7,7 @@ import { classCastingNotes, classGrantedSpells, classResourceTables, groupGrante
   selector: 'app-class-resources',
   imports: [EntryRendererComponent],
   templateUrl: './class-resources.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host { display: block; min-width: 0; margin-bottom: 1.5rem; }
     th, td { border-bottom: 1px solid var(--md-sys-color-outline-variant); padding: .5rem .65rem; text-align: center; vertical-align: middle; }

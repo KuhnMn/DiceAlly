@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { CharacterSpeed, effectiveSpeedFeet } from '../models/character-speed';
 import { EntryRendererComponent } from '../entries/entry-renderer.component';
 import { UiIconComponent } from '../ui-icon.component';
@@ -7,6 +7,7 @@ import { UiIconComponent } from '../ui-icon.component';
   selector: 'app-sheet-speed-description',
   imports: [EntryRendererComponent, UiIconComponent],
   host: { class: 'block min-w-0' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm leading-5">
       <span class="font-semibold text-on-surface">{{ label() }}</span>

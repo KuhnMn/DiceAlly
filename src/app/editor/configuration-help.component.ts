@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { InfoButtonComponent } from '../info-button.component';
 import { tutorialTopics } from '../tutorial/tutorial-content';
 
@@ -7,6 +7,7 @@ import { tutorialTopics } from '../tutorial/tutorial-content';
   selector: 'app-configuration-help',
   imports: [InfoButtonComponent],
   host: { class: 'inline-flex' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <app-info-button [title]="topic().title">
       @for (entry of topic().entries; track entry[0]) {

@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { Proficiencies } from '../models/character.model';
 import { proficiencyLabel } from '../models/proficiency-labels';
 import { EntryRendererComponent } from '../entries/entry-renderer.component';
@@ -20,6 +20,7 @@ export function proficiencyGroups(proficiencies?: Proficiencies) {
   selector: 'app-sheet-proficiencies',
   imports: [EntryRendererComponent],
   host: { class: 'block min-w-0' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="space-y-3">
       @for (group of groups(); track group.name) {

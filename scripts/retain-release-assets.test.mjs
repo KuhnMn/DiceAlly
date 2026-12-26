@@ -6,8 +6,8 @@ import assert from 'node:assert/strict';
 import { retainReleaseAssets } from './retain-release-assets.mjs';
 
 test('retains old lazy dependencies for two releases while keeping current HTML/config and pruning older assets', () => {
-  let previous = { 'index.html': Buffer.from('old index'), 'runtime-config.js': Buffer.from('old config'), 'chunk-OLD.js': Buffer.from('old module') };
-  for (const [current, expected] of [['FIRST', ['FIRST', 'OLD']], ['SECOND', ['SECOND', 'FIRST', 'OLD']], ['THIRD', ['THIRD', 'SECOND', 'FIRST']]]) {
+  let previous = { 'index.html': Buffer.from('old index'), 'runtime-config.js': Buffer.from('old config'), 'chunk-a0_-OLD.js': Buffer.from('old module'), 'worker-chunk-Xy_02.js': Buffer.from('worker module') };
+  for (const [current, expected] of [['FIRST', ['FIRST', 'a0_-OLD']], ['SECOND', ['SECOND', 'FIRST', 'a0_-OLD']], ['THIRD', ['THIRD', 'SECOND', 'FIRST']]]) {
     const directory = mkdtempSync(path.join(tmpdir(), 'diceally-release-'));
     try {
       writeFileSync(path.join(directory, `chunk-${current}.js`), 'current module');
@@ -15,6 +15,7 @@ test('retains old lazy dependencies for two releases while keeping current HTML/
       writeFileSync(path.join(directory, 'runtime-config.js'), 'current config');
       retainReleaseAssets(directory, Object.keys(previous), name => previous[name]);
       assert.deepEqual(readdirSync(directory).filter(name => name.endsWith('.js') && name.startsWith('chunk')).sort(), expected.map(name => `chunk-${name}.js`).sort());
+      assert.equal(readdirSync(directory).includes('worker-chunk-Xy_02.js'), expected.includes('a0_-OLD'));
       assert.equal(readFileSync(path.join(directory, 'index.html'), 'utf8'), 'current index');
       assert.equal(readFileSync(path.join(directory, 'runtime-config.js'), 'utf8'), 'current config');
       previous = Object.fromEntries(readdirSync(directory).map(name => [name, readFileSync(path.join(directory, name))]));

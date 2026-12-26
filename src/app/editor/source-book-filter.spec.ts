@@ -17,8 +17,6 @@ describe('Shared creator Source Books filter', () => {
   function openSources(panel: ReturnType<typeof TestBed.createComponent<SourceBookFilterComponent>>) {
     panel.detectChanges();
     const root = panel.nativeElement as HTMLElement;
-    const dialog = root.querySelector('dialog')!;
-    dialog.showModal = () => { dialog.open = true; };
     root.querySelector<HTMLButtonElement>('[aria-haspopup="dialog"]')!.click();
     panel.detectChanges();
   }

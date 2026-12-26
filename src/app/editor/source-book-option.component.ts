@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { SourceBookNamesService } from './source-book-names.service';
 
 @Component({
@@ -16,6 +16,7 @@ import { SourceBookNamesService } from './source-book-names.service';
       </span>
     </label>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './source-book-option.component.css',
 })
 export class SourceBookOptionComponent {

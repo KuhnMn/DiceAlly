@@ -1,3 +1,4 @@
+import { FakeWorker } from './import-worker.testing';
 import { CONTENT_SCHEMA_ID } from './generated/schema-version';
 import { ADAPTER_VERSION, DEFAULT_CONTENT_SOURCE, HomebrewFile, ImportRevision, sourceIdentity } from './content.model';
 import { TestBed } from '@angular/core/testing';
@@ -103,15 +104,6 @@ describe('Inactive revision cleanup feedback', () => {
     expect(component.busy()).toBe(false);
     expect(component.message()).toContain('Cleanup failed');
   });
-  class FakeWorker {
-    static instances: FakeWorker[] = [];
-    postMessage = vi.fn();
-    terminate = vi.fn();
-    onmessage: ((event: MessageEvent) => void) | null = null;
-    onerror: (() => void) | null = null;
-    constructor() { FakeWorker.instances.push(this); }
-    receive(data: unknown) { this.onmessage?.({ data } as MessageEvent); }
-  }
   async function installedHomebrew(gameData?: () => GameDataSettings | undefined, uid?: string) {
     const result = await setup(gameData, uid);
     const file: HomebrewFile = { id: 'remote', name: 'brew.json', url: 'https://example.org/brew.json', digest: 'old', importedAt: '', sources: ['BREW'], document: {} };
@@ -123,7 +115,7 @@ describe('Inactive revision cleanup feedback', () => {
     result.component.source = { ...base.source };
     vi.mocked(IndexedDbContentCache.prototype.active).mockResolvedValue(base);
     vi.mocked(IndexedDbContentCache.prototype.savedSource).mockResolvedValue(base.source);
-    FakeWorker.instances = []; vi.stubGlobal('Worker', FakeWorker);
+    FakeWorker.install();
     result.fixture.detectChanges();
     return { ...result, base, file };
   }

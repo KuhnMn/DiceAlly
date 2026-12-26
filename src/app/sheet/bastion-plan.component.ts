@@ -1,9 +1,10 @@
-import { Component, computed, effect, input, signal } from '@angular/core';
+import { Component, computed, effect, input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { bastionPlanUrl } from '../models/bastion';
 
 @Component({
   selector: 'app-bastion-plan',
   host: { class: 'block min-w-0' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (url(); as imageUrl) {
       <section aria-label="Bastion plan" class="mb-4 min-w-0 overflow-hidden rounded-lg border border-outline-variant bg-surface-container">

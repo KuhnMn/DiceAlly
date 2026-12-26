@@ -24,7 +24,7 @@ import { SwipePagesDirective } from '../sheet/swipe-pages.directive';
 import { AppDialogService } from '../services/app-dialog.service';
 import { MonstersEditorComponent } from './monsters-editor.component';
 import { ItemsEditorComponent } from './items-editor.component';
-import { afterNextRender, ChangeDetectorRef, Component, computed, DestroyRef, effect, ElementRef, HostListener, Injector, OnInit, inject, signal, untracked } from '@angular/core';
+import { afterNextRender, ChangeDetectorRef, Component, computed, DestroyRef, effect, ElementRef, HostListener, Injector, OnInit, inject, signal, untracked, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -61,6 +61,7 @@ import { applyAbilityBonuses } from '../models/ability-score-bonuses';
   providers: [CreatorSections, WizardLivePreview],
   imports: [NgTemplateOutlet, CreatorOverviewComponent, InfoButtonComponent, TutorialProgressComponent, BastionsEditorComponent, SheetSettingsEditorComponent, NotesEditorComponent, ScrollToTopComponent, SwipePagesDirective, CombatEditorComponent, CharacterUpdateNoticeComponent, SharedCharacterBannerComponent, UiIconComponent, ThemePickerComponent, MobileSheetActionsComponent, FormsModule, RouterLink, BasicInfoEditorComponent, AbilityScoresEditorComponent, ProficienciesEditorComponent, OtherProficienciesComponent, FeaturesEditorComponent, SpellsEditorComponent, SourceBookFilterComponent, ClassWizardComponent, SpeciesEditorComponent, ItemsEditorComponent, MonstersEditorComponent],
   templateUrl: './local-editor.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./editor.css', './creator-register.css'],
 })
 export class LocalEditorComponent implements OnInit {

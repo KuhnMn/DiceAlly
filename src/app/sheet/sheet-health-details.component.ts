@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { UiIconComponent } from '../ui-icon.component';
 import { CharacterInfoPageComponent } from './character-info-page.component';
 
@@ -6,6 +6,7 @@ import { CharacterInfoPageComponent } from './character-info-page.component';
 @Component({
   selector: 'app-sheet-health-details',
   imports: [UiIconComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (character(); as c) {
       <section class="my-4 space-y-4 rounded-xl border border-outline-variant bg-surface-container p-3" aria-label="Health details and death saves">

@@ -6,7 +6,7 @@ import { loadRelatedEntries } from './related-entries';
 import { EntryHistory } from './entry-history';
 import { ActiveFilterChipsComponent, ActiveFilterGroup } from './active-filter-chips.component';
 import { sourceChipValues, sourceFilterCount } from './compendium-sources';
-import { Component, OnDestroy, OnInit, effect, inject, signal, untracked } from '@angular/core';
+import { Component, OnDestroy, OnInit, effect, inject, signal, untracked, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { map } from 'rxjs';
@@ -35,6 +35,7 @@ import { CompendiumFilterService } from './compendium-filter.service';
   selector: 'app-compendium',
   imports: [ClassFeatureLabelsComponent, CompendiumSearchComponent, ScrollToTopComponent, ActiveFilterChipsComponent, SourceBookFilterComponent, CompendiumSourceFilterComponent, LibraryNavigationComponent, RouterLink, ListControlsComponent, UiIconComponent, SheetDetailDialogComponent, CompendiumDetailsComponent, SpellEffectFilterComponent],
   templateUrl: './compendium.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './compendium.component.css',
 })
 export class CompendiumComponent implements OnInit, OnDestroy {

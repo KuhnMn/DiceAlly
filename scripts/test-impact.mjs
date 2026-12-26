@@ -3,10 +3,12 @@ import path from 'node:path';
 import ts from 'typescript';
 import { filesUnder, testCatalog } from './test-catalog.mjs';
 
-export function affectedTests(root, changed) {
-  const tests = testCatalog(root);
+export function affectedTests(root, changed, tests = testCatalog(root)) {
   const broad = changed.some(file => /^(package(?:-lock)?\.json|angular\.json|tsconfig[^/]*\.json|vitest[^/]*\.mjs)$/.test(file) || file.startsWith('schemas/'));
   if (broad) return { tests, reason: 'Shared configuration or schema changed.', uncovered: [] };
+  if (changed.length && changed.every(file => file.endsWith('.spec.ts') && tests.some(test => test.file === file))) {
+    return { tests: tests.filter(test => changed.includes(test.file)), reason: 'Selected test files.', uncovered: [] };
+  }
   const files = filesUnder(root, 'src');
   const known = new Set([...files, ...changed]);
   const reverse = new Map();
@@ -40,7 +42,9 @@ export function affectedTests(root, changed) {
     if (!reached.has(consumer)) { reached.add(consumer); queue.push(consumer); }
   }
   const globalStyles = reached.has('src/styles.css');
-  const selected = tests.filter(test => reached.has(test.file) || (globalStyles && test.runner === 'ui'));
+  const uiSetup = changed.some(file => ['scripts/test-ui-setup.ts', 'scripts/test-ui-providers.ts'].includes(file));
+  const nodeSetup = changed.includes('scripts/test-node-setup.ts');
+  const selected = tests.filter(test => reached.has(test.file) || ((globalStyles || uiSetup) && test.runner === 'ui') || (nodeSetup && test.runner === 'unit'));
   return { tests: selected, reason: 'Changed files and their transitive consumers.',
     uncovered: changed.filter(file => file.startsWith('src/') && !selected.some(test => reaches(file, test.file, reverse))) };
 }

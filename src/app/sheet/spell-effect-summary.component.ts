@@ -1,10 +1,11 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { SpellCastingStats, SpellEffectFields, spellEffectSummary } from '../content/spell-effects';
 
 /** One wrapping reference strip, rather than additional stat cards or repeated casting metadata. */
 @Component({
   selector: 'app-spell-effect-summary',
   host: { '[style.display]': "rows().length ? null : 'none'" },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (rows().length) {
       <dl class="flex flex-wrap gap-x-4 gap-y-1 text-xs" aria-label="Spell effects">

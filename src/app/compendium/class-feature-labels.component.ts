@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { ContentRecord } from '../content/content.model';
 import { classFeatureLabels } from './class-feature-labels';
 
@@ -13,6 +13,7 @@ import { classFeatureLabels } from './class-feature-labels';
           : 'bg-tertiary-container text-on-tertiary-container'">{{ label }}</span>
     }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: ['.optional-variant { box-shadow: inset 0 0 0 1px currentColor; }'],
 })
 export class ClassFeatureLabelsComponent {

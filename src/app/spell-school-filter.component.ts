@@ -1,4 +1,4 @@
-import { Component, input, model } from '@angular/core';
+import { Component, input, model, ChangeDetectionStrategy } from '@angular/core';
 import { SPELL_SCHOOLS, SpellSchool } from './models/spell-metadata';
 import { HorizontalRowDirective } from './sheet/horizontal-row.directive';
 
@@ -7,6 +7,7 @@ import { HorizontalRowDirective } from './sheet/horizontal-row.directive';
   selector: 'app-spell-school-filter',
   imports: [HorizontalRowDirective],
   host: { class: 'mb-2 block min-w-0' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div appHorizontalRow role="group" aria-label="Spell school filters" class="flex flex-wrap items-center gap-2">
       @if (showLabel()) { <span class="text-sm font-semibold">School:</span> }

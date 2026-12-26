@@ -1,3 +1,4 @@
+import { usePhoneViewport } from './phone-viewport.testing';
 import { TestBed } from '@angular/core/testing';
 import { OverlayContainer } from '@angular/cdk/overlay';
 import { RuleReferenceComponent } from './rule-reference.component';
@@ -31,6 +32,7 @@ describe('Offline rule reference controls', () => {
   });
 
   it('opens mobile condition help without adding/removing a condition or executing effects', () => {
+    usePhoneViewport();
     const fixture = TestBed.createComponent(ConditionsComponent);
     fixture.componentRef.setInput('descriptions', [definition]); fixture.componentRef.setInput('activeConditions', ['BLINDED', 'Custom effect']); fixture.detectChanges();
     const changes = vi.fn(); fixture.componentInstance.conditionsChanged.subscribe(changes);
@@ -46,6 +48,7 @@ describe('Offline rule reference controls', () => {
   });
 
   it('shows skill and sense help using snapshot descriptions without changing modifiers or ranges', () => {
+    usePhoneViewport();
     const fixture = TestBed.createComponent(MobileCharacterInfoPageComponent);
     const sheet = { character: { abilityScores: { intelligence: 14 }, senses: { Darkvision: 60 } }, referenceDescriptions: {
       skills: [{ name: 'Arcana', source: 'XPHB', entries: ['Recall magical lore.'] }],

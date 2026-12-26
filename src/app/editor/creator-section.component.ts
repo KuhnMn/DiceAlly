@@ -1,4 +1,4 @@
-import { Component, Injectable, inject, input, signal } from '@angular/core';
+import { Component, Injectable, inject, input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { UiIconComponent } from '../ui-icon.component';
 
 export type SectionPage = 'basic' | 'proficiencies' | 'sources';
@@ -78,6 +78,7 @@ export class CreatorSections {
     </h2>
     <div [id]="id" [hidden]="!open()" class="section-content"><ng-content /></div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host(.editor-card[area]) {
       display: block; min-width: 0; border: 1px solid var(--md-sys-color-outline-variant);

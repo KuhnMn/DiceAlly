@@ -1,9 +1,10 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 
 @Component({
   selector: 'app-sheet-stat-badge',
   host: { class: 'inline-flex shrink-0' },
   styleUrl: './sheet-stat-sizing.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="stat-badge-frame relative flex flex-col items-center justify-center" [class.text-primary]="tone() === 'primary'" [class.text-rose]="tone() === 'rose'" [class.text-teal]="tone() === 'teal'" [attr.aria-label]="label() + ' ' + value()">
       <svg aria-hidden="true" viewBox="0 0 56 64" class="absolute inset-0 h-full w-full" fill="none" stroke="currentColor" stroke-width="2.5"><path [attr.d]="paths[shape()]" /></svg>

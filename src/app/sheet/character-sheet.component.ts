@@ -21,7 +21,7 @@ import { ThemePickerComponent } from '../theme-picker.component';
 import { ScrollableTabsDirective } from '../scrollable-tabs.directive';
 import { AppDialogService } from '../services/app-dialog.service';
 import { observeResizeAfterFrame } from '../resize-observer';
-import { Component, inject, signal, ElementRef, viewChild, OnDestroy, computed, effect, HostListener, untracked, afterNextRender, afterRenderEffect, DestroyRef, NgZone } from '@angular/core';
+import { Component, inject, signal, ElementRef, viewChild, OnDestroy, computed, effect, HostListener, untracked, afterNextRender, afterRenderEffect, DestroyRef, NgZone, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule, Router } from '@angular/router';
 import { CharacterLibraryService } from '../characters/character-library.service';
@@ -51,6 +51,7 @@ import { NotesPageComponent } from './notes-page.component';
     NotesPageComponent,
   ],
   styleUrl: './character-sheet-layout.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <main [inert]="reloading()" class="sheet-main max-w-[1200px] mx-auto my-2 sm:my-6 px-2 py-2 sm:p-4">
       @if (characterData()) {

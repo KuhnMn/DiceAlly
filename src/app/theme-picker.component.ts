@@ -1,4 +1,4 @@
-import { Component, ElementRef, HostListener, ViewChild, inject } from '@angular/core';
+import { Component, ElementRef, HostListener, ViewChild, inject, ChangeDetectionStrategy } from '@angular/core';
 import { Theme, ThemeService } from './services/theme.service';
 import { UiIconComponent } from './ui-icon.component';
 
@@ -7,6 +7,7 @@ import { UiIconComponent } from './ui-icon.component';
   selector: 'app-theme-picker',
   host: { class: 'block min-w-0' },
   imports: [UiIconComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <details #menu class="relative">
       <summary aria-label="Color theme" title="Color Theme"

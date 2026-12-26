@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import type { BasicActionDescription } from '../models/character-references';
 import { RuleReferenceComponent } from './rule-reference.component';
 
@@ -14,6 +14,7 @@ import { RuleReferenceComponent } from './rule-reference.component';
       gap: .25rem;
     }
   `],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <details>
       <summary data-page-swipe class="cursor-pointer rounded py-1 text-xs font-bold text-tertiary focus-visible:outline-2 focus-visible:outline-primary">Basic</summary>

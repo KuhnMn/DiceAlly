@@ -1,4 +1,4 @@
-import { Component, input, model } from '@angular/core';
+import { Component, input, model, ChangeDetectionStrategy } from '@angular/core';
 import { HorizontalRowDirective } from './sheet/horizontal-row.directive';
 import { FeatureType, featureCategoryLabel } from './editor/feature-selection';
 
@@ -6,6 +6,7 @@ import { FeatureType, featureCategoryLabel } from './editor/feature-selection';
   selector: 'app-feature-filters',
   imports: [HorizontalRowDirective],
   host: { class: 'mt-2 block min-w-0 space-y-2' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (kind() === 'CLASS_FEATURE') {
     @if (showClasses()) {

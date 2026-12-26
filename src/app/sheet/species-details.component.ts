@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { speciesMovementText, speciesSenseRanges, speciesTraitText } from '../content/species-compatibility';
 import { EntryRendererComponent } from '../entries/entry-renderer.component';
 import { SpeciesEntity } from '../models/character.model';
@@ -8,6 +8,7 @@ import { formatSizeNames } from '../size-names';
   selector: 'app-species-details',
   imports: [EntryRendererComponent],
   host: { class: 'block space-y-3' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (entity(); as value) {
       <dl class="flex flex-wrap gap-x-4 gap-y-2 rounded-lg bg-surface-container p-3 text-sm">

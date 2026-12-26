@@ -1,5 +1,5 @@
 import { groupProgression, loadProgression } from '../compendium/class-compendium';
-import { Component, effect, input, output, resource, signal } from '@angular/core';
+import { Component, effect, input, output, resource, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ClassProficienciesComponent } from '../compendium/class-proficiencies.component';
 import { ClassResourcesComponent } from '../compendium/class-resources.component';
 import { CompendiumDetailsComponent } from '../compendium/compendium-details.component';
@@ -12,6 +12,7 @@ import { SheetDetailDialogComponent } from '../sheet/sheet-detail-dialog.compone
 @Component({
   selector: 'app-wizard-compendium',
   imports: [SheetDetailDialogComponent, CompendiumDetailsComponent, ClassProficienciesComponent, ClassResourcesComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @let record = entry().record;
     <app-sheet-detail-dialog #reader [title]="record.name" [pinnedEntry]="entry()" (closed)="closed.emit()">

@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { ContentRecord } from '../content/content.model';
 import { EntryRendererComponent } from '../entries/entry-renderer.component';
 import { classProficiencies } from './class-proficiencies';
@@ -7,6 +7,7 @@ import { classProficiencies } from './class-proficiencies';
   selector: 'app-class-proficiencies',
   imports: [EntryRendererComponent],
   host: { class: 'block min-w-0' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (info().requirements.length || info().proficiencies.length || info().entries.length) {
       <section class="mb-4 min-w-0" [attr.aria-label]="multiclass() ? 'Multiclassing' : 'Class Basics'">

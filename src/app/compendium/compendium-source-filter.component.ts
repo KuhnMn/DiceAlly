@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { relevantSources } from './compendium-sources';
 import { SourceBookNamesService } from '../editor/source-book-names.service';
 import { SourceBookPickerComponent } from '../editor/source-book-picker.component';
@@ -16,6 +16,7 @@ import { SourceBookPickerComponent } from '../editor/source-book-picker.componen
       <button source-actions type="button" class="secondary-button" (click)="useDefaults()">Use Defaults</button>
     </app-source-book-picker>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: '../editor/editor.css',
 })
 export class CompendiumSourceFilterComponent implements OnInit {

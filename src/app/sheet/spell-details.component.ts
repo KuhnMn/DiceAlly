@@ -1,4 +1,4 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, ChangeDetectionStrategy } from '@angular/core';
 import { SpellEntity } from '../models/character.model';
 import { CharacterHelpersService } from './character-helpers.service';
 import { EntryRendererComponent } from '../entries/entry-renderer.component';
@@ -19,6 +19,7 @@ import type { SpellCastingStats } from '../content/spell-effects';
       .spell-metadata { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
   `],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (details(); as value) {
       <dl class="spell-metadata grid gap-3 rounded-lg bg-surface-container p-3 text-sm">

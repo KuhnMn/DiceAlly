@@ -1,4 +1,4 @@
-import { Component, afterRenderEffect, computed, inject, signal } from '@angular/core';
+import { Component, afterRenderEffect, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -11,6 +11,7 @@ import { markTutorialOpened } from './tutorial-visit';
 @Component({
   selector: 'app-tutorial',
   imports: [RouterLink, LibraryNavigationComponent, UiIconComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <app-library-navigation />
     <main class="mx-auto max-w-[900px] space-y-6 p-4 sm:p-6">

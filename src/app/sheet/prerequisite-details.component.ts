@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import type { Prerequisite } from '../models/character.model';
 import { EntryRendererComponent } from '../entries/entry-renderer.component';
 import { preparePrerequisites } from './prerequisite-presentation';
@@ -7,6 +7,7 @@ import { preparePrerequisites } from './prerequisite-presentation';
 @Component({
   selector: 'app-prerequisite-details',
   imports: [EntryRendererComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (prepared().detailText || prepared().notes.length) {
       @if (compact()) {

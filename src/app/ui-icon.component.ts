@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 
 const ICON_PATHS: Record<string, string | undefined> = {
   walk: 'M15 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0ZM7 21l3-6M16 21l-2-5-3-3 1-6M7 12l2-4 3-1 4 5h4',
@@ -77,6 +77,7 @@ const ICON_PATHS: Record<string, string | undefined> = {
       <path [attr.d]="paths[name()] ?? paths['info']" />
     }
   </svg>`,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [':host { display: inline-flex; width: 1em; height: 1em; flex-shrink: 0; vertical-align: -.15em; } svg { width: 100%; height: 100%; }'],
 })
 export class UiIconComponent {

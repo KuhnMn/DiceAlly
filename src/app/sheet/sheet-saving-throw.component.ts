@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { UiIconComponent } from '../ui-icon.component';
 import { SavingThrowCalculation } from './character-helpers.service';
 
@@ -9,6 +9,7 @@ import { SheetStatTooltipComponent } from './sheet-stat-tooltip.component';
   selector: 'app-sheet-saving-throw',
   imports: [UiIconComponent, SheetStatTooltipComponent],
   host: { class: 'block' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <app-sheet-stat-tooltip [text]="calculation().source" [focusable]="true">
       <div class="text-xs">

@@ -2,7 +2,7 @@ import { SheetStatTooltipComponent } from './sheet-stat-tooltip.component';
 import { SheetSavingThrowComponent } from './sheet-saving-throw.component';
 import { SheetProficienciesComponent } from './sheet-proficiencies.component';
 import { AdvantageBadgeComponent } from './advantage-badge.component';
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { CharacterInfoPageComponent } from './character-info-page.component';
 import { UiIconComponent } from '../ui-icon.component';
 import { RuleReferenceComponent } from './rule-reference.component';
@@ -19,6 +19,7 @@ import { BackgroundDetailsComponent } from '../background-details.component';
     .overview-two-columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; align-items: start; }
     .overview-two-columns .overview-secondary { margin-top: 0; }
   `],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (character(); as c) {
       <section aria-label="Character Details" class="mb-3 flex flex-wrap items-center gap-x-2 rounded-xl border border-outline-variant bg-surface-container px-3 py-1.5 text-xs">

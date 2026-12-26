@@ -1,5 +1,5 @@
 import { ClassFeatureLabelsComponent } from './class-feature-labels.component';
-import { Component, ElementRef, OnDestroy, effect, inject, input, signal } from '@angular/core';
+import { Component, ElementRef, OnDestroy, effect, inject, input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { SourceBookFilterService } from '../editor/source-book-filter.service';
 import { RouterLink } from '@angular/router';
 import { IndexedDbContentCache } from '../content/content-cache';
@@ -16,6 +16,7 @@ import { COMPENDIUM_SEARCH_KINDS, compendiumDestination } from './compendium-nav
   styles: [`
     .compact-results { position: absolute; top: 100%; right: 0; z-index: 50; width: min(30rem, calc(100vw - 3rem)); max-height: min(32rem, 65dvh); overflow-y: auto; box-shadow: 0 .5rem 1.5rem rgb(0 0 0 / .3); }
   `],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <section aria-label="Compendium-wide search" class="min-w-0">
       <div class="flex items-center gap-2">

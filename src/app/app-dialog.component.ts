@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnDestroy, OnInit, afterNextRender, inject, input, viewChild } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, afterNextRender, inject, input, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { A11yModule } from '@angular/cdk/a11y';
 import { AppDialogRequest, AppDialogService } from './services/app-dialog.service';
 import { DialogScrollLockService } from './editor/dialog-scroll-lock.service';
@@ -7,6 +7,7 @@ import { DialogScrollLockService } from './editor/dialog-scroll-lock.service';
   selector: 'app-dialog',
   imports: [A11yModule],
   styleUrl: './editor/editor.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <dialog #modal class="fixed inset-0 m-0 h-full max-h-none w-full max-w-none border-0 bg-transparent p-4 text-on-surface open:grid place-items-center backdrop:bg-black/55" (click)="dismiss()" (cancel)="escape($event)">
       <section role="alertdialog" aria-modal="true" aria-labelledby="app-dialog-title" aria-describedby="app-dialog-message"

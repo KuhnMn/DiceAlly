@@ -1,3 +1,4 @@
+import { usePhoneViewport } from './phone-viewport.testing';
 import { AppDialogService } from '../services/app-dialog.service';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -89,6 +90,7 @@ describe('Sheet navigation and mobile health integration', () => {
     expect(component.hasUnsavedChanges()).toBe(false);
   });
   function setup(mobile = false) {
+    if (mobile) usePhoneViewport();
     TestBed.configureTestingModule({ providers: [
       provideRouter([]),
       { provide: CharacterLibraryService, useValue: { changed: signal(0) } },

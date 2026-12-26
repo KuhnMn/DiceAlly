@@ -75,3 +75,15 @@ test('schema caching detects changed inputs, edited outputs and missing files by
   rmSync(path.join(root, 'validator.mjs'));
   assert.equal(check().current, false);
 });
+
+test('selects only the affected runner for shared setup and deduplicates explicit specs', t => {
+  const { root } = fixture(t, {
+    'src/model.spec.ts': 'expect(1).toBe(1);',
+    'src/view.spec.ts': 'document.createElement("dialog");',
+  });
+  const selected = (...files) => names(affectedTests(root, files));
+  assert.deepEqual(selected('scripts/test-ui-setup.ts'), ['src/view.spec.ts']);
+  assert.deepEqual(selected('scripts/test-ui-providers.ts'), ['src/view.spec.ts']);
+  assert.deepEqual(selected('scripts/test-node-setup.ts'), ['src/model.spec.ts']);
+  assert.deepEqual(selected('src/model.spec.ts', 'src/model.spec.ts'), ['src/model.spec.ts']);
+});

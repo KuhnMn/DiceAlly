@@ -1,4 +1,4 @@
-import { Component, input, output, signal } from '@angular/core';
+import { Component, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ExportedCharacter, Note } from '../models/character.model';
 import { UiIconComponent } from '../ui-icon.component';
 import { RemoveEntryDialogComponent } from './remove-entry-dialog.component';
@@ -8,6 +8,7 @@ import { RemoveEntryDialogComponent } from './remove-entry-dialog.component';
   imports: [UiIconComponent, RemoveEntryDialogComponent],
   host: { class: 'block min-w-0' },
   styleUrl: './editor.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <section class="editor-card" aria-labelledby="editor-notes-title">
       <div class="list-heading">

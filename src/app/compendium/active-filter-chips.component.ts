@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { UiIconComponent } from '../ui-icon.component';
 
 export interface ActiveFilterGroup { key: string; label: string; values: string[]; }
@@ -13,6 +13,7 @@ export function filterGroupSummary(values: readonly string[]): string {
   imports: [UiIconComponent],
   host: { class: 'contents' },
   styleUrl: './compendium.component.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @for (group of groups(); track group.key) {
       @if (group.values.length) {

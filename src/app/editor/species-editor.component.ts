@@ -6,7 +6,7 @@ import { ListControlsComponent } from '../list-controls.component';
 import { CombatBookmarkComponent } from './combat-bookmark.component';
 import { UiIconComponent } from '../ui-icon.component';
 import { newEditorId } from './editor-identity';
-import { ChangeDetectorRef, Component, OnDestroy, inject, input, output } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { IndexedDbContentCache } from '../content/content-cache';
@@ -26,6 +26,7 @@ import { speciesMovementText } from '../content/species-compatibility';
   selector: 'app-editor-species',
   imports: [WizardOriginComponent, EditorEntryRowComponent, CatalogResultRowComponent, ListControlsComponent, DescriptionDialogComponent, CombatBookmarkComponent, UiIconComponent, FormsModule, RouterLink, SpeciesDetailsComponent, EntryAnnotationsComponent, CatalogDialogComponent, SourceBookFilterComponent, RemoveEntryDialogComponent],
   templateUrl: './species-editor.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./editor.css', './editor-feature-fields.css'],
 })
 export class SpeciesEditorComponent implements OnDestroy {

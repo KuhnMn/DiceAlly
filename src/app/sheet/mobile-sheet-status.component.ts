@@ -6,7 +6,7 @@ import { SheetSpeedControlComponent } from './sheet-speed-control.component';
 import { SheetHealthDetailsComponent } from './sheet-health-details.component';
 import { SheetStatBadgeComponent } from './sheet-stat-badge.component';
 import { HitDiceTrackerComponent } from './hit-dice-tracker.component';
-import { Component, ElementRef, inject, input, output, signal, viewChild, OnDestroy } from '@angular/core';
+import { Component, ElementRef, inject, input, output, signal, viewChild, OnDestroy, ChangeDetectionStrategy } from '@angular/core';
 import { ExportedCharacter } from '../models/character.model';
 import { CharacterHelpersService } from './character-helpers.service';
 import { ConditionsComponent } from './conditions.component';
@@ -30,6 +30,7 @@ import { SheetHealthBarComponent } from './sheet-health-bar.component';
     :host(.tablet) .status-stats { grid-template-columns: repeat(4, var(--sheet-stat-size)); gap: .75rem; }
     :host(.tablet) .status-grid { grid-template-columns: minmax(18.25rem, 1fr) 4rem minmax(11rem, 1fr); gap: .75rem; }
   `],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (sheet().character; as character) {
       <div class="status-grid grid grid-cols-[minmax(0,1fr)_4rem_minmax(0,1fr)] items-center gap-3 pb-2" aria-label="Character status">

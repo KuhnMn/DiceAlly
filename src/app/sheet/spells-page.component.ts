@@ -20,7 +20,7 @@ import { SpellSummaryComponent } from './spell-summary.component';
 import { UiIconComponent } from '../ui-icon.component';
 import { SheetSourcePickerComponent } from './sheet-source-picker.component';
 import { HorizontalRowDirective } from './horizontal-row.directive';
-import { Component, inject, computed, signal, input, output, TemplateRef, untracked, effect } from '@angular/core';
+import { Component, inject, computed, signal, input, output, TemplateRef, untracked, effect, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { EntryRendererComponent } from '../entries/entry-renderer.component';
 import { FeatureUsesComponent } from './feature-uses.component';
@@ -70,10 +70,11 @@ type SpellRitualFilter = 'ALL' | 'RITUAL' | 'NON_RITUAL';
       }
     }
   `],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `<ng-template #spellDetail let-spell>
 <app-sheet-detail-dialog [reference]="spell.contentReference" [title]="spell.name" [tags]="spellDialogTags" (closed)="closeDetail(spellExpansionId(spell))">
                       <ng-template #spellDialogTags>
-                        @if (spell.entity?.level !== undefined) { <span class="rounded bg-purple-container px-2 py-0.5 text-xs font-normal text-on-purple-container">{{ helpers.spellLevelLabel(spell) }}</span> }
+                        @if ($safeNavigationMigration(spell.entity?.level) !== undefined) { <span class="rounded bg-purple-container px-2 py-0.5 text-xs font-normal text-on-purple-container">{{ helpers.spellLevelLabel(spell) }}</span> }
                         @if (spell.entity?.school) { <span class="rounded bg-teal-container px-2 py-0.5 text-xs text-on-teal-container">{{ helpers.spellSchoolLabel(spell.entity?.school ?? '') }}</span> }
                         @if (spell.entity?.meta?.ritual) { <span class="rounded bg-green-container px-2 py-0.5 text-xs text-on-green-container">Ritual</span> }
                         @if (requiresConcentration(spell)) { <span class="rounded bg-tertiary-container px-2 py-0.5 text-xs text-on-tertiary-container" title="Concentration" aria-label="Concentration">C</span> }
@@ -99,7 +100,7 @@ type SpellRitualFilter = 'ALL' | 'RITUAL' | 'NON_RITUAL';
                           <div class="mt-2 sm:mt-4 border-t border-outline-variant pt-2 sm:pt-4">
                             <div class="feature-uses-row" data-horizontal-row role="region" aria-label="Use trackers" tabindex="0">
                               @for (use of spell.uses; track $index) {
-                                                            <app-feature-uses [character]="characterData()?.character" tone="spells"
+                                                            <app-feature-uses [character]="$safeNavigationMigration(characterData()?.character)" tone="spells"
                                                               [uses]="use"
                                                               (usesUpdated)="use.used = $event.used"
                                                             />
@@ -137,7 +138,7 @@ type SpellRitualFilter = 'ALL' | 'RITUAL' | 'NON_RITUAL';
         <h2 class="text-xl font-bold sm:text-3xl">Spellcasting</h2>
         <div class="ml-auto flex shrink-0 items-center gap-2">
           <app-spell-view-switcher [view]="spellView()" (viewChange)="spellView.set($event)" [showSpellbook]="showSpellbook()" />
-          <app-sheet-list-layout #listLayout [characterId]="characterData()?.character?.characterUuid" page="spells" class="sm:ml-2 sm:border-l sm:border-outline-variant sm:pl-4" />
+          <app-sheet-list-layout #listLayout [characterId]="$safeNavigationMigration(characterData()?.character?.characterUuid)" page="spells" class="sm:ml-2 sm:border-l sm:border-outline-variant sm:pl-4" />
         </div>
       </header>
 
@@ -150,7 +151,7 @@ type SpellRitualFilter = 'ALL' | 'RITUAL' | 'NON_RITUAL';
                 <div class="text-sm font-semibold text-on-surface mb-1.5">{{ group.source }}</div>
                 <div appHorizontalRow class="grid gap-2 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]">
                   @for (slot of group.slots; track slot.level) {
-                    <app-feature-uses [character]="characterData()?.character" tone="spells" class="max-sm:w-44 only:w-full only:col-span-full" [poolLayout]="true" checkboxNoun="slot" [controlLabel]="group.source + ' level ' + slot.level"
+                    <app-feature-uses [character]="$safeNavigationMigration(characterData()?.character)" tone="spells" class="max-sm:w-44 only:w-full only:col-span-full" [poolLayout]="true" checkboxNoun="slot" [controlLabel]="group.source + ' level ' + slot.level"
                       [uses]="{tag:'Level ' + slot.level,total:{kind:'fixed',value:slot.total},used:spellSlotUsed(group.source,slot),freeUsesRegainCondition:slot.regainCondition}"
                       (usesUpdated)="setSlotUsed(group.source,slot,$event.used)" />
                   }
@@ -234,7 +235,7 @@ type SpellRitualFilter = 'ALL' | 'RITUAL' | 'NON_RITUAL';
                     <h3>
                       <button type="button" (click)="toggleExpanded(spellExpansionId(spell))" aria-haspopup="dialog" [attr.aria-expanded]="isExpanded(spellExpansionId(spell))" class="flex min-h-8 w-full items-center justify-between gap-2 rounded text-left text-base font-bold text-purple sm:gap-3 sm:text-xl focus-visible:outline-2 focus-visible:outline-primary">
                         <span class="sheet-entry-heading"><span class="min-w-0 truncate" [title]="spell.name">{{ spell.name }}</span>
-                        @if (spell.entity?.level !== undefined) { <span class="sheet-entry-heading-tags"><span class="rounded bg-purple-container px-2 py-0.5 text-xs font-normal text-on-purple-container" [title]="helpers.spellLevelLabel(spell)">{{ helpers.spellLevelLabel(spell) }}</span></span> }
+                        @if ($safeNavigationMigration(spell.entity?.level) !== undefined) { <span class="sheet-entry-heading-tags"><span class="rounded bg-purple-container px-2 py-0.5 text-xs font-normal text-on-purple-container" [title]="helpers.spellLevelLabel(spell)">{{ helpers.spellLevelLabel(spell) }}</span></span> }
                         </span><app-ui-icon class="shrink-0" name="chevron" />
                       </button>
                     </h3>
@@ -276,7 +277,7 @@ type SpellRitualFilter = 'ALL' | 'RITUAL' | 'NON_RITUAL';
                     @if (!isExpanded(spellExpansionId(spell)) && spellView() === 'PREPARED') {
                       <div class="feature-uses-row" data-horizontal-row role="region" aria-label="Use trackers" tabindex="0">
                         @for (use of spell.uses ?? []; track $index) {
-                                                <app-feature-uses [character]="characterData()?.character" tone="spells" [uses]="use" (usesUpdated)="use.used = $event.used" />
+                                                <app-feature-uses [character]="$safeNavigationMigration(characterData()?.character)" tone="spells" [uses]="use" (usesUpdated)="use.used = $event.used" />
                                               }
                       </div>
                     }

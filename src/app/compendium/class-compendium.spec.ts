@@ -183,8 +183,6 @@ describe('Class compendium progression', () => {
     expect(control.visibleBooks()).toEqual(['PHB', 'XPHB']);
     const sourceFilter = (fixture.nativeElement as HTMLElement).querySelector('app-compendium-source-filter')!;
     const dialog = sourceFilter.querySelector('dialog')!;
-    dialog.showModal = () => { dialog.open = true; };
-    dialog.close = () => { dialog.open = false; };
     sourceFilter.querySelector<HTMLButtonElement>('[aria-haspopup="dialog"]')!.click(); fixture.detectChanges();
     const modernBook = [...dialog.querySelectorAll('app-source-book-option')]
       .find(option => option.querySelector('small')?.textContent?.trim().startsWith('XPHB'))!;

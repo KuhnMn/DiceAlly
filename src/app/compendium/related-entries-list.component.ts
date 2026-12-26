@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { ContentRecord } from '../content/content.model';
 import { kindLabel } from './compendium-catalog';
 import { UiIconComponent } from '../ui-icon.component';
@@ -6,6 +6,7 @@ import { UiIconComponent } from '../ui-icon.component';
 @Component({
   selector: 'app-related-entries-list',
   imports: [UiIconComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (entries().length) {
       <details [open]="initiallyExpanded()" class="group mt-5 border-t border-outline-variant pt-3">

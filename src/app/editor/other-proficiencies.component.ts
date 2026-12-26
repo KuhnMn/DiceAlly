@@ -8,7 +8,7 @@ import { compactList, CreatorSections, SourceTab, CreatorSectionComponent } from
 import { UiIconComponent } from '../ui-icon.component';
 import { AppDialogService } from '../services/app-dialog.service';
 import { newEditorId } from './editor-identity';
-import { Component, OnInit, inject, input, output, signal } from '@angular/core';
+import { Component, OnInit, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ExportedCharacter, FeatureSource } from '../models/character.model';
@@ -25,6 +25,7 @@ import { SOURCE_ABILITY_STATE_LABELS, cycleSourceAbility, editableSourceAbilitie
 @Component({
   selector: 'app-other-proficiencies', imports: [WizardOriginComponent, ConfigurationHelpComponent, SourceResourcesEditorComponent, SpellSlotsComponent, CreatorSectionComponent, UiIconComponent, FormsModule, RouterLink, SearchableSelectComponent, EntryRendererComponent],
   templateUrl: './other-proficiencies.component.html', styleUrls: ['./editor.css', './editor-proficiencies.css', './source-category-options.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .source-editor { container-type: inline-size; }
     .source-editor .editor-input { min-width: 0; padding: .375rem .5rem; }

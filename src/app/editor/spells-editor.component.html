@@ -70,7 +70,7 @@
         <ng-container entry-metadata>
           <span class="shrink-0 rounded bg-purple-container px-1 text-on-purple-container">{{ helpers.spellLevelLabel(spell) }}</span>
           @if (spell.entity?.school; as school) { <span class="shrink-0 rounded bg-teal-container px-1 text-on-teal-container" [title]="helpers.spellSchoolLabel(school)">{{ shortSchoolLabel(school) }}</span> }
-          <ng-container *ngTemplateOutlet="spellTraits; context: { ritual: spell.entity?.meta?.ritual, concentration: requiresConcentration(spell) }" />
+          <ng-container *ngTemplateOutlet="spellTraits; context: { ritual: $safeNavigationMigration(spell.entity?.meta?.ritual), concentration: requiresConcentration(spell) }" />
           @if (spell.castingSourceName) { <span class="min-w-0 truncate rounded bg-secondary-container px-1 text-on-secondary-container" [title]="spell.castingSourceName">{{ spell.castingSourceName }}</span> }
           @if (spell.source) { <span class="min-w-0 max-w-[30%] truncate rounded bg-surface-container-highest px-1 text-on-surface" [title]="spell.source">{{ spell.source }}</span> }
         </ng-container>
@@ -164,7 +164,7 @@
                 @let spell = definition(record);
                 <span class="shrink-0 rounded bg-purple-container px-1 text-on-purple-container">{{ spell.level === 0 ? 'Cantrip' : 'Level ' + spell.level }}</span>
                 @if (spell.school; as school) { <span class="shrink-0 rounded bg-teal-container px-1 text-on-teal-container" [title]="helpers.spellSchoolLabel($any(school))">{{ shortSchoolLabel(school) }}</span> }
-                <ng-container *ngTemplateOutlet="spellTraits; context: { ritual: spell.meta?.ritual, concentration: concentration(spell) }" />
+                <ng-container *ngTemplateOutlet="spellTraits; context: { ritual: $safeNavigationMigration(spell.meta?.ritual), concentration: concentration(spell) }" />
                 @if (spellClasses(catalogClasses(record)); as classes) {
                   <span class="min-w-0 truncate rounded bg-secondary-container px-1 text-on-secondary-container" [title]="classes">{{ classes }}</span>
                 }

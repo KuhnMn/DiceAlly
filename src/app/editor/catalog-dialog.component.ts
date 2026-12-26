@@ -1,4 +1,4 @@
-import { Component, HostListener, OnDestroy, OnInit, inject, input, output } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { CdkScrollable } from '@angular/cdk/scrolling';
 import { A11yModule } from '@angular/cdk/a11y';
 import { DialogScrollLockService } from './dialog-scroll-lock.service';
@@ -23,6 +23,7 @@ import { UiIconComponent } from '../ui-icon.component';
     </section>
   `,
   styleUrls: ['./editor.css', './editor-feature-fields.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .catalog-window { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
     :host { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 1rem; }

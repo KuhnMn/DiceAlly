@@ -1,3 +1,4 @@
+import { usePhoneViewport } from './phone-viewport.testing';
 import { TestBed } from '@angular/core/testing';
 import { MonsterStatBlockComponent } from './monster-stat-block.component';
 import { MonsterPresentation } from './monster-presentation';
@@ -19,6 +20,7 @@ describe('Shared monster stat block', () => {
   });
 
   it('links standard sense help while preserving ranges, qualifiers and custom senses', () => {
+    usePhoneViewport();
     const fixture = TestBed.createComponent(MonsterStatBlockComponent);
     const senses = ['darkvision 120 ft. (through magical darkness)', 'Blindsight 10 ft. (blind beyond this radius)', 'Tremorsense 60 ft.', 'Custom Sense 30 ft.'];
     fixture.componentRef.setInput('value', { name: 'Test monster', hpEnabled: false, entity: { name: 'Test monster', senses } });

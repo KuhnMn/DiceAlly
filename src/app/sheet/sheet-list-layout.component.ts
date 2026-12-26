@@ -1,5 +1,5 @@
 import { sheetColumnCapacity } from './sheet-layout.service';
-import { Component, signal, computed, inject, input, effect, ElementRef, afterNextRender, DestroyRef } from '@angular/core';
+import { Component, signal, computed, inject, input, effect, ElementRef, afterNextRender, DestroyRef, ChangeDetectionStrategy } from '@angular/core';
 import { UiIconComponent } from '../ui-icon.component';
 import { observeResizeAfterFrame } from '../resize-observer';
 import type { OptionalSheetPage } from '../models/sheet-pages';
@@ -8,6 +8,7 @@ import type { OptionalSheetPage } from '../models/sheet-pages';
   selector: 'app-sheet-list-layout',
   imports: [UiIconComponent],
   host: { class: 'hidden shrink-0 sm:block' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="flex gap-1 rounded-lg border border-outline-variant p-1" role="group" aria-label="List layout">
       @for (count of [1, 2, 3]; track count) {

@@ -6,6 +6,7 @@ import { APP_RUNTIME_CONFIG } from '../../app.tokens';
 import { AccountSettingsService } from '../../settings/account-settings.service';
 import { AccountCharacterRepository } from '../account-character-repository';
 import { CharacterLibraryService } from '../character-library.service';
+import { SyncActivity } from './sync-activity';
 import { CharacterSyncService } from './character-sync.service';
 import { CharacterSyncEngine } from './character-sync-engine';
 import { FirebaseCharacterShares } from './firebase-character-shares';
@@ -23,7 +24,7 @@ describe('Legacy share cleanup during synchronization', () => {
     TestBed.configureTestingModule({ providers: [
       { provide: AccountService, useValue: account },
       { provide: APP_RUNTIME_CONFIG, useValue: { firebase: { databaseURL: 'https://database.example.test' } } },
-      { provide: AccountSettingsService, useValue: { sync: async () => {}, error: signal(''), pending: signal(0) } },
+      { provide: AccountSettingsService, useValue: { sync: async () => {}, busy: signal(false), error: signal(''), pending: signal(0) } },
       { provide: AccountCharacterRepository, useValue: { changed: signal(0), current: () => ({ listAll: async () => [] }) } },
       { provide: CharacterLibraryService, useValue: library },
     ] });
@@ -32,6 +33,19 @@ describe('Legacy share cleanup during synchronization', () => {
     const signOut = () => { user.set(null); TestBed.tick(); };
     return { service, engine, cleanup, cleanupInvitations, library, signIn, signOut };
   }
+
+  it('tracks unsynced data before the status component loads', () => {
+    const { service } = setup();
+    const activity = TestBed.inject(SyncActivity);
+    expect(activity.pending()).toBe(false);
+    service.pending.set(1);
+    expect(activity.pending()).toBe(true);
+    service.pending.set(0);
+    service.settings.busy.set(true);
+    expect(activity.pending()).toBe(true);
+    service.settings.busy.set(false);
+    expect(activity.pending()).toBe(false);
+  });
 
   it('automatically cleans each signed-in owner once per session and retains normal sync behavior', async () => {
     const f = setup(); f.signIn('alice');

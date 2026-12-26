@@ -1,4 +1,4 @@
-import { Component, inject, input } from '@angular/core';
+import { Component, inject, input, ChangeDetectionStrategy } from '@angular/core';
 import { ExportedCharacter } from '../models/character.model';
 import { SourceResource } from '../models/source-resources';
 import { CharacterStore } from '../stores/character.store';
@@ -8,6 +8,7 @@ import { HorizontalRowDirective } from './horizontal-row.directive';
   selector: 'app-source-resources',
   imports: [FeatureUsesComponent, HorizontalRowDirective],
   host: { class: 'block min-w-0' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `@if (resources.length) {
     <section
       class="mb-6 sm:mb-8"

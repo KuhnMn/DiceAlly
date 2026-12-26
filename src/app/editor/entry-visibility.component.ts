@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { ViewerEntryVisibility } from '../models/entry-visibility';
 import { UiIconComponent } from '../ui-icon.component';
 
@@ -13,6 +13,7 @@ import { UiIconComponent } from '../ui-icon.component';
     '[class.bg-secondary-container]': 'hidden()',
     '(click)': 'toggle($event)',
   },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `<app-ui-icon [name]="hidden() ? 'eye-off' : 'eye'" /> @if (labelled()) { <span>{{ hidden() ? 'Hidden' : 'Visible' }}<span class="sheet-suffix"> on sheet</span></span> }`,
 })
 export class EntryVisibilityComponent {

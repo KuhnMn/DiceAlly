@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { FeatureSourceStat } from '../editor/feature-source-stats';
 
 /** The same compact, wrapping stat line in creator and playing-sheet source filters. */
@@ -13,6 +13,7 @@ import { FeatureSourceStat } from '../editor/feature-source-stats';
       </div>
     }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host { display: block; min-width: 0; margin-top: .25rem; }
     .stat-line { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: .5rem; row-gap: .125rem; font-size: .75rem; line-height: 1.4; }

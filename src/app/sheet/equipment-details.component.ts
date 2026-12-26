@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { DisplayItem } from '../models/character.model';
 import { higherLevelEntries } from '../entries/entry-compatibility';
 import { EntryRendererComponent } from '../entries/entry-renderer.component';
@@ -12,6 +12,7 @@ import { vehicleItemStatistics } from './vehicle-item-presentation';
   selector: 'app-equipment-details',
   imports: [EntryRendererComponent, RuleDetailsComponent, SpellDetailsComponent, VehicleItemDetailsComponent],
   host: { class: 'block space-y-3' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (details(); as detail) {
       @if (statistics().length) {
@@ -21,7 +22,7 @@ import { vehicleItemStatistics } from './vehicle-item-presentation';
           }
         </dl>
       }
-      <app-vehicle-item-details [item]="entity()?.item" [showCost]="showStatistics()" />
+      <app-vehicle-item-details [item]="$safeNavigationMigration(entity()?.item)" [showCost]="showStatistics()" />
       @if (detail.charges; as charges) {
         <section aria-label="Item charges" class="rounded-lg border border-outline-variant bg-surface-container p-3 text-sm">
           <div class="flex flex-wrap items-center gap-x-4 gap-y-2">

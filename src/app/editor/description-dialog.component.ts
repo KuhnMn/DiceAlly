@@ -1,4 +1,4 @@
-import { Component, computed, input, output, signal, TemplateRef } from '@angular/core';
+import { Component, computed, input, output, signal, TemplateRef, ChangeDetectionStrategy } from '@angular/core';
 import { SheetDetailDialogComponent } from '../sheet/sheet-detail-dialog.component';
 import { UiIconComponent } from '../ui-icon.component';
 import { ContentRecord, ImportRevision } from '../content/content.model';
@@ -30,6 +30,7 @@ import type { SpellCastingStats } from '../content/spell-effects';
       </app-sheet-detail-dialog>
     }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .dense-description { min-height: 2rem; padding: .25rem .5rem; font-size: .75rem; gap: .25rem; }
     .stretched-description::after { content: ''; position: absolute; inset: 0; border-radius: .375rem; cursor: pointer; }

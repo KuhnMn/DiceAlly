@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { UiIconComponent } from '../ui-icon.component';
@@ -12,6 +12,7 @@ import { installedSupplementLink, SupplementLink, supplementLinkKey } from './ga
   selector: 'app-content-import',
   imports: [LibraryNavigationComponent, UiIconComponent, FormsModule, RouterLink, ContentImportStatusComponent],
   styleUrls: ['../editor/editor.css', './content-import.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './content-import.component.html',
 })
 export class ContentImportComponent implements OnInit, OnDestroy {

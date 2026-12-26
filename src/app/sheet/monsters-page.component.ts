@@ -10,7 +10,7 @@ import { MonsterPresentation } from './monster-presentation';
 import { FeatureUsesComponent } from './feature-uses.component';
 import { CompanionHealthActionsComponent } from './companion-health-actions.component';
 import { FeatureNotesComponent } from './feature-notes.component';
-import { Component, computed, input, output, TemplateRef, signal, inject, effect } from '@angular/core';
+import { Component, computed, input, output, TemplateRef, signal, inject, effect, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   ExportedCharacter,
@@ -48,6 +48,7 @@ import { ObjectStatBlockComponent } from './object-stat-block.component';
       }
     }
   `],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './monsters-page.component.html',
 })
 export class MonstersPageComponent extends MonsterPresentation {

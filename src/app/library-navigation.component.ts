@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { UiIconComponent } from './ui-icon.component';
 
@@ -16,6 +16,7 @@ import { UiIconComponent } from './ui-icon.component';
       }
     </nav>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host { display: block; box-sizing: border-box; width: 100%; margin: 0 auto; padding: .75rem .75rem 0; }
     @media (max-width: 32rem) {

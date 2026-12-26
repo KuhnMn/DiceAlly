@@ -16,7 +16,7 @@ import { AdvantageBadgeComponent } from './advantage-badge.component';
 import { applyHealthAdjustment, validHealthAmount } from './sheet-health';
 import { resolveCombatResource } from '../editor/combat-actions';
 import { UiIconComponent } from '../ui-icon.component';
-import { Component, inject, computed, input, effect, output, signal } from '@angular/core';
+import { Component, inject, computed, input, effect, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { CharacterHelpersService } from './character-helpers.service';
@@ -45,6 +45,7 @@ import { ViewerVisibilityToggleComponent } from './viewer-visibility-toggle.comp
       appearance: textfield;
     }
   `],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div
       class="character-sheet bg-surface-container-highest p-3 sm:p-4 rounded-lg border-2 border-outline"
@@ -186,7 +187,7 @@ import { ViewerVisibilityToggleComponent } from './viewer-visibility-toggle.comp
             <h3 class="text-sm font-bold uppercase text-center mb-2 border-b-2 border-outline-variant pb-2">
               Languages & Proficiencies
             </h3>
-            <app-sheet-proficiencies [proficiencies]="character()?.proficiencies" />
+            <app-sheet-proficiencies [proficiencies]="$safeNavigationMigration(character()?.proficiencies)" />
           </div>
         </div>
 
@@ -257,7 +258,7 @@ import { ViewerVisibilityToggleComponent } from './viewer-visibility-toggle.comp
                   max="{{ getEffectiveMaxHp() }}"
                 />
                 <span class="whitespace-nowrap text-2xl sm:text-4xl font-bold transition-colors duration-300"
-                [class.text-teal]="character()?.maxHpOverride !== null"> / {{ getEffectiveMaxHp() }}</span>
+                [class.text-teal]="$safeNavigationMigration(character()?.maxHpOverride) !== null"> / {{ getEffectiveMaxHp() }}</span>
               </div>
                             <div class="mt-2 flex flex-wrap items-center justify-center gap-2 sm:gap-4 text-xs text-on-surface-variant">
                 <div>Base: {{ character()?.maxHp ?? 0 }}</div>
@@ -278,7 +279,7 @@ import { ViewerVisibilityToggleComponent } from './viewer-visibility-toggle.comp
                 <button
                   type="button"
                   class="flex h-7 w-7 shrink-0 items-center justify-center transition-colors border border-outline-variant rounded-md text-on-surface-variant hover:bg-surface-container"
-                  [class.border-teal]="character()?.maxHpOverride !== null"
+                  [class.border-teal]="$safeNavigationMigration(character()?.maxHpOverride) !== null"
                   (click)="clearMaxHpOverride()"
                   aria-label="Clear maximum HP override"
                   title="Clear maximum HP override"
@@ -302,7 +303,7 @@ import { ViewerVisibilityToggleComponent } from './viewer-visibility-toggle.comp
                   type="button"
                   (click)="updateTempHp('0')"
                   class="flex h-7 w-7 shrink-0 items-center justify-center transition-colors border border-outline-variant rounded-md text-on-surface-variant hover:bg-surface-container"
-                  [class.border-green]="character()?.tempHp !== null && character()?.tempHp !== 0"
+                  [class.border-green]="$safeNavigationMigration(character()?.tempHp) !== null && character()?.tempHp !== 0"
                   title="Clear temp HP"
                   aria-label="Clear temporary HP"
                 >

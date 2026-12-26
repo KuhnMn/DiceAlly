@@ -1,5 +1,5 @@
 import { UiIconComponent } from '../ui-icon.component';
-import { Component, input, output, signal } from '@angular/core';
+import { Component, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ConditionName } from '../models/character.model';
 import { RuleDescriptionSnapshot, STANDARD_CONDITIONS } from '../models/character-references';
@@ -38,6 +38,7 @@ import { RuleReferenceComponent } from './rule-reference.component';
       }
     </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host {
       display: block;

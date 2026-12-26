@@ -1,4 +1,4 @@
-import { Component, inject, input, output } from '@angular/core';
+import { Component, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { CombatAction, ExportedCharacter } from '../models/character.model';
 import { CharacterHelpersService } from '../sheet/character-helpers.service';
 import { UiIconComponent } from '../ui-icon.component';
@@ -13,6 +13,7 @@ import { AppDialogService } from '../services/app-dialog.service';
   host: { class: 'flex min-w-0 max-w-full' },
   imports: [UiIconComponent, CombatActionDialogComponent, InfoButtonComponent],
   styleUrl: './editor.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <span class="combat-tools inline-flex max-w-full items-center gap-1.5 rounded-lg"
       role="group" [attr.aria-label]="resource().name + ' Combat Entries'">

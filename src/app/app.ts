@@ -1,6 +1,6 @@
 import { AboutComponent, type AboutSection } from './legal/about.component';
 import { DialogScrollLockService } from './editor/dialog-scroll-lock.service';
-import { ContentImportService } from './content/content-import.service';
+import { IMPORT_BUSY } from './content/import-activity';
 import { ContentImportStatusComponent } from './content/content-import-status.component';
 import { NavigationLoadingService } from './loading/navigation-loading.service';
 import { AppDialogComponent } from './app-dialog.component';
@@ -12,8 +12,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgOptimizedImage } from '@angular/common';
 import { ThemeService } from './services/theme.service';
 import { AccountService } from './auth/account.service';
+import { SyncActivity } from './characters/sync/sync-activity';
 import { SyncStatusComponent } from './characters/sync/sync-status.component';
-import { CharacterSyncService } from './characters/sync/character-sync.service';
 import { CharacterStore } from './stores/character.store';
 import { UnsavedChangesGuard } from './guards/unsaved-changes.guard';
 import { version as appVersion } from '../../package.json';
@@ -28,10 +28,9 @@ import { version as appVersion } from '../../package.json';
 })
 export class App {
   readonly version = appVersion;
-  readonly contentImports = inject(ContentImportService);
+  readonly importing = inject(IMPORT_BUSY);
   readonly navigation = inject(NavigationLoadingService);
   readonly account = inject(AccountService);
-  readonly sync = inject(CharacterSyncService);
   private readonly router = inject(Router);
   private readonly characterStore = inject(CharacterStore);
   private readonly unsavedChanges = inject(UnsavedChangesGuard);
@@ -53,7 +52,8 @@ export class App {
   }
 
   readonly libraryOpen = signal(false);
-  private readonly syncStatus = viewChild(SyncStatusComponent);
+  readonly sync = inject(SyncActivity);
+  private readonly syncStatus = viewChild<SyncStatusComponent>('status');
   readonly creatorOpen = signal(false);
   readonly sheetOpen = signal(false);
   private hadAccess = false;
@@ -87,7 +87,7 @@ export class App {
   reloadPage() { window.location.reload(); }
   async signOut() {
     if (this.signingOut()) return;
-    const warning = this.sync.busy() || this.sync.pending() || this.sync.settings.busy() || this.sync.settings.pending()
+    const warning = this.sync.pending()
       ? 'Sync is running or changes are waiting to upload. Signing out stops further syncing; pending changes remain on this device for this account. They may not yet be available on other devices. Sign out anyway?'
       : 'Sign out of this device? Local character copies will remain stored for this account.';
     if (!await this.dialogs.confirm(warning, 'Sign Out', 'Sign Out')) return;
@@ -105,9 +105,8 @@ export class App {
     } finally { this.signingOut.set(false); }
   }
   warnBeforeUnload(event: BeforeUnloadEvent) {
-    if (this.account.accessible() && (this.sync.busy() || this.sync.pending() || this.sync.settings.busy() || this.sync.settings.pending())) {
+    if (this.account.accessible() && this.sync.pending()) {
       event.preventDefault();
-      event.returnValue = '';
     }
   }
   readonly dialogs = inject(AppDialogService);

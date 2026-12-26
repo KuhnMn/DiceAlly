@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { ExportedCharacter } from '../models/character.model';
 import { ResourceCost, resourceCostLabel } from '../models/source-resources';
 import { UiIconComponent } from '../ui-icon.component';
@@ -8,6 +8,7 @@ import { UiIconComponent } from '../ui-icon.component';
   selector: 'app-resource-link-tags',
   imports: [UiIconComponent],
   host: { class: 'contents' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `@for (tag of tags(); track $index) {
     <span class="inline-flex min-w-0 max-w-full items-center gap-1 rounded-full border border-teal bg-teal-container px-2 py-0.5 text-xs text-on-teal-container"
       [title]="tag.description" [attr.aria-label]="tag.description">

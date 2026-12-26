@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, output } from '@angular/core';
+import { Component, computed, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { UiIconComponent } from '../ui-icon.component';
 import { TutorialService } from './tutorial.service';
@@ -7,6 +7,7 @@ import { tutorialSteps } from './tutorial-content';
 @Component({
   selector: 'app-tutorial-progress',
   imports: [RouterLink, UiIconComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <aside class="overflow-hidden rounded-xl border border-outline-variant bg-surface-container shadow-sm" aria-label="Practice tutorial">
       <header class="flex flex-wrap items-start justify-between gap-2 bg-primary-container px-3 py-2.5 text-on-primary-container sm:px-4">

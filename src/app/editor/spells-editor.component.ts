@@ -17,7 +17,7 @@ import { DescriptionDialogComponent } from './description-dialog.component';
 import { CombatBookmarkComponent } from './combat-bookmark.component';
 import { UiIconComponent } from '../ui-icon.component';
 import { newEditorId, targetSourceName } from './editor-identity';
-import { ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -43,6 +43,7 @@ import { spellCastingStats } from './spell-source-stats';
   selector: 'app-editor-spells',
   imports: [WizardOriginComponent, ConfigurationHelpComponent, NgTemplateOutlet, ResourceLinksEditorComponent, SpellFilterSectionComponent, SpellFiltersComponent, SpellDetailsComponent, EditorEntryRowComponent, CatalogResultRowComponent, ListControlsComponent, DescriptionDialogComponent, CombatBookmarkComponent, UiIconComponent, FormsModule, RouterLink, EntryRendererComponent, EntryAnnotationsComponent, CatalogDialogComponent, SourceBookFilterComponent, RemoveEntryDialogComponent, FeatureSourcePickerComponent],
   templateUrl: './spells-editor.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./editor.css', './editor-feature-fields.css', './editor-spell-filters.css'],
 })
 export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {

@@ -1,4 +1,4 @@
-﻿import { Component, input, output, signal } from '@angular/core';
+﻿import { Component, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { SheetDetailDialogComponent } from '../sheet/sheet-detail-dialog.component';
 import { UiIconComponent } from '../ui-icon.component';
 import { ExportedCharacter, InventoryItem } from '../models/character.model';
@@ -9,6 +9,7 @@ import { containerTargets, isContainer, moveInventoryItem, setContainer } from '
   imports: [SheetDetailDialogComponent, UiIconComponent],
   styleUrls: ['./editor-annotations.css', '../sheet/item-actions.css'],
   host: { class: 'inline-flex min-w-0 max-w-full flex-wrap items-center gap-1.5 align-middle' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (editing()) {
       <button type="button" class="annotation-button" [class.bg-secondary-container]="container()"

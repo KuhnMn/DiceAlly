@@ -1398,11 +1398,7 @@ describe('Optional class wizard prefill', () => {
     expect(f.sheet.creatorWizard.revisionId).toBe(f.revision.id);
   });
 
-  it('reads a class inside the filtered dropdown without selecting it or losing the wizard draft', async ({onTestFinished}) => {
-    if (!HTMLDialogElement.prototype.showModal) {
-      HTMLDialogElement.prototype.showModal = function() { this.open = true; };
-      onTestFinished(() => { Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal'); });
-    }
+  it('reads a class inside the filtered dropdown without selecting it or losing the wizard draft', async () => {
     const f = fixture();
     f.records.push({ key:'skill-arcana', kind:'skill', name:'Arcana', publication:'TEST', file:'skills.json', links:[],
       data:{name:'Arcana',source:'TEST',entries:['Arcana description']} });

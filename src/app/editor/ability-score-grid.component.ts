@@ -1,4 +1,4 @@
-import { Component, inject, input, output } from '@angular/core';
+import { Component, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { ControlContainer, FormsModule, NgForm } from '@angular/forms';
 import { AbilityScores } from '../models/character.model';
 import { CharacterHelpersService } from '../sheet/character-helpers.service';
@@ -11,6 +11,7 @@ import { DEFENSE_ABILITIES } from './basic-info';
   templateUrl: './ability-score-grid.component.html',
   styleUrls: ['./editor.css', './editor-steppers.css'],
   // Basic Info registers its controls with the creator form. The wizard edits a separate draft.
+  changeDetection: ChangeDetectionStrategy.Eager,
   viewProviders: [{ provide: ControlContainer, useFactory: () => inject(NgForm, { optional: true }) }],
 })
 export class AbilityScoreGridComponent {

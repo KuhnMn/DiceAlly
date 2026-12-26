@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 
 @Component({
   selector: 'app-advantage-badge',
@@ -9,6 +9,7 @@ import { Component, input } from '@angular/core';
     '[class.disadvantage]': 'disadvantage()',
   },
   template: `<span aria-hidden="true">{{ disadvantage() ? 'D' : 'A' }}</span>`,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host {
       --badge-fill: var(--md-extended-color-custom-color4-color-container);

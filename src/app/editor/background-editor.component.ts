@@ -2,7 +2,7 @@ import { EntryAnnotationsComponent } from './entry-annotations.component';
 import { AbilityBonusEditorComponent } from './ability-bonus-editor.component';
 import { backgroundBonusSourceId } from '../models/ability-score-bonuses';
 import { characterOptionSourceData } from '../content/character-option-adapter';
-import { ChangeDetectorRef, Component, OnDestroy, inject, input, output } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ExportedCharacter } from '../models/character.model';
@@ -24,6 +24,7 @@ import { characterDescription } from '../character-description';
   selector: 'app-editor-background',
   imports: [EntryAnnotationsComponent, AbilityBonusEditorComponent, FormsModule, RouterLink, UiIconComponent, BackgroundDetailsComponent, ListControlsComponent, CatalogDialogComponent, CatalogResultRowComponent, DescriptionDialogComponent, SourceBookFilterComponent],
   styleUrl: './editor.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <span class="field-label">Background (optional)</span>
     <div class="flex min-w-0 items-center gap-2">

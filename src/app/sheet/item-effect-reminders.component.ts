@@ -1,4 +1,4 @@
-import { Component, computed, inject, input, output, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ExportedCharacter, InventoryItem } from '../models/character.model';
 import { isSheetPageVisible } from '../models/sheet-pages';
 import { HorizontalRowDirective } from './horizontal-row.directive';
@@ -12,6 +12,7 @@ import { visibleInViewer } from '../models/entry-visibility';
   selector: 'app-item-effect-reminders',
   imports: [HorizontalRowDirective, EquipmentPageComponent, UiIconComponent],
   host: { class: 'block min-w-0 max-w-full' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (reminders().length) {
       <section [attr.aria-label]="heading()" class="mb-3 mt-2 min-w-0 border-t border-outline-variant pt-2">

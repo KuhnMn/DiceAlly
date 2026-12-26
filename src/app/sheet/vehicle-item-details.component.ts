@@ -1,10 +1,11 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { ItemVehicleDefinition } from '../content/item.model';
 import { vehicleItemStatistics } from './vehicle-item-presentation';
 
 @Component({
   selector: 'app-vehicle-item-details',
   host: { class: 'block' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (statistics().length) {
       <section aria-label="Vehicle statistics" class="rounded-lg border border-outline-variant bg-surface-container p-3">

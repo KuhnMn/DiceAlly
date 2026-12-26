@@ -10,13 +10,12 @@ Database. Game content is imported by the user and cached locally.
 
 ## Local development
 
-Use Node.js 24 and npm 11 (the package manager is pinned in package.json).
-The Firebase database rules emulator also requires Java 21 or newer.
+Use Node.js 24.15 or later in the 24.x line and npm 11 (the package manager is pinned in package.json).
+The Firebase database rules emulator also requires Java 25 or newer.
 
-The dependency overrides keep Firestore's gRPC dependency and the optional RE2
-dependency on patched releases. Recheck their upstream constraints before removing
-these overrides. Angular 21's build tooling requires TypeScript 5.9 and Vitest 4;
-upgrade those together with the Angular toolchain.
+Angular 22.3 uses TypeScript 6.0 and Vitest 5. The dependency overrides keep
+Firestore's gRPC dependency and Firebase CLI's glob dependencies in archiver-utils
+and exegesis on patched releases. Recheck upstream constraints before removing them.
 
 1. Install dependencies with `npm ci`.
 2. Copy `.env.example` to `.env` and fill in the Firebase web app settings.
@@ -42,7 +41,7 @@ See the Firebase guide for the current sharing and synchronization behavior.
 | Command | Purpose |
 | --- | --- |
 | `npm run build` | Production browser build in `dist/AllySheetViewer/browser` |
-| `npm test` | Fast core safety checks: 75 tests without an Angular build |
+| `npm test` | Fast core safety checks without an Angular build |
 | `npm run test:changed -- --list` | Preview checks affected by uncommitted files, including transitive consumers |
 | `npm run test:changed` | Run those affected checks; use `-- --base origin/main` for branch changes |
 | `npm test -- src/app/content/homebrew-updates.spec.ts` | Run an explicit test file (or pass production/template/style paths) |

@@ -227,7 +227,7 @@
                             @for (key of getSortedSpellKeys(spell.daily); track key) {
                               <div>
                                 <span class="font-semibold">{{ formatDailyLabel(key) }}:</span>
-                                <span> {{ formatSpellArray(spell.daily?.[key]) }}</span>
+                                <span> {{ formatSpellArray($safeNavigationMigration(spell.daily?.[key])) }}</span>
                               </div>
                             }
                           </div>
@@ -237,7 +237,7 @@
                             @for (key of getSortedSpellKeys(spell.known); track key) {
                               <div>
                                 <span class="font-semibold">{{ formatKnownLabel(key) }}:</span>
-                                <span> {{ formatSpellArray(spell.known?.[key]) }}</span>
+                                <span> {{ formatSpellArray($safeNavigationMigration(spell.known?.[key])) }}</span>
                               </div>
                             }
                           </div>
@@ -248,10 +248,10 @@
                           }
                         }
                         @for (key of getSortedSpellKeys(spell.rest); track key) {
-                          <p class="mt-2 text-sm"><strong>{{ key }} / Rest:</strong> {{ formatSpellArray(spell.rest?.[key]) }}</p>
+                          <p class="mt-2 text-sm"><strong>{{ key }} / Rest:</strong> {{ formatSpellArray($safeNavigationMigration(spell.rest?.[key])) }}</p>
                         }
                         @for (key of Object.keys(spell.spells ?? {}); track key) {
-                          <p class="mt-2 text-sm"><strong>{{ formatKnownLabel(key) }}@if (spell.spells?.[key]?.slots != null) { ({{ spell.spells?.[key]?.slots }} slots) }:</strong> {{ formatSpellList(spell.spells?.[key]?.spells) }}</p>
+                          <p class="mt-2 text-sm"><strong>{{ formatKnownLabel(key) }}@if (spell.spells?.[key]?.slots != null) { ({{ spell.spells?.[key]?.slots }} slots) }:</strong> {{ formatSpellList($safeNavigationMigration(spell.spells?.[key]?.spells)) }}</p>
                         }
                         @if (spell.footerEntries?.length) { <app-entry-renderer [entries]="$any(spell.footerEntries)" /> }
                       </div>

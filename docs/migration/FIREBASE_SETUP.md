@@ -135,9 +135,8 @@ ownership, membership, field allowlisting and size/shape validation.
   Offline startup is deferred by user decision; internet access for startup is acceptable.
 
 Tests: `npx ng test --watch=false` covers synchronization and local storage. `npm run test:rules`
-uses a demo-project database emulator, never the live backend. Firebase CLI requires Java 21+;
-on this machine Android Studio's `jbr/bin` provides Java 21 and can be prepended to PATH for
-the test command. Emulator tests check unauthenticated/unapproved/cross-account denial,
+uses a demo-project database emulator, never the live backend. Firebase CLI 16 requires Java 25 or later.
+Check `java -version` in the shell that runs the tests. Emulator tests check unauthenticated/unapproved/cross-account denial,
 self-approval denial, stale/concurrent writes, tombstones, schema/size limits and revocation.
 
 For live acceptance, publish the rules, create/import a character, choose Sync Now, and check

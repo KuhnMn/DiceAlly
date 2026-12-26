@@ -1,4 +1,4 @@
-import { Component, inject, input } from '@angular/core';
+import { Component, inject, input, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ExportedCharacter } from '../models/character.model';
 import { CharacterStore } from '../stores/character.store';
@@ -10,12 +10,13 @@ import { AppDialogService } from '../services/app-dialog.service';
   selector: 'app-concentration-control',
   imports: [FormsModule, UiIconComponent, CatalogDialogComponent],
   host: { class: 'inline-flex min-w-0 items-center gap-2' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <button type="button" class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-tertiary text-xl transition-colors hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tertiary"
       [class.bg-transparent]="!sheet().character?.concentrationEffect" [class.text-tertiary]="!sheet().character?.concentrationEffect"
       [class.bg-tertiary]="!!sheet().character?.concentrationEffect" [class.text-on-tertiary]="!!sheet().character?.concentrationEffect"
       [attr.aria-label]="sheet().character?.concentrationEffect ? 'Concentrating: ' + sheet().character?.concentrationEffect : 'Track concentration'"
-      [title]="sheet().character?.concentrationEffect ? 'Concentrating: ' + sheet().character?.concentrationEffect : 'Track concentration'"
+      [title]="sheet().character?.concentrationEffect ? 'Concentrating: ' + $safeNavigationMigration(sheet().character?.concentrationEffect) : 'Track concentration'"
       [attr.aria-pressed]="!!sheet().character?.concentrationEffect" aria-haspopup="dialog" (click)="open = true">
       <app-ui-icon name="head" [filled]="!!sheet().character?.concentrationEffect" />
     </button>

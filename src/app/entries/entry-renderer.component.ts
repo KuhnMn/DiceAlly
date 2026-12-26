@@ -154,16 +154,16 @@ type StyleType = 'TAG' | 'BONUS' | 'LINK' | 'BOLD';
           <app-entry-renderer [entries]="asSectionEntry(entry()!)?.entries ?? []" [compact]="compact()"></app-entry-renderer>
         }
         @case ('refSubclassFeature') {
-          <div class="text-sm [overflow-wrap:anywhere]"><span class="text-on-surface-variant">Subclass Feature:</span> <span class="font-semibold text-primary">{{ referenceName(asRefSubclassEntry(entry()!)?.subclassFeature) }}</span></div>
+          <div class="text-sm [overflow-wrap:anywhere]"><span class="text-on-surface-variant">Subclass Feature:</span> <span class="font-semibold text-primary">{{ referenceName($safeNavigationMigration(asRefSubclassEntry(entry()!)?.subclassFeature)) }}</span></div>
         }
         @case ('refClassFeature') {
-          <div class="text-sm [overflow-wrap:anywhere]"><span class="text-on-surface-variant">Class Feature:</span> <span class="font-semibold text-primary">{{ referenceName(asRefClassEntry(entry()!)?.classFeature) }}</span></div>
+          <div class="text-sm [overflow-wrap:anywhere]"><span class="text-on-surface-variant">Class Feature:</span> <span class="font-semibold text-primary">{{ referenceName($safeNavigationMigration(asRefClassEntry(entry()!)?.classFeature)) }}</span></div>
         }
         @case ('refFeat') {
-          <div class="text-sm [overflow-wrap:anywhere]"><span class="text-on-surface-variant">Feat:</span> <span class="font-semibold text-primary">{{ referenceName(asRefFeatEntry(entry()!)?.feat) }}</span></div>
+          <div class="text-sm [overflow-wrap:anywhere]"><span class="text-on-surface-variant">Feat:</span> <span class="font-semibold text-primary">{{ referenceName($safeNavigationMigration(asRefFeatEntry(entry()!)?.feat)) }}</span></div>
         }
         @case ('refOptionalfeature') {
-          <div class="text-sm [overflow-wrap:anywhere]"><span class="text-on-surface-variant">Optional Feature:</span> <span class="font-semibold text-primary">{{ referenceName(asRefOptionalEntry(entry()!)?.optionalfeature) }}</span></div>
+          <div class="text-sm [overflow-wrap:anywhere]"><span class="text-on-surface-variant">Optional Feature:</span> <span class="font-semibold text-primary">{{ referenceName($safeNavigationMigration(asRefOptionalEntry(entry()!)?.optionalfeature)) }}</span></div>
         }
         @default {
           <div class="whitespace-pre-wrap" [class.text-sm]="!inline()" [class.inline]="inline()">

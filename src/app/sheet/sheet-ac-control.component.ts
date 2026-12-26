@@ -1,4 +1,4 @@
-import { afterRenderEffect, Component, ElementRef, viewChild } from '@angular/core';
+import { afterRenderEffect, Component, ElementRef, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CharacterInfoPageComponent } from './character-info-page.component';
 import { SheetStatBadgeComponent } from './sheet-stat-badge.component';
@@ -10,6 +10,7 @@ import { SheetStatTooltipComponent } from './sheet-stat-tooltip.component';
   selector: 'app-sheet-ac-control',
   imports: [FormsModule, SheetStatBadgeComponent, UiIconComponent, SheetStatTooltipComponent],
   styleUrl: './sheet-stat-sizing.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <app-sheet-stat-tooltip #tooltip [text]="armorClassInfo().source" [disabled]="isEditingAcOverride()">
     <div class="relative">

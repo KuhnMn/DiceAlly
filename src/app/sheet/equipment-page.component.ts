@@ -11,7 +11,7 @@ import { EquipmentDetailsComponent } from './equipment-details.component';
 import { ItemCatalogComponent } from '../editor/item-catalog.component';
 import { UiIconComponent } from '../ui-icon.component';
 import { AppDialogService } from '../services/app-dialog.service';
-import { Component, computed, input, output, TemplateRef, signal, effect, inject } from '@angular/core';
+import { Component, computed, input, output, TemplateRef, signal, effect, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ExportedCharacter, InventoryItem, ItemEntity, FeatureNotes } from '../models/character.model';
@@ -77,6 +77,7 @@ import { CharacterStore } from '../stores/character.store';
     
   `],
   styleUrls: ['./item-actions.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './equipment-page.component.html',
 })
 export class EquipmentPageComponent {

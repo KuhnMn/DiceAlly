@@ -1,5 +1,5 @@
 import { UiIconComponent } from '../ui-icon.component';
-import { Component, Injector, OnDestroy, OnInit, inject, input, output, signal, effect, computed } from '@angular/core';
+import { Component, Injector, OnDestroy, OnInit, inject, input, output, signal, effect, computed, ChangeDetectionStrategy } from '@angular/core';
 import { CharacterLibraryService } from '../characters/character-library.service';
 import { CharacterAccessComponent } from './character-access.component';
 import { A11yModule } from '@angular/cdk/a11y';
@@ -14,6 +14,7 @@ type ExportMode = 'select' | 'json' | 'share' | 'copy';
 @Component({
   selector: 'app-export-options-modal',
   imports: [A11yModule, FormsModule, UiIconComponent, CharacterAccessComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" (click)="dismiss()">
       <section role="dialog" aria-modal="true" aria-labelledby="character-export-title"

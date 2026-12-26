@@ -3,7 +3,7 @@ import { activeContentRevision } from '../editor/active-content-revision';
 import { requiresContentReimport } from '../content/content-compatibility';
 import { SHARE_ROLE_LABEL, SharedCharacterKey } from '../characters/sync/firebase-character-shares';
 import { UiIconComponent } from '../ui-icon.component';
-import { Component, inject, signal, effect, computed } from '@angular/core';
+import { Component, inject, signal, effect, computed, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { NavigationCancel, NavigationEnd, NavigationError, NavigationSkipped, NavigationStart, Router, RouterLink } from '@angular/router';
@@ -340,6 +340,7 @@ import { hasOpenedTutorial } from '../tutorial/tutorial-visit';
       }
     </main>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './import.component.css',
 })
 export class ImportComponent {

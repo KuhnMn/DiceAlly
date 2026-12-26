@@ -2,7 +2,7 @@ import { WizardOriginComponent } from './wizard-origin.component';
 import { RecoveryIndicatorComponent } from '../recovery-indicator.component';
 import { UiIconComponent } from '../ui-icon.component';
 import { InfoButtonComponent } from '../info-button.component';
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule, NgModel } from '@angular/forms';
 import { ExportedCharacter, FeatureSource, SpellSlot } from '../models/character.model';
 
@@ -11,7 +11,8 @@ import { FeatureSourcePickerComponent } from './feature-source-picker.component'
 
 @Component({
   selector: 'app-editor-spell-slots', imports: [WizardOriginComponent, InfoButtonComponent, RecoveryIndicatorComponent, UiIconComponent, FormsModule, FeatureSourcePickerComponent],
-  templateUrl: './spell-slots.component.html', styleUrls: ['./editor.css', './editor-slots.css', './editor-steppers.css'],
+  templateUrl: './spell-slots.component.html', changeDetection: ChangeDetectionStrategy.Eager,
+ styleUrls: ['./editor.css', './editor-slots.css', './editor-steppers.css'],
 })
 export class SpellSlotsComponent {
   readonly source = input<FeatureSource>();

@@ -23,8 +23,12 @@ let selection;
 if (paths.length || mode === 'changed') {
   const git = argv => execFileSync('git', argv, { cwd: root, encoding: 'utf8' }).split('\0').filter(Boolean);
   const changed = paths.length ? paths.map(file => path.relative(root, path.resolve(root, file)).split(path.sep).join('/')) : [...new Set([...git(['diff', '--name-only', '-z', base ?? 'HEAD', '--']), ...git(['ls-files', '--others', '--exclude-standard', '-z'])])];
+  if (paths.length) {
+    const unknown = changed.filter(file => file.endsWith('.spec.ts') && !catalog.some(test => test.file === file));
+    if (unknown.length) throw new Error('Unknown test file: ' + unknown.join(', '));
+  }
   const { affectedTests } = await import('./test-impact.mjs');
-  const impact = affectedTests(root, changed);
+  const impact = affectedTests(root, changed, catalog);
   selection = impact.tests;
   console.log(impact.reason);
   if (impact.uncovered.length) console.warn('No test dependency found for:', impact.uncovered.join(', '));
@@ -47,7 +51,17 @@ function run(argv, extraEnv = {}) {
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
 if (unit.length) run(['node_modules/vitest/vitest.mjs', ...(watch ? [] : ['run']), '--config', 'vitest.node.config.mjs'], { DICEALLY_TEST_FILES: JSON.stringify(unit) });
-if (ui.length) run(['node_modules/@angular/cli/bin/ng.js', 'test', `--watch=${watch}`, ...ui.map(file => `--include=${file}`)]);
+if (ui.length) {
+  // jsdom owns localStorage in UI tests. Preserve any options already supplied by the caller.
+  const options = process.env.NODE_OPTIONS ?? '';
+  const flag = '--no-experimental-webstorage';
+  const disableNativeStorage = process.allowedNodeEnvironmentFlags.has(flag) && !options.includes('experimental-webstorage');
+  run(['node_modules/@angular/cli/bin/ng.js', 'test', `--watch=${watch}`, ...ui.map(file => `--include=${file}`)], {
+    // esbuild otherwise keeps multi-megabyte validator graphs alive alongside the jsdom worker.
+    GOMEMLIMIT: process.env.GOMEMLIMIT ?? '768MiB',
+    NODE_OPTIONS: disableNativeStorage ? `${options} ${flag}`.trim() : options,
+  });
+}
 
 if (mode === 'all') {
   run(['scripts/test-workflow.test.mjs']);

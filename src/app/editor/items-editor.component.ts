@@ -10,7 +10,7 @@ import { EditorEntryRowComponent } from './editor-entry-row.component';
 import { ListControlsComponent } from '../list-controls.component';
 import { DescriptionDialogComponent } from './description-dialog.component';
 import { CombatBookmarkComponent } from './combat-bookmark.component';
-import { ChangeDetectorRef, Component, DoCheck, OnInit, OnDestroy, inject, input, output } from '@angular/core';
+import { ChangeDetectorRef, Component, DoCheck, OnInit, OnDestroy, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ExportedCharacter, InventoryItem, Entry } from '../models/character.model';
 import { EntryAnnotationsComponent } from './entry-annotations.component';
@@ -27,7 +27,8 @@ import { SourceBookFilterService } from './source-book-filter.service';
   providers: [EditorCombatIndex],
   selector: 'app-editor-items',
   imports: [EditorListHeaderComponent, ItemContainerControlsComponent, EquipmentDetailsComponent, EditorEntryRowComponent, ListControlsComponent, DescriptionDialogComponent, CombatBookmarkComponent, FormsModule, EntryAnnotationsComponent, RemoveEntryDialogComponent, UiIconComponent, ItemCatalogComponent],
-  templateUrl: './items-editor.component.html', styleUrls: ['./editor.css', './editor-feature-fields.css', './editor-annotations.css'],
+  templateUrl: './items-editor.component.html', changeDetection: ChangeDetectionStrategy.Eager,
+ styleUrls: ['./editor.css', './editor-feature-fields.css', './editor-annotations.css'],
 })
 export class ItemsEditorComponent implements DoCheck, OnInit, OnDestroy {
   itemTypes: ContentRecord[] = [];

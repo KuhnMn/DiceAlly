@@ -1,3 +1,5 @@
+import { FakeWorker } from './content/import-worker.testing';
+import { ContentImportService } from './content/content-import.service';
 import { ContentImportComponent } from './content/content-import.component';
 import { IndexedDbContentCache } from './content/content-cache';
 import { DEFAULT_CONTENT_SOURCE } from './content/content.model';
@@ -40,6 +42,7 @@ describe('App', () => {
     const router = TestBed.inject(Router);
     router.resetConfig([{ path: '**', component: RoutePlaceholder }]);
     fixture.detectChanges();
+    await fixture.whenStable();
     for (const url of ['/characters/new', '/characters/hero/edit?tab=2', '/shared-characters/a/b/edit', '/tutorial/creator']) {
       await router.navigateByUrl(url);
       fixture.detectChanges();
@@ -86,16 +89,7 @@ describe('App', () => {
     expect(signOut).not.toHaveBeenCalled();
   });
   it('keeps importing and displaying live progress across routes, including returning to Game Data', async () => {
-    class FakeWorker {
-      static instances: FakeWorker[] = [];
-      postMessage = vi.fn();
-      terminate = vi.fn();
-      onmessage: ((event: MessageEvent) => void) | null = null;
-      onerror: (() => void) | null = null;
-      constructor() { FakeWorker.instances.push(this); }
-      receive(data: unknown) { this.onmessage?.({ data } as MessageEvent); }
-    }
-    vi.stubGlobal('Worker', FakeWorker);
+    FakeWorker.install();
     vi.stubGlobal('indexedDB', {});
     vi.spyOn(IndexedDbContentCache.prototype, 'savedSource').mockResolvedValue(DEFAULT_CONTENT_SOURCE);
     vi.spyOn(IndexedDbContentCache.prototype, 'saveSource').mockResolvedValue();
@@ -112,11 +106,12 @@ describe('App', () => {
       fixture.detectChanges();
       await router.navigateByUrl('/content');
       await fixture.whenStable();
-      const state = fixture.componentInstance.contentImports;
+      const state = TestBed.inject(ContentImportService);
       await state.start();
       const worker = FakeWorker.instances[0];
       expect(state.importing()).toBe(true);
       fixture.detectChanges();
+      await fixture.whenStable();
       expect(fixture.nativeElement.querySelectorAll('[aria-label="Import status"]')).toHaveLength(1);
       for (const route of ['/compendium', '/characters/hero', '/content']) {
         await router.navigateByUrl(route);

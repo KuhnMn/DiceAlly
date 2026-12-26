@@ -66,7 +66,11 @@
           "defaultConfiguration": "development"
         },
         "test": {
-          "builder": "@angular/build:unit-test"
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "providersFile": "scripts/test-ui-providers.ts",
+            "setupFiles": ["scripts/test-ui-setup.ts"]
+          }
         },
         "deploy": {
           "builder": "angular-cli-ghpages:deploy",

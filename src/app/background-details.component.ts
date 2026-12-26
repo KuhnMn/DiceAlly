@@ -1,7 +1,7 @@
 import { AbilityBonusSummaryComponent } from './sheet/ability-bonus-summary.component';
 import { backgroundBonusSourceId } from './models/ability-score-bonuses';
 import type { ExportedCharacter } from './models/character.model';
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { Background } from './models/character.model';
 import { SheetDetailDialogComponent } from './sheet/sheet-detail-dialog.component';
 import { EntryRendererComponent } from './entries/entry-renderer.component';
@@ -11,6 +11,7 @@ import { EntryRendererComponent } from './entries/entry-renderer.component';
   selector: 'app-background-details',
   imports: [AbilityBonusSummaryComponent, SheetDetailDialogComponent, EntryRendererComponent],
   host: { class: 'inline' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (background(); as value) {
       @if (value.entity) {

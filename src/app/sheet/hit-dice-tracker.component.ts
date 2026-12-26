@@ -1,4 +1,4 @@
-import { Component, inject, input } from '@angular/core';
+import { Component, inject, input, ChangeDetectionStrategy } from '@angular/core';
 import { CharacterData, HitDieEntry } from '../models/character.model';
 import { CharacterHelpersService } from './character-helpers.service';
 import { UiIconComponent } from '../ui-icon.component';
@@ -6,13 +6,14 @@ import { UiIconComponent } from '../ui-icon.component';
 @Component({
   selector: 'app-hit-dice-tracker',
   imports: [UiIconComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <section class="my-4 space-y-2 border-t border-outline-variant pt-4" aria-label="Hit dice">
       <h3 class="font-semibold">Hit Dice</h3>
       <p class="text-xs text-on-surface-variant">Spend a die, then heal using your roll. Spending a die does not change HP automatically.</p>
       @for (die of dice(); track $index) {
         <div class="flex items-center justify-between gap-2 rounded-lg bg-surface-container p-3">
-          <div><strong class="uppercase">{{ die.dieType }}</strong><p class="text-xs">Heal: 1{{ die.dieType }} {{ helpers.modifier(character().abilityScores?.constitution) || '+0' }}</p></div>
+          <div><strong class="uppercase">{{ die.dieType }}</strong><p class="text-xs">Heal: 1{{ die.dieType }} {{ helpers.modifier($safeNavigationMigration(character().abilityScores?.constitution)) || '+0' }}</p></div>
           <div class="flex items-center gap-1">
             <button type="button" (click)="adjust(die, 1)" [disabled]="remaining(die) === die.total" [attr.aria-label]="'Restore one ' + die.dieType + ' hit die'" class="flex min-h-11 min-w-11 items-center justify-center rounded-lg bg-primary-container text-on-primary-container disabled:opacity-40"><app-ui-icon name="up" /></button>
             <output class="min-w-12 text-center tabular-nums" aria-live="polite">{{ remaining(die) }}/{{ die.total }}</output>

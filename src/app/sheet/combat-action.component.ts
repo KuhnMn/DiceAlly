@@ -1,5 +1,5 @@
 import { NgClass, NgTemplateOutlet } from '@angular/common';
-import { Component, computed, input, output, signal } from '@angular/core';
+import { Component, computed, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CombatAction, ExportedCharacter, FeatureEntryFull, InventoryItem, SpellEntryFull } from '../models/character.model';
 import { Companion } from '../models/companions';
 import { COMBAT_TYPES, resolveCombatResource } from '../editor/combat-actions';
@@ -24,6 +24,7 @@ const LINK_STYLES = {
   selector: 'app-combat-action',
   host: { class: 'block min-w-0' },
   imports: [NgClass, NgTemplateOutlet, UiIconComponent, SheetDetailDialogComponent, EntryRendererComponent, SpellsPageComponent, FeaturesPageComponent, EquipmentPageComponent, MonstersPageComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="relative min-w-0 rounded border-2 bg-surface-container transition-colors" [ngClass]="style()">
       <button type="button" data-page-swipe (click)="opened.set(true)" aria-haspopup="dialog" [attr.aria-label]="'Details for ' + (action().name || 'Combat Action')" [attr.aria-expanded]="opened()"
@@ -63,7 +64,7 @@ const LINK_STYLES = {
       } @else { <ng-container [ngTemplateOutlet]="customDetail" /> }
     }
     <ng-template #customDetail>
-      <app-sheet-detail-dialog [reference]="resource()?.contentReference" [title]="action().name || 'Combat Action'" (closed)="opened.set(false)">
+      <app-sheet-detail-dialog [reference]="$safeNavigationMigration(resource()?.contentReference)" [title]="action().name || 'Combat Action'" (closed)="opened.set(false)">
         <dl class="grid gap-3 rounded-lg bg-surface-container p-3 text-sm sm:grid-cols-2" aria-label="Combat action details">
           <div><dt class="font-semibold text-on-surface-variant">Action Type</dt><dd>{{ actionType() }}</dd></div>
           @if (action().range) { <div><dt class="font-semibold text-on-surface-variant">Range</dt><dd>{{ action().range }}</dd></div> }

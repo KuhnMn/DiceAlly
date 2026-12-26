@@ -1,4 +1,4 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, inject, input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ExportedCharacter } from '../models/character.model';
 import { ResourceAmountComponent, resourceAmount } from './resource-amount.component';
 import { ResourceCost, validResourceAmount, resourceTotal, remainingResource, spendResource } from '../models/source-resources';
@@ -17,6 +17,7 @@ import { ResourceSelectComponent, ResourceSelectOption } from './resource-select
     }
   `],
   imports: [UiIconComponent, ResourceSelectComponent, ResourceAmountComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `@if (selected(); as cost) {
     <section aria-label="Use feature resource" class="mt-3 flex min-w-0 flex-wrap items-end gap-2">
       <app-resource-select class="min-w-0 flex-1" [class.variable]="cost.amountMax !== undefined" label="Resource" ariaLabel="Use resource"

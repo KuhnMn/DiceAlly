@@ -1,7 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { rankSearchResults, suggestedFirst } from '../search-ranking';
 import { UiIconComponent } from '../ui-icon.component';
-import { Component, TemplateRef, ElementRef, ViewChild, inject, input, output } from '@angular/core';
+import { Component, TemplateRef, ElementRef, ViewChild, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { ScrollDispatcher } from '@angular/cdk/scrolling';
 import { CdkConnectedOverlay, ConnectedPosition, FlexibleConnectedPositionStrategy, OverlayModule } from '@angular/cdk/overlay';
 import { CdkTrapFocus } from '@angular/cdk/a11y';
@@ -14,6 +14,7 @@ export interface SelectOption { value: string; label: string; disabled?: boolean
   selector: 'app-searchable-select',
   imports: [NgTemplateOutlet, UiIconComponent, FormsModule, OverlayModule, CdkTrapFocus],
   styleUrl: './editor.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="flex min-w-0 items-center">
       <div class="min-w-0 flex-1" cdkOverlayOrigin #origin="cdkOverlayOrigin" (keydown)="keydown($event)">

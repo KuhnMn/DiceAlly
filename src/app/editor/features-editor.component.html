@@ -25,7 +25,7 @@
         <ng-container entry-metadata>
           @if (selectedType === 'CLASS_FEATURE') {
             @if (feature.featureEntity?.level) { <span class="shrink-0 rounded bg-secondary-container px-1 text-on-secondary-container">Level {{ feature.featureEntity?.level }}</span> }
-            @if (feature.featureEntity?.className) { <span class="min-w-0 truncate rounded bg-secondary-container px-1 text-on-secondary-container" [title]="feature.featureEntity?.className">{{ feature.featureEntity?.className }}</span> }
+            @if (feature.featureEntity?.className) { <span class="min-w-0 truncate rounded bg-secondary-container px-1 text-on-secondary-container" [title]="$safeNavigationMigration(feature.featureEntity?.className)">{{ feature.featureEntity?.className }}</span> }
           } @else {
             @for (type of categories(filterData(feature), selectedType); track type) { <span class="min-w-0 truncate rounded bg-teal-container px-1 text-on-teal-container" [title]="categoryLabel(type)">{{ categoryLabel(type) }}</span> }
           }

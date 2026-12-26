@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ExportedCharacter } from '../models/character.model';
@@ -12,6 +12,7 @@ import { AbilityBonusSelection, abilityBonusSources, resolveAbilityBonus, abilit
   imports: [FormsModule, UiIconComponent, NgTemplateOutlet],
   host: { class: 'block min-w-0', '[style.display]': 'sheet().abilityBonuses?.enabled ? null : "none"' },
   styleUrls: ['./editor.css', './ability-bonus-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (sheet().abilityBonuses?.enabled && source; as value) {
       <section class="bonus-editor" [class.bonus-editor-standalone]="showSource()" [attr.aria-label]="value.name + ' ability bonuses'">

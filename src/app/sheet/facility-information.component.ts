@@ -1,10 +1,11 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { BastionDefinition } from '../content/bastion.model';
 import { facilityHirelingOptions, facilityOrderLabel, facilitySpaceLabel } from '../models/bastion';
 
 @Component({
   selector: 'app-facility-information',
   host: { class: 'mb-3 block min-w-0' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <dl class="grid grid-cols-1 gap-3 rounded-lg bg-surface-container-low p-3 text-sm sm:grid-cols-3" aria-label="Facility information">
       <div class="min-w-0"><dt class="text-xs font-semibold text-on-surface-variant">Orders</dt><dd class="mt-1 flex flex-wrap gap-1">

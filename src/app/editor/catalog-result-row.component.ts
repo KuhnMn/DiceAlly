@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { UiIconComponent } from '../ui-icon.component';
 
 /** Compact acquisition row shared by every Add catalog. */
@@ -22,6 +22,7 @@ import { UiIconComponent } from '../ui-icon.component';
       </button>
     </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .already-added {
       background-color: color-mix(in srgb, var(--md-extended-color-custom-color3-color-container) 25%, transparent);

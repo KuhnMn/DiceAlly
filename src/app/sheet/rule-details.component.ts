@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { Entry, EntriesEntry } from '../models/character.model';
 import { EntryRendererComponent } from '../entries/entry-renderer.component';
 
@@ -7,6 +7,7 @@ import { EntryRendererComponent } from '../entries/entry-renderer.component';
   selector: 'app-rule-details',
   imports: [EntryRendererComponent],
   host: { class: 'block min-w-0' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (entries().length || notes()?.length) {
       <details class="rounded-lg border border-outline-variant bg-surface-container-low">

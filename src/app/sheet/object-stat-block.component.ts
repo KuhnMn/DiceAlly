@@ -1,4 +1,4 @@
-import { forwardRef, Component, computed, input } from '@angular/core';
+import { forwardRef, Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import type { ObjectCompanion } from '../models/companions';
 import { formatSizeNames } from '../size-names';
 import { formatSourceMovement } from '../content/species-adapter';
@@ -12,6 +12,7 @@ import type { RuleDescriptionSnapshot } from '../models/character-references';
   imports: [EntryRendererComponent, forwardRef(() => RuleReferenceComponent)],
   host: { '[class.compact]': 'compact()' },
   styleUrl: './stat-block.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (value().entity; as object) {
       @if (showSummary()) {

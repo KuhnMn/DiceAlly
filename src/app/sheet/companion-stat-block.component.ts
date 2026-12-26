@@ -1,4 +1,4 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, computed, input, ChangeDetectionStrategy } from '@angular/core';
 import { Companion, isObjectCompanion } from '../models/companions';
 import type { RuleDescriptionSnapshot } from '../models/character-references';
 import { MonsterStatBlockComponent } from './monster-stat-block.component';
@@ -8,6 +8,7 @@ import { ObjectStatBlockComponent } from './object-stat-block.component';
   selector: 'app-companion-stat-block',
   host: { class: 'block min-w-0' },
   imports: [MonsterStatBlockComponent, ObjectStatBlockComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (object(); as value) { <app-object-stat-block [value]="value" [compact]="compact()" [showSummary]="showSummary()" [senseDescriptions]="senseDescriptions()" /> }
     @if (monster(); as value) { <app-monster-stat-block [value]="value" [compact]="compact()" [showSummary]="showSummary()" [senseDescriptions]="senseDescriptions()" /> }

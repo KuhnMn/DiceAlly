@@ -1,4 +1,4 @@
-import { Component, computed, input, signal } from '@angular/core';
+import { Component, computed, input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { OverlayModule } from '@angular/cdk/overlay';
 import { Entry, EntriesEntry } from '../models/character.model';
 import { EntryRendererComponent } from '../entries/entry-renderer.component';
@@ -8,6 +8,7 @@ import { EntryRendererComponent } from '../entries/entry-renderer.component';
   selector: 'app-item-rule-tag',
   imports: [OverlayModule, EntryRendererComponent],
   host: { class: 'inline-flex min-w-0 max-w-full' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <button type="button" cdkOverlayOrigin #origin="cdkOverlayOrigin"
       class="max-w-full rounded px-2 py-0.5 text-xs text-left break-words" [class.bg-teal-container]="!mastery()" [class.text-on-teal-container]="!mastery()"

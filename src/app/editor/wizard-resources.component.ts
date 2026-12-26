@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { Component, TemplateRef, input, output } from '@angular/core';
+import { Component, TemplateRef, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ExportedCharacter } from '../models/character.model';
 import { WizardState } from './wizard-prefill';
@@ -12,6 +12,7 @@ import { RESOURCE_MODE_LABELS } from '../models/source-resource-labels';
   imports: [FormsModule, NgTemplateOutlet],
   styleUrl: './editor.css',
   styles: ['.editor-input { min-height: 2rem; padding: .25rem .5rem; font-size: .8125rem; }'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <section class="mb-3 space-y-2 rounded-lg border border-outline-variant p-2 text-sm" aria-label="Resource and reminder import">
       <h4 class="font-semibold">Resources &amp; Reminders</h4>

@@ -1,4 +1,4 @@
-import { Component, inject, input, signal, OnInit } from '@angular/core';
+import { Component, inject, input, signal, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { version } from '../../../package.json';
 import { UiIconComponent } from '../ui-icon.component';
@@ -10,6 +10,7 @@ interface Release { version: string; changes: string[] }
   selector: 'app-about',
   imports: [UiIconComponent],
   templateUrl: './about.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './about.component.css',
 })
 export class AboutComponent implements OnInit {

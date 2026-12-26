@@ -1,7 +1,7 @@
 import { featureUsesTotal } from '../models/uses-total';
 import { ResourceAmountComponent, resourceAmount } from './resource-amount.component';
 import { ResourceCost, validResourceAmount, resourceTotal, resourceCosts, remainingResource, spendResource } from '../models/source-resources';
-import { Component, DestroyRef, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, input, linkedSignal, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ExportedCharacter, SpellEntryFull, SpellSlot } from '../models/character.model';
 import { CharacterStore } from '../stores/character.store';
 import { preparedVersion, spellIdentity } from '../editor/spell-selection';
@@ -35,6 +35,7 @@ interface CastingPool {
   selector: 'app-spell-cast-control',
   host: { class: 'block border-t border-outline-variant pt-3' },
   imports: [UiIconComponent, ResourceSelectComponent, ResourceAmountComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <section aria-label="Cast spell" class="space-y-2">
       @let slots = !resource() || resource()?.kind === 'slot';

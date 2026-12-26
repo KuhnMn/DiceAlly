@@ -1,4 +1,4 @@
-import { Component, input, model } from '@angular/core';
+import { Component, input, model, ChangeDetectionStrategy } from '@angular/core';
 import { SpellList } from './editor/spell-selection';
 import { UiIconComponent } from './ui-icon.component';
 
@@ -7,6 +7,7 @@ import { UiIconComponent } from './ui-icon.component';
   selector: 'app-spell-view-switcher',
   imports: [UiIconComponent],
   host: { class: 'mb-2 flex min-w-0 flex-wrap items-center gap-2' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (view() !== 'PREPARED') {
       <button type="button" (click)="view.set('PREPARED')" aria-label="View prepared spells" title="View prepared spells"

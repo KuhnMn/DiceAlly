@@ -83,8 +83,6 @@ describe('Dynamic viewer library links', () => {
   });
 
   it('navigates linked details in one dialog and returns to the same unsaved note', async () => {
-    const showModal = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'showModal');
-    Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value: function (this: HTMLDialogElement) { this.open = true; } });
     const service = {
       load: vi.fn().mockResolvedValue({ record, revision, related: [linked] }),
       open: vi.fn().mockResolvedValue({ record: linked, revision, related: [record] }),
@@ -111,7 +109,5 @@ describe('Dynamic viewer library links', () => {
     expect(note.value).toBe('Unsaved draft');
     expect(related.open).toBe(true);
     fixture.destroy();
-    if (showModal) Object.defineProperty(HTMLDialogElement.prototype, 'showModal', showModal);
-    else Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
   });
 });

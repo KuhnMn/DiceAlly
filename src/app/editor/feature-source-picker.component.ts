@@ -1,6 +1,6 @@
 import { SourceStatsComponent } from '../sheet/source-stats.component';
 import { HorizontalRowDirective } from '../sheet/horizontal-row.directive';
-import { Component, inject, input, output } from '@angular/core';
+import { Component, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { ExportedCharacter, FeatureSource } from '../models/character.model';
 import { CharacterHelpersService } from '../sheet/character-helpers.service';
@@ -51,6 +51,7 @@ import { SpellSourceCount } from './spell-selection';
       }
     </div>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .compact-source-heading { margin-bottom: .25rem; }
     .source-picker { --selector-accent: var(--md-extended-color-custom-color3-color); }

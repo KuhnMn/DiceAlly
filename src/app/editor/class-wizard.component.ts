@@ -11,7 +11,7 @@ import { WIZARD_CHOICE_PAGES, WIZARD_MANUAL_AREAS, wizardFollowUps } from './wiz
 import { EditorPage } from './editor-pages';
 import { isCompleteSelection } from '../rules/spell-choice';
 import { CapitalizeFirstPipe } from '../capitalize-first-pipe';
-import { AfterRenderRef, Component, ElementRef, Injector, OnDestroy, OnInit, afterNextRender, computed, inject, input, output, signal } from '@angular/core';
+import { AfterRenderRef, Component, ElementRef, Injector, OnDestroy, OnInit, afterNextRender, computed, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { IndexedDbContentCache } from '../content/content-cache';
@@ -36,6 +36,7 @@ import { seedResourceImports } from './wizard-resources';
   selector: 'app-class-wizard',
   imports: [WizardCompendiumComponent, AbilityBonusEditorComponent, AbilityScoreGridComponent, NgTemplateOutlet, WizardResourcesComponent, InfoButtonComponent, UiIconComponent, FormsModule, RouterLink, CatalogDialogComponent, SourceBookFilterComponent, SearchableSelectComponent, CapitalizeFirstPipe],
   templateUrl: './class-wizard.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./editor.css', './editor-spell-filters.css'],
 })
 export class ClassWizardComponent implements OnInit, OnDestroy {

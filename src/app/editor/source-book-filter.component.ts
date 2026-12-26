@@ -1,5 +1,5 @@
 import { ensureBrowseSummary } from '../content/content-browse-summary';
-import { Component, OnInit, computed, inject, input, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { IndexedDbContentCache } from '../content/content-cache';
 import { CORE_2024, SourceBookFilterService } from './source-book-filter.service';
 import { activeContentRevision } from './active-content-revision';
@@ -11,6 +11,7 @@ import { individualSourceBooks } from '../content/source-book-selection';
   selector: 'app-source-book-filter',
   imports: [SourceBookPickerComponent],
   templateUrl: './source-book-filter.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './editor.css',
 })
 export class SourceBookFilterComponent implements OnInit {

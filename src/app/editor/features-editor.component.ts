@@ -22,7 +22,7 @@ import { DescriptionDialogComponent } from './description-dialog.component';
 import { CombatBookmarkComponent } from './combat-bookmark.component';
 import { UiIconComponent } from '../ui-icon.component';
 import { newEditorId, targetSourceName } from './editor-identity';
-import { ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { IndexedDbContentCache } from '../content/content-cache';
@@ -41,7 +41,8 @@ import { FEATURE_TYPES, FeatureType, classFeatureKey, createFeatureEntry, featur
 @Component({
   providers: [EditorCombatIndex],
   selector: 'app-editor-features', imports: [WizardOriginComponent, ConfigurationHelpComponent, ResourceLinksEditorComponent,AbilityBonusEditorComponent, AbilityBonusSummaryComponent, PrerequisiteDetailsComponent, EditorEntryRowComponent, FeatureFiltersComponent, HorizontalRowDirective, CatalogResultRowComponent, ListControlsComponent, EditorListHeaderComponent, DescriptionDialogComponent, CombatBookmarkComponent, UiIconComponent, FormsModule, RouterLink, EntryRendererComponent, EntryAnnotationsComponent, CatalogDialogComponent, SourceBookFilterComponent, RemoveEntryDialogComponent, FeatureSourcePickerComponent],
-  templateUrl: './features-editor.component.html', styleUrls: ['./editor.css', './editor-feature-fields.css', './editor-filters.css'],
+  templateUrl: './features-editor.component.html', changeDetection: ChangeDetectionStrategy.Eager,
+ styleUrls: ['./editor.css', './editor-feature-fields.css', './editor-filters.css'],
 })
 export class FeaturesEditorComponent implements OnInit, OnDestroy, DoCheck {
   readonly bonusSourceId = featureBonusSourceId;

@@ -1,4 +1,4 @@
-import { Component, inject, input, output } from '@angular/core';
+import { Component, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { EditorCombatIndex } from './editor-combat-index';
 import { UiIconComponent } from '../ui-icon.component';
 import { ExportedCharacter } from '../models/character.model';
@@ -40,6 +40,7 @@ import { CombatResource, combatLinksForResource } from './combat-actions';
     </div>
     @if (expanded()) { <div [id]="detailsId" class="border-t border-outline-variant p-3 space-y-3"><ng-content /></div> }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .details-trigger::after { content: ''; position: absolute; inset: 0; border-radius: .375rem; cursor: pointer; }
     .details-trigger:hover::after { background: color-mix(in srgb, var(--md-sys-color-on-surface) 4%, transparent); }

@@ -1,6 +1,6 @@
 import { WizardOriginComponent } from './wizard-origin.component';
 import { UsesTotalEditor } from './uses-total-editor';
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ExportedCharacter, FeatureSource } from '../models/character.model';
 import { RESOURCE_RECOVERY_OPTIONS, resourcePlacement, SourceResource } from '../models/source-resources';
@@ -11,6 +11,7 @@ import { USES_TOTAL_OPTIONS, USES_ABILITY_OPTIONS, USES_PB_MULTIPLIERS, usesTota
   selector: 'app-source-resources-editor',
   imports: [WizardOriginComponent, FormsModule, UiIconComponent],
   styleUrls: ['./editor.css', './source-category-options.css', './source-resources-editor.component.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: ` <section [class.editor-card]="!source()">
     <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
       <h2 class="!mb-0">{{ detached() ? 'Unassigned resources' : 'Resources & Reminders' }}</h2>

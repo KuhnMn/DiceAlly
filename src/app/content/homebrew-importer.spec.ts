@@ -1,3 +1,4 @@
+import { warmContentSchemas } from './content-schema.testing';
 import 'fake-indexeddb/auto';
 import { IndexedDbContentCache } from './content-cache';
 import { mapContent } from './content-adapter';
@@ -9,7 +10,6 @@ import { spellDefinition, spellRecordClasses } from './spell-adapter';
 import { importContent } from './content-importer';
 import { coreDocumentFixture, homebrewDocumentFixture } from './content-fixtures.testing';
 import { CONTENT_SCHEMA_ID } from './generated/schema-version';
-import { validateHomebrewDocument } from './content-schema';
 import { createInventoryEntry } from '../editor/item-selection';
 
 const readHomebrewFile = (value: Record<string, unknown>, name: string) => parseHomebrewFile(homebrewDocumentFixture(value), name);
@@ -43,7 +43,7 @@ function document(name = 'Homebrew Spell') {
 }
 
 describe('Explicit single-file homebrew imports', () => {
-  beforeAll(async () => validateHomebrewDocument(homebrewDocumentFixture({}), 'fixture.json'), 30000);
+  beforeAll(warmContentSchemas, 30000);
   it('installs prerelease alongside homebrew, replays its schema and removes only the selected file', async () => {
     const f = await fixture();
     const prerelease = await parseHomebrewFile(homebrewDocumentFixture({

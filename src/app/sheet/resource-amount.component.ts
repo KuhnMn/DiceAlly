@@ -1,4 +1,4 @@
-import { Component, computed, input, linkedSignal, output, untracked } from '@angular/core';
+import { Component, computed, input, linkedSignal, output, untracked, ChangeDetectionStrategy } from '@angular/core';
 import { ResourceCost, resourceCostLabel, validResourceAmount } from '../models/source-resources';
 
 /** Keep the choice local to this action. Switching resources or changing the limits resets it. */
@@ -13,6 +13,7 @@ export function resourceAmount(link: () => ResourceCost | undefined, owner: () =
 @Component({
   selector: 'app-resource-amount',
   host: { class: 'block min-w-0' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="flex flex-wrap items-center justify-between gap-1">
       <span class="text-xs font-semibold text-on-surface-variant">Cost · {{ label() }}</span>

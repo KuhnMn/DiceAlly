@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { FormsModule } from '@angular/forms';
 import { By } from '@angular/platform-browser';
@@ -20,6 +20,7 @@ import { createFeatureEntry } from './feature-selection';
 import { ADAPTER_VERSION, DEFAULT_CONTENT_SOURCE, ImportRevision, sourceIdentity } from '../content/content.model';
 
 @Component({
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [FormsModule, AbilityScoresEditorComponent, AbilityBonusSummaryComponent],
   template: '<form><app-editor-ability-scores [model]="editor" /></form><app-ability-bonus-summary [sheet]="sheet" />',
 })

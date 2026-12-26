@@ -1,6 +1,6 @@
 import { UiIconComponent } from '../ui-icon.component';
 import { FeatureNotesComponent } from './feature-notes.component';
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import { ExportedCharacter } from '../models/character.model';
 import { BONUS_ABILITIES, calculateAbilityBonuses, abilityBonusSources, resolveAbilityBonus } from '../models/ability-score-bonuses';
 
@@ -8,6 +8,7 @@ import { BONUS_ABILITIES, calculateAbilityBonuses, abilityBonusSources, resolveA
   selector: 'app-ability-bonus-summary',
   imports: [FeatureNotesComponent, UiIconComponent],
   host: { class: 'block min-w-0', '[style.display]': 'visible ? (indicator() ? "inline-flex" : null) : "none"' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (visible) {
       @if (indicator()) {

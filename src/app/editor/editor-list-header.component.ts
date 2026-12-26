@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { UiIconComponent } from '../ui-icon.component';
 
 @Component({
@@ -6,6 +6,7 @@ import { UiIconComponent } from '../ui-icon.component';
   imports: [UiIconComponent],
   host: { class: 'contents' },
   styleUrl: './editor.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="list-heading">
       <div class="flex items-center gap-1">

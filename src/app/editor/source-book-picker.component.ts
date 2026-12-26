@@ -1,4 +1,4 @@
-import { Component, OnDestroy, computed, inject, input, output, signal } from '@angular/core';
+import { Component, OnDestroy, computed, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { SOURCE_BOOK_CATEGORIES, SourceBookCategory } from '../content/source-publication-categories';
 import { UiIconComponent } from '../ui-icon.component';
 import { DialogScrollLockService } from './dialog-scroll-lock.service';
@@ -11,6 +11,7 @@ type BookOrder = 'title' | 'newest' | 'oldest';
   selector: 'app-source-book-picker',
   imports: [UiIconComponent, SourceBookOptionComponent],
   templateUrl: './source-book-picker.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./editor.css', './source-book-picker.component.css'],
 })
 export class SourceBookPickerComponent implements OnDestroy {

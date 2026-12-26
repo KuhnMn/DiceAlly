@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnInit, OnDestroy, inject, input, output } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, OnDestroy, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { IndexedDbContentCache } from '../content/content-cache';
@@ -31,6 +31,7 @@ import { newEditorId } from './editor-identity';
     CatalogDialogComponent, CatalogResultRowComponent, RemoveEntryDialogComponent, SourceBookFilterComponent, FacilityFiltersComponent],
   templateUrl: './bastions-editor.component.html',
   styleUrls: ['./editor.css', './editor-feature-fields.css'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'block min-w-0' },
 })
 export class BastionsEditorComponent implements OnInit, OnDestroy {

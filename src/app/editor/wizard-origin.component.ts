@@ -1,4 +1,4 @@
-import { Component, input, output, signal, inject } from '@angular/core';
+import { Component, input, output, signal, inject, ChangeDetectionStrategy } from '@angular/core';
 import { ExportedCharacter } from '../models/character.model';
 import { UiIconComponent } from '../ui-icon.component';
 import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
@@ -54,6 +54,7 @@ let nextOrigin = 0;
       </ng-template>
     }
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .wizard-hint button { min-height: 2rem; padding: .25rem .5rem; font-weight: 600; cursor: pointer; }
     .wizard-hint button:hover { filter: brightness(1.12); }

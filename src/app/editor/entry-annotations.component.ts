@@ -2,7 +2,7 @@ import { WizardOriginComponent } from './wizard-origin.component';
 import { forgetChild } from './wizard-prefill';
 import { RecoveryIndicatorComponent } from '../recovery-indicator.component';
 import { UiIconComponent } from '../ui-icon.component';
-import { Component, inject, input, output } from '@angular/core';
+import { Component, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { AppDialogService } from '../services/app-dialog.service';
 import type { ExportedCharacter, FeatureNotes, FeatureUses } from '../models/character.model';
 import { FormsModule } from '@angular/forms';
@@ -16,6 +16,7 @@ import type { ViewerEntryVisibility } from '../models/entry-visibility';
   templateUrl: './entry-annotations.component.html',
   styleUrls: ['./editor.css', './editor-annotations.css', './entry-notes.css', './entry-trackers.css'],
   host: { class: 'block min-w-0' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     .annotation-panel { border: 1px solid var(--md-sys-color-outline-variant); border-radius: .5rem; padding: .5rem; margin-top: .5rem; }
     .annotation-panel .editor-input { min-height: 2rem; padding: .25rem .5rem; font-size: .8125rem; }

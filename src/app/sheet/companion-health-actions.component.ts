@@ -1,4 +1,4 @@
-import { Component, input, signal } from '@angular/core';
+import { Component, input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { Companion, companionHitPoints } from '../models/companions';
 import { applyHealthAdjustment, HealthAction } from './sheet-health';
 import { UiIconComponent } from '../ui-icon.component';
@@ -6,6 +6,7 @@ import { UiIconComponent } from '../ui-icon.component';
 @Component({
   selector: 'app-companion-health-actions',
   imports: [UiIconComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <section [class]="embedded() ? 'min-w-0' : 'min-w-0 rounded-lg border border-outline-variant bg-surface-container-high px-3 py-2'" [attr.aria-label]="'Quick HP actions for ' + (companion().name || 'companion')">
       <div class="flex flex-nowrap items-center gap-2 overflow-x-auto overscroll-x-contain py-1" data-horizontal-row>

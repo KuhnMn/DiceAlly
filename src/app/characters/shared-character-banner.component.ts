@@ -27,7 +27,7 @@ import type { AccessRole, SharedCharacterKey } from './sync/firebase-character-s
         <p role="status" class="px-2 pb-2 text-sm">Editing access removed. You can still view this character.</p>
       }
       @if (updateAvailable()) {
-        <app-character-notice [revision]="character().ownerUid + '/' + character().characterId + '/' + latest()?.version"
+        <app-character-notice [revision]="character().ownerUid + '/' + character().characterId + '/' + $safeNavigationMigration(latest()?.version)"
           [dirty]="dirty()" [temporary]="viewOnly()" [busy]="busy()" (act)="refresh.emit()" />
       }
     }

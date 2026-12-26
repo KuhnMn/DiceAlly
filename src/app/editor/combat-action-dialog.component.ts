@@ -1,4 +1,4 @@
-import { Component, OnInit, input, output } from '@angular/core';
+import { Component, OnInit, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CombatAction } from '../models/character.model';
 import { CatalogDialogComponent } from './catalog-dialog.component';
@@ -42,6 +42,7 @@ import { COMBAT_TYPES, COMBAT_SNAPSHOT_FIELDS } from './combat-actions';
       <div catalog-footer class="flex flex-wrap justify-end gap-2 [&>button]:min-h-11"><button type="button" class="secondary-button" (click)="cancelled.emit()">Cancel</button><button type="button" class="action-button" [disabled]="!draft.name?.trim()" (click)="save()">{{ sourceUpdate() ? 'Save Update' : 'Save Combat Entry' }}</button></div>
     </app-catalog-dialog>
   `,
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`.combat-form .editor-input { padding: .375rem .5rem; font-size: 1rem; } @media (min-width: 640px) { .combat-form .editor-input { font-size: .8125rem; } } .combat-form .field-label { margin-bottom: .125rem; }`],
 })
 export class CombatActionDialogComponent implements OnInit {

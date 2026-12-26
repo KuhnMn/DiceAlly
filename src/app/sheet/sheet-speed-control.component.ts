@@ -1,4 +1,4 @@
-import { afterRenderEffect, Component, ElementRef, inject, input, signal, viewChild } from '@angular/core';
+import { afterRenderEffect, Component, ElementRef, inject, input, signal, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CharacterSpeed, defaultWalkingSpeed, effectiveSpeedFeet, primaryWalkingSpeed } from '../models/character-speed';
 import { ExportedCharacter } from '../models/character.model';
@@ -11,6 +11,7 @@ import { SheetSpeedDescriptionComponent } from './sheet-speed-description.compon
   imports: [FormsModule, UiIconComponent, SheetSpeedDescriptionComponent],
   styleUrls: ['./sheet-stat-tooltip.css', './sheet-stat-sizing.css'],
   host: { class: 'inline-block relative', '(document:pointerdown)': 'outside($event)', '(document:keydown.escape)': 'dismiss()' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="relative stat-display" [class]="compact() ? 'stat-round-frame' : 'border-4 border-surface rounded-lg sm:rounded-full w-20 h-16 sm:w-20 sm:h-20 bg-surface-container-low flex flex-col items-center justify-center shadow-lg'">
       @if (editingId() === walk().id) {

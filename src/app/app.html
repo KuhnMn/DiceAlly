@@ -13,12 +13,18 @@
       <span class="app-subtitle">For what is NOT written on the dice</span>
     </div>
   </header>
-  @if (account.accessible()) {
-    <app-sync-status [compact]="sheetOpen() || libraryOpen() || creatorOpen()" [class.creator]="creatorOpen()" (signOut)="signOut()" />
+  @defer (when account.accessible()) {
+    @if (account.accessible()) {
+      <app-sync-status #status [compact]="sheetOpen() || libraryOpen() || creatorOpen()" [class.creator]="creatorOpen()" (signOut)="signOut()" />
+    }
+  } @error {
+    <p role="alert">Could not load sync controls. Reload the page to try again.</p>
   }
 
-  @if (contentImports.busy()) {
-    <app-content-import-status class="global-import-status" />
+  @defer (when importing()) {
+    @if (importing()) { <app-content-import-status class="global-import-status" /> }
+  } @error {
+    <p role="alert">Import progress unavailable. Open Game Data to check the import.</p>
   }
 
   @if (navigation.loading()) {
@@ -37,7 +43,7 @@
   }
   <section class="app-content" [attr.aria-busy]="navigation.loading()">
     <div class="page-transition">
-      @if (account.accessible() && !sync.initialReady()) {
+      @if (account.accessible() && sync.service()?.initialReady() === false) {
         <div class="mx-auto max-w-sm p-6 text-center" role="status" aria-live="polite">
           <h1 class="text-xl font-semibold">Loading Characters</h1>
           <p class="mt-2 text-sm text-on-surface-variant">Checking your cloud saves and preparing this device…</p>

@@ -1,6 +1,6 @@
-import { InjectionToken } from '@angular/core';
+import { AccountCharacterRepository } from './account-character-repository';
+import { inject, InjectionToken } from '@angular/core';
 import { ExportedCharacter } from '../models/character.model';
-import { IndexedDbCharacterRepository } from './indexeddb-character-repository';
 
 export interface CharacterRecord {
   id: string;
@@ -33,5 +33,6 @@ export interface CharacterRepository {
 }
 
 export const CHARACTER_REPOSITORY = new InjectionToken<CharacterRepository>('CharacterRepository', {
-  providedIn: 'root', factory: () => new IndexedDbCharacterRepository(),
+  providedIn: 'root',
+  factory: () => inject(AccountCharacterRepository),
 });

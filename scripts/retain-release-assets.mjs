@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const manifestName = 'release-assets.json';
-const assetPattern = /^(?:chunk|main|worker|styles)-[A-Z0-9]+\.(?:js|css)$/;
+const assetPattern = /^(?:chunk|main|worker(?:-chunk)?|styles)-[A-Za-z0-9_-]+\.(?:js|css)$/;
 
 /** Keep two previous sets of hashed code assets for tabs opened before a deployment. HTML/config always stay current. */
 export function retainReleaseAssets(directory, previousFiles, readPrevious, generation = 0) {

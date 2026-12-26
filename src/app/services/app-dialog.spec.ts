@@ -3,20 +3,6 @@ import { AppDialogService } from './app-dialog.service';
 import { AppDialogComponent } from '../app-dialog.component';
 
 describe('Application dialogs', () => {
-  // JSDOM does not implement native modal dialog methods.
-  const showModal = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'showModal');
-  const close = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'close');
-  beforeEach(() => {
-    Object.defineProperty(HTMLDialogElement.prototype, 'showModal', { configurable: true, value: function (this: HTMLDialogElement) { this.open = true; } });
-    Object.defineProperty(HTMLDialogElement.prototype, 'close', { configurable: true, value: function (this: HTMLDialogElement) { this.open = false; } });
-  });
-  afterEach(() => {
-    for (const [name, descriptor] of [['showModal', showModal], ['close', close]] as const) {
-      if (descriptor) Object.defineProperty(HTMLDialogElement.prototype, name, descriptor);
-      else Reflect.deleteProperty(HTMLDialogElement.prototype, name);
-    }
-  });
-
   it('opens a reminder as a native modal while the health editor stays open', async () => {
     const healthDialog = document.createElement('dialog');
     document.body.append(healthDialog);

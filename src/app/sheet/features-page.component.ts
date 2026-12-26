@@ -14,7 +14,7 @@ import { SheetDetailDialogComponent } from './sheet-detail-dialog.component';
 import { UiIconComponent } from '../ui-icon.component';
 import { SheetSourcePickerComponent } from './sheet-source-picker.component';
 import { HorizontalRowDirective } from './horizontal-row.directive';
-import { Component, inject, computed, signal, input, output, TemplateRef, effect } from '@angular/core';
+import { Component, inject, computed, signal, input, output, TemplateRef, effect, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { EntryRendererComponent } from '../entries/entry-renderer.component';
 import { FeatureUsesComponent } from './feature-uses.component';
@@ -73,6 +73,7 @@ import { referenceDescription } from '../models/character-references';
       }
     }
   `],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `<ng-template #speciesSourceTag>
                 <span class="text-xs bg-surface-container-highest text-on-surface px-2 py-0.5 rounded">{{ species()?.source }}</span>
               </ng-template>
@@ -90,7 +91,7 @@ import { referenceDescription } from '../models/character-references';
         }
       </ng-template>
 <ng-template #speciesDetail>
-<app-sheet-detail-dialog [reference]="species()?.contentReference" [title]="species()?.name ?? 'Species'" [tags]="species()?.source ? speciesSourceTag : null" (closed)="closeDetail('species')">
+<app-sheet-detail-dialog [reference]="$safeNavigationMigration(species()?.contentReference)" [title]="species()?.name ?? 'Species'" [tags]="species()?.source ? speciesSourceTag : null" (closed)="closeDetail('species')">
             <div appHorizontalRow role="region" aria-label="Species details" tabindex="0" class="flex flex-nowrap items-center gap-4 overflow-x-auto overscroll-x-contain py-1 text-sm [&>*]:shrink-0 [&>*]:whitespace-nowrap">
               <span>Size: {{ speciesSize() || '—' }}</span>
               <span>Speed: {{ speciesMovement() }}</span>
@@ -110,7 +111,7 @@ import { referenceDescription } from '../models/character-references';
                 <div class="mt-2 sm:mt-4 border-t border-outline-variant pt-2 sm:pt-4">
                   <div class="feature-uses-row" data-horizontal-row role="region" aria-label="Use trackers" tabindex="0">
                     @for (use of species()?.uses ?? []; track use) {
-                                        <app-feature-uses [character]="characterData()?.character" tone="species"
+                                        <app-feature-uses [character]="$safeNavigationMigration(characterData()?.character)" tone="species"
                                           [uses]="use"
                                           (usesUpdated)="use.used = $event.used"
                                         />
@@ -119,7 +120,7 @@ import { referenceDescription } from '../models/character-references';
                 </div>
               }
               <app-feature-notes
-                [notes]="species()?.notes"
+                [notes]="$safeNavigationMigration(species()?.notes)"
                 (notesChanged)="updateSpeciesNotes($event)"
               />
             <ng-container [ngTemplateOutlet]="detailNavigation()" />
@@ -152,7 +153,7 @@ import { referenceDescription } from '../models/character-references';
                       <div class="mt-2 sm:mt-4 border-t border-outline-variant pt-2 sm:pt-4">
                         <div class="feature-uses-row" data-horizontal-row role="region" aria-label="Use trackers" tabindex="0">
                           @for (use of feature.uses; track use) {
-                                                    <app-feature-uses [character]="characterData()?.character" tone="features"
+                                                    <app-feature-uses [character]="$safeNavigationMigration(characterData()?.character)" tone="features"
                                                       [uses]="use"
                                                       (usesUpdated)="use.used = $event.used"
                                                     />
@@ -176,7 +177,7 @@ import { referenceDescription } from '../models/character-references';
     <div class="bg-surface-container-highest p-3 sm:p-5 rounded-lg border-2 border-outline  shadow-lg">
       <header class="mb-4 flex items-center justify-between gap-2 sm:mb-6">
         <h2 class="text-xl sm:text-3xl font-bold">Features & Traits</h2>
-        <app-sheet-list-layout #listLayout [characterId]="characterData()?.character?.characterUuid" page="features" />
+        <app-sheet-list-layout #listLayout [characterId]="$safeNavigationMigration(characterData()?.character?.characterUuid)" page="features" />
       </header>
       @if (characterData(); as resourceSheet) { <app-source-resources [sheet]="resourceSheet" page="features" [columns]="listLayout.displayColumns()" /> }
 
@@ -225,11 +226,11 @@ import { referenceDescription } from '../models/character-references';
           @if (!isExpanded('species')) {
                   <div class="feature-uses-row" data-horizontal-row role="region" aria-label="Use trackers" tabindex="0">
                     @for (use of species()?.uses ?? []; track use) {
-                                        <app-feature-uses [character]="characterData()?.character" tone="species" [uses]="use" (usesUpdated)="use.used = $event.used" />
+                                        <app-feature-uses [character]="$safeNavigationMigration(characterData()?.character)" tone="species" [uses]="use" (usesUpdated)="use.used = $event.used" />
                                       }
                   </div>
                 }
-                <app-feature-notes [notes]="species()?.notes" (notesChanged)="updateSpeciesNotes($event)" />
+                <app-feature-notes [notes]="$safeNavigationMigration(species()?.notes)" (notesChanged)="updateSpeciesNotes($event)" />
                 @if (isExpanded('species')) {
           <ng-container [ngTemplateOutlet]="speciesDetail" />
           }
@@ -311,7 +312,7 @@ import { referenceDescription } from '../models/character-references';
                 @if (!isExpanded(featureAnchorId(feature) ?? 'feature')) {
                   <div class="feature-uses-row" data-horizontal-row role="region" aria-label="Use trackers" tabindex="0">
                     @for (use of feature.uses ?? []; track use) {
-                                        <app-feature-uses [character]="characterData()?.character" tone="features" [uses]="use" (usesUpdated)="use.used = $event.used" />
+                                        <app-feature-uses [character]="$safeNavigationMigration(characterData()?.character)" tone="features" [uses]="use" (usesUpdated)="use.used = $event.used" />
                                       }
                   </div>
                 }

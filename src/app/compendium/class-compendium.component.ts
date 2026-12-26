@@ -4,7 +4,7 @@ import { individualSourceBooks } from '../content/source-book-selection';
 import { ScrollToTopComponent } from '../scroll-to-top.component';
 import { loadRelatedEntries } from './related-entries';
 import { EntryHistory } from './entry-history';
-import { Component, OnInit, OnDestroy, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, computed, inject, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { CompendiumSearchComponent } from './compendium-search.component';
@@ -31,6 +31,7 @@ import { CompendiumFilterService } from './compendium-filter.service';
   selector: 'app-class-compendium',
   imports: [ClassFeatureLabelsComponent, CompendiumSearchComponent, ScrollToTopComponent, ClassProficienciesComponent, ActiveFilterChipsComponent, CompendiumSourceFilterComponent, ClassResourcesComponent, RouterLink, LibraryNavigationComponent, ListControlsComponent, UiIconComponent, SheetDetailDialogComponent, CompendiumDetailsComponent],
   templateUrl: './class-compendium.component.html',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './compendium.component.css',
 })
 export class ClassCompendiumComponent implements OnInit, OnDestroy {

@@ -1,4 +1,4 @@
-import { Component, computed, input, signal } from '@angular/core';
+import { Component, computed, input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
 
 let nextTooltipId = 0;
@@ -9,6 +9,7 @@ let nextTooltipId = 0;
   imports: [OverlayModule],
   host: { class: 'block' },
   styleUrl: './sheet-stat-tooltip.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div cdkOverlayOrigin #origin="cdkOverlayOrigin" [attr.tabindex]="focusable() ? 0 : null"
       class="rounded focus-visible:outline-2 focus-visible:outline-primary"

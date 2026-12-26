@@ -1,4 +1,4 @@
-import { Component, inject, input, model, OnInit } from '@angular/core';
+import { Component, inject, input, model, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { SpellFilterSectionComponent } from './spell-filter-section.component';
 import { SpellSchoolFilterComponent } from './spell-school-filter.component';
@@ -11,6 +11,7 @@ import { SourceBookNamesService } from './editor/source-book-names.service';
 @Component({
   selector: 'app-spell-filters',
   imports: [NgTemplateOutlet, SpellFilterSectionComponent, SpellSchoolFilterComponent, SpellCastingTimeFilterComponent, SpellEffectFilterComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './spell-filters.component.html',
 })
 export class SpellFiltersComponent implements OnInit {

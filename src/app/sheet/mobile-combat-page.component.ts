@@ -1,7 +1,7 @@
 import { ItemEffectRemindersComponent } from './item-effect-reminders.component';
 import { CombatActionComponent } from './combat-action.component';
 import { ConcentrationControlComponent } from './concentration-control.component';
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { CharacterInfoPageComponent } from './character-info-page.component';
 import { UiIconComponent } from '../ui-icon.component';
 import { BasicCombatActionsComponent } from './basic-combat-actions.component';
@@ -28,6 +28,7 @@ import { ViewerVisibilityToggleComponent } from './viewer-visibility-toggle.comp
     .combat-multiple-columns > div { min-width: 0; margin-top: 0; }
     .combat-multiple-columns > div:only-child { grid-column: 1 / -1; }
   `],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (character(); as c) {
           <!-- Combat Actions -->
@@ -36,7 +37,7 @@ import { ViewerVisibilityToggleComponent } from './viewer-visibility-toggle.comp
               <h2 class="text-xl font-bold sm:text-3xl">Combat</h2>
               <div class="flex items-center gap-2">
                 <app-viewer-visibility-toggle [(showHidden)]="showHiddenCombat" />
-                <app-sheet-list-layout #listLayout [characterId]="characterData()?.character?.characterUuid" page="combat" />
+                <app-sheet-list-layout #listLayout [characterId]="$safeNavigationMigration(characterData()?.character?.characterUuid)" page="combat" />
               </div>
             </header>
             <div class="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Concentration &amp; Round Tracker">

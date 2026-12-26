@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { UiIconComponent } from '../ui-icon.component';
 import { RecoveryIndicatorComponent } from '../recovery-indicator.component';
 import { regainLabel } from './regain-label';
@@ -10,6 +10,7 @@ export interface ResourceSelectOption { value: string; label: string; balance?: 
   selector: 'app-resource-select',
   imports: [UiIconComponent, RecoveryIndicatorComponent],
   host: { class: 'block min-w-0' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <p class="text-xs font-semibold text-on-surface-variant">{{ label() }}</p>
     <div class="relative mt-1 rounded-lg focus-within:outline-2 focus-within:outline-primary" [class.opacity-60]="disabled()">

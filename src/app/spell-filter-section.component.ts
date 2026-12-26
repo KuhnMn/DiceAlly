@@ -1,8 +1,9 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 
 @Component({
   selector: 'app-spell-filter-section',
   host: { class: 'block min-w-0' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <details class="rounded-md border border-outline-variant bg-surface-container">
       <summary class="min-h-10 cursor-pointer content-center px-3 text-sm font-semibold">

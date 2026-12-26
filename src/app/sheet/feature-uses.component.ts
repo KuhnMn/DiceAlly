@@ -1,5 +1,5 @@
 import { RecoveryIndicatorComponent } from '../recovery-indicator.component';
-import { Component, input, output, computed, effect, signal } from '@angular/core';
+import { Component, input, output, computed, effect, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CharacterData, FeatureUses } from '../models/character.model';
 import { featureUsesTotal } from '../models/uses-total';
 import { UiIconComponent } from '../ui-icon.component';
@@ -17,6 +17,7 @@ const TRACKER_COLORS: Record<TrackerTone, { accent: string; fill: string; button
   selector: 'app-feature-uses',
   host: { class: 'block min-w-0' },
   imports: [RecoveryIndicatorComponent, UiIconComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="feature-uses" [class]="trackerOnly() ? '' : poolLayout() ? 'h-full border-2 border-surface rounded-md px-2 py-1 bg-surface-container-high' : 'h-full rounded-lg border border-outline-variant bg-surface-variant px-2 py-1'">
       @if (uses()) {

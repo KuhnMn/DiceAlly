@@ -1,13 +1,8 @@
+import { deferred } from '../deferred.testing';
 import { vi } from 'vitest';
 import { IndexedDbContentCache } from '../content/content-cache';
 import { ContentRecord, DEFAULT_CONTENT_SOURCE, ImportRevision } from '../content/content.model';
 import { CatalogQuery, EditorCatalog } from './editor-catalog';
-
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>(done => { resolve = done; });
-  return { promise, resolve };
-}
 
 const query: CatalogQuery = { kinds: ['spell'], search: '', includes: () => true };
 type SearchPage = Awaited<ReturnType<IndexedDbContentCache['searchCategory']>>;

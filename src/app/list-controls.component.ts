@@ -1,4 +1,4 @@
-import { Component, computed, input, model, output, signal } from '@angular/core';
+import { Component, computed, input, model, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { UiIconComponent } from './ui-icon.component';
 import { ViewerVisibilityToggleComponent } from './sheet/viewer-visibility-toggle.component';
 
@@ -7,6 +7,7 @@ import { ViewerVisibilityToggleComponent } from './sheet/viewer-visibility-toggl
   selector: 'app-list-controls',
   imports: [UiIconComponent, ViewerVisibilityToggleComponent],
   host: { class: 'mb-3 block min-w-0' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="flex min-w-0 items-center gap-2 sm:flex-nowrap" [class.flex-wrap]="allowHiddenEntries()">
       <label class="relative min-w-0 flex-1 sm:basis-auto" [class.basis-full]="allowHiddenEntries()">

@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, ChangeDetectionStrategy } from '@angular/core';
 import type { FacilityEntry } from '../models/bastion';
 import { EntryRendererComponent } from '../entries/entry-renderer.component';
 import { PrerequisiteDetailsComponent } from './prerequisite-details.component';
@@ -9,6 +9,7 @@ import { FacilityInformationComponent } from './facility-information.component';
   selector: 'app-facility-details',
   imports: [EntryRendererComponent, PrerequisiteDetailsComponent, FacilityInformationComponent],
   host: { class: 'block min-w-0' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (showMetadata()) {
     <div class="mb-3 flex flex-wrap gap-1 text-xs text-on-surface-variant">

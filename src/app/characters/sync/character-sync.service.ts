@@ -1,4 +1,5 @@
 import { Injectable, OnDestroy, effect, inject, signal } from '@angular/core';
+import { SyncActivity } from './sync-activity';
 import { AccountService } from '../../auth/account.service';
 import { APP_RUNTIME_CONFIG } from '../../app.tokens';
 import { AccountCharacterRepository } from '../account-character-repository';
@@ -30,6 +31,7 @@ export class CharacterSyncService implements OnDestroy {
   private readonly online = () => void this.sync();
 
   constructor() {
+    inject(SyncActivity).service.set(this);
     if (typeof window !== 'undefined') window.addEventListener('online', this.online);
     effect(() => {
       const accessible = this.account.accessible();

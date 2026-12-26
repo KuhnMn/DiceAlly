@@ -1,10 +1,11 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { FACILITY_ORDERS, FacilityFilters } from './models/bastion';
 
 /** Same compact filter controls in the saved list, creator catalog and viewer. */
 @Component({
   selector: 'app-facility-filters',
   host: { class: 'block min-w-0' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">
       <label class="min-w-0 text-xs font-semibold text-on-surface-variant">Type

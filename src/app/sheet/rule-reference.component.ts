@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { forwardRef, Component, DestroyRef, inject, input, signal } from '@angular/core';
+import { forwardRef, Component, DestroyRef, inject, input, signal, ChangeDetectionStrategy } from '@angular/core';
 import { OverlayModule, ConnectedPosition } from '@angular/cdk/overlay';
 import { RuleDescriptionSnapshot } from '../models/character-references';
 import { EntryRendererComponent } from '../entries/entry-renderer.component';
@@ -13,6 +13,7 @@ let nextReferenceId = 0;
   selector: 'app-rule-reference',
   imports: [NgTemplateOutlet, OverlayModule, EntryRendererComponent, forwardRef(() => SheetDetailDialogComponent), UiIconComponent],
   host: { class: 'inline-flex min-w-0 max-w-full', '[class.w-full]': "appearance() === 'row' || appearance() === 'combat'" },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <span cdkOverlayOrigin #origin="cdkOverlayOrigin" class="inline-flex min-w-0 max-w-full items-center gap-1 rounded focus-visible:outline-2 focus-visible:outline-primary"
       [class]="appearance() === 'tag' ? 'min-h-9 rounded-lg border border-primary/40 bg-primary-container py-0.5 pl-2.5 pr-0.5 text-on-primary-container' : appearance() === 'row' ? 'w-full rounded-lg border border-outline-variant bg-surface-container-low px-2 hover:bg-surface-container' : appearance() === 'combat' ? 'w-full border-2 border-tertiary bg-surface-container text-tertiary' : ''"

@@ -1,7 +1,7 @@
 import { WizardOriginComponent } from './wizard-origin.component';
 import { forgetChild } from './wizard-prefill';
 import { UiIconComponent } from '../ui-icon.component';
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ExportedCharacter } from '../models/character.model';
 import { ResourceCost, validResourceAmount } from '../models/source-resources';
@@ -10,6 +10,7 @@ import { ResourceCost, validResourceAmount } from '../models/source-resources';
   imports: [WizardOriginComponent, FormsModule, UiIconComponent],
   styleUrls: ['./editor.css', './editor-annotations.css'],
   styles: [`.editor-input { min-height: 2rem; padding: .25rem .5rem; font-size: .8125rem; } .field-label { margin-bottom: .125rem; font-size: .6875rem; }`],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: ` <div class="space-y-2">
     @if (availablePool) {
       <button

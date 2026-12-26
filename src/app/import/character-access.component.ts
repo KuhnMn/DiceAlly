@@ -1,4 +1,4 @@
-import { Component, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, DestroyRef, effect, inject, input, signal, untracked, ChangeDetectionStrategy } from '@angular/core';
 import { CharacterSharingService } from '../characters/character-sharing.service';
 import { formatShareCode } from '../characters/character-share-codes';
 import { AccessRole, SHARE_ROLE_LABEL, ShareRole } from '../characters/sync/firebase-character-shares';
@@ -8,6 +8,7 @@ import { AppDialogService } from '../services/app-dialog.service';
 @Component({
   selector: 'app-character-access',
   imports: [UiIconComponent],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="space-y-4" [attr.aria-busy]="busy()">
       <section class="rounded-lg border border-outline-variant bg-surface-container p-3 sm:p-4">

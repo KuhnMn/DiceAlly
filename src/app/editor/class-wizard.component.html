@@ -88,7 +88,7 @@
                 <ng-container [ngTemplateOutlet]="book" [ngTemplateOutletContext]="{ $implicit: key, classKey: selection.classKey }" />
               </ng-template>
               <label class="block mt-2"><span class="field-label">Matching subclass</span><app-searchable-select [optionAction]="subclassBook" [showSelectedAction]="false" [id]="'wizard-subclass-' + position" label="Subclass" [options]="subclassChoices(selection)" [value]="selection.subclassKey ?? ''" (selected)="selection.subclassKey = $event || undefined; rebuild()" /></label>
-              @let casting = proposal()?.castingDetails?.get(selection.selectionId);
+              @let casting = $safeNavigationMigration(proposal()?.castingDetails?.get(selection.selectionId));
               @if (casting && (casting.progression || casting.automatic.length)) {
                 <section class="mt-3 rounded-lg bg-surface-container-high p-2.5">
                   <div class="flex flex-wrap items-center gap-1.5">
@@ -278,7 +278,7 @@
                     @if (selection.hpLevels?.[level]?.mode === 'custom') {
                       <label class="w-20 text-xs">Die Result
                         <input class="editor-input" type="number" min="1" step="1" [name]="'wizard-hp-roll-' + position + '-' + level"
-                          [ngModel]="selection.hpLevels?.[level]?.value" (ngModelChange)="setHpLevelValue(selection, level, $event)" />
+                          [ngModel]="$safeNavigationMigration(selection.hpLevels?.[level]?.value)" (ngModelChange)="setHpLevelValue(selection, level, $event)" />
                       </label>
                     }
                   </div>
@@ -425,7 +425,7 @@
                 <div class="py-2">
                   <div class="flex items-center gap-1">
                     <span class="min-w-0 break-words font-semibold">{{ entry.label }}</span>
-                    <ng-container [ngTemplateOutlet]="book" [ngTemplateOutletContext]="{ $implicit: changeValues(entry.path)?.contentKey }" />
+                    <ng-container [ngTemplateOutlet]="book" [ngTemplateOutletContext]="{ $implicit: $safeNavigationMigration(changeValues(entry.path)?.contentKey) }" />
                     <strong class="ml-auto shrink-0" [class.text-secondary]="entry.action === 'Keep'">{{ reviewActionLabels[entry.action] }}</strong></div>
                   @if (changeValues(entry.path); as values) {
                     @if (entry.action !== 'Keep' || values.suggested) {

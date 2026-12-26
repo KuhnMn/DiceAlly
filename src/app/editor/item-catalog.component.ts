@@ -8,7 +8,7 @@ import { ListControlsComponent } from '../list-controls.component';
 import { CatalogResultRowComponent } from './catalog-result-row.component';
 import { DescriptionDialogComponent } from './description-dialog.component';
 import { UiIconComponent } from '../ui-icon.component';
-import { ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, effect, inject, input, output, signal, untracked } from '@angular/core';
+import { ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, effect, inject, input, output, signal, untracked, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { DisplayItem, Entry, ExportedCharacter, InventoryItem } from '../models/character.model';
@@ -29,7 +29,8 @@ import { EquipmentDetailsComponent } from '../sheet/equipment-details.component'
 @Component({
   selector: 'app-item-catalog',
   imports: [EquipmentDetailsComponent, VehicleItemDetailsComponent, ListControlsComponent, CatalogResultRowComponent, DescriptionDialogComponent, UiIconComponent, FormsModule, RouterLink, CatalogDialogComponent, SourceBookFilterComponent, EntryRendererComponent],
-  templateUrl: './item-catalog.component.html', styleUrl: './editor.css',
+  templateUrl: './item-catalog.component.html', changeDetection: ChangeDetectionStrategy.Eager,
+ styleUrl: './editor.css',
 })
 export class ItemCatalogComponent implements OnInit, OnDestroy, DoCheck {
   readonly sheet = input.required<ExportedCharacter>();

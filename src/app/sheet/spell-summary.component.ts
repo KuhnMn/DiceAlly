@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, afterEveryRender, afterNextRender, inject, input } from '@angular/core';
+import { Component, DestroyRef, ElementRef, afterEveryRender, afterNextRender, inject, input, ChangeDetectionStrategy } from '@angular/core';
 import { SpellEntity } from '../models/character.model';
 import { CharacterHelpersService } from './character-helpers.service';
 import { EntryRendererComponent } from '../entries/entry-renderer.component';
@@ -24,6 +24,7 @@ import { HorizontalRowDirective } from './horizontal-row.directive';
       .summary-value { -webkit-line-clamp: 1; }
     }
   `],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     @if (spell(); as value) {
       <div appHorizontalRow class="summary-row mt-1.5 grid gap-3 xl:mt-3 text-sm xl:grid-cols-4" aria-label="Spell basic information">

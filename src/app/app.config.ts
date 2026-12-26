@@ -5,8 +5,6 @@ import { IdlePreloadingStrategy } from './loading/idle-preloading.strategy';
 
 import { routes } from './app.routes';
 import { APP_RUNTIME_CONFIG, appRuntimeConfig } from './app.tokens';
-import { CHARACTER_REPOSITORY } from './characters/character-repository';
-import { AccountCharacterRepository } from './characters/account-character-repository';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -15,6 +13,5 @@ export const appConfig: ApplicationConfig = {
       withRouterConfig({ resolveNavigationPromiseOnError: true }),
       withNavigationErrorHandler(error => inject(NavigationLoadingService).failed(error))),
     { provide: APP_RUNTIME_CONFIG, useValue: appRuntimeConfig },
-    { provide: CHARACTER_REPOSITORY, useExisting: AccountCharacterRepository },
   ]
 };

@@ -9,7 +9,7 @@ import { EditorListHeaderComponent } from './editor-list-header.component';
 import { DescriptionDialogComponent } from './description-dialog.component';
 import { CombatBookmarkComponent } from './combat-bookmark.component';
 import { UiIconComponent } from '../ui-icon.component';
-import { ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, inject, input, output } from '@angular/core';
+import { ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ExportedCharacter, Monster } from '../models/character.model';
@@ -32,7 +32,8 @@ import { HorizontalRowDirective } from '../sheet/horizontal-row.directive';
   providers: [EditorCombatIndex],
   selector: 'app-editor-monsters',
   imports: [HorizontalRowDirective, CompanionStatBlockComponent, EditorEntryRowComponent, CatalogResultRowComponent, ListControlsComponent, EditorListHeaderComponent, DescriptionDialogComponent, CombatBookmarkComponent, UiIconComponent, FormsModule, RouterLink, CatalogDialogComponent, RemoveEntryDialogComponent, EntryAnnotationsComponent, SourceBookFilterComponent],
-  templateUrl: './monsters-editor.component.html', styleUrls: ['./editor.css', './editor-feature-fields.css', './editor-filters.css'],
+  templateUrl: './monsters-editor.component.html', changeDetection: ChangeDetectionStrategy.Eager,
+ styleUrls: ['./editor.css', './editor-feature-fields.css', './editor-filters.css'],
 })
 export class MonstersEditorComponent implements OnInit, OnDestroy, DoCheck {
   catalogHp(record: ContentRecord): number | string {

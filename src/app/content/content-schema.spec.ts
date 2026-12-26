@@ -1,11 +1,9 @@
+import { warmContentSchemas } from './content-schema.testing';
 import { coreSchemaName, validateCoreDocument, validateHomebrewDocument, validatePrereleaseDocument } from './content-schema';
 import { coreDocumentFixture, homebrewDocumentFixture } from './content-fixtures.testing';
 
 describe('Pinned source schema boundary', () => {
-  beforeAll(async () => {
-    await validateCoreDocument(coreDocumentFixture('feats.json'), 'feats.json');
-    await validateHomebrewDocument(homebrewDocumentFixture({}), 'brew.json');
-  }, 30000);
+  beforeAll(warmContentSchemas, 30000);
 
   it('routes files explicitly and refuses unregistered directories', () => {
     expect(coreSchemaName('class/class-phb.json')).toBe('class_class');

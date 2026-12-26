@@ -1,4 +1,4 @@
-import { Component, input, output } from '@angular/core';
+import { Component, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { ExportedCharacter } from '../models/character.model';
 import { OPTIONAL_SHEET_PAGES, OptionalSheetPage, isSheetPageVisible } from '../models/sheet-pages';
 
@@ -6,6 +6,7 @@ import { OPTIONAL_SHEET_PAGES, OptionalSheetPage, isSheetPageVisible } from '../
   selector: 'app-editor-sheet-settings',
   host: { class: 'block min-w-0' },
   styleUrl: './editor.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <section class="editor-card" aria-labelledby="sheet-settings-title">
       <h2 id="sheet-settings-title" class="!mb-2">Sheet Pages</h2>

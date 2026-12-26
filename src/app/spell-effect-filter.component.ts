@@ -1,4 +1,4 @@
-import { Component, input, model } from '@angular/core';
+import { Component, input, model, ChangeDetectionStrategy } from '@angular/core';
 import { SPELL_EFFECT_FILTER_GROUPS, SpellEffectFilter, spellEffectFilterCount } from './content/spell-effects';
 import { HorizontalRowDirective } from './sheet/horizontal-row.directive';
 import { SpellFilterSectionComponent } from './spell-filter-section.component';
@@ -7,6 +7,7 @@ import { SpellFilterSectionComponent } from './spell-filter-section.component';
   selector: 'app-spell-effect-filter',
   imports: [HorizontalRowDirective, SpellFilterSectionComponent],
   host: { class: 'block min-w-0' },
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <app-spell-filter-section label="Spell Effects" [count]="effectCount(selected())">
     <div class="space-y-1" aria-label="Spell effect filters">

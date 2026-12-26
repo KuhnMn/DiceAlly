@@ -1,4 +1,4 @@
-import { Component, ElementRef, inject, input, output } from '@angular/core';
+import { Component, ElementRef, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { ThemePickerComponent } from '../theme-picker.component';
 import { UiIconComponent } from '../ui-icon.component';
 
@@ -7,6 +7,7 @@ import { UiIconComponent } from '../ui-icon.component';
   imports: [ThemePickerComponent, UiIconComponent],
   host: { class: 'block sm:hidden', '[class.expanded]': 'expanded()', '(document:keydown.escape)': 'closeMenus()', '(document:pointerdown)': 'dismissOutside($event)' },
   styles: [':host(.expanded) { display: block; }'],
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="flex items-center gap-1">
       @if (!themeOnly()) {

@@ -66,8 +66,6 @@ describe('Source book titles', () => {
     const root = fixture.nativeElement as HTMLElement;
     const trigger = root.querySelector<HTMLButtonElement>('[aria-haspopup="dialog"]')!;
     const dialog = root.querySelector('dialog')!;
-    dialog.showModal = () => { dialog.open = true; };
-    dialog.close = () => { dialog.open = false; };
     trigger.click(); fixture.detectChanges();
     expect(dialog.open).toBe(true);
     expect([...dialog.querySelectorAll('section')].map(section => section.getAttribute('aria-label')))

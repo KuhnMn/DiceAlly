@@ -29,19 +29,6 @@ function magicItem(overrides: Partial<InventoryItem> = {}): InventoryItem {
 }
 
 describe('Active item effect reminders', () => {
-  const modalDescriptor = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'showModal');
-  beforeAll(() => {
-    if (!HTMLDialogElement.prototype.showModal) {
-      Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
-        configurable: true,
-        value(this: HTMLDialogElement) { this.setAttribute('open', ''); },
-      });
-    }
-  });
-  afterAll(() => {
-    if (modalDescriptor) Object.defineProperty(HTMLDialogElement.prototype, 'showModal', modalDescriptor);
-    else Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
-  });
   beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([])] }));
 
   it('requires equipment and any required attunement, with no requirement for unattuned items', () => {

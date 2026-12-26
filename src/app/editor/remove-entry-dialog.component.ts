@@ -1,4 +1,4 @@
-import { Component, HostListener, OnDestroy, OnInit, inject, input, output } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { A11yModule } from '@angular/cdk/a11y';
 import { DialogScrollLockService } from './dialog-scroll-lock.service';
 
@@ -19,6 +19,7 @@ import { DialogScrollLockService } from './dialog-scroll-lock.service';
     </section>
   `,
   styleUrl: './editor.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   styles: [`
     :host { position: fixed; inset: 0; z-index: 1100; display: grid; place-items: center; padding: 1rem; }
     .backdrop { position: absolute; inset: 0; background: rgb(0 0 0 / .55); }

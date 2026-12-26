@@ -1,5 +1,5 @@
 import { subclassChoices, subclassMatchesClass } from '../content/class-compatibility';
-import { ChangeDetectorRef, Component, DestroyRef, OnInit, inject, input, output } from '@angular/core';
+import { ChangeDetectorRef, Component, DestroyRef, OnInit, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { CharacterClassEntry, ExportedCharacter } from '../models/character.model';
 import { IndexedDbContentCache } from '../content/content-cache';
@@ -14,6 +14,7 @@ import { InfoButtonComponent } from '../info-button.component';
   selector: 'app-editor-classes',
   imports: [FormsModule, SearchableSelectComponent, UiIconComponent, InfoButtonComponent],
   styleUrl: './editor.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <div class="mb-2 flex items-center gap-1"><h3 class="text-sm font-semibold">Classes &amp; Levels</h3><app-info-button title="Displayed classes"><p>These rows describe your character and add up to its total level. Library selections and levels prefill the Class Wizard the next time it opens. Editing these rows does not itself add proficiencies, features, or spells.</p><p>Applying the wizard replaces library-selected rows and the displayed background. Custom class text stays alongside the wizard's classes.</p></app-info-button><button type="button" class="secondary-button compact-button ml-auto" (click)="add()"><app-ui-icon name="plus" /> Class</button></div>
     <div class="space-y-2">

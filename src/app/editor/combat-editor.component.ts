@@ -1,5 +1,5 @@
 import { CharacterHelpersService } from '../sheet/character-helpers.service';
-import { Component, inject, input, output } from '@angular/core';
+import { Component, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { CombatAction, ExportedCharacter } from '../models/character.model';
 import { AppDialogService } from '../services/app-dialog.service';
 import { CombatActionDialogComponent } from './combat-action-dialog.component';
@@ -13,6 +13,7 @@ import { EntryVisibilityComponent } from './entry-visibility.component';
   selector: 'app-editor-combat',
   imports: [EntryVisibilityComponent, CombatActionDialogComponent, UiIconComponent, InfoButtonComponent],
   styleUrl: './editor.css',
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `
     <section class="editor-card">
       <div class="list-heading"><div class="flex items-center gap-1"><h2>Combat <span class="list-count">{{ sheet().combatActions?.length ?? 0 }}</span></h2><app-info-button title="Combat reminders"><p>Bookmark features, spells, items, or monsters to prefill an editable Combat entry, or add a custom entry. These are quick references for the sheet.</p><p>Linked values are saved suggestions. After character changes, entries with updated source values show an Update button. Review the updated entry before saving. Customized text is kept unless you choose Use Source or edit it yourself.</p><p>Track rolls, effects, and resource spending manually. Removing a Combat entry keeps its original source entry.</p></app-info-button></div><button type="button" class="action-button" aria-haspopup="dialog" (click)="create()"><app-ui-icon name="plus" /> Add Custom Entry</button></div>

@@ -14,14 +14,6 @@ import { MobileCharacterInfoPageComponent } from '../sheet/mobile-character-info
 import { CharacterInfoPageComponent } from '../sheet/character-info-page.component';
 
 describe('Optional backgrounds', () => {
-  const showModal = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, 'showModal');
-  beforeAll(() => Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
-    configurable: true, value: function (this: HTMLDialogElement) { this.open = true; },
-  }));
-  afterAll(() => {
-    if (showModal) Object.defineProperty(HTMLDialogElement.prototype, 'showModal', showModal);
-    else Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal');
-  });
   beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([])] }));
   const revision = (): ImportRevision => ({ id: crypto.randomUUID(), namespace: 'development-local', source: DEFAULT_CONTENT_SOURCE,
     sourceIdentity: sourceIdentity(DEFAULT_CONTENT_SOURCE), commit: 'a'.repeat(40), adapterVersion: ADAPTER_VERSION,
