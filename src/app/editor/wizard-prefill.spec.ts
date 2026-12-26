@@ -1,5 +1,6 @@
+import { toggleChild } from './wizard-ownership';
 import { emptyBasicCharacter } from './basic-info';
-import { toggleWizardRelease, mergeWizardPrefill, PrefillValue, WizardState } from './wizard-prefill';
+import { forgetChild, toggleWizardRelease, mergeWizardPrefill, PrefillValue, WizardState } from './wizard-prefill';
 import { applyAbilityBonuses, asiBonusOptions, setAbilityBonusesEnabled } from '../models/ability-score-bonuses';
 
 const state = (): WizardState => ({ revisionId: 'test', classes: [], answers: {}, options: {}, baseline: [], protectedPaths: [] });
@@ -74,7 +75,7 @@ describe('Wizard manual edit override', () => {
     initial.features![0].hidden = true;
     const updated = mergeWizardPrefill(initial, initial.creatorWizard!, [{ ...feature, value: { editorId: 'gift', name: 'Updated Gift' } }]).sheet;
     expect(updated.features![0]).toMatchObject({ name: 'Updated Gift', hidden: true });
-    expect(mergeWizardPrefill(updated, updated.creatorWizard!, []).sheet.features![0].hidden).toBe(true);
+    expect(mergeWizardPrefill(updated, updated.creatorWizard!, []).sheet.features).toEqual([]);
   });
   it('transfers ability bonus choices and custom definitions when adopting a feature under a wizard identity', () => {
     const original = emptyBasicCharacter();
@@ -185,5 +186,84 @@ describe('Wizard manual edit override', () => {
     expect(result.sheet.character!.maxHp).toBe(20);
     expect(result.sheet.character!.level).toBe(8);
     expect(result.changes.map(change => change.action)).toEqual(['Update', 'Keep']);
+  });
+});
+
+describe('Wizard ownership at each level', () => {
+  const grant = (kind: string, level: number): PrefillValue => ({
+    path: kind === 'species' ? [kind] : [kind, 'gift'], scope: kind, label: 'Gift',
+    value: {editorId:'gift', name:'Gift',
+      notes:[{tag:'Summary',notes:['Language: ' + level, 'Ability: ' + level]}],
+      uses:['A','B'].map(tag => ({tag, total:{kind:'fixed',value:level}, used:0})),
+      ...(kind === 'species' ? {} : {resourceLinks:['one','two'].map(resourceId => ({resourceId, amount:level}))})},
+  });
+
+  for (const kind of ['features','spells','species'] as const) {
+    it('updates independent rows, then retires the entire ' + kind + ' entry with its children', () => {
+      const first = mergeWizardPrefill(emptyBasicCharacter(),state(),[grant(kind,1)]).sheet;
+      const row = kind === 'species' ? first.species! : first[kind]![0];
+      row.notes![0].notes[0] = 'My language';
+      row.notes![0].notes.push('My note');
+      row.uses![0].total = {kind:'fixed',value:9};
+      row.uses![1].used = 1;
+      if ('resourceLinks' in row) row.resourceLinks![0].amount = 7;
+      const second = mergeWizardPrefill(first,first.creatorWizard!,[grant(kind,2)]).sheet;
+      const updated = kind === 'species' ? second.species! : second[kind]![0];
+      expect(updated.notes![0].notes).toEqual(['My language','Ability: 2','My note']);
+      expect(updated.uses).toMatchObject([{total:{value:9}},{total:{value:2},used:1}]);
+      if ('resourceLinks' in updated) expect(updated.resourceLinks).toMatchObject([{amount:7},{amount:2}]);
+      const history = second.creatorWizard!.baseline[0];
+      history.children!.uses![1]!.locked = true;
+      const removed = mergeWizardPrefill(second,second.creatorWizard!,[]);
+      expect(removed.changes).toContainEqual(expect.objectContaining({action:'Remove',label:'Gift'}));
+      expect(removed.matches.join()).toContain('Gift');
+      expect(removed.sheet.creatorWizard!.baseline).toEqual([]);
+      if (kind === 'species') expect(removed.sheet.species).toBeUndefined();
+      else expect(removed.sheet[kind]).toEqual([]);
+      history.locked = true;
+      expect(mergeWizardPrefill(second,second.creatorWizard!,[]).sheet[kind]).toEqual(second[kind]);
+      delete history.locked;
+      updated.name = 'Edited';
+      expect(mergeWizardPrefill(second,second.creatorWizard!,[]).sheet[kind]).toEqual(second[kind]);
+      toggleWizardRelease(second,history.path);
+      expect(mergeWizardPrefill(second,second.creatorWizard!,[]).changes[0].action).toBe('Remove');
+    });
+  }
+
+  it('refills deleted trackers and releases one edited tracker without resetting siblings', () => {
+    const first = mergeWizardPrefill(emptyBasicCharacter(),state(),[grant('features',1)]).sheet;
+    const row = first.features![0], history = first.creatorWizard!.baseline[0];
+    const slots = history.children!.uses!;
+    row.uses![1].used = 1;
+    row.uses![1].total = {kind:'fixed',value:7};
+    toggleChild(slots[1]!, 'uses', row.uses![1]);
+    forgetChild(first,history.path,{field:'uses',index:0});
+    row.uses!.shift();
+    row.notes![0].notes.push('Keep');
+    const next = mergeWizardPrefill(JSON.parse(JSON.stringify(first)),first.creatorWizard!,[grant('features',2)]).sheet;
+    expect(next.features![0].uses).toHaveLength(2);
+    expect(next.features![0].uses).toContainEqual(expect.objectContaining({tag:'B',used:1,total:{kind:'fixed',value:2}}));
+    expect(next.features![0].notes![0].notes).toContain('Keep');
+  });
+
+  it('retires spent hit dice, slots, linked resources and their source after the spell', () => {
+    const values = [
+      {path:['sources','mage'],scope:'sources',label:'Mage',value:{editorId:'mage',name:'Mage'}},
+      {path:['resources','one'],scope:'resourceReminders',label:'Pool',value:{id:'one',sourceId:'mage',used:0}},
+      {path:['slots','Mage','1'],scope:'spells',label:'Slot',value:{level:1,total:2,used:0}},
+      {path:['dice','d6'],scope:'dice',label:'Die',value:{dieType:'d6',used:0}},
+      grant('spells',1)
+    ];
+    const sheet = mergeWizardPrefill(emptyBasicCharacter(),state(),values).sheet;
+    sheet.resources![0].used = 1;
+    sheet.character!.spellSlots!['Mage'][0].used = 1;
+    if (Array.isArray(sheet.character!.hitDice)) sheet.character!.hitDice[0].used = 1;
+    sheet.spells![0].uses![0].used = 1;
+    sheet.spells![0].hidden = true;
+    const result = mergeWizardPrefill(sheet,sheet.creatorWizard!,[]);
+    expect(result.changes.map(c => c.action)).toEqual(values.map(() => 'Remove'));
+    expect(result.sheet.character!.spellSlots).toBeUndefined();
+    expect(result.sheet.resources).toEqual([]);
+    expect(result.sheet.character!.featureSources).toEqual([]);
   });
 });

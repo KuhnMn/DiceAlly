@@ -57,10 +57,10 @@ describe('Wizard review grouping', () => {
   it('describes what applying will do instead of showing wizard bookkeeping as a reason', () => {
     expect(REVIEW_ACTION_LABELS.Keep).toBe('Keep Existing');
     const hp: PrefillChange = { path: ['character', 'maxHp'], label: 'Maximum HP', action: 'Keep' };
-    const sheet: ExportedCharacter = { character: { maxHp: 50 } };
+    const sheet: ExportedCharacter = { character: { maxHp: 50, featureSources: [{editorId:'mage',name:'Mage'}] } };
     expect(wizardReviewValues({ ...hp, keepReason: 'existing' }, sheet, sheet, []).detail).toBe('Already on your character. Applying this setup will not change it.');
     expect(wizardReviewValues({ ...hp, keepReason: 'edited' }, sheet, sheet, [{ path: hp.path, scope: 'hp', label: 'HP', value: 28 }]).detail).toContain('will not be applied');
-    expect(wizardReviewValues({ ...hp, keepReason: 'annotations' }, sheet, sheet, []).detail).toContain('notes or recorded uses');
+    expect(wizardReviewValues({ ...hp, path:['sources','mage'], keepReason: 'linked' }, sheet, sheet, []).detail).toContain('source stays');
   });
 
   it('does not repeat identical spell names or expose past protection flags as a warning', () => {

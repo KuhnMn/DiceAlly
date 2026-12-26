@@ -1,8 +1,10 @@
+import { WizardOriginComponent } from './wizard-origin.component';
+import { forgetChild } from './wizard-prefill';
 import { RecoveryIndicatorComponent } from '../recovery-indicator.component';
 import { UiIconComponent } from '../ui-icon.component';
 import { Component, inject, input, output } from '@angular/core';
 import { AppDialogService } from '../services/app-dialog.service';
-import type { FeatureNotes, FeatureUses } from '../models/character.model';
+import type { ExportedCharacter, FeatureNotes, FeatureUses } from '../models/character.model';
 import { FormsModule } from '@angular/forms';
 import { AnnotatedEntry, EntryAnnotationsEditor } from './entry-annotations-editor';
 import { EntryVisibilityComponent } from './entry-visibility.component';
@@ -10,7 +12,7 @@ import type { ViewerEntryVisibility } from '../models/entry-visibility';
 
 @Component({
   selector: 'app-entry-annotations-editor',
-  imports: [EntryVisibilityComponent, RecoveryIndicatorComponent, UiIconComponent, FormsModule],
+  imports: [WizardOriginComponent, EntryVisibilityComponent, RecoveryIndicatorComponent, UiIconComponent, FormsModule],
   templateUrl: './entry-annotations.component.html',
   styleUrls: ['./editor.css', './editor-annotations.css', './entry-notes.css', './entry-trackers.css'],
   host: { class: 'block min-w-0' },
@@ -21,6 +23,8 @@ import type { ViewerEntryVisibility } from '../models/entry-visibility';
   `],
 })
 export class EntryAnnotationsComponent extends EntryAnnotationsEditor {
+  readonly sheet = input<ExportedCharacter>();
+  readonly originPath = input<string[]>([]);
   readonly entry = input.required<AnnotatedEntry>();
   readonly annotationsEnabled = input(true);
   readonly showUses = input(true);
@@ -48,6 +52,7 @@ export class EntryAnnotationsComponent extends EntryAnnotationsEditor {
 
   override removeUses(entry: AnnotatedEntry, index: number) {
     if (this.expandedTracker === entry.uses?.[index]) this.expandedTracker = undefined;
+    forgetChild(this.sheet(), this.originPath(), {field:'uses', index});
     super.removeUses(entry, index);
   }
 
@@ -68,6 +73,12 @@ export class EntryAnnotationsComponent extends EntryAnnotationsEditor {
     }
   }
 
+  override removeNoteEntry(group: FeatureNotes, line: number) {
+    const index = this.entry().notes?.indexOf(group) ?? -1;
+    if (index >= 0) forgetChild(this.sheet(), this.originPath(), {field:'notes', index, line});
+    super.removeNoteEntry(group, line);
+  }
+
   async requestRemoveGroup(group: FeatureNotes) {
     if (group.notes.length && !await this.dialogs.confirm(
       `Remove “${group.tag || 'Notes'}” and all its entries?`, 'Remove Note Group', 'Remove Group'
@@ -75,6 +86,7 @@ export class EntryAnnotationsComponent extends EntryAnnotationsEditor {
     const index = this.entry().notes?.indexOf(group) ?? -1;
     if (index < 0) return;
     if (this.groupOpen(group)) this.expandedGroup = undefined;
+    forgetChild(this.sheet(), this.originPath(), {field:'notes', index});
     this.removeNote(this.entry(), index);
   }
 

@@ -1,3 +1,5 @@
+import { WizardOriginComponent } from './wizard-origin.component';
+import { forgetChild } from './wizard-prefill';
 import { UiIconComponent } from '../ui-icon.component';
 import { Component, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -5,7 +7,7 @@ import { ExportedCharacter } from '../models/character.model';
 import { ResourceCost, validResourceAmount } from '../models/source-resources';
 @Component({
   selector: 'app-resource-links-editor',
-  imports: [FormsModule, UiIconComponent],
+  imports: [WizardOriginComponent, FormsModule, UiIconComponent],
   styleUrls: ['./editor.css', './editor-annotations.css'],
   styles: [`.editor-input { min-height: 2rem; padding: .25rem .5rem; font-size: .8125rem; } .field-label { margin-bottom: .125rem; font-size: .6875rem; }`],
   template: ` <div class="space-y-2">
@@ -55,14 +57,20 @@ import { ResourceCost, validResourceAmount } from '../models/source-resources';
             </label>
           }
         </div>
-        <button
-          type="button"
-          class="entry-remove" title="Remove resource link"
-          aria-label="Remove resource link"
-          (click)="remove(i)"
-        >
-          <app-ui-icon name="trash" />
-        </button>
+        <div class="flex items-center">
+          @if (originPath().length) {
+            <app-wizard-origin [sheet]="sheet()" [path]="originPath()" label="Resource link"
+              [child]="{field:'resourceLinks', index:i}" (edited)="edited.emit()" />
+          }
+          <button
+            type="button"
+            class="entry-remove" title="Remove resource link"
+            aria-label="Remove resource link"
+            (click)="remove(i)"
+          >
+            <app-ui-icon name="trash" />
+          </button>
+        </div>
         <label class="col-span-full flex min-h-11 w-fit items-center gap-2 text-xs sm:min-h-8">
           <input type="checkbox" [checked]="link.amountMax !== undefined" (change)="variable(link, $any($event.target).checked)" />
           Variable cost
@@ -78,6 +86,7 @@ import { ResourceCost, validResourceAmount } from '../models/source-resources';
 })
 export class ResourceLinksEditorComponent {
   readonly sheet = input.required<ExportedCharacter>();
+  readonly originPath = input<string[]>([]);
   readonly entry = input.required<{ resourceLinks?: ResourceCost[] }>();
   readonly edited = output<void>();
   get pools() {
@@ -108,6 +117,7 @@ export class ResourceLinksEditorComponent {
     }
   }
   remove(index: number) {
+    forgetChild(this.sheet(), this.originPath(), {field:'resourceLinks', index});
     this.entry().resourceLinks!.splice(index, 1);
     this.edited.emit();
   }

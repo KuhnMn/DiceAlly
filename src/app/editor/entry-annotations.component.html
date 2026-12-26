@@ -38,6 +38,9 @@
               <span class="truncate" [title]="uses.tag || 'Uses'">{{ uses.tag?.trim() || 'Uses' }}</span>
               <span class="ml-auto shrink-0 text-xs tabular-nums text-on-surface-variant">Used {{ uses.used }}@if (uses.total.kind === 'fixed') { of {{ uses.total.value }} }</span>
             </button>
+            @if (sheet(); as draft) {
+              <app-wizard-origin [sheet]="draft" [path]="originPath()" label="Use tracker" [child]="{field:'uses', index:u}" (edited)="change()" />
+            }
             @if (trackerOpen(uses)) {
               <button type="button" class="entry-remove" title="Remove use tracker" aria-label="Remove use tracker"
                 (click)="removeUses(entry(), u)"><app-ui-icon name="trash" /></button>
@@ -118,12 +121,17 @@
     </div>
     @for (group of entry().notes ?? []; track group; let n = $index) {
       <section class="note-group mt-1" [attr.aria-label]="group.tag || 'Notes'">
-        <button type="button" class="group-toggle" [attr.aria-expanded]="groupOpen(group)"
-          [attr.aria-controls]="i + '-group-' + n" (click)="expandedGroup = groupOpen(group) ? null : group">
-          <app-ui-icon name="chevron" [class.rotate-90]="groupOpen(group)" />
-          <span class="truncate">{{ group.tag || 'Notes' }}</span>
-          <span class="ml-auto shrink-0 text-xs text-on-surface-variant">{{ group.notes.length }} {{ group.notes.length === 1 ? 'entry' : 'entries' }}</span>
-        </button>
+        <div class="flex items-center">
+          <button type="button" class="group-toggle min-w-0 flex-1" [attr.aria-expanded]="groupOpen(group)"
+            [attr.aria-controls]="i + '-group-' + n" (click)="expandedGroup = groupOpen(group) ? null : group">
+            <app-ui-icon name="chevron" [class.rotate-90]="groupOpen(group)" />
+            <span class="truncate">{{ group.tag || 'Notes' }}</span>
+            <span class="ml-auto shrink-0 text-xs text-on-surface-variant">{{ group.notes.length }} {{ group.notes.length === 1 ? 'entry' : 'entries' }}</span>
+          </button>
+          @if (sheet(); as draft) {
+            <app-wizard-origin [sheet]="draft" [path]="originPath()" label="Note group" [child]="{field:'notes', index:n}" (edited)="change()" />
+          }
+        </div>
         <div class="group-body" [hidden]="!groupOpen(group)" [id]="i + '-group-' + n">
           <div class="group-settings">
             <label class="min-w-0">
@@ -154,6 +162,9 @@
                   [attr.aria-label]="'Edit note: ' + note" (click)="editNoteEntry(group, e)">
                   <app-ui-icon name="edit" class="shrink-0 text-primary" /><span>{{ note }}</span>
                 </button>
+                @if (sheet(); as draft) {
+                  <app-wizard-origin [sheet]="draft" [path]="originPath()" label="Note" [child]="{field:'notes', index:n, line:e}" (edited)="change()" />
+                }
                 <button type="button" class="entry-remove" title="Remove entry" [attr.aria-label]="'Remove note: ' + note"
                   (click)="removeNoteEntry(group, e)"><app-ui-icon name="close" /></button>
               </div>

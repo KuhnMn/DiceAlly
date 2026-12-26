@@ -12,7 +12,7 @@
         <div class="space-y-3">
           <p class="text-sm">Movement: {{ movementText(species.entity) }}</p>
 
-          <app-entry-annotations-editor [entry]="species" (edited)="change()">
+          <app-entry-annotations-editor [sheet]="sheet()" [originPath]="['species']" [entry]="species" (edited)="change()">
               <app-combat-bookmark annotation-combat [sheet]="sheet()" [resource]="species" type="SPECIES" (edited)="change()" />
               <app-description-dialog annotation-description [dense]="true" [title]="species.name || 'Species Abilities'" [publication]="species.source" [reference]="species.contentReference" label="Species Abilities"><app-species-details [entity]="species.entity" /></app-description-dialog>
             </app-entry-annotations-editor>

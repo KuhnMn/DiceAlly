@@ -1,7 +1,7 @@
 import {quantity, recovery} from './foundry-values';
 import { mapContent } from '../content/content-adapter';
 import { emptyBasicCharacter } from './basic-info';
-import { mergeWizardPrefill, WizardState } from './wizard-prefill';
+import { toggleWizardRelease, mergeWizardPrefill, WizardState } from './wizard-prefill';
 import { mergeDeclared, declaredResourceColumns, seedResourceImports, wizardResourceColumns, wizardResourceValues } from './wizard-resources';
 import { SourceResource } from '../models/source-resources';
 import { portableCharacter } from '../characters/portable-character';
@@ -188,6 +188,9 @@ describe('Explicit resource imports',()=>{
     result.resources![0].total = { kind: 'fixed', value: 9 };
     const advanced=fixture(11);combined(advanced);
     seedResourceImports(result,advanced.state,advanced.columns);
+    const kept = mergeWizardPrefill(result,advanced.state,wizardResourceValues(result,advanced.state,advanced.columns)).sheet;
+    expect(kept.resources![0].total).toEqual({kind:'fixed',value:9});
+    toggleWizardRelease(result,['resources',result.resources![0].id]);
     expect(mergeWizardPrefill(result,advanced.state,wizardResourceValues(result,advanced.state,advanced.columns)).sheet.resources![0].total).toEqual({ kind: 'fixed', value: 6 });
   });
   it('restores selected resources after deletion and keeps referenced pools when their import is deselected',()=>{

@@ -273,7 +273,7 @@ describe('Subclass-granted spell prefill', () => {
     f.state.classes[0].level = 8;
     expect(previewClassWizard(f.sheet, f.state, f.revision, f.index).sheet.spells!.some(spell => spell.name === 'Shield' && spell.uses?.length)).toBe(false);
   });
-  it('imports selected numbers as counters and replaces their selected reminder values', () => {
+  it('imports counters and protects edited reminders until handed back', () => {
     const f=fixture(), record=f.index.get(f.state.classes[0].classKey)!;
     record.data['classTableGroups']=[{colLabels:['Psi Dice','Uses'],rows:Array.from({length:20},()=>[{type:'dice',toRoll:[{number:2,faces:6}]},3])}];
     const first=previewClassWizard(f.sheet,f.state,f.revision,f.index).sheet;
@@ -283,7 +283,10 @@ describe('Subclass-granted spell prefill', () => {
     expect(first.resources!.every(resource=>resource.features && resource.spells)).toBe(true);
     const resource=first.resources![0];resource.note='Personal note';
     const repeated=previewClassWizard(first,first.creatorWizard!,f.revision,f.index).sheet;
-    expect(repeated.resources!.find(entry=>entry.id===resource.id)!.note).toBe('2d6');
+    expect(repeated.resources!.find(entry=>entry.id===resource.id)!.note).toBe('Personal note');
+    toggleWizardRelease(repeated, ['resources',resource.id]);
+    const reset = previewClassWizard(repeated,repeated.creatorWizard!,f.revision,f.index).sheet;
+    expect(reset.resources!.find(entry=>entry.id===resource.id)!.note).toBe('2d6');
     expect(new Set(repeated.resources!.map(entry=>entry.id)).size).toBe(repeated.resources!.length);
   });
 
@@ -706,10 +709,10 @@ describe('Optional class wizard prefill', () => {
     f.index.set(other.key, other);
     t.speciesKey = other.key;
     const kept = previewClassWizard(elf, t, f.revision, f.index);
-    expect(kept.sheet.species!.name).toBe('Elf');
-    expect(kept.sheet.species!.notes).toEqual(elf.species!.notes);
+    expect(kept.sheet.species!.name).toBe('Other');
+    expect(kept.sheet.species!.notes).toEqual([]);
     expect(kept.notices.join()).toContain('Elf');
-    expect(walkingSpeedFeet(kept.sheet.character!.speeds)).toBe(25);
+    expect(walkingSpeedFeet(kept.sheet.character!.speeds)).toBe(35);
   });
 
   it('reuses validated spell memberships during UI checks while still respecting source filters', () => {
@@ -1147,19 +1150,19 @@ describe('Optional class wizard prefill', () => {
     expect(next.resources?.some(pool => pool.id === gift.resourceLinks![0].resourceId)).toBe(false);
     gift.resourceLinks![0].amount = 2;
     const edited = previewClassWizard(first,state,f.revision,f.index).sheet;
-    expect(edited.features!.some(feature => feature.editorId === gift.editorId)).toBe(true);
+    expect(edited.features!.some(feature => feature.editorId === gift.editorId)).toBe(false);
   });
 
-  it('removes obsolete automatic entries but retains annotated features and their source', () => {
+  it('removes obsolete automatic entries including annotated features and their source', () => {
     const f = fixture(); const first = previewClassWizard(f.sheet, f.state, f.revision, f.index).sheet;
     const subclassFeature = first.features!.find(feature => feature.name === 'School Gift')!;
     subclassFeature.notes = [{ tag: 'Keep', notes: ['My note'] }];
     const state = structuredClone(first.creatorWizard!); state.classes[0].subclassKey = undefined; state.classes[0].level = 1;
     const next = previewClassWizard(first, state, f.revision, f.index).sheet;
     expect(next.features!.some(feature => feature.name === 'Greater Gift')).toBe(false);
-    expect(next.features!.some(feature => feature.name === 'School Gift')).toBe(true);
+    expect(next.features!.some(feature => feature.name === 'School Gift')).toBe(false);
     expect(next.creatorWizard!.baseline.some(entry => entry.path[1] === subclassFeature.editorId)).toBe(false);
-    expect(next.character!.featureSources!.some(source => source.name === subclassFeature.featureSourceName)).toBe(true);
+    expect(next.character!.featureSources!.some(source => source.name === subclassFeature.featureSourceName)).toBe(false);
   });
 
   it('does not make noncasting subclasses into spellcasting sources', () => {
@@ -1263,7 +1266,7 @@ describe('Optional class wizard prefill', () => {
     expect(next.species!.uses).toEqual(first.species!.uses);
     const state = structuredClone(next.creatorWizard!); state.speciesKey = undefined;
     const removed = previewClassWizard(next, state, f.revision, f.index).sheet;
-    expect(removed.species!.notes![0].notes).toEqual(['Keep the trait note']);
+    expect(removed.species).toBeUndefined();
     expect(walkingSpeedFeet(removed.character!.speeds)).toBe(30); validateBasicInfo(removed);
   });
 

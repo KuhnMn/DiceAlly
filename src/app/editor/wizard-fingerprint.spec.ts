@@ -45,7 +45,7 @@ describe('Compact wizard baselines', () => {
     expect(next.features![0].notes).toEqual(first.features![0].notes);
     expect(next.features![0].uses).toEqual(first.features![0].uses);
     const obsolete = mergeWizardPrefill(next, next.creatorWizard!, []).sheet;
-    expect(obsolete.features).toHaveLength(1);
+    expect(obsolete.features).toHaveLength(0);
   });
 
   it('accepts RAW characters but rejects retired full-value history instead of converting it', () => {

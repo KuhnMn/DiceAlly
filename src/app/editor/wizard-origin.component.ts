@@ -3,7 +3,8 @@ import { ExportedCharacter } from '../models/character.model';
 import { UiIconComponent } from '../ui-icon.component';
 import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
 import { LiveHint, WizardLivePreview } from './wizard-live-preview';
-import { featureEdits, wizardStatus } from './wizard-bookkeeping';
+import { ChildPosition, childStatus, locateChild, toggleChild, wizardDecision } from './wizard-ownership';
+import { featureEdits } from './wizard-bookkeeping';
 import { clearProficiency, emptyWizardValue, readWizardValue, toggleWizardRelease, wizardReleased } from './wizard-prefill';
 
 let nextOrigin = 0;
@@ -38,6 +39,9 @@ let nextOrigin = 0;
           @if (live().calculation) { <p class="mt-1 text-xs">{{ live().calculation }}</p> }
           @if (live().text) { <p class="my-1 font-semibold text-primary">{{ live().text }}</p> }
           <p [id]="descriptionId">{{ info.detail }}</p>
+          @if (info.canLock) {
+            <button type="button" class="mt-2 w-full rounded-md border border-outline bg-surface" (click)="trigger.focus(); lock()">Keep entire entry</button>
+          }
           @if (info.action) {
             <div class="mt-2 grid gap-1.5">
               <button type="button" class="rounded-md bg-primary text-on-primary" (click)="trigger.focus(); toggle()">{{ info.action }}</button>
@@ -67,6 +71,7 @@ let nextOrigin = 0;
   `],
 })
 export class WizardOriginComponent {
+  readonly child = input<ChildPosition>();
   readonly sheet = input.required<ExportedCharacter>();
   readonly path = input.required<string[]>();
   readonly label = input.required<string>();
@@ -89,7 +94,7 @@ export class WizardOriginComponent {
     clearTimeout(this.timer);
     if (this.open()) return;
     this.open.set(true);
-    if (!this.preview) return;
+    if (!this.preview || this.child()) return;
     const request = ++this.request;
     this.live.set({ text: 'Checking wizard…' });
     void this.preview.hint(this.sheet(), this.path()).then(hint => {
@@ -111,7 +116,7 @@ export class WizardOriginComponent {
     } else this.close();
   }
 
-  status(): { icon: string; title: string; detail: string; action?: string; visible?: boolean } {
+  status(): { icon: string; title: string; detail: string; action?: string; visible?: boolean; canLock?: boolean } {
     const sheet = this.sheet(), history = sheet.creatorWizard, path = this.path();
     const matches = (other: string[]) => other.length === path.length && other.every((part, i) => part === path[i]);
     const entry = history?.baseline?.find(row => matches(row.path));
@@ -119,23 +124,34 @@ export class WizardOriginComponent {
     const current = readWizardValue(sheet, path);
     if (emptyWizardValue(path, current)) return { icon: 'edit', title: '', detail: '', visible: false };
     const disabled = entry && history?.options[entry.scope] === false ? 'Enable this section in the wizard first. ' : '';
+    const position = this.child();
+    if (position) {
+      const child = locateChild(entry, current, position);
+      const status = childStatus(child.field, child.item, child.slot);
+      const detail = 'If the parent is removed, this goes with it.';
+      if (entry?.locked || child.locked) return {icon:'lock', title:'Parent locked', detail:'Unlock the parent to manage this separately.'};
+      if (wizardReleased(sheet, path, current)) return {icon:'sparkles', title:'Parent reset pending', detail:'Cancel the parent handover to manage this separately.'};
+      if (status === 'Locked') return {icon:'lock', title:'Locked', detail, action:'Unlock this value'};
+      if (status === 'Ready for Wizard') return {icon:'sparkles', title:status, detail:'The next wizard run can replace this value.', action:'Cancel handover'};
+      if (status === 'Matches wizard') return {icon:'wand', title:'Class Wizard', detail:'Updates automatically. ' + detail, action:'Keep this value'};
+      if (status === 'Changed') return {icon:'edit-sparkles', title:'Modified', detail:'Only this value is protected. ' + detail, action:'Allow Wizard update'};
+      return {icon:'edit', title:'Manual', detail:'Kept during updates. ' + detail};
+    }
     const edits = entry ? featureEdits(entry,current) : [];
     const reset = edits.length ? 'Applying the wizard after handover resets notes, use limits and resource links. ' : '';
     if (wizardReleased(sheet, path, current)) {
       return { icon: 'sparkles', title: 'Ready for Wizard', detail: disabled + reset + 'Apply the wizard to use its next suggestion. Further edits stay protected.', action: 'Cancel handover' };
     }
-    const managed = entry && wizardStatus(entry, current, kept) === 'Matches wizard';
+    const managed = entry && wizardDecision(entry, current, kept) === 'Matches wizard';
+    if (entry?.locked) return { icon: 'lock', title: 'Locked', detail: 'Keep this entry and its contents during wizard updates.', action: 'Allow Wizard Update' };
     if (edits.length) {
       const fields = edits.map(key => ({notes:'Notes',uses:'Uses',resourceLinks:'Resource links'})[key]);
-      return {icon:entry?.locked ? 'lock' : 'edit-sparkles', title:entry?.locked ? 'Locked' : 'Modified',
-        detail:disabled + fields.join(', ') + ' edited manually. ' + reset, action:'Reset feature on next apply'};
+      return {icon:'edit-sparkles', title:'Modified', canLock: !!managed,
+        detail:disabled + fields.join(', ') + ' managed separately. ' + (managed
+          ? 'The wizard can still remove the whole entry, including custom values. '
+          : 'Your parent edit protects this entry. ') + reset, action:'Reset entire entry on next apply'};
     }
-    if (entry?.locked) return { icon: 'lock', title: 'Locked', detail: 'Keep this value during wizard updates.', action: 'Allow Wizard Update' };
     if (managed && path[1] !== 'level') return { icon: 'wand', title: 'Class Wizard', detail: 'Applying the wizard can update this value.', action: 'Keep Current Value' };
-    if (path[0] === 'resources') {
-      return { icon: managed ? 'wand' : 'edit', title: managed ? 'Class Wizard' : 'Manual resource',
-        detail: 'Selecting this resource in the wizard replaces edits but keeps spent uses.' };
-    }
     if (managed) return { icon: 'wand', title: 'Class Wizard', detail: disabled + 'Applying the wizard can update or remove this entry.' };
     if (entry || kept) {
       return { icon: 'edit-sparkles', title: kept ? 'Protected' : 'Modified',
@@ -160,9 +176,20 @@ export class WizardOriginComponent {
     this.edited.emit();
   }
 
+  lock() {
+    const entry = this.entry();
+    if (entry) entry.locked = true;
+    this.close();
+    this.edited.emit();
+  }
+
   toggle() {
     const entry = this.entry();
-    if (this.status().icon === 'wand' && entry) entry.locked = true;
+    const position = this.child();
+    if (position) {
+      const child = locateChild(entry, readWizardValue(this.sheet(), this.path()), position, true);
+      if (child.slot) toggleChild(child.slot, child.field, child.item);
+    } else if (this.status().icon === 'wand' && entry) entry.locked = true;
     else toggleWizardRelease(this.sheet(), this.path());
     this.close();
     this.edited.emit();

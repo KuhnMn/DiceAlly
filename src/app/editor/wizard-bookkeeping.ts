@@ -1,8 +1,10 @@
 import { wizardFingerprint } from './wizard-fingerprint';
 
-import type { WizardOrigin } from '../models/character.model';
+import { childFields, childSlots, childStatus, hasChildren, wizardDecision } from './wizard-ownership';
+import type { WizardChild, WizardChildren, WizardOrigin } from '../models/character.model';
 
 export interface WizardBaselineEntry {
+  children?: WizardChildren;
   origins?: WizardOrigin[];
   locked?: true;
   path: string[];
@@ -14,44 +16,54 @@ export interface WizardBaselineEntry {
   fieldFingerprints?: Record<string, string>;
 }
 
-const emptyList = wizardFingerprint([]);
 export function featureEdits(entry: WizardBaselineEntry, current: unknown) {
-  if (entry.path[0] !== 'features' || !current || typeof current !== 'object') return [];
-  const feature = current as Record<string,unknown>;
-  return (['notes','uses','resourceLinks'] as const).filter(key => {
-    const expected = entry.fieldFingerprints?.[key];
-    // Older releases did not distinguish automatically attached links from manual ones.
-    if (key === 'resourceLinks' && !expected) return false;
-    return wizardFingerprint(feature[key] ?? []) !== (expected ?? emptyList);
+  if (!hasChildren(entry.path) || !current || typeof current !== 'object') return [];
+  return childFields.filter(field => {
+    const rows = ((current as Record<string,unknown>)[field] ?? []) as unknown[];
+    const slots = childSlots(entry, field, rows);
+    return rows.some((row, i) => childStatus(field, row, slots[i]) !== 'Matches wizard'
+      || field === 'notes' && (row as {notes:string[]}).notes.some((line,j) =>
+        childStatus('lines', line, slots[i]?.lines?.[j]) !== 'Matches wizard'));
   });
 }
 
 export function wizardStatus(entry: WizardBaselineEntry, current: unknown, protectedValue: boolean) {
-  if (current === undefined) return 'Removed';
-  if (entry.locked) return 'Locked';
-  if (protectedValue) return 'Kept existing';
-  if (featureEdits(entry,current).length) return 'Changed';
-  const definition = ['features', 'spells', 'species'].includes(entry.path[0]);
-  return wizardFingerprint(current, definition) === (entry.editFingerprint ?? entry.fingerprint)
-    ? 'Matches wizard' : 'Changed';
+  const status = wizardDecision(entry, current, protectedValue);
+  return status === 'Matches wizard' && featureEdits(entry,current).length ? 'Changed' : status;
+}
+
+function readChildren(children: WizardChildren) {
+  const result: WizardChildren = {};
+  const digest = (value: string) => typeof value === 'string' && /^fnv128:[a-f0-9]{32}$/.test(value);
+  function readSlots(slots: (WizardChild | null)[], groups: boolean): (WizardChild | null)[] {
+    if (!Array.isArray(slots)) throw new Error('Invalid wizard children.');
+    return slots.map(slot => {
+      if (slot === null) return null;
+      if (!slot || !digest(slot.key) || !digest(slot.fingerprint)) throw new Error('Invalid wizard child.');
+      return { key: slot.key, fingerprint: slot.fingerprint,
+        ...(slot.locked === true ? {locked:true as const} : {}),
+        ...(digest(slot.released!) ? {released:slot.released} : {}),
+        ...(groups && slot.lines ? {lines:readSlots(slot.lines, false)} : {}) };
+    });
+  }
+  for (const field of childFields) if (children[field]) result[field] = readSlots(children[field]!, field === 'notes');
+  return result;
 }
 
 export function createWizardBaseline(entry: {
   path: string[]; scope: string; label: string; value: unknown;
 }): WizardBaselineEntry {
   const fingerprint = wizardFingerprint(entry.value);
-  const editFingerprint = ['features', 'spells', 'species'].includes(entry.path[0])
+  const editFingerprint = hasChildren(entry.path)
     ? wizardFingerprint(entry.value, true) : fingerprint;
   return { path: entry.path, scope: entry.scope, label: entry.label, fingerprint,
     ...(entry.path[0] === 'resources' && entry.value && typeof entry.value === 'object' ? {
       fieldFingerprints: Object.fromEntries(Object.entries(entry.value).filter(([key]) => key !== 'used')
         .map(([key, value]) => [key, wizardFingerprint(value)])),
     } : {}),
-    ...(entry.path[0] === 'features' ? {fieldFingerprints:Object.fromEntries(
+    ...(hasChildren(entry.path) ? {fieldFingerprints:Object.fromEntries(
       ['notes','uses','resourceLinks'].map(key => [key,wizardFingerprint((entry.value as Record<string,unknown>)?.[key] ?? [])])
     )} : {}),
-    ...(entry.path[0] === 'species' && (entry.value as {uses?: unknown[]})?.uses?.length
-      ? {fieldFingerprints:{uses:wizardFingerprint((entry.value as {uses: unknown[]}).uses)}} : {}),
     ...(editFingerprint !== fingerprint ? { editFingerprint } : {}) };
 }
 
@@ -82,6 +94,7 @@ export function readWizardBookkeeping(value: {
       path: readPath(entry.path), scope: entry.scope, label: entry.label, fingerprint: entry.fingerprint,
       ...(entry.manualSkill === true && entry.path[0] === 'character' && entry.path[1] === 'proficiencies'
         && entry.path[2] === 'skills' && entry.path.length === 4 ? { manualSkill: true as const } : {}),
+      ...(entry.children ? { children: readChildren(entry.children) } : {}),
       ...(entry.fieldFingerprints ? { fieldFingerprints: { ...entry.fieldFingerprints } } : {}),
       ...(entry.editFingerprint ? { editFingerprint: entry.editFingerprint } : {}) };
   });

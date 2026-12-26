@@ -66,7 +66,7 @@
       <app-editor-entry-row [sheet]="sheet()" [resource]="spell" [name]="spell.name" [expanded]="expanded.has(spell)" (detailsRequested)="toggle(spell)" (removeRequested)="remove(spell)"
         [showRemove]="spell.listType !== 'PREPARED'" [removalDisabled]="!!removal" [removalTitle]="removal"
         [notesCount]="tracked.notes?.length || 0" [usesCount]="tracked.uses?.length || 0" [resourceLinksCount]="tracked.resourceLinks?.length ?? 0">
-        <app-wizard-origin entry-origin [sheet]="sheet()" [path]="['spells', spell.editorId ?? '']" [label]="spell.name || 'Unnamed entry'" (edited)="change()" />
+        <app-wizard-origin entry-origin [sheet]="sheet()" [path]="['spells', tracked.editorId ?? '']" [label]="spell.name || 'Unnamed entry'" (edited)="change()" />
         <ng-container entry-metadata>
           <span class="shrink-0 rounded bg-purple-container px-1 text-on-purple-container">{{ helpers.spellLevelLabel(spell) }}</span>
           @if (spell.entity?.school; as school) { <span class="shrink-0 rounded bg-teal-container px-1 text-on-teal-container" [title]="helpers.spellSchoolLabel(school)">{{ shortSchoolLabel(school) }}</span> }
@@ -89,8 +89,8 @@
         @if (expanded.has(spell)) {
           <div class="space-y-3">
             @if (prepared?.uses?.length) { <p class="text-xs text-on-surface-variant"><app-ui-icon name="lock" /> Use trackers keep this spell prepared during play. You can unprepare it here.</p> }
-            <app-entry-annotations-editor [showResources]="true" [entry]="prepared ?? spell" [visibilityEntries]="visibilityEntries(spell)" [annotationsEnabled]="!!prepared" (edited)="change()">
-              <app-resource-links-editor annotation-resources [sheet]="sheet()" [entry]="prepared ?? spell" (edited)="change()" />
+            <app-entry-annotations-editor [sheet]="sheet()" [originPath]="['spells', tracked.editorId ?? '']" [showResources]="true" [entry]="prepared ?? spell" [visibilityEntries]="visibilityEntries(spell)" [annotationsEnabled]="!!prepared" (edited)="change()">
+              <app-resource-links-editor [originPath]="['spells', tracked.editorId ?? '']" annotation-resources [sheet]="sheet()" [entry]="prepared ?? spell" (edited)="change()" />
               <app-combat-bookmark annotation-combat [sheet]="sheet()" [resource]="spell" type="SPELL" (edited)="change()" />
               <app-description-dialog annotation-description [dense]="true" [title]="spell.name" [publication]="spell.source" [reference]="spell.contentReference" label="Description">
                 <div class="flex flex-wrap gap-2 text-sm text-on-surface-variant">

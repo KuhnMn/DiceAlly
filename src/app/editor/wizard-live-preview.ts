@@ -66,7 +66,7 @@ export class WizardLivePreview {
       const entry = grant.value as { uses?: FeatureUses[]; recovery?: string } | undefined;
       const details = grant.path[0] === 'resources'
         ? RESOURCE_RECOVERY_OPTIONS.find(option => option.value === entry?.recovery)?.label
-        : ['features','species'].includes(grant.path[0]) && Array.isArray(entry?.uses)
+        : ['features','species','spells'].includes(grant.path[0]) && Array.isArray(entry?.uses)
           ? entry.uses.map(use => [use.tag,valueLabel(use.total),
             RECOVERY_OPTIONS.find(o => o.value === use.freeUsesRegainCondition)?.label].filter(Boolean).join(' · ')).join(', ') : '';
       result.set(JSON.stringify(grant.path), { text: details && text.startsWith('Wizard suggests') ? text + ' · ' + details : text, origins: grant.origins,

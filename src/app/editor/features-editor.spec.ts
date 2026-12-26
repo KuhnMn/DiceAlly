@@ -68,10 +68,40 @@ describe('Feature editor', () => {
     await fixture.whenStable();
     const hint = document.querySelector('.wizard-hint')!;
     expect(hint.textContent).toContain('Notes, Uses');
-    hint.querySelector('button')!.click();
+    const reset = Array.from(hint.querySelectorAll('button')).find(button => button.textContent.includes('Reset entire entry'));
+    reset!.click();
     await fixture.whenStable();
     expect(button().ariaLabel).toContain('Ready for Wizard');
     expect(value.notes).toHaveLength(1);
+  });
+
+  it('locks and unlocks a single generated tracker from its own hint', async () => {
+    const sheet = featureSheet();
+    const value = {editorId:'gift', name:'Gift', featureSourceName:'First',
+      uses:[{tag:'Uses',total:{kind:'fixed' as const,value:3},used:1}]};
+    sheet.features = [value];
+    sheet.creatorWizard = {revisionId:'test',classes:[],answers:{},options:{},protectedPaths:[],
+      baseline:[createWizardBaseline({value,path:['features','gift'],scope:'features',label:'Gift'})]};
+    const fixture = TestBed.createComponent(FeaturesEditorComponent);
+    fixture.componentRef.setInput('sheet',sheet);
+    await fixture.whenStable();
+    fixture.nativeElement.querySelector('button[title="Edit details"]').click();
+    await fixture.whenStable();
+    fixture.nativeElement.querySelector('button[title="Edit use trackers"]').click();
+    await fixture.whenStable();
+    const button = () => fixture.nativeElement.querySelector('.use-tracker app-wizard-origin button') as HTMLButtonElement;
+    const toggle = async () => {
+      button().click();
+      await fixture.whenStable();
+      document.querySelector<HTMLButtonElement>('.wizard-hint button')!.click();
+      await fixture.whenStable();
+    };
+    expect(button().ariaLabel).toContain('Class Wizard');
+    await toggle();
+    expect(button().ariaLabel).toContain('Locked');
+    expect(sheet.creatorWizard.baseline[0].locked).toBeUndefined();
+    await toggle();
+    expect(button().ariaLabel).toContain('Class Wizard');
   });
 
   it('matches the visible sheet order across sources, categories and searches without changing the saved order', () => {

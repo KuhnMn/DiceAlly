@@ -265,7 +265,7 @@ export interface FeatureUses {
 }
 
 export interface FeatureNotes {
-  /** Fingerprint of the wizard's species-choice text; edited groups are left untouched. */
+  /** Fingerprint of the wizard's species-choice text; used to recognize older generated groups. */
   wizardChoiceHash?: string;
   tag?: string;
   notes: string[];
@@ -891,6 +891,15 @@ export interface WizardHpLevel {
   value?: number;
 }
 
+export interface WizardChild {
+  key: string;
+  fingerprint: string;
+  locked?: true;
+  released?: string;
+  lines?: (WizardChild | null)[];
+}
+export type WizardChildren = Partial<Record<'notes' | 'uses' | 'resourceLinks', (WizardChild | null)[]>>;
+
 export interface WizardOrigin {
   id: string;
   kind: string;
@@ -920,7 +929,7 @@ export interface ExportedCharacter {
     hpMode?: Exclude<WizardHpMode, 'custom'>;
     featChoices?: { id: string; label: string; featureId?: string; manual?: boolean; custom?: boolean }[];
     resourceImports?: Record<string, { enabled: boolean; kind?: 'counter' | 'note'; name?: string; reminderId?: string; recovery?: string }>;
-    baseline: { origins?: WizardOrigin[]; locked?: true; path: string[]; fingerprint: string; editFingerprint?: string; manualSkill?: true; fieldFingerprints?: Record<string, string>; scope: string; label: string }[];
+    baseline: { children?: WizardChildren; origins?: WizardOrigin[]; locked?: true; path: string[]; fingerprint: string; editFingerprint?: string; manualSkill?: true; fieldFingerprints?: Record<string, string>; scope: string; label: string }[];
     protectedPaths: string[][];
     /** One-shot consent for specific proposals, keyed by serialized wizard path. */
     releasedValues?: Record<string, string>;

@@ -1,6 +1,6 @@
 import { ExportedCharacter, FeatureEntryFull } from '../models/character.model';
 import { featureBonusSourceId } from '../models/ability-score-bonuses';
-import { wizardFingerprint } from './wizard-fingerprint';
+import { canApply, wizardDecision } from './wizard-ownership';
 import type { WizardState } from './wizard-prefill';
 
 /** Resolve the identity before calculating movement, languages, feats and spells. */
@@ -13,39 +13,32 @@ export function effectiveSpecies(sheet: ExportedCharacter, state: WizardState, o
     // Existing grants still belong to the saved species, never to a pending selection.
     return baseline && saved?.speciesKey === key ? key : undefined;
   }
-  if (!existing || !state.speciesKey || state.speciesKey === key) return state.speciesKey;
-  const annotated = existing?.uses?.length || existing?.notes?.some(group =>
-    group.tag !== 'Choices' || group.wizardChoiceHash !== wizardFingerprint(group.notes));
-  const edited = baseline
-    ? wizardFingerprint(existing, true) !== (baseline.editFingerprint ?? baseline.fingerprint)
-    : !!existing;
+  if (!existing || state.speciesKey === key) return state.speciesKey;
   const protectedSpecies = saved?.protectedPaths.some(path => path[0] === 'species');
-  if (annotated || (!override && (baseline?.locked || edited || protectedSpecies))) {
-    notices.push(annotated
-      ? 'Kept ' + existing?.name + ' and its notes or trackers. Change the species in Species & Features to review them first.'
-      : 'Kept your species choice. Use the icon beside your species in the Creator to allow a wizard update.');
+  if (!override && !canApply(wizardDecision(baseline, existing, protectedSpecies))) {
+    notices.push('Kept your species choice. Use the icon beside your species in the Creator to allow a wizard update.');
     return key;
   }
   return state.speciesKey;
 }
 
-/** Called only for a wizard-owned feat superseded by a confirmed choice. */
-export function clearReplacedFeat(sheet: ExportedCharacter, feature: FeatureEntryFull, owner: string,
+/** Detach bookmarks for any retired entry and answers for a superseded feat. */
+export function clearRetiredEntry(sheet: ExportedCharacter, feature: FeatureEntryFull, kind: string, owner: string | undefined,
   answers: WizardState['answers']) {
-  const id = featureBonusSourceId(feature);
-  if (sheet.abilityBonuses) {
+  if (sheet.abilityBonuses && kind !== 'spells') {
+    const id = kind === 'species' ? 'species:' + (feature.contentReference?.key ?? feature.name) : featureBonusSourceId(feature);
     delete sheet.abilityBonuses.choices[id];
     delete sheet.abilityBonuses.custom[id];
   }
   // Combat actions are independently authored. Keep their text without a stale link.
   for (const action of sheet.combatActions ?? []) {
-    if (action.linkedResource?.editorId !== feature.editorId) continue;
+    if (!feature.editorId || action.linkedResource?.editorId !== feature.editorId) continue;
     delete action.linkedResource;
     action.linkedResourceType = 'OTHER';
     delete action.sourceSnapshot;
   }
   const key = feature.contentReference?.key;
-  if (!key) return;
+  if (!key || !owner) return;
   delete answers[`ability:${owner}:${key}`];
   delete answers[`blocks:${owner}:${key}`];
   for (const answer of Object.keys(answers)) {

@@ -103,14 +103,13 @@ export function wizardReviewValues(change: PrefillChange, before: ExportedCharac
     if (differences.length) result.differences = differences;
     if (suggested && valueLabel(suggested.value) !== result.after) result.suggested = valueLabel(suggested.value);
     result.detail = next == null ? 'A matching entry already exists. No duplicate will be added.'
-      : change.keepReason === 'annotations' ? 'This setup no longer adds this entry. It stays on your character because it has notes or recorded uses.'
       : change.keepReason === 'linked' ? change.path[0] === 'resources'
         ? 'This resource stays because a feature or spell still uses it.'
         : 'This source stays because your features, spells or spell slots still use it.'
       : result.suggested || differences.length ? 'Your current values will be kept. The wizard suggestions shown here will not be applied.'
       : 'Already on your character. Applying this setup will not change it.';
   }
-  else if (change.action === 'Update' && result.before === result.after) result.detail = 'Definition details will be updated. Existing notes and usage counters are preserved.';
+  else if (change.action === 'Update' && result.before === result.after) result.detail = 'The wizard will update the definition and its automatic values.';
   return result;
 }
 

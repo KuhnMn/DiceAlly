@@ -1,10 +1,10 @@
-import { wizardFingerprint } from './wizard-fingerprint';
+import { childSlots, childStatus } from './wizard-ownership';
 import { rows as foundryRows } from '../content/foundry';
 import { foundryUses, FormulaContext, quantity } from './foundry-values';
 import { foundryCost, combatHint } from './foundry-links';
 import { resolveUsesTotal } from '../models/uses-total';
 import { describeGrants, groupWizardGrants, sharedFeatureId } from './wizard-origins';
-import { removeClassSources } from './wizard-class-removal';
+import { retiredClassPaths } from './wizard-class-removal';
 import { featureTraits, followSlots } from './wizard-feature-grants';
 import { effectiveSpecies } from './wizard-integrity';
 import { mergeDeclared, declaredResourceColumns, WizardConsumption, suggestResourceLinks, WizardResourceColumn, wizardResourceColumns, wizardResourceValues } from './wizard-resources';
@@ -336,6 +336,7 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
     }
   }
   const featSlots: FeatSlot[] = [];
+  const pendingFeats = new Set<string>();
   const replacedFeats = new Map<string, string>();
   const reserved = new Set<string>();
   const visibleFeat = (record: ContentRecord) => matchesSourceBooks(record.publication, sourceBooks) && catalogVisible(record);
@@ -346,7 +347,12 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
     warnings.push(...result.warnings);
     for (const choice of result.choices) {
       const next = state.answers[choice.id] ?? [];
-      if (!isCompleteSelection(next, choice.count, choice.candidates.map(item => item.value))) continue;
+      if (!isCompleteSelection(next, choice.count, choice.candidates.map(item => item.value))) {
+        for (const key of sheet.creatorWizard?.answers[choice.id] ?? []) {
+          pendingFeats.add(wizardEditorId(owner.kind + '-feat', revision.sourceIdentity, owner.key, key));
+        }
+        continue;
+      }
       for (const key of sheet.creatorWizard?.answers[choice.id] ?? []) {
         if (!next.includes(key)) {
           const oldId = wizardEditorId(owner.kind + '-feat', revision.sourceIdentity, owner.key, key);
@@ -637,7 +643,7 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
     const answer = state.answers[choice.id] ?? [];
     return !isCompleteSelection(answer, choice.count, choice.candidates.map(candidate => candidate.value));
   });
-  // 4. Reconcile with the last baseline. Manual changes and annotations take precedence.
+  // 4. Reconcile with the last baseline. Each entry and its children are evaluated separately.
   const proposedSources = values.filter(entry => entry.path[0] === 'sources').map(entry => entry.value as FeatureSource);
   const movementOptions = new Map<string,string>();
   const targets = new Set(values.flatMap(v => {
@@ -683,21 +689,54 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
         recovery:use.freeUsesRegainCondition as WizardResourceColumn['recovery']}]);
     } else if (uses.length && !feature.uses?.length) feature.uses = uses;
   }
-  const removals: ReturnType<typeof removeClassSources> = [];
-  if (sheet.creatorWizard?.classes.some(old => !state.classes.some(row => row.classKey === old.classKey))) {
-    sheet = structuredClone(sheet);
-    state = structuredClone(state);
-    removals.push(...removeClassSources(sheet, state, revision.sourceIdentity, values));
-  }
+  const retired = retiredClassPaths(sheet, state, revision.sourceIdentity, values);
   const currentSources = sheet.character?.featureSources ?? [];
   const resourceSources = overrideSections.includes('sources') ? [...proposedSources, ...currentSources] : [...currentSources, ...proposedSources];
   values.push(...wizardResourceValues(sheet, state, resourceColumns, resourceSources));
   const speciesRecord = state.speciesKey && records.get(state.speciesKey);
   describeGrants(values, classes, speciesRecord ? { id: speciesRecord.key, label: speciesRecord.name, kind: 'Species' } : undefined);
   values = groupWizardGrants(values);
-  const proposal = mergeWizardPrefill(sheet, state, values, overrideSections, replacedFeats);
-  proposal.changes.unshift(...removals);
-  if (removals.length) notices.push('Removing a class also removes its sources and dependent entries, including their notes and trackers. Review removals before applying.');
+  // Generate all children before merging so links and notes obey the same rules as trackers.
+  const speciesGrant = values.find(v => v.path[0] === 'species');
+  if (speciesGrant && state.speciesKey) {
+    updateSpeciesChoiceNotes(speciesGrant.value as NonNullable<ExportedCharacter['species']>,
+      uniqueChoices.filter(choice => choice.scope !== 'features' && choice.ownerKey === state.speciesKey), state.answers);
+  }
+  for (const grant of values) {
+    if (grant.path[0] !== 'features') continue;
+    const key = (grant.value as FeatureEntryFull).contentReference?.key;
+    const record = key && records.get(key);
+    if (record && (record.data['consumes'] || foundryCost(record,resourceColumns.some(c => c.featureKey === record.key)))) consumers.push({ featureId: grant.path[1], record, columns:resourceColumns });
+  }
+  const pools = new Map(sheet.resources?.map(pool => [pool.id, pool]));
+  const generatedPools = new Set(sheet.creatorWizard?.baseline.filter(b => b.path[0] === 'resources' && !b.locked).map(b => b.path[1]));
+  const proposedPools = values.filter(v => v.path[0] === 'resources');
+  for (const id of generatedPools) if (!proposedPools.some(v => v.path[1] === id)) pools.delete(id);
+  for (const grant of proposedPools) {
+    if (!pools.has(grant.path[1]) || generatedPools.has(grant.path[1])) pools.set(grant.path[1], grant.value as NonNullable<ExportedCharacter['resources']>[number]);
+  }
+  const linkDraft = { character: { featureSources: resourceSources }, resources: [...pools.values()],
+    features: values.filter(v => v.path[0] === 'features').map(v => v.value as FeatureEntryFull) };
+  const resourceSuggestions = featuresEnabled ? suggestResourceLinks(linkDraft, consumers, acceptedLinks, sheet) : [];
+  // A pending selection is not a confirmed removal.
+  for (const choice of sheet.creatorWizard?.featChoices ?? []) {
+    if (choice.featureId && unresolved.some(item => item.id === choice.id)) pendingFeats.add(choice.featureId);
+  }
+  const proposal = mergeWizardPrefill(sheet, state, values, overrideSections, replacedFeats, retired, pendingFeats);
+  if (retired.size) notices.push('Removing a class also removes its wizard entries, including their notes and trackers. Review removals before applying.');
+  // Migrate spent charges only when the generated local tracker actually became a shared cost.
+  for (const {featureId,record} of consumers) {
+    if (foundryCost(record,true)?.key !== record.key) continue;
+    const before = sheet.features?.find(f => f.editorId === featureId);
+    const after = proposal.sheet.features?.find(f => f.editorId === featureId);
+    if (!before?.uses?.length || !after?.resourceLinks?.length || after.uses?.length === before.uses.length) continue;
+    const prior = sheet.creatorWizard?.baseline.find(b => b.path[0] === 'features' && b.path[1] === featureId);
+    const slots = childSlots(prior,'uses',before.uses);
+    const tracker = before.uses.find((u,i) => childStatus('uses',u,slots[i]) === 'Matches wizard');
+    const id = after.resourceLinks.find(link => resourceColumns.some(c => c.featureKey === record.key && c.id === link.resourceId))?.resourceId;
+    const pool = proposal.sheet.resources?.find(r => r.id === id);
+    if (tracker && pool && !sheet.resources?.some(r => r.id === id)) pool.used = tracker.used;
+  }
   if (featuresEnabled && state.options['proficiencies'] !== false) {
     // Committed swaps must not resurrect stale answers when a feat is picked again.
     const answers = proposal.sheet.creatorWizard!.answers;
@@ -742,35 +781,6 @@ function buildWizardProposal(sheet: ExportedCharacter, state: WizardState, revis
     // Review the actual result rather than reporting an edit as kept and then replacing it.
     proposal.changes = proposal.changes.filter(change => change.path[0] !== 'character' || change.path[1] !== 'level');
     if (sheet.character?.level !== level) proposal.changes.push({ path: ['character', 'level'], label: 'Character level', action: sheet.character?.level == null ? 'Fill' : 'Update' });
-  }
-  // Notes follow the species that was actually applied, not a manually retained different species.
-  if (state.options['species'] !== false && state.speciesKey
-    && proposal.sheet.species?.contentReference?.key === state.speciesKey) {
-    updateSpeciesChoiceNotes(proposal.sheet.species,
-      uniqueChoices.filter(choice => choice.scope !== 'features' && choice.ownerKey === state.speciesKey), state.answers);
-  }
-  for (const grant of values) {
-    if (grant.path[0] !== 'features') continue;
-    const key = (grant.value as FeatureEntryFull).contentReference?.key;
-    const record = key && records.get(key);
-    if (record && (record.data['consumes'] || foundryCost(record,resourceColumns.some(c => c.featureKey === record.key)))) consumers.push({ featureId: grant.path[1], record, columns:resourceColumns });
-  }
-  const resourceSuggestions = featuresEnabled ? suggestResourceLinks(proposal.sheet, consumers, acceptedLinks) : [];
-  // A later feature can turn an earlier local tracker into a shared resource.
-  // Move only the unchanged generated tracker after its replacement link exists.
-  for (const {featureId,record} of consumers) {
-    if (foundryCost(record,true)?.key !== record.key) continue;
-    const feature = proposal.sheet.features?.find(f => f.editorId === featureId);
-    if (feature?.uses?.length !== 1 || feature.resourceLinks?.length !== 1) continue;
-    const prior = sheet.creatorWizard?.baseline.find(b => b.path[0] === 'features' && b.path[1] === featureId);
-    if (prior?.locked || prior?.fieldFingerprints?.['uses'] !== wizardFingerprint(feature.uses)) continue;
-    const id = feature.resourceLinks[0].resourceId;
-    if (!resourceColumns.some(c => c.featureKey === record.key && c.id === id)) continue;
-    const pool = proposal.sheet.resources?.find(r => r.id === id);
-    if (!pool || pool.mode === 'note') continue;
-    if (!sheet.resources?.some(r => r.id === id)) pool.used = feature.uses[0].used;
-    else if (feature.uses[0].used) continue;
-    feature.uses = [];
   }
   applyWizardBonusEdits(proposal.sheet, bonusEdits);
   applyAbilityBonuses(proposal.sheet);

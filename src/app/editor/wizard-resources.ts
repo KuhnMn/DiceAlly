@@ -1,4 +1,4 @@
-import { wizardFingerprint } from './wizard-fingerprint';
+import { wizardReleased } from './wizard-prefill';
 import { FormulaContext, quantity, limit } from './foundry-values';
 import { foundryCost } from './foundry-links';
 import { classResourceTables, resourceCell } from '../compendium/class-resources';
@@ -198,16 +198,19 @@ function matchesResourceName(left: string, right: string): boolean {
   return a === b || a + 's' === b || b + 's' === a;
 }
 
-/** Resolve declared costs on the merged draft. Existing player links always win. */
+/** Build proposed costs before the ownership merge. Reuse previously selected ambiguous mappings. */
 export function suggestResourceLinks(draft: ExportedCharacter, consumers: WizardConsumption[],
-  mappings: ReadonlyMap<string, readonly string[]>): ResourceSuggestion[] {
+  mappings: ReadonlyMap<string, readonly string[]>, original: ExportedCharacter): ResourceSuggestion[] {
   const suggestions: ResourceSuggestion[] = [];
   for (const { featureId, record, columns } of consumers) {
     const extra = foundryCost(record,columns?.some(c => c.featureKey === record.key));
     const raw = object(record.data['consumes']) ?? object(extra);
     if (!raw || typeof raw['name'] !== 'string' || !raw['name'].trim()) continue;
     const entry = draft.features?.find(item => item.editorId === featureId);
-    if (!entry || entry.resourceLinks?.length || entry.contentReference?.key !== record.key) continue;
+    if (!entry || entry.contentReference?.key !== record.key) continue;
+    const current = original.features?.find(f => f.editorId === featureId);
+    const prior = original.creatorWizard?.baseline.find(b => b.path[0] === 'features' && b.path[1] === featureId);
+    if (prior?.locked && !wizardReleased(original, prior.path, current)) continue;
     const name = raw['name'].trim();
     const counters = (draft.resources ?? []).filter(pool => pool.mode !== 'note');
     const direct = extra?.key ? columns?.filter(c => c.featureKey === extra.key) : undefined;
@@ -236,7 +239,8 @@ export function suggestResourceLinks(draft: ExportedCharacter, consumers: Wizard
         item.source = source(matches[0]);
       } else {
         item.manual = matches.length ? 'Multiple matching counters' : 'No matching counter';
-        const chosen = mappings.get(item.id);
+        const previouslyLinked = counters.filter(pool => current?.resourceLinks?.some(link => link.resourceId === pool.id));
+        const chosen = mappings.get(item.id) ?? (previouslyLinked.length ? previouslyLinked.map(pool => pool.id) : undefined);
         if (chosen) selected = counters.filter(pool => chosen.includes(pool.id));
         item.options = counters.map(pool => ({ id: pool.id, selected: selected.includes(pool),
           label: [pool.name, source(pool) || 'Unassigned', pool.total.kind === 'fixed' ? pool.total.value + ' uses' : undefined].filter(Boolean).join(' · ') }));
@@ -244,8 +248,9 @@ export function suggestResourceLinks(draft: ExportedCharacter, consumers: Wizard
       item.selected = selected.length > 0;
       if (item.selected) {
         entry.resourceLinks = selected.map(pool => ({ resourceId: pool.id, ...limits }));
-        const baseline = draft.creatorWizard?.baseline.find(b => b.path[0] === 'features' && b.path[1] === featureId);
-        if (baseline) (baseline.fieldFingerprints ??= {})['resourceLinks'] = wizardFingerprint(entry.resourceLinks);
+        if (current?.resourceLinks?.length && !mappings.has(item.id)) {
+          if (entry.resourceLinks.every(link => current.resourceLinks!.some(row => row.resourceId === link.resourceId))) continue;
+        }
       }
     }
     suggestions.push(item);
