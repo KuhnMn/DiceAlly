@@ -116,6 +116,13 @@ function emptyWizardState(): WizardState {
 export function toggleWizardRelease(sheet: ExportedCharacter, path: string[]) {
   const history = sheet.creatorWizard ??= emptyWizardState();
   const current = readWizardValue(sheet, path), key = JSON.stringify(path);
+  const entry = history.baseline.find(row => JSON.stringify(row.path) === key);
+  if (entry?.locked && !history.releasedValues?.[key]
+      && wizardStatus({ ...entry, locked: undefined }, current, false) === 'Matches wizard') {
+    delete entry.locked;
+    history.protectedPaths = history.protectedPaths.filter(other => JSON.stringify(other) !== key);
+    return;
+  }
   if (!wizardReleased(sheet, path, current)) {
     (history.releasedValues ??= {})[key] = releaseFingerprint(path, current);
     return;
@@ -166,9 +173,16 @@ function collisions(sheet: ExportedCharacter, entry: PrefillValue): { editorId?:
     && source.name === (entry.value as { name: string }).name);
   return [];
 }
-function hasAnnotations(value: unknown): boolean {
+function removalOrder(kind: string) {
+  // Retire consumers before checking whether their counters and sources are still needed.
+  if (kind === 'sources') return 2;
+  if (kind === 'resources') return 1;
+  return 0;
+}
+function hasAnnotations(value: unknown, generatedLinks?: string): boolean {
   const entry = value as FeatureEntryFull | undefined;
-  return !!((value as { used?: number } | undefined)?.used || entry?.hidden || entry?.notes?.length || entry?.resourceLinks?.length || entry?.uses?.some(use => use.used > 0));
+  const manualLinks = entry?.resourceLinks?.length && wizardFingerprint(entry.resourceLinks) !== generatedLinks;
+  return !!((value as { used?: number } | undefined)?.used || entry?.hidden || entry?.notes?.length || manualLinks || entry?.uses?.some(use => use.used > 0));
 }
 
 /** Detached, repeatable prefill. Selected resources replace definitions; other manual edits stay protected. */
@@ -299,7 +313,7 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
   }
   // Remove untouched obsolete entries first; retain annotated entries and their sources.
   const obsolete = Object.entries(previous).filter(([key, entry]) => !desired.has(key) && enabled(entry.scope))
-    .sort(([a], [b]) => Number(JSON.parse(a)[0] === 'sources') - Number(JSON.parse(b)[0] === 'sources'));
+    .sort(([,a], [,b]) => removalOrder(a.path[0]) - removalOrder(b.path[0]));
   for (const [key, entry] of obsolete) {
     delete releases[key];
     const overrideManualEdits = overrideSections.includes(entry.scope);
@@ -331,9 +345,10 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
       ? [...(sheet.features ?? []), ...(sheet.spells ?? [])].some(entry => entry.resourceLinks?.some(link => link.resourceId === path[1]))
       : path[0] === 'sources' && source?.name && (sheet.features?.some(feature => feature.featureSourceName === source.name)
         || sheet.spells?.some(spell => spell.castingSourceName === source.name) || sheet.character?.spellSlots?.[source.name]?.length || sheet.resources?.some(resource => resource.sourceId === path[1]));
-    if (current !== undefined && (entry.locked || hasAnnotations(current) || stillLinked
+    const annotated = hasAnnotations(current, entry.fieldFingerprints?.['resourceLinks']);
+    if (current !== undefined && (entry.locked || annotated || stillLinked
       || !overrideManualEdits && (protectedKeys.has(key) || wizardStatus(entry, current, false) !== 'Matches wizard'))) {
-      const keepReason: PrefillKeepReason = hasAnnotations(current) ? 'annotations' : stillLinked ? 'linked'
+      const keepReason: PrefillKeepReason = annotated ? 'annotations' : stillLinked ? 'linked'
         : wizardStatus(entry, current, false) !== 'Matches wizard' ? 'edited' : 'protected';
       delete baseline[key]; protectedKeys.delete(key); changes.push({ path, label: entry.label, action: 'Keep', keepReason });
     } else {

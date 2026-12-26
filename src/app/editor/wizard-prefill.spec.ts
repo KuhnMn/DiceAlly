@@ -6,6 +6,17 @@ const state = (): WizardState => ({ revisionId: 'test', classes: [], answers: {}
 const hp: PrefillValue = { path: ['character', 'maxHp'], value: 20, scope: 'hp', label: 'Maximum HP' };
 
 describe('Wizard manual edit override', () => {
+  it('unlocks an unchanged value immediately without scheduling a handover', () => {
+    const sheet = mergeWizardPrefill(emptyBasicCharacter(), state(), [hp]).sheet;
+    const history = sheet.creatorWizard!;
+    history.baseline[0].locked = true;
+    const next = mergeWizardPrefill(sheet, history, [hp]).sheet;
+    toggleWizardRelease(next, hp.path);
+    expect(next.creatorWizard!.baseline[0].locked).toBeUndefined();
+    expect(next.creatorWizard!.protectedPaths).toEqual([]);
+    expect(next.creatorWizard!.releasedValues).toBeUndefined();
+  });
+
   it('keeps an explicit lock across updates until a release or deletion', () => {
     const first = mergeWizardPrefill(emptyBasicCharacter(), state(), [hp]).sheet;
     first.creatorWizard!.baseline[0].locked = true;

@@ -1133,6 +1133,23 @@ describe('Optional class wizard prefill', () => {
     expect(first.features!.length).toBe(4);
   });
 
+  it('retires a subclass feature with an automatic resource link and its unused pool', () => {
+    const f = fixture();
+    f.find('subclass','School').data['subclassTableGroups'] = [{colLabels:['Points'],rows:[[1],[2],[3]]}];
+    f.find('subclassFeature','School Gift').data['consumes'] = {name:'Points'};
+    const first = previewClassWizard(f.sheet,f.state,f.revision,f.index).sheet;
+    const gift = first.features!.find(feature => feature.name === 'School Gift')!;
+    expect(gift.resourceLinks).toHaveLength(1);
+    const state = structuredClone(first.creatorWizard!);
+    state.classes[0].subclassKey = undefined;
+    const next = previewClassWizard(first,state,f.revision,f.index).sheet;
+    expect(next.features!.some(feature => feature.editorId === gift.editorId)).toBe(false);
+    expect(next.resources?.some(pool => pool.id === gift.resourceLinks![0].resourceId)).toBe(false);
+    gift.resourceLinks![0].amount = 2;
+    const edited = previewClassWizard(first,state,f.revision,f.index).sheet;
+    expect(edited.features!.some(feature => feature.editorId === gift.editorId)).toBe(true);
+  });
+
   it('removes obsolete automatic entries but retains annotated features and their source', () => {
     const f = fixture(); const first = previewClassWizard(f.sheet, f.state, f.revision, f.index).sheet;
     const subclassFeature = first.features!.find(feature => feature.name === 'School Gift')!;
