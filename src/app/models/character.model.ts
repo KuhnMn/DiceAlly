@@ -257,6 +257,8 @@ export interface SimpleRequisiteSpell {
 }
 
 export interface FeatureUses {
+  itemPool?: string;
+  dawnFormula?: string;
   tag?: string;
   total: UsesTotal;
   used: number;
@@ -546,8 +548,22 @@ export interface DisplayMastery {
   notes?: string[];
 }
 
-/** Offline item spell reference. Usage notes describe source metadata, not executable casting rules. */
+export interface ItemSpellCast {
+  mode: 'charges' | 'daily' | 'rest' | 'limited' | 'will' | 'ritual' | 'slot';
+  pool?: string;
+  cost: number;
+  level: number;
+  dc?: number;
+  activation?: string;
+  scaleTo?: number;
+  slotLevel?: number;
+  condition?: string;
+  maximum?: number;
+  dawn?: boolean;
+  formula?: string;
+}
 export interface ItemAttachedSpell {
+  casts?: ItemSpellCast[];
   name: string;
   source?: string;
   usageNotes: string[];
@@ -576,6 +592,8 @@ export interface ContentReference {
 }
 
 export interface SpellEntryFull extends ViewerEntryVisibility {
+  /** Viewer-only link to a specific inventory instance. */
+  itemGrant?: { itemId: string; casts: ItemSpellCast[] };
   resourceLinks?: import('./source-resources').ResourceCost[];
   editorId?: string;
   contentReference?: ContentReference;

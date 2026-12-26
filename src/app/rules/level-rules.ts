@@ -11,7 +11,7 @@ export interface ResourcePool {
   kind: 'hit-dice' | 'spell-slots';
   rank: number;
   total: number;
-  regain: 'LONG_REST' | 'SHORT_REST' | 'MANUAL';
+  regain: 'LONG_REST' | 'SHORT_REST' | 'ON_DAWN' | 'MANUAL';
   origins: string[];
 }
 export interface LevelInputs {
@@ -92,7 +92,7 @@ export function deriveLevelRules(inputs: LevelInputs, state: PlayState, policy: 
     if (!pool.id || ids.has(pool.id)) throw new Error('Manual resource IDs must be unique and separate from class selections.');
     ids.add(pool.id); integer(pool.total, 0, Number.MAX_SAFE_INTEGER, 'resource total');
     integer(pool.rank, 1, 12, 'resource rank');
-    if (!['hit-dice', 'spell-slots'].includes(pool.kind) || !['LONG_REST', 'SHORT_REST', 'MANUAL'].includes(pool.regain)) throw new Error('Invalid resource definition.');
+    if (!['hit-dice', 'spell-slots'].includes(pool.kind) || !['LONG_REST', 'SHORT_REST', 'ON_DAWN', 'MANUAL'].includes(pool.regain)) throw new Error('Invalid resource definition.');
   }
   if (inputs.applyHitDice) {
     for (const die of [...new Set(inputs.classes.map(s => s.hitDie))]) {

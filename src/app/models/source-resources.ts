@@ -1,6 +1,7 @@
 import type { ExportedCharacter, FeatureSource } from './character.model';
 import { resolveUsesTotal, validateUsesTotal, type UsesTotal } from './uses-total';
 export const RESOURCE_RECOVERY_OPTIONS = [
+  { value: 'ON_DAWN', label: 'On Dawn' },
   { value: 'NONE', label: 'Manual' },
   { value: 'LONG_REST', label: 'Long Rest' },
   { value: 'SHORT_REST', label: 'Short Rest' },

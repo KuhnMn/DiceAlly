@@ -26,6 +26,7 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule, Router } from '@angular/router';
 import { CharacterLibraryService } from '../characters/character-library.service';
 import { CharacterStore } from '../stores/character.store';
+import { previewDawn } from '../services/dawn-recovery';
 import { RestService } from '../services/rest.service';
 import { UnsavedChangesGuard } from '../guards/unsaved-changes.guard';
 import { CharacterInfoPageComponent } from './character-info-page.component';
@@ -537,19 +538,20 @@ export class CharacterSheetComponent implements OnDestroy {
     this.restPending = true;
     try {
       const before = JSON.stringify(character);
+      const dawn = previewDawn(character);
       const changes = this.restService.previewRest(character, type);
       const policy = type === 'long'
         ? 'Current recovery policy: restore all spent Hit Dice, heal to maximum HP, clear temporary HP, and recover eligible resources.'
         : 'Current recovery policy: recover resources marked for a short rest. HP and Hit Dice are adjusted manually.';
       const accepted = await this.dialogs.confirm(policy + '\n\n' + (changes.join('\n') || 'No resources need restoring.'),
-        type === 'long' ? 'Preview Long Rest' : 'Preview Short Rest', 'Apply Rest');
+        type === 'long' ? 'Preview Long Rest' : 'Preview Short Rest', 'Apply Rest', dawn);
       if (!accepted) return;
       if (this.characterData() !== character || JSON.stringify(character) !== before) {
         await this.dialogs.alert('The character changed while the preview was open. Open the rest preview again.');
         return;
       }
-      if (type === 'long') this.restService.performLongRest(character);
-      else this.restService.performShortRest(character);
+      if (type === 'long') this.restService.performLongRest(character, dawn);
+      else this.restService.performShortRest(character, dawn);
       this.store.setCharacter(structuredClone(character));
     } finally { this.restPending = false; }
   }

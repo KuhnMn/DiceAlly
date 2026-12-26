@@ -1,3 +1,7 @@
+import { vi } from 'vitest';
+import { itemSpells } from './item-spells';
+import { foundryCasts } from '../content/foundry-item-casts';
+import { itemSpellCasts, itemSpellTrackers } from '../editor/item-spell-casts';
 import { TestBed } from '@angular/core/testing';
 import { SpellCastControlComponent } from './spell-cast-control.component';
 import { CharacterStore } from '../stores/character.store';
@@ -537,5 +541,102 @@ describe('Cast from spell details', () => {
     fixture.nativeElement.querySelector('dialog button[aria-label="Cast Test Spell"]').click();
     expect(store.characterData()!.character!.spellSlots!['Wizard'][0].used).toBe(2);
     fixture.destroy();
+  });
+});
+
+describe('Equipped item casting', () => {
+  afterEach(() => vi.unstubAllGlobals());
+  function equipped() {
+    const value = sheet(), entry = spell(), entity = entry.entity!;
+    entity.meta = { ritual: true };
+    const activities = foundryCasts([{ type: 'cast', spell: { uuid: '@spell[Test Spell|TEST]', level: 2, challenge: { save: 15, override: true } },
+      consumption: { targets: [{ type: 'itemUses', value: '1', scaling: { mode: 'amount' } }],
+        scaling: { allowed: true, max: 'min(@item.uses.value,3)' } } }]);
+    const casts = itemSpellCasts(entity, { type: 'charges', count: 1 }, activities);
+    value.spells = [entry];
+    value.inventory = ['a', 'b'].map(editorId => ({ name: 'Wand', editorId, isEquipped: true, isAttuned: true,
+      entity: { item: { name: 'Wand', source: 'TEST', reqAttune: 'by anyone' },
+        attachedSpells: [{ name: entry.name, source: entry.source, spell: entity, usageNotes: [], casts }] },
+      uses: [{ tag: 'Charges', total: { kind: 'fixed', value: 4 }, used: 0 }] }));
+    return value;
+  }
+  it('renders the item source beside the class spell and updates the inventory from the spell tracker', () => {
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
+    const value = equipped(), store = TestBed.inject(CharacterStore);
+    value.spells![0].entity!.entriesHigherLevel = [{ type: 'entries', entries: [] }];
+    store.setCharacter(value);
+    const fixture = TestBed.createComponent(SpellsPageComponent);
+    fixture.componentRef.setInput('characterData', value);
+    fixture.detectChanges();
+    const page = fixture.componentInstance;
+    expect(page.spells()).toHaveLength(3);
+    page.spellCastingSourceFilter.set('Wand');
+    const entry = page.spells()[0];
+    page.toggleExpanded(page.spellExpansionId(entry));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('dialog').textContent).toContain('Save DC 15');
+    page.updateSpellUses(entry, entry.uses![0], 2);
+    expect(store.characterData()!.inventory![0].uses![0].used).toBe(2);
+    expect(store.characterData()!.spells).toHaveLength(1);
+    fixture.destroy();
+  });
+  it('shows active items with independent balances, never offering class slots or free rituals', async () => {
+    const value = equipped();
+    const entries = itemSpells(value);
+    expect(entries.map(entry => entry.castingSourceName)).toEqual(['Wand', 'Wand #2']);
+    const { control, store } = setup(entries[1], value);
+    expect(control.resources().map(r => r.kind)).toEqual(['item']);
+    expect(control.resource()?.itemCast?.dc).toBe(15);
+    expect(control.levels()).toEqual([2, 3, 4]);
+    control.setLevel('4');
+    expect(control.castCost()).toBe(3);
+    await control.cast();
+    expect(store.characterData()?.inventory?.map(i => i.uses![0].used)).toEqual([0, 3]);
+    expect(store.characterData()?.character?.spellSlots).toEqual(value.character?.spellSlots);
+    expect(control.levels()).toEqual([2]);
+    expect(control.level()).toBe(2);
+    await control.cast();
+    expect(control.canCast()).toBe(false);
+    value.inventory![0].isAttuned = false;
+    value.inventory![1].isEquipped = false;
+    expect(itemSpells(value)).toEqual([]);
+  });
+  it('preserves charges when a concentration replacement is cancelled', async () => {
+    const value = equipped(), entry = itemSpells(value)[0];
+    entry.entity!.duration[0].concentration = true;
+    value.character!.concentrationEffect = 'Old spell';
+    const { control, store } = setup(entry, value);
+    const pending = control.cast();
+    TestBed.inject(AppDialogService).finish(false);
+    await pending;
+    expect(store.characterData()?.inventory?.[0].uses![0].used).toBe(0);
+    expect(store.characterData()?.character?.concentrationEffect).toBe('Old spell');
+  });
+  it('offers only explicitly targeted slot levels alongside a free item mode', async () => {
+    const value = equipped(), ref = value.inventory![0].entity!.attachedSpells![0];
+    ref.casts = itemSpellCasts(ref.spell!, { type: 'charges', count: 0 }, foundryCasts([
+      { type: 'cast', spell: { uuid: '@spell[Test Spell|TEST]', level: 5 }, consumption: {
+        targets: [{ type: 'spellSlots', target: '2', value: '1' }] } }
+    ]));
+    const { control, store } = setup(itemSpells(value)[0], value);
+    expect(control.castCost()).toBe(0);
+    control.setResource(control.resources().find(r => r.kind === 'slot')!.key);
+    expect(control.levels()).toEqual([2]);
+    await control.cast();
+    expect(store.characterData()?.character?.spellSlots?.['Wizard'][1].used).toBe(1);
+    expect(store.characterData()?.inventory?.[0].uses![0].used).toBe(0);
+  });
+  it('shares daily groups, separates each and leaves limited recovery manual', () => {
+    const value = equipped(), entity = value.inventory![0].entity!;
+    entity.attachedSpells = ['Light', 'Shield'].map(name => {
+      const source = { ...spell().entity!, name };
+      return { name, spell: source, usageNotes: [], casts: [
+        ...itemSpellCasts(source, { type: 'daily', count: 2 }, []),
+        ...itemSpellCasts(source, { type: 'limited', count: 1, each: true }, []),
+      ] };
+    });
+    const uses = itemSpellTrackers(entity);
+    expect(uses.map(use => use.freeUsesRegainCondition)).toEqual(['ON_DAWN', 'MANUAL', 'MANUAL']);
+    expect(uses[0].tag).toContain('Light, Shield');
   });
 });

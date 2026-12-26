@@ -3,6 +3,30 @@ import { AppDialogService } from './app-dialog.service';
 import { AppDialogComponent } from '../app-dialog.component';
 
 describe('Application dialogs', () => {
+  it('requires a valid manual roll only after opting into Pass Dawn', async () => {
+    const dialogs = TestBed.inject(AppDialogService);
+    const dawn = { enabled: false, rows: [{ label: 'Wand', maximum: 3, amount: null, formula: '1d6' }] };
+    const result = dialogs.confirm('Rest', 'Preview', 'Apply Rest', dawn);
+    const fixture = TestBed.createComponent(AppDialogComponent);
+    fixture.componentRef.setInput('request', dialogs.current());
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const apply = root.querySelector<HTMLButtonElement>('.action-button')!;
+    expect(apply.disabled).toBe(false);
+    root.querySelector<HTMLInputElement>('input[type=checkbox]')!.click();
+    fixture.detectChanges();
+    expect(apply.disabled).toBe(true);
+    expect(root.textContent).toContain('1d6');
+    const amount = root.querySelector<HTMLInputElement>('input[type=number]')!;
+    amount.value = '2';
+    amount.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    apply.click();
+    expect(await result).toBe(true);
+    expect(dawn.rows[0].amount).toBe(2);
+    fixture.destroy();
+  });
   it('opens a reminder as a native modal while the health editor stays open', async () => {
     const healthDialog = document.createElement('dialog');
     document.body.append(healthDialog);

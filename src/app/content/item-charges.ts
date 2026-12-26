@@ -11,7 +11,7 @@ export interface ItemChargeDetails {
   maximumCharges: number | string;
   recoveryTimingText?: string;
   recoveryAmount?: number | string;
-  trackerRecoveryCondition: 'MANUAL' | 'SHORT_REST' | 'LONG_REST';
+  trackerRecoveryCondition: 'ON_DAWN' | 'MANUAL' | 'SHORT_REST' | 'LONG_REST';
 }
 
 /** Daily timing and rolled/partial recovery require a player decision, not a rest reset. */
@@ -20,6 +20,7 @@ export function prepareItemCharges(item: ItemChargeDefinition): ItemChargeDetail
   let trackerRecoveryCondition: ItemChargeDetails['trackerRecoveryCondition'] = 'MANUAL';
   const fullyRestored = typeof item.charges === 'number' && Number.isSafeInteger(item.charges) && item.charges >= 0
     && typeof item.rechargeAmount === 'number' && Number.isSafeInteger(item.rechargeAmount) && item.rechargeAmount >= item.charges;
+  if (item.recharge === 'dawn') trackerRecoveryCondition = 'ON_DAWN';
   if (fullyRestored && item.recharge === 'restShort') trackerRecoveryCondition = 'SHORT_REST';
   if (fullyRestored && item.recharge === 'restLong') trackerRecoveryCondition = 'LONG_REST';
   return { maximumCharges: item.charges, recoveryTimingText: item.recharge ? RECOVERY_TIMING[item.recharge] : undefined,
@@ -30,6 +31,6 @@ export function prepareItemCharges(item: ItemChargeDefinition): ItemChargeDetail
 export function createItemChargeTrackers(item: ItemChargeDefinition): FeatureUses[] {
   const details = prepareItemCharges(item);
   if (!details || typeof details.maximumCharges !== 'number' || !Number.isSafeInteger(details.maximumCharges) || details.maximumCharges < 0) return [];
-  return [{ tag: 'Charges', total: { kind: 'fixed', value: details.maximumCharges }, used: 0,
+  return [{ itemPool: 'charges', tag: 'Charges', total: { kind: 'fixed', value: details.maximumCharges }, used: 0,
     freeUsesRegainCondition: details.trackerRecoveryCondition, userAdded: false }];
 }

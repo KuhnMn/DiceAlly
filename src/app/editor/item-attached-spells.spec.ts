@@ -1,3 +1,4 @@
+import { ContentReferenceIndex, linkContent } from '../content/content-linker';
 import 'fake-indexeddb/auto';
 import { ContentRecord, ADAPTER_VERSION, DEFAULT_CONTENT_SOURCE, ImportRevision, entityKey, sourceIdentity } from '../content/content.model';
 import { IndexedDbContentCache } from '../content/content-cache';
@@ -65,4 +66,23 @@ describe('Attached equipment spell snapshots', () => {
     const { item } = fixture();
     await expect(prepareItemAttachedSpells({ get: async () => undefined }, item, 'revision')).rejects.toThrow('Missing attached spell');
   });
+});
+
+it('links a Foundry-only homebrew cast to a matching item balance and keeps its recovery formula', async () => {
+  const { item, spell, revision } = fixture();
+  delete item.data['attachedSpells'];
+  item.links = [];
+  Object.assign(item.data, { charges: 6, recharge: 'dawn', rechargeAmount: '1d6', foundryActivities: [
+    { type: 'cast', spell: { uuid: '@spell[Light|XPHB]', challenge: { save: 13, override: true } },
+      consumption: { targets: [{ type: 'activityUses', value: '1' }] },
+      uses: { max: '6', recovery: [{ period: 'dawn', type: 'formula', formula: '1d6' }] } },
+    { type: 'cast', spell: { uuid: '@spell[Bad link' } },
+  ] });
+  const index = new ContentReferenceIndex();
+  index.add(spell);
+  item.links = linkContent(item, index).links;
+  const entry = await createInventoryEntry({ get: async () => spell }, item, revision);
+  expect(entry.entity?.attachedSpells?.[0].casts).toEqual([{ level: 0, mode: 'charges', dc: 13, pool: 'charges', cost: 1 }]);
+  expect(entry.uses).toHaveLength(1);
+  expect(entry.uses![0].freeUsesRegainCondition).toBe('ON_DAWN');
 });

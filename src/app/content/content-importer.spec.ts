@@ -36,6 +36,18 @@ describe('Content importer', () => {
     await validateCoreDocument(coreDocumentFixture('feats.json'), 'feats.json');
     await validateHomebrewDocument(homebrewDocumentFixture({}), 'fixture.json');
   }, 30000);
+  it('joins optional Foundry casts by publication and keeps the source payload separate', async () => {
+    const cache = new MemoryCache();
+    const activities = [{ type: 'cast', spell: { uuid: '@spell[Fixture Spell|TEST]', level: 4 } }];
+    const side = [{ name: 'items.json', source: 'TEST', activities }, { name: 'items.json', source: 'OTHER', activities }];
+    const revision = await importContent(cache, { namespace: 'item-casts', source: DEFAULT_CONTENT_SOURCE },
+      fixture({ 'foundry-items.json': { item: side } }));
+    const item = await cache.get(revision.id, entityKey('item', { name: 'items.json', source: 'TEST' }));
+    expect(item?.foundryCasts).toEqual([{ uid: 'fixture spell|test', level: 4 }]);
+    expect(item?.data['activities']).toBeUndefined();
+    const supplement = mapContent({ item: [{ name: 'items.json', source: 'TEST' }], foundryItem: side }, 'brew.json');
+    expect(supplement.records[0].foundryCasts).toEqual(item?.foundryCasts);
+  });
   it('activates imports with metadata warnings and retains unknown tags in stored spell snapshots', async () => {
     const cache = new MemoryCache();
     const revision = await importContent(cache, {namespace: 'future-tags', source: DEFAULT_CONTENT_SOURCE}, fixture({

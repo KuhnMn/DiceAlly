@@ -1,3 +1,4 @@
+import { itemSpells, updateInventoryUse } from './item-spells';
 import { ResourceLinkTagsComponent } from './resource-link-tags.component';
 import { visibleInViewer } from '../models/entry-visibility';
 import { SourceResourcesComponent } from './source-resources.component';
@@ -26,7 +27,7 @@ import { EntryRendererComponent } from '../entries/entry-renderer.component';
 import { FeatureUsesComponent } from './feature-uses.component';
 import { FeatureNotesComponent } from './feature-notes.component';
 import { CharacterHelpersService } from './character-helpers.service';
-import { ExportedCharacter, FeatureNotes, SpellEntryFull } from '../models/character.model';
+import { ExportedCharacter, FeatureNotes, FeatureUses, SpellEntryFull } from '../models/character.model';
 import { CharacterStore } from '../stores/character.store';
 import { AppDialogService } from '../services/app-dialog.service';
 
@@ -81,7 +82,8 @@ type SpellRitualFilter = 'ALL' | 'RITUAL' | 'NON_RITUAL';
                         @if (spell.castingSourceName) { <span class="text-xs bg-secondary-container text-on-secondary-container px-2 py-0.5 rounded">{{ spell.castingSourceName }}</span> }
                         @if (spell.source) { <span class="text-xs bg-surface-container-highest text-on-surface px-2 py-0.5 rounded">{{ spell.source }}</span> }
                       </ng-template>
-                      <app-spell-details [spell]="spell.entity" [castingStats]="castingStats(spell.castingSourceName)" />
+                      <ng-template #description>
+                      <app-spell-details [spell]="spell.entity" [castingStats]="spell.itemGrant ? { savingThrowDifficulty: castControl.resource()?.itemCast?.dc } : castingStats(spell.castingSourceName)" />
                       <div class="mt-3 pt-3 border-t border-outline-variant">
                         @if (spell.entity?.entries?.length) {
                           <div>
@@ -96,22 +98,24 @@ type SpellRitualFilter = 'ALL' | 'RITUAL' | 'NON_RITUAL';
                         }
 
                       </div>
+                      </ng-template>
+                      <ng-container [ngTemplateOutlet]="description" />
                         @if (spell.uses?.length) {
                           <div class="mt-2 sm:mt-4 border-t border-outline-variant pt-2 sm:pt-4">
                             <div class="feature-uses-row" data-horizontal-row role="region" aria-label="Use trackers" tabindex="0">
                               @for (use of spell.uses; track $index) {
                                                             <app-feature-uses [character]="$safeNavigationMigration(characterData()?.character)" tone="spells"
                                                               [uses]="use"
-                                                              (usesUpdated)="use.used = $event.used"
+                                                              (usesUpdated)="updateSpellUses(spell, use, $event.used)"
                                                             />
                                                           }
                             </div>
                           </div>
                         }
-                        <app-feature-notes
+                        @if (!spell.itemGrant) { <app-feature-notes
                           [notes]="spell.notes"
                           (notesChanged)="updateSpellNotes(spell, $event)"
-                        />
+                        /> }
                       <app-spell-cast-control #castControl [spell]="spell" [sheet]="characterData()!" />
                       <ng-container [ngTemplateOutlet]="detailNavigation()" />
 </app-sheet-detail-dialog>
@@ -124,8 +128,8 @@ type SpellRitualFilter = 'ALL' | 'RITUAL' | 'NON_RITUAL';
       @let prepared = hasSpellListType(spell, 'PREPARED');
       @let locked = isPreparationLocked(spell);
       <button type="button" (click)="togglePreparedSpell(spell, $event)" [disabled]="locked" [attr.aria-pressed]="prepared"
-        [attr.aria-label]="locked ? spell.name + (prepared ? ' is prepared and cannot be unprepared because it has use trackers' : ' preparation is locked because it has use trackers') : (prepared ? 'Unprepare ' : 'Prepare ') + spell.name"
-        [title]="locked ? 'Preparation is locked because this spell has use trackers.' : prepared ? 'Prepared: click to unprepare' : 'Click to prepare this spell'"
+        [attr.aria-label]="spell.itemGrant ? 'Granted by ' + spell.castingSourceName : locked ? spell.name + (prepared ? ' is prepared and cannot be unprepared because it has use trackers' : ' preparation is locked because it has use trackers') : (prepared ? 'Unprepare ' : 'Prepare ') + spell.name"
+        [title]="spell.itemGrant ? 'Granted by equipment' : locked ? 'Preparation is locked because this spell has use trackers.' : prepared ? 'Prepared: click to unprepare' : 'Click to prepare this spell'"
         [class.bg-blue-container]="prepared" [class.text-on-blue-container]="prepared" [class.border-blue]="prepared" [class.bg-surface-container]="!prepared" [class.border-outline-variant]="!prepared"
         [class.compact-preparation-toggle]="compact" [class.normal-preparation-toggle]="!compact" class="shrink-0 items-center px-2 py-1 justify-center rounded-full border text-xs disabled:opacity-60">
         <app-ui-icon [name]="locked ? 'lock' : 'clipboard-check'" />
@@ -277,11 +281,11 @@ type SpellRitualFilter = 'ALL' | 'RITUAL' | 'NON_RITUAL';
                     @if (!isExpanded(spellExpansionId(spell)) && spellView() === 'PREPARED') {
                       <div class="feature-uses-row" data-horizontal-row role="region" aria-label="Use trackers" tabindex="0">
                         @for (use of spell.uses ?? []; track $index) {
-                                                <app-feature-uses [character]="$safeNavigationMigration(characterData()?.character)" tone="spells" [uses]="use" (usesUpdated)="use.used = $event.used" />
+                                                <app-feature-uses [character]="$safeNavigationMigration(characterData()?.character)" tone="spells" [uses]="use" (usesUpdated)="updateSpellUses(spell, use, $event.used)" />
                                               }
                       </div>
                     }
-                    @if (spellView() === 'PREPARED') { <app-feature-notes [notes]="spell.notes" (notesChanged)="updateSpellNotes(spell, $event)" /> }
+                    @if (spellView() === 'PREPARED' && !spell.itemGrant) { <app-feature-notes [notes]="spell.notes" (notesChanged)="updateSpellNotes(spell, $event)" /> }
                     @if (isExpanded(spellExpansionId(spell))) {
                       <ng-container [ngTemplateOutlet]="spellDetail" [ngTemplateOutletContext]="{ $implicit: spell }" />
                     }
@@ -323,8 +327,9 @@ export class SpellsPageComponent {
   readonly searchQuery = signal('');
   readonly showHidden = signal(false);
   spellView = signal<'PREPARED' | 'KNOWN' | 'SPELLBOOK'>('PREPARED');
+  readonly viewerSpells = computed(() => [...this.characterData()?.spells ?? [], ...itemSpells(this.characterData())]);
   readonly sourceSpellCounts = computed(() => {
-    return spellSourceCounts((this.characterData()?.spells ?? []).filter(entry => this.showHidden() || visibleInViewer(entry)), this.pickerSources(), this.spellCastingSourcesList().slice(1));
+    return spellSourceCounts(this.viewerSpells().filter(entry => this.showHidden() || visibleInViewer(entry)), this.pickerSources(), this.spellCastingSourcesList().slice(1));
   });
   spellRitualFilter = signal<SpellRitualFilter>('ALL');
   readonly spellLevelFilters = signal<number[]>([]);
@@ -355,7 +360,7 @@ export class SpellsPageComponent {
     this.characterData()?.spells?.some(spell => spell.listType === 'SPELLBOOK') || this.spellView() === 'SPELLBOOK');
 
   spellCastingSourcesList = computed(() => {
-    const spells = this.characterData()?.spells ?? [];
+    const spells = this.viewerSpells();
     const sources = new Set(spells.map((spell) => spell.castingSourceName).filter(Boolean) as string[]);
     return ['ALL', ...Array.from(sources).sort()];
   });
@@ -372,10 +377,10 @@ export class SpellsPageComponent {
   });
 
   readonly spellLevelFilterOptions = computed(() => [...new Set(
-    (this.characterData()?.spells ?? []).map(spell => spell.entity?.level ?? 0),
+    this.viewerSpells().map(spell => spell.entity?.level ?? 0),
   )].sort((a, b) => a - b));
   readonly publicationOptions = computed(() => individualSourceBooks([
-    ...(this.characterData()?.spells ?? []).filter(spell => this.showHidden() || visibleInViewer(spell)).map(spellPublication),
+    ...this.viewerSpells().filter(spell => this.showHidden() || visibleInViewer(spell)).map(spellPublication),
     ...this.spellPublications(),
   ]).sort());
 
@@ -396,7 +401,7 @@ export class SpellsPageComponent {
   });
 
   spells = computed(() => {
-    const spells = this.characterData()?.spells ?? [];
+    const spells = this.viewerSpells();
     const listTypeFilter = this.spellView();
     const ritualFilter = this.spellRitualFilter();
     const levelFilters = this.spellLevelFilters();
@@ -459,7 +464,7 @@ export class SpellsPageComponent {
       const targetId = this.store.featureScrollTarget();
       if (!targetId || (!targetId.startsWith('spell-'))) return;
       let destinationId = targetId;
-      const spells = this.characterData()?.spells ?? [];
+      const spells = this.viewerSpells();
       const target = spells.find(spell => `spell-${spell.editorId ?? this.helpers.sourceId(spell.name + '-' + (spell.source ?? ''))}` === targetId);
       if (target) {
         const identity = spellIdentity(target);
@@ -501,12 +506,13 @@ export class SpellsPageComponent {
   }
 
   private spellKey(spell: any): string {
-    return spellIdentity(spell);
+    return spell.itemGrant ? spell.editorId : spellIdentity(spell);
   }
 
   spellExpansionId(spell: any): string { return 'spell-' + this.spellKey(spell); }
 
   getSpellListTypes(spell: any): string[] {
+    if (spell.itemGrant) return ['PREPARED'];
     const allSpells = this.characterData()?.spells ?? [];
     const key = this.spellKey(spell);
     const matching = allSpells.filter((s) => this.spellKey(s) === key);
@@ -565,7 +571,7 @@ export class SpellsPageComponent {
   }
 
   isPreparationLocked(spell: any): boolean {
-    return preparationLocked(spell, this.characterData()?.spells ?? []);
+    return !!spell.itemGrant || preparationLocked(spell, this.characterData()?.spells ?? []);
   }
 
   requiresConcentration(spell: any): boolean {
@@ -673,14 +679,10 @@ export class SpellsPageComponent {
     return this.expandedItems().has(id);
   }
 
-  updateSpellUses(spell: any, event: { used: number; tag?: string }) {
-    // Find the matching use entry and update it
-    if (spell.uses) {
-      const useEntry = spell.uses.find((u: any) => u.tag === event.tag);
-      if (useEntry) {
-        useEntry.used = event.used;
-      }
-    }
+  updateSpellUses(spell: SpellEntryFull, use: FeatureUses, used: number) {
+    const sheet = this.characterData();
+    if (spell.itemGrant && sheet?.inventory) this.store.setCharacter(updateInventoryUse(sheet, use, used));
+    else use.used = used;
   }
 
   updateSpellNotes(spell: any, event: FeatureNotes[]): void {

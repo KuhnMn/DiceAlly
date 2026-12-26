@@ -1,8 +1,9 @@
+import { itemBalance, itemCost, spendItemCast } from './item-spells';
 import { featureUsesTotal } from '../models/uses-total';
 import { ResourceAmountComponent, resourceAmount } from './resource-amount.component';
 import { ResourceCost, validResourceAmount, resourceTotal, resourceCosts, remainingResource, spendResource } from '../models/source-resources';
 import { Component, DestroyRef, computed, effect, inject, input, linkedSignal, signal, ChangeDetectionStrategy } from '@angular/core';
-import { ExportedCharacter, SpellEntryFull, SpellSlot } from '../models/character.model';
+import { ExportedCharacter, ItemSpellCast, SpellEntryFull, SpellSlot } from '../models/character.model';
 import { CharacterStore } from '../stores/character.store';
 import { preparedVersion, spellIdentity } from '../editor/spell-selection';
 import { UiIconComponent } from '../ui-icon.component';
@@ -11,7 +12,8 @@ import { ResourceSelectComponent, ResourceSelectOption } from './resource-select
 
 interface CastingResource {
   key: string;
-  kind: 'slot' | 'use' | 'cantrip' | 'ritual' | 'resource';
+  kind: 'slot' | 'use' | 'cantrip' | 'ritual' | 'resource' | 'item';
+  itemCast?: ItemSpellCast;
   label: string;
   remaining: number;
   total: number;
@@ -49,8 +51,8 @@ interface CastingPool {
         }
       }
       <div class="flex min-h-16 min-w-0 items-end gap-2">
-        @if (slots) {
-          <app-resource-select class="min-w-0 flex-1" label="Cast Level" ariaLabel="Cast level" [value]="level() === null ? '' : '' + level()"
+        @if (slots || resource()?.kind === 'item') {
+          <app-resource-select class="min-w-0 flex-1" [label]="resource()?.itemCast?.mode === 'slot' ? 'Slot Level' : 'Cast Level'" ariaLabel="Cast level" [value]="level() === null ? '' : '' + level()"
             [options]="levelOptions()" [disabled]="pending() || levels().length <= 1" (changed)="setLevel($event)" placeholder="No Applicable Level" />
         } @else if (resource()?.kind === 'cantrip') {
           <app-resource-select class="min-w-0 flex-1" label="Cast Level" ariaLabel="Cast level" value="0"
@@ -68,7 +70,18 @@ interface CastingPool {
           class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 py-2 font-semibold text-on-primary disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline-2 focus-visible:outline-primary"><app-ui-icon name="wand" /> Cast @if (castCost() !== null) { <span [id]="castCostId" class="tabular-nums"><span class="sr-only">Cost: </span>({{ castCost() }})</span> }</button>
         </div>
       </div>
-      @if (!resource() || resource()?.kind !== 'slot' || level() === null) {
+      @if (resource()?.itemCast; as cast) {
+        <div class="space-y-1 text-sm text-on-surface-variant">
+          <p>Cast Level {{ cast.mode === 'slot' ? cast.level : level() }}
+            @if (cast.dc) { · Save DC {{ cast.dc }} }
+            @if (cast.activation) { · {{ cast.activation }} }
+            @if (cast.pool) { · {{ resource()!.remaining }}/{{ resource()!.total }} remaining }
+          </p>
+          @if (cast.condition) { <p class="border-l-2 border-primary pl-2">{{ cast.condition }}</p> }
+        </div>
+      } @else if (spell().itemGrant) {
+        <p class="text-sm text-on-surface-variant">No matching item resource available. Check equipment and uses.</p>
+      } @else if (!resource() || resource()?.kind !== 'slot' || level() === null) {
       <p class="text-xs text-on-surface-variant" aria-live="polite">
         @if (baseLevel() === null) { The spell level is unavailable. }
         @else if (!resource()) { {{ resources().length ? 'Choose a casting resource.' : 'No spell slots available for this spell.' }} }
@@ -110,7 +123,14 @@ export class SpellCastControlComponent {
     const base = this.baseLevel();
     const resource = this.resource();
     if (base === null || !resource) return [];
+    if (resource.kind === 'item') {
+      const cast = resource.itemCast!;
+      const extra = cast.mode === 'charges' && cast.scaleTo
+        ? Math.max(0, Math.min(9 - cast.level, Math.min(resource.remaining, cast.scaleTo) - cast.cost)) : 0;
+      return Array.from({ length: 1 + extra }, (_, index) => cast.level + index);
+    }
     if (resource.kind !== 'slot') return [base];
+    if (resource.itemCast) return resource.pools!.map(pool => pool.slot.level);
     if (base === 0) return [];
     return [...new Set(resource.pools!.filter(pool => pool.slot.level >= base).map(pool => pool.slot.level))].sort((a, b) => a - b);
   };
@@ -154,7 +174,29 @@ export class SpellCastControlComponent {
     }
     return [...resources.values()];
   }
-  readonly resources = (): CastingResource[] => [
+  private itemResources(): CastingResource[] {
+    const sheet = this.liveSheet(), spell = this.spell();
+    if (!sheet || !spell.itemGrant) return [];
+    const resources: CastingResource[] = [];
+    for (const [index, cast] of spell.itemGrant.casts.entries()) {
+      const balance = itemBalance(sheet, spell, cast);
+      if (!balance) continue;
+      const key = 'item:' + index;
+      if (cast.mode === 'slot') {
+        for (const option of this.slotResources()) {
+          const pools = option.pools!.filter(pool => pool.slot.level >= cast.slotLevel! && pool.slot.level <= (cast.scaleTo ?? cast.slotLevel!));
+          if (pools.length) resources.push({ ...option, pools, key: key + option.key, itemCast: cast });
+        }
+        continue;
+      }
+      const label = cast.mode === 'ritual' ? 'Ritual' : cast.mode === 'will' ? 'At Will'
+        : cast.mode === 'charges' ? (cast.cost ? 'Charges' : 'Free') : balance.use?.tag;
+      resources.push({ key, itemCast: cast, kind: 'item', label: spell.castingSourceName + ' · ' + label,
+        remaining: balance.remaining, total: balance.total, recovery: balance.use?.freeUsesRegainCondition });
+    }
+    return resources;
+  }
+  readonly resources = (): CastingResource[] => this.spell().itemGrant ? this.itemResources() : [
     ...(this.baseLevel() === 0 ? [{ key: 'cantrip', kind: 'cantrip' as const, label: 'Cantrip · No Resource', remaining: 1, total: 1 }] : []),
     ...(this.baseLevel() === 0 ? [] : this.slotResources()),
     ...resourceCosts(this.liveSheet() ?? {}, (this.trackedSpell()?.spell ?? this.spell()).resourceLinks).map(cost => {
@@ -174,6 +216,7 @@ export class SpellCastControlComponent {
     const selected = this.selectedPool();
     const resources = this.resources();
     if (selected !== null) return resources.find(resource => resource.key === selected) ?? null;
+    if (this.spell().itemGrant) return resources.find(r => r.kind === 'item') ?? resources[0] ?? null;
     return resources.find(resource => resource.kind === 'cantrip')
       ?? resources.find(resource => resource.kind === 'slot' && resource.pools?.[0].source === this.spell().castingSourceName)
       ?? resources.find(resource => resource.kind === 'slot') ?? null;
@@ -197,10 +240,11 @@ export class SpellCastControlComponent {
         balance: pool ? `${pool.remaining}/${pool.slot.total}` : undefined };
     });
   }
-  readonly upcasting = () => this.resource()?.kind === 'slot' && this.level()! > this.baseLevel()!;
   readonly amount = resourceAmount(() => this.resource()?.cost, () => this.spellKey());
+  readonly upcasting = () => (this.resource()?.itemCast?.mode === 'slot' ? this.resource()?.itemCast?.level : this.level())! > this.baseLevel()!;
   castCost(): number | null {
     const resource = this.resource();
+    if (resource?.itemCast && this.level() !== null) return itemCost(resource.itemCast, this.level()!);
     return resource?.kind === 'resource' ? this.amount() : resource?.kind === 'use' ? 1 : null;
   }
   private available() {
@@ -208,11 +252,12 @@ export class SpellCastControlComponent {
     const remaining = resource?.kind === 'slot' ? this.pool()?.remaining ?? 0 : resource?.remaining ?? 0;
     const amount = this.amount();
     return !!this.liveSheet()?.character && this.level() !== null && this.levels().includes(this.level()!)
-      && (resource?.kind === 'resource' ? amount !== null && validResourceAmount(resource.cost!, amount) && remaining >= amount : remaining > 0)
+      && (resource?.kind === 'item' ? remaining >= this.castCost()! : resource?.kind === 'resource' ? amount !== null && validResourceAmount(resource.cost!, amount) && remaining >= amount : remaining > 0)
       && (resource?.kind !== 'use' || this.level() === this.baseLevel());
   }
   readonly canCast = () => !this.pending() && this.available();
   readonly isPrepared = () => {
+    if (this.spell().itemGrant) return true;
     const data = this.liveSheet(), spell = this.trackedSpell()?.spell ?? this.spell();
     return data?.spells ? !!preparedVersion(spell, data.spells) : spell.listType === 'PREPARED';
   };
@@ -223,7 +268,7 @@ export class SpellCastControlComponent {
   }
 
   setLevel(value: string) {
-    if (this.resource()?.kind !== 'slot') return;
+    if (this.resource()?.kind !== 'slot' && this.resource()?.kind !== 'item') return;
     const level = Number(value);
     this.selectedLevel.set(value.trim() && this.levels().includes(level) ? level : null);
     this.feedback.set('');
@@ -240,7 +285,9 @@ export class SpellCastControlComponent {
   private castConfirmation(resource: CastingResource, level: number | null): string {
     const cast = `Cast ${this.spell().name}`;
     switch (resource.kind) {
-      case 'slot': return `${cast} at Level ${level}.`;
+      case 'item': return `${cast} at Level ${level} using ${resource.label}.`;
+      case 'slot': if (resource.itemCast) return `${cast} at Level ${resource.itemCast.level} using a Level ${level} slot.`;
+        return `${cast} at Level ${level}.`;
       case 'cantrip': return `${cast} as a cantrip.`;
       case 'ritual': return `${cast} as a ritual.`;
       case 'use': {
@@ -255,10 +302,10 @@ export class SpellCastControlComponent {
     if (!this.canCast()) return;
     const spellKey = this.spellKey(), resourceKey = this.resource()!.key, level = this.level();
     const resourceLabel = this.resource()!.label, resourceTotal = this.resource()!.total;
-    const resourceCost = JSON.stringify(this.resource()?.cost), amount = this.amount();
+    const resourceCost = JSON.stringify(this.resource()?.itemCast ?? this.resource()?.cost), amount = this.amount();
     const concentration = this.requiresConcentration(), track = this.trackConcentration();
     const stillCurrent = () => !this.destroyed && this.available() && spellKey === this.spellKey() && resourceKey === this.resource()?.key && level === this.level()
-      && amount === this.amount() && resourceLabel === this.resource()?.label && resourceTotal === this.resource()?.total && JSON.stringify(this.resource()?.cost) === resourceCost;
+      && amount === this.amount() && resourceLabel === this.resource()?.label && resourceTotal === this.resource()?.total && JSON.stringify(this.resource()?.itemCast ?? this.resource()?.cost) === resourceCost;
     this.pending.set(true);
     try {
       if (!this.isPrepared()) {
@@ -282,6 +329,10 @@ export class SpellCastControlComponent {
         const pool = this.pool()!, slots = data.character!.spellSlots![pool.source]
           .map((slot, index) => index === pool.index ? { ...slot, used: (slot.used ?? 0) + 1 } : slot);
         next = { ...data, character: { ...data.character!, spellSlots: { ...data.character!.spellSlots, [pool.source]: slots } } };
+      } else if (resource.kind === 'item') {
+        const spent = spendItemCast(data, this.spell(), resource.itemCast!, level!);
+        if (!spent) return;
+        next = spent;
       } else if (resource.kind === 'resource') {
         const spent = spendResource(data, resource.cost!, amount!); if (!spent) return; next = spent;
       } else if (resource.kind === 'use') {
@@ -292,6 +343,7 @@ export class SpellCastControlComponent {
       }
       if (concentration && track) next = { ...next, character: { ...next.character!, concentrationEffect: this.spell().name } };
       if (next !== data) this.store.setCharacter(next);
+      if (resource.kind === 'item') this.selectedLevel.set(undefined);
       this.feedback.set(confirmation);
     } finally { this.pending.set(false); }
   }

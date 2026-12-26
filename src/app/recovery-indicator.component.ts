@@ -26,6 +26,7 @@ export class RecoveryIndicatorComponent {
     switch (this.condition() || 'LONG_REST') {
       case 'LONG_REST': return 'rest';
       case 'SHORT_REST': case 'SHORT_REST_ONE': return 'campfire';
+      case 'ON_DAWN': return 'sun';
       case 'MANUAL': return 'hand';
       default: return 'info';
     }

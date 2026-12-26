@@ -1,3 +1,4 @@
+import { applyDawn, DawnPreview } from './dawn-recovery';
 import { recoverResources } from '../models/source-resources';
 import { Injectable, inject, signal } from '@angular/core';
 import { CharacterStore } from '../stores/character.store';
@@ -11,12 +12,12 @@ export class RestService {
   private readonly store = inject(CharacterStore);
   readonly report = signal<{ title: string; changes: string[] } | null>(null);
 
-  performLongRest(character: ExportedCharacter): void {
-    this.performRest(character, 'long');
+  performLongRest(character: ExportedCharacter, dawn?: DawnPreview): void {
+    this.performRest(character, 'long', dawn);
   }
 
-  performShortRest(character: ExportedCharacter): void {
-    this.performRest(character, 'short');
+  performShortRest(character: ExportedCharacter, dawn?: DawnPreview): void {
+    this.performRest(character, 'short', dawn);
   }
 
   previewRest(character: ExportedCharacter, type: 'short' | 'long'): string[] {
@@ -26,10 +27,11 @@ export class RestService {
     return summarizeRest(character, preview);
   }
 
-  private performRest(character: ExportedCharacter, type: 'short' | 'long'): void {
+  private performRest(character: ExportedCharacter, type: 'short' | 'long', dawn?: DawnPreview): void {
     const before = structuredClone(character);
     if (type === 'long') this.applyLongRest(character);
     else this.applyShortRest(character);
+    applyDawn(character, dawn);
     this.report.set({ title: type === 'long' ? 'Long Rest Complete' : 'Short Rest Complete',
       changes: summarizeRest(before, character) });
   }

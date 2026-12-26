@@ -1,3 +1,4 @@
+import { previewDawn, validDawn } from '../services/dawn-recovery';
 import 'fake-indexeddb/auto';
 import { TestBed } from '@angular/core/testing';
 import { createInventoryEntry } from './item-selection';
@@ -23,7 +24,7 @@ describe('Preconfigured item charges', () => {
     const cache = { get: async () => undefined };
     const first = await createInventoryEntry(cache, record, revision);
     const second = await createInventoryEntry(cache, record, revision);
-    expect(first.uses).toEqual([{ tag: 'Charges', total: { kind: 'fixed', value: 7 }, used: 0, freeUsesRegainCondition: 'MANUAL', userAdded: false }]);
+    expect(first.uses).toEqual([{ itemPool: 'charges', tag: 'Charges', total: { kind: 'fixed', value: 7 }, used: 0, freeUsesRegainCondition: 'ON_DAWN', userAdded: false }]);
     first.uses![0].used = 4;
     const sheet = emptyBasicCharacter(); sheet.inventory = [first, second];
     const rest = TestBed.inject(RestService);
@@ -58,5 +59,34 @@ describe('Preconfigured item charges', () => {
     expect((await decodeCloudCharacter(saved.id, cloud)).sheet.inventory![0].uses).toEqual(item.uses);
     item.uses = [];
     expect((await refreshCharacterDescriptions(sheet, cache, revision)).sheet.inventory![0].uses).toEqual([]);
+  });
+});
+
+describe('Pass Dawn', () => {
+  it('only recovers confirmed amounts and reports actual changes independently of rest length', async () => {
+    const sheet = emptyBasicCharacter();
+    const wand = await createInventoryEntry({ get: async () => undefined }, chargeItem(), revision);
+    sheet.inventory = [wand];
+    wand.uses![0].used = 6;
+    sheet.spells = [{ name: 'Light', uses: [
+      { total: { kind: 'fixed', value: 1 }, used: 1, freeUsesRegainCondition: 'ON_DAWN' },
+      { total: { kind: 'fixed', value: 1 }, used: 1, freeUsesRegainCondition: 'MANUAL' },
+    ] }];
+    const rest = TestBed.inject(RestService);
+    const preview = previewDawn(sheet);
+    expect(preview.enabled).toBe(false);
+    expect(preview.rows[0]).toMatchObject({ maximum: 6, formula: '1d6 + 1', amount: null });
+    rest.performLongRest(sheet, preview);
+    expect(wand.uses![0].used).toBe(6);
+    preview.enabled = true;
+    for (const invalid of [null, 1.5, 7, -1]) {
+      preview.rows[0].amount = invalid;
+      expect(validDawn(preview)).toBe(false);
+    }
+    preview.rows[0].amount = 4;
+    rest.performShortRest(sheet, preview);
+    expect(wand.uses![0].used).toBe(2);
+    expect(sheet.spells[0].uses!.map(use => use.used)).toEqual([0, 1]);
+    expect(rest.report()?.changes).toContain('Wand of Magic Missiles (Charges) uses: 4 restored');
   });
 });

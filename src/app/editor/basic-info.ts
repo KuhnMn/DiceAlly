@@ -54,7 +54,7 @@ export function validateBasicInfo(sheet: ExportedCharacter): void {
     integer(slot.level, 'Spell slot level', 1);
     if (slot.level > 9) throw new Error('Spell slot level must be 1–9.');
     integer(slot.total, 'Spell slot total', 1); integer(slot.used, 'Used spell slots');
-    if (slot.regainCondition && !['SHORT_REST', 'SHORT_REST_ONE', 'LONG_REST', 'MANUAL'].includes(slot.regainCondition)) throw new Error('Unknown spell slot recovery setting.');
+    if (slot.regainCondition && !['SHORT_REST', 'SHORT_REST_ONE', 'LONG_REST', 'ON_DAWN', 'MANUAL'].includes(slot.regainCondition)) throw new Error('Unknown spell slot recovery setting.');
   }
   if (!character.calculateAC) integer(character.armorClass, 'Armor Class');
   if (Array.isArray(character.hitDice)) {
@@ -68,7 +68,7 @@ export function validateBasicInfo(sheet: ExportedCharacter): void {
     for (const usage of feature.uses ?? []) {
       validateUsesTotal(usage.total);
       integer(usage.used ?? 0, `${feature.name} used count`);
-      if (usage.freeUsesRegainCondition && !['SHORT_REST', 'SHORT_REST_ONE', 'LONG_REST', 'MANUAL'].includes(usage.freeUsesRegainCondition)) throw new Error(`Unknown recovery setting for ${feature.name}.`);
+      if (usage.freeUsesRegainCondition && !['SHORT_REST', 'SHORT_REST_ONE', 'LONG_REST', 'ON_DAWN', 'MANUAL'].includes(usage.freeUsesRegainCondition)) throw new Error(`Unknown recovery setting for ${feature.name}.`);
     }
     for (const group of feature.notes ?? []) if (!Array.isArray(group.notes) || group.notes.some(note => typeof note !== 'string')) throw new Error(`Invalid notes for ${feature.name}.`);
   }

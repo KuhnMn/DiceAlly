@@ -31,6 +31,7 @@ export interface ContentRecord {
   classDefinition?: import('./class.model').ClassDefinition;
   characterOption?: import('./character-option.model').CharacterOptionDefinition;
   spellDefinition?: import('./spell.model').SpellDefinition;
+  foundryCasts?: import('./foundry-item-casts').FoundryCast[];
   itemDefinition?: import('./item.model').ItemDefinition;
   monsterDefinition?: import('./monster.model').MonsterDefinition;
   referenceDefinition?: import('./reference-content.model').ReferenceDefinition;

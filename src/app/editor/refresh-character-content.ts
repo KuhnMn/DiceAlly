@@ -91,7 +91,14 @@ export async function refreshCharacterDescriptions(
     if (item.isDummy) { result.skipped.push({ name: item.name, reason: 'Custom entry' }); continue; }
     const record = await find(item, ['item']);
     if (!record) continue;
-    item.entity = (await createInventoryEntry(cache, record, revision)).entity;
+    const refreshedItem = await createInventoryEntry(cache, record, revision);
+    const previousPools = new Set(item.entity?.attachedSpells?.flatMap(spell => spell.casts?.map(cast => cast.pool) ?? []));
+    for (const use of refreshedItem.uses ?? []) {
+      if (use.itemPool && use.itemPool !== 'charges' && !previousPools.has(use.itemPool) && !item.uses?.some(old => old.itemPool === use.itemPool)) {
+        (item.uses ??= []).push(use);
+      }
+    }
+    item.entity = refreshedItem.entity;
     updated(item, record);
   }
   for (const monster of result.sheet.monsters ?? []) {

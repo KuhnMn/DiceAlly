@@ -1,5 +1,6 @@
 import { ItemContainerControlsComponent } from '../editor/item-container-controls.component';
 import { InventoryNode, inventoryTree, isContainer, removeInventoryLayoutItem } from '../models/inventory-layout';
+import { updateInventoryUse } from './item-spells';
 import { compareSearchMatches, rankSearchResults } from '../search-ranking';
 import { visibleInViewer } from '../models/entry-visibility';
 import { ListControlsComponent } from '../list-controls.component';
@@ -324,13 +325,10 @@ export class EquipmentPageComponent {
     );
   }
 
-  updateItemUses(item: any, event: { used: number; tag?: string }) {
-    if (item.uses) {
-      const useEntry = item.uses.find((u: any) => u.tag === event.tag);
-      if (useEntry) {
-        useEntry.used = event.used;
-      }
-    }
+  updateItemUses(item: InventoryItem, event: { used: number; tag?: string }) {
+    const sheet = this.characterData();
+    const use = item.uses?.find(entry => entry.tag === event.tag);
+    if (sheet?.inventory && use) this.store.setCharacter(updateInventoryUse(sheet, use, event.used));
   }
 
   updateItemNotes(item: any, event: FeatureNotes[]): void {

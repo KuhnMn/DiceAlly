@@ -110,7 +110,7 @@ export function deriveResourcesAndActions(input: {
   for (const override of input.overrides.pools) {
     const pool = pools.find(p => p.id === override.poolId);
     if (!pool || seenOverrides.has(override.poolId) || !integer(override.total) || override.total < 0
-      || (override.regain !== undefined && !['LONG_REST','SHORT_REST','SHORT_REST_ONE','MANUAL'].includes(override.regain))) {
+      || (override.regain !== undefined && !['LONG_REST','SHORT_REST','SHORT_REST_ONE','ON_DAWN','MANUAL'].includes(override.regain))) {
       diagnostics.push(`Invalid resource override: ${override.poolId}`); continue;
     }
     seenOverrides.add(override.poolId); pool.total = override.total; if (override.regain) pool.regain = override.regain;
@@ -135,7 +135,7 @@ export function deriveResourcesAndActions(input: {
   for (const source of sources) if ((source.preparation !== undefined && !['known','prepared'].includes(source.preparation))
     || (source.ritualCasting !== undefined && typeof source.ritualCasting !== 'boolean')) diagnostics.push('Invalid casting capability.');
   for (const pool of pools) if (!pool.id || !integer(pool.total) || pool.total < 0
-    || !['hit-dice','spell-slots','feature-uses'].includes(pool.kind) || !['LONG_REST','SHORT_REST','SHORT_REST_ONE','MANUAL'].includes(pool.regain)) diagnostics.push('Invalid resource definition.');
+    || !['hit-dice','spell-slots','feature-uses'].includes(pool.kind) || !['LONG_REST','SHORT_REST','SHORT_REST_ONE','ON_DAWN','MANUAL'].includes(pool.regain)) diagnostics.push('Invalid resource definition.');
   if (new Set(pools.map(p => p.id)).size !== pools.length || new Set(sources.map(s => s.id)).size !== sources.length) diagnostics.push('Resource/source identity collision.');
   const bindingIds = new Set<string>();
   for (const binding of input.resourceBindings ?? []) {
