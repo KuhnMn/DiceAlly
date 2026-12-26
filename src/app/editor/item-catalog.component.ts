@@ -1,3 +1,4 @@
+import { ItemSpellChoiceComponent } from './item-spell-choice.component';
 import { setContainer } from '../models/inventory-layout';
 import { contentEntries } from '../content/content-entries';
 import { ItemVehicleDefinition, itemTypeUid } from '../content/item.model';
@@ -28,7 +29,7 @@ import { EquipmentDetailsComponent } from '../sheet/equipment-details.component'
 /** Shared acquisition dialog for play and creation. Annotation editing belongs only to the creator. */
 @Component({
   selector: 'app-item-catalog',
-  imports: [EquipmentDetailsComponent, VehicleItemDetailsComponent, ListControlsComponent, CatalogResultRowComponent, DescriptionDialogComponent, UiIconComponent, FormsModule, RouterLink, CatalogDialogComponent, SourceBookFilterComponent, EntryRendererComponent],
+  imports: [ItemSpellChoiceComponent, EquipmentDetailsComponent, VehicleItemDetailsComponent, ListControlsComponent, CatalogResultRowComponent, DescriptionDialogComponent, UiIconComponent, FormsModule, RouterLink, CatalogDialogComponent, SourceBookFilterComponent, EntryRendererComponent],
   templateUrl: './item-catalog.component.html', changeDetection: ChangeDetectionStrategy.Eager,
  styleUrl: './editor.css',
 })
@@ -60,6 +61,15 @@ export class ItemCatalogComponent implements OnInit, OnDestroy, DoCheck {
   error = '';
   adding = false;
   catalogAdded = 0;
+  pendingSpellItem?: InventoryItem;
+
+  finishSpellChoice() {
+    const item = this.pendingSpellItem;
+    if (!item) return;
+    this.pendingSpellItem = undefined;
+    this.append(this.sheet(), item);
+  }
+
   private disposed = false;
   constructor() {
     let initial = true;
@@ -141,12 +151,16 @@ export class ItemCatalogComponent implements OnInit, OnDestroy, DoCheck {
   }
   async add(record: ContentRecord) {
     const revision = this.catalog.revision(), sheet = this.sheet();
-    if (!revision || this.adding) return;
+    if (!revision || this.adding || this.pendingSpellItem) return;
     this.adding = true; this.error = '';
     try {
       const item = await createInventoryEntry(this.cache, record, revision);
       if (this.disposed || this.sheet() !== sheet) return;
-      this.append(sheet, item);
+      if (item.entity?.item.spellScrollLevel != null && !item.entity.attachedSpells?.length) {
+        this.pendingSpellItem = item;
+      } else {
+        this.append(sheet, item);
+      }
     } catch (error) { this.error = String(error); }
     finally { this.adding = false; this.view.markForCheck(); }
   }

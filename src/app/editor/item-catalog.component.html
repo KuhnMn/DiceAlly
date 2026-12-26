@@ -1,4 +1,4 @@
-  <app-catalog-dialog title="Add Items" subtitle="Add equipment from the library or create a custom item. Add an item again for a separate copy." (closed)="closed.emit()">
+  <app-catalog-dialog [attr.inert]="pendingSpellItem ? '' : null" title="Add Items" subtitle="Add equipment from the library or create a custom item. Add an item again for a separate copy." (closed)="closed.emit()">
       <app-source-book-filter />
     <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
       <p role="status" class="text-xs font-semibold text-secondary">{{ catalogAdded }} added this visit</p>
@@ -62,3 +62,9 @@
     </div>
     @if (catalog.revision()) { <div class="flex flex-wrap justify-between items-center gap-2 mt-3 text-xs"><span>{{ catalog.total() }} matches</span><div class="flex gap-2"><button type="button" class="secondary-button compact-button" [disabled]="catalog.loading() || catalog.offset === 0" (click)="nextPage(-1)">Previous</button><button type="button" class="secondary-button compact-button" [disabled]="catalog.loading() || catalog.offset + catalog.pageSize >= catalog.total()" (click)="nextPage(1)">Next</button></div></div> }
   </app-catalog-dialog>
+  @if (pendingSpellItem; as item) {
+    <app-catalog-dialog [compact]="true" [title]="'Choose a spell for ' + item.name"
+      subtitle="Select one spell now or link it later in the creator." closeLabel="Skip" (closed)="finishSpellChoice()">
+      <app-item-spell-choice [item]="item" [selectOnce]="true" (edited)="finishSpellChoice()" />
+    </app-catalog-dialog>
+  }

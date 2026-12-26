@@ -1,3 +1,4 @@
+import { ItemSpellChoiceComponent } from './item-spell-choice.component';
 import 'fake-indexeddb/auto';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -228,6 +229,40 @@ describe('Items creator', () => {
     expect(sheet.inventory![1].entity!.item.value).toBeUndefined();
     expect(sheet.inventory![1].entity!.itemType).toBeUndefined();
   });
+  it('prompts once per new spell item, including cantrips, and lets the user defer the choice', async () => {
+    vi.spyOn(IndexedDbContentCache.prototype, 'savedSource').mockResolvedValue(DEFAULT_CONTENT_SOURCE);
+    vi.spyOn(IndexedDbContentCache.prototype, 'active').mockResolvedValue(revision);
+    const fixture = TestBed.createComponent(ItemCatalogComponent);
+    const sheet = emptyBasicCharacter();
+    fixture.componentRef.setInput('sheet', sheet);
+    await fixture.whenStable();
+    const catalog = fixture.componentInstance;
+    await catalog.refreshContent();
+    const scroll = { ...record, links: [], data: { ...record.data, spellScrollLevel: 0 } };
+    await catalog.add(scroll);
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('input[aria-label="Search spells"]')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('Add spell');
+    fixture.nativeElement.querySelector('button[aria-label="Skip"]').click();
+    await fixture.whenStable();
+    expect(sheet.inventory).toHaveLength(1);
+    expect(fixture.nativeElement.querySelector('app-item-spell-choice')).toBeNull();
+    await catalog.add(scroll);
+    await fixture.whenStable();
+    const picker = fixture.debugElement.query(By.directive(ItemSpellChoiceComponent)).componentInstance as ItemSpellChoiceComponent;
+    const spell: ContentRecord = { ...record, kind: 'spell', name: 'Light', publication: 'XPHB', links: [],
+      data: { name: 'Light', source: 'XPHB', level: 0, school: 'V', time: [{ number: 1, unit: 'action' }],
+        components: { v: true }, range: { type: 'point', distance: { type: 'touch' } },
+        duration: [{ type: 'instant' }], entries: ['Light'] } };
+    expect(picker.query().includes(spell)).toBe(true);
+    expect(picker.query().includes({ ...spell, data: { ...spell.data, level: 1 } })).toBe(false);
+    picker.save(spell);
+    await fixture.whenStable();
+    expect(sheet.inventory).toHaveLength(2);
+    expect(sheet.inventory![1].entity?.attachedSpells?.[0].name).toBe('Light');
+    expect(fixture.nativeElement.querySelector('app-item-spell-choice')).toBeNull();
+  });
+
   it('uses the shared filtered catalog in the viewer without offering annotation configuration', async () => {
     const sheet = emptyBasicCharacter();
     const store = TestBed.inject(CharacterStore); store.setCharacter(sheet);

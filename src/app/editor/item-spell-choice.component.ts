@@ -16,41 +16,43 @@ import { SourceBookFilterService } from './source-book-filter.service';
   host: { class: 'block min-w-0' },
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
-    <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-      <h3 class="font-semibold">Linked spells</h3>
-      <button type="button" class="annotation-button" [attr.aria-expanded]="!!catalog" (click)="catalog ? close() : open()">
-        <app-ui-icon [name]="catalog ? 'close' : 'plus'" /> {{ catalog ? 'Cancel' : 'Add spell' }}
-      </button>
-    </div>
-    @for (ref of item().entity?.attachedSpells; track ref) {
-      <div class="mt-1 space-y-2 rounded-lg bg-surface-container p-2 text-sm">
-        <div class="flex items-center gap-2">
-          <strong class="min-w-0 flex-1 break-words">{{ ref.name }} <small class="font-normal">{{ ref.source }}</small></strong>
-          @if (ref.selectedByUser) {
-            <button type="button" class="annotation-button text-error" [attr.aria-label]="'Unlink ' + ref.name"
-              (click)="unlink(ref)"><app-ui-icon name="close" /> Unlink</button>
-          } @else { <span class="text-xs text-on-surface-variant">From item</span> }
-        </div>
-        @if (ref.selectedByUser) {
-          @let pool = ref.casts?.[0]?.pool;
-          @let missing = pool && !hasPool(pool);
-          <label class="flex flex-wrap items-center gap-2 text-xs">
-            Uses per cast
-            <select class="min-h-9 min-w-0 flex-1 rounded border border-outline-variant bg-surface px-2 text-sm"
-              [attr.aria-label]="'Use tracker for ' + ref.name" (change)="assign(ref, $event)">
-              @if (missing) { <option disabled selected>Tracker removed</option> }
-              <option value="" [selected]="!pool">Track manually</option>
-              @for (use of item().uses; track use; let index = $index) {
-                <option [value]="index" [selected]="!!pool && pool === use.itemPool">1 × {{ use.tag?.trim() || 'Uses' }} (#{{ index + 1 }})</option>
-              }
-            </select>
-          </label>
-          @if (missing) { <p class="text-xs text-error">Choose a tracker or manual tracking to cast again.</p> }
-          @if (!item().uses?.length) { <p class="text-xs text-on-surface-variant">Add a tracker under Uses to spend one use per cast.</p> }
-        } @else if (ref.usageNotes.length) { <p class="text-xs">{{ ref.usageNotes.join(' · ') }}</p> }
+    @if (!selectOnce()) {
+      <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+        <h3 class="font-semibold">Linked spells</h3>
+        <button type="button" class="annotation-button" [attr.aria-expanded]="!!catalog" (click)="catalog ? close() : open()">
+          <app-ui-icon [name]="catalog ? 'close' : 'plus'" /> {{ catalog ? 'Cancel' : 'Add spell' }}
+        </button>
       </div>
-    } @empty {
-      @if (!catalog) { <p class="text-sm text-on-surface-variant">Add a spell to cast it from this item.</p> }
+      @for (ref of item().entity?.attachedSpells; track ref) {
+        <div class="mt-1 space-y-2 rounded-lg bg-surface-container p-2 text-sm">
+          <div class="flex items-center gap-2">
+            <strong class="min-w-0 flex-1 break-words">{{ ref.name }} <small class="font-normal">{{ ref.source }}</small></strong>
+            @if (ref.selectedByUser) {
+              <button type="button" class="annotation-button text-error" [attr.aria-label]="'Unlink ' + ref.name"
+                (click)="unlink(ref)"><app-ui-icon name="close" /> Unlink</button>
+            } @else { <span class="text-xs text-on-surface-variant">From item</span> }
+          </div>
+          @if (ref.selectedByUser) {
+            @let pool = ref.casts?.[0]?.pool;
+            @let missing = pool && !hasPool(pool);
+            <label class="flex flex-wrap items-center gap-2 text-xs">
+              Uses per cast
+              <select class="min-h-9 min-w-0 flex-1 rounded border border-outline-variant bg-surface px-2 text-sm"
+                [attr.aria-label]="'Use tracker for ' + ref.name" (change)="assign(ref, $event)">
+                @if (missing) { <option disabled selected>Tracker removed</option> }
+                <option value="" [selected]="!pool">Track manually</option>
+                @for (use of item().uses; track use; let index = $index) {
+                  <option [value]="index" [selected]="!!pool && pool === use.itemPool">1 × {{ use.tag?.trim() || 'Uses' }} (#{{ index + 1 }})</option>
+                }
+              </select>
+            </label>
+            @if (missing) { <p class="text-xs text-error">Choose a tracker or manual tracking to cast again.</p> }
+            @if (!item().uses?.length) { <p class="text-xs text-on-surface-variant">Add a tracker under Uses to spend one use per cast.</p> }
+          } @else if (ref.usageNotes.length) { <p class="text-xs">{{ ref.usageNotes.join(' · ') }}</p> }
+        </div>
+      } @empty {
+        @if (!catalog) { <p class="text-sm text-on-surface-variant">Add a spell to cast it from this item.</p> }
+      }
     }
     @if (catalog; as list) {
       <div class="mt-2 space-y-2 rounded-lg bg-surface-container p-3 text-sm">
@@ -83,6 +85,7 @@ import { SourceBookFilterService } from './source-book-filter.service';
 export class ItemSpellChoiceComponent {
   readonly item = input.required<InventoryItem>();
   readonly edited = output<void>();
+  readonly selectOnce = input(false);
   readonly definition = (record: ContentRecord) => record.spellDefinition ?? spellDefinition(record);
   readonly school = spellSchoolLabel;
   private readonly books = inject(SourceBookFilterService);
@@ -91,6 +94,8 @@ export class ItemSpellChoiceComponent {
 
   get level() { return this.item().entity?.item.spellScrollLevel; }
   hasPool(pool: string) { return this.item().uses?.some(use => use.itemPool === pool); }
+
+  ngOnInit() { if (this.selectOnce()) this.open(); }
 
   open() {
     this.term = '';
