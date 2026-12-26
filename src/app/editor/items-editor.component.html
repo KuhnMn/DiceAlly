@@ -39,7 +39,7 @@
               @if (itemTypes.length && !filteredItemTypes.length) { <p class="text-xs text-on-surface-variant">No item types match the selected sources.</p> }
               @if (typesMessage) { <p class="text-xs text-on-surface-variant">{{ typesMessage }}</p> }
             }
-            <app-entry-annotations-editor #tools [entry]="item" [spellCount]="spellCount" (edited)="change()">
+            <app-entry-annotations-editor #tools [entry]="item" [spellCount]="spellCount" [rechargeAmount]="item.entity?.item?.rechargeAmount" (edited)="change()">
               <ng-container annotation-spells>
                 @if (tools.activePanel === 'spells') {
                   <app-item-spell-choice [item]="item" (edited)="change()" />

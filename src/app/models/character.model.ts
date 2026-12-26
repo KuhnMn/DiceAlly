@@ -259,6 +259,7 @@ export interface SimpleRequisiteSpell {
 export interface FeatureUses {
   itemPool?: string;
   dawnFormula?: string;
+  dawnRecoveryText?: string;
   tag?: string;
   total: UsesTotal;
   used: number;
@@ -596,7 +597,7 @@ export interface ContentReference {
 
 export interface SpellEntryFull extends ViewerEntryVisibility {
   /** Viewer-only link to a specific inventory instance. */
-  itemGrant?: { itemId: string; casts: ItemSpellCast[] };
+  itemGrant?: { itemId: string; casts: ItemSpellCast[]; rechargeAmount?: number | string };
   resourceLinks?: import('./source-resources').ResourceCost[];
   editorId?: string;
   contentReference?: ContentReference;

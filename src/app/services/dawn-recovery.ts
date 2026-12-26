@@ -1,5 +1,10 @@
 import type { ExportedCharacter, FeatureUses } from '../models/character.model';
 
+export function defaultDawnRecovery(use: FeatureUses, recharge?: number | string) {
+  const recovery = use.itemPool === 'charges' || use.tag === 'Charges' ? recharge : use.dawnFormula;
+  return typeof recovery === 'string' ? recovery.replace(/\{@dice ([^|}]+)[^}]*\}/g, '$1') : recovery;
+}
+
 export interface DawnRow {
   label: string;
   formula?: string;
@@ -19,12 +24,12 @@ function counters(sheet: ExportedCharacter) {
   function add(label: string, counter: { used: number }, condition?: string, recovery?: number | string) {
     if (condition !== 'ON_DAWN' || !Number.isSafeInteger(counter.used) || counter.used <= 0) return;
     const maximum = typeof recovery === 'number' ? Math.min(counter.used, Math.max(0, recovery)) : counter.used;
-    const formula = typeof recovery === 'string' ? recovery.replace(/\{@dice ([^|}]+)[^}]*\}/g, '$1') : undefined;
+    const formula = typeof recovery === 'string' ? recovery : undefined;
     counters.push({ counter, row: { label, maximum, formula, amount: formula ? null : maximum } });
   }
   function uses(name: string, list?: FeatureUses[], recharge?: number | string) {
     for (const use of list ?? []) add(use.tag ? name + ' · ' + use.tag : name, use, use.freeUsesRegainCondition,
-      use.itemPool === 'charges' || use.tag === 'Charges' ? recharge : use.dawnFormula);
+      defaultDawnRecovery(use, recharge));
   }
   const copies = new Map<string, number>();
   for (const item of sheet.inventory ?? []) {

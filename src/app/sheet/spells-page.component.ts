@@ -106,7 +106,7 @@ type SpellRitualFilter = 'ALL' | 'RITUAL' | 'NON_RITUAL';
                             <div class="feature-uses-row" data-horizontal-row role="region" aria-label="Use trackers" tabindex="0">
                               @for (use of spell.uses; track $index) {
                                                             <app-feature-uses [character]="$safeNavigationMigration(characterData()?.character)" tone="spells"
-                                                              [uses]="use"
+                                                              [uses]="use" [rechargeAmount]="spell.itemGrant?.rechargeAmount"
                                                               (usesUpdated)="updateSpellUses(spell, use, $event.used)"
                                                             />
                                                           }
@@ -282,7 +282,7 @@ type SpellRitualFilter = 'ALL' | 'RITUAL' | 'NON_RITUAL';
                     @if (!isExpanded(spellExpansionId(spell)) && spellView() === 'PREPARED') {
                       <div class="feature-uses-row" data-horizontal-row role="region" aria-label="Use trackers" tabindex="0">
                         @for (use of spell.uses ?? []; track $index) {
-                                                <app-feature-uses [character]="$safeNavigationMigration(characterData()?.character)" tone="spells" [uses]="use" (usesUpdated)="updateSpellUses(spell, use, $event.used)" />
+                                                <app-feature-uses [character]="$safeNavigationMigration(characterData()?.character)" tone="spells" [uses]="use" [rechargeAmount]="spell.itemGrant?.rechargeAmount" (usesUpdated)="updateSpellUses(spell, use, $event.used)" />
                                               }
                       </div>
                     }

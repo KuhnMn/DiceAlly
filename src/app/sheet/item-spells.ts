@@ -39,7 +39,7 @@ export function itemSpells(sheet: ExportedCharacter | null): SpellEntryFull[] {
       return [{
         editorId: 'item-' + encodeURIComponent(JSON.stringify([item.editorId, ref.name, ref.source])),
         name: ref.name, source: ref.source, castingSourceName, listType: 'PREPARED', hidden: item.hidden,
-        entity: ref.spell, uses, itemGrant: { itemId: item.editorId!, casts: ref.casts },
+        entity: ref.spell, uses, itemGrant: { itemId: item.editorId!, casts: ref.casts, rechargeAmount: item.entity?.item.rechargeAmount },
       }];
     });
   });

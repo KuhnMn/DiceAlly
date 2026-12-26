@@ -114,6 +114,17 @@
                   }
                 </select></span>
               </label>
+              @if (uses.freeUsesRegainCondition === 'ON_DAWN') {
+                @let fallback = defaultDawnRecovery(uses, rechargeAmount());
+                <label class="col-span-full min-w-0">
+                  <span class="field-label">Dawn recovery (optional)</span>
+                  <input type="text" class="editor-input" [name]="'uses-dawn-' + i + '-' + u"
+                    placeholder="{{ fallback ?? 'All spent uses' }}" [(ngModel)]="uses.dawnRecoveryText" (ngModelChange)="change()" />
+                  <span class="block mt-1 text-xs text-on-surface-variant">
+                    Add a reminder like “1d6 + 1” to show beside the sun. This won’t change how many uses you get back.
+                  </span>
+                </label>
+              }
             </div>
             @if (uses.total.kind === 'fixed' && uses.used > uses.total.value) {
               <p class="text-xs text-on-surface-variant mt-1">The existing used count exceeds this total and will be kept unchanged.</p>

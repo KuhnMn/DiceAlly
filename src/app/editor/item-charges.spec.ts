@@ -68,6 +68,7 @@ describe('Pass Dawn', () => {
     const wand = await createInventoryEntry({ get: async () => undefined }, chargeItem(), revision);
     sheet.inventory = [wand];
     wand.uses![0].used = 6;
+    wand.uses![0].dawnRecoveryText = 'Roll at sunrise';
     sheet.spells = [{ name: 'Light', uses: [
       { total: { kind: 'fixed', value: 1 }, used: 1, freeUsesRegainCondition: 'ON_DAWN' },
       { total: { kind: 'fixed', value: 1 }, used: 1, freeUsesRegainCondition: 'MANUAL' },

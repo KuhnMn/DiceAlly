@@ -29,6 +29,30 @@ describe('Items creator', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     TestBed.inject(SourceBookFilterService).setSelection([]);
   });
+  it('edits the optional reminder only for On Dawn and displays the item default', async () => {
+    const fixture = TestBed.createComponent(ItemsEditorComponent);
+    const sheet = emptyBasicCharacter();
+    sheet.inventory = [{ name: 'Wand', editorId: 'wand', entity: { item: { name: 'Wand', source: 'TEST', rechargeAmount: '{@dice 1d4}' } },
+      uses: [{ itemPool: 'charges', used: 1, total: { kind: 'fixed', value: 4 } }] }];
+    fixture.componentRef.setInput('sheet', sheet);
+    fixture.componentInstance.expanded.add(sheet.inventory[0]);
+    await fixture.whenStable();
+    const find = (selector: string) => fixture.nativeElement.querySelector(selector);
+    find('button[title="Edit use trackers"]').click();
+    await fixture.whenStable();
+    const field = () => find('.tracker-fields input[type="text"]');
+    expect(field()).toBeNull();
+    const select = find('select.tracker-recovery');
+    select.value = 'ON_DAWN';
+    select.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(field().placeholder).toBe('1d4');
+    field().value = 'Half';
+    field().dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(sheet.inventory[0].uses![0].dawnRecoveryText).toBe('Half');
+  });
+
   it('opens Link Spells like Uses and edits only the chosen item tracker', async () => {
     vi.spyOn(IndexedDbContentCache.prototype, 'active').mockResolvedValue(undefined);
     const fixture = TestBed.createComponent(ItemsEditorComponent);

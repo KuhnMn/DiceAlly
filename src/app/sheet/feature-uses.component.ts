@@ -1,3 +1,4 @@
+import { defaultDawnRecovery } from '../services/dawn-recovery';
 import { RecoveryIndicatorComponent } from '../recovery-indicator.component';
 import { Component, input, output, computed, effect, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CharacterData, FeatureUses } from '../models/character.model';
@@ -28,8 +29,11 @@ const TRACKER_COLORS: Record<TrackerTone, { accent: string; fill: string; button
             <output class="ml-auto shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums" aria-live="polite" [attr.aria-label]="remainingCount() + ' of ' + totalCount() + ' uses remaining'">{{ remainingCount() }} / {{ totalCount() }}</output>
           }
           @if (trackUses()) {
-          <div class="flex shrink-0 flex-row-reverse items-center gap-1 sm:flex-col sm:items-end">
-          <app-recovery-indicator [condition]="regainCondition()" />
+          <div class="flex min-w-0 items-center gap-1">
+            @if (regainCondition() === 'ON_DAWN') {
+              <span class="min-w-0 text-right text-xs text-on-surface-variant [overflow-wrap:anywhere]">{{ recoveryText() }}</span>
+            }
+            <app-recovery-indicator [condition]="regainCondition()" />
           </div>
           }
         </div>
@@ -78,6 +82,11 @@ export class FeatureUsesComponent {
   readonly controlLabel = input<string>();
   readonly checkboxNoun = input<'use' | 'slot'>('use');
   uses = input<FeatureUses | undefined>(undefined);
+  readonly rechargeAmount = input<number | string>();
+  readonly recoveryText = computed(() => {
+    const use = this.uses();
+    return use ? use.dawnRecoveryText?.trim() || (defaultDawnRecovery(use, this.rechargeAmount()) ?? 'All') : '';
+  });
   readonly character = input<CharacterData | null | undefined>(undefined);
   usesUpdated = output<{ used: number; tag?: string }>();
 

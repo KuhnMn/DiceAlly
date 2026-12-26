@@ -18,6 +18,22 @@ describe('Use tracker controls', () => {
     expect(uses.used).toBe(2);
     fixture.destroy();
   });
+  it('places a dawn reminder before the sun and falls back to the formatted item amount', () => {
+    const fixture = TestBed.createComponent(FeatureUsesComponent);
+    const use = { itemPool: 'charges', total: { kind: 'fixed', value: 7 }, used: 3, freeUsesRegainCondition: 'ON_DAWN' };
+    fixture.componentRef.setInput('uses', use);
+    fixture.componentRef.setInput('rechargeAmount', '{@dice 1d6 + 1}');
+    fixture.detectChanges();
+    const indicator = fixture.nativeElement.querySelector('app-recovery-indicator');
+    expect(indicator.previousElementSibling.textContent).toBe('1d6 + 1');
+    fixture.componentRef.setInput('uses', { ...use, dawnRecoveryText: 'Half' });
+    fixture.detectChanges();
+    expect(indicator.previousElementSibling.textContent).toBe('Half');
+    fixture.componentRef.setInput('uses', { ...use, freeUsesRegainCondition: 'MANUAL', dawnRecoveryText: 'Half' });
+    fixture.detectChanges();
+    expect(indicator.previousElementSibling).toBeNull();
+  });
+
   it('shows the default recovery and explicit recovery conditions for both tracker layouts', () => {
     const fixture = TestBed.createComponent(FeatureUsesComponent);
     for (const total of [3, 10]) {
