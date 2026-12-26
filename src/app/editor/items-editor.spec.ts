@@ -28,27 +28,36 @@ describe('Items creator', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     TestBed.inject(SourceBookFilterService).setSelection([]);
   });
-  it('opts ordinary items into spell selection and keeps explicit levels and saved links visible', async () => {
+  it('opens Link Spells like Uses and edits only the chosen item tracker', async () => {
     vi.spyOn(IndexedDbContentCache.prototype, 'active').mockResolvedValue(undefined);
     const fixture = TestBed.createComponent(ItemsEditorComponent);
     const sheet = emptyBasicCharacter();
-    sheet.inventory = [
-      { editorId: 'gear', name: 'Rope' },
-      { editorId: 'scroll', name: 'Scroll', entity: { item: { name: 'Scroll', source: 'TEST', spellScrollLevel: 0 } } },
-      { editorId: 'linked', name: 'Ring', entity: { item: { name: 'Ring', source: 'TEST' },
-        attachedSpells: [{ name: 'Light', selectedByUser: true, usageNotes: [] }] } },
-    ];
+    sheet.inventory = [{ editorId: 'linked', name: 'Ring', uses: [{ tag: 'Focus', used: 0, total: { kind: 'fixed', value: 2 } }],
+      entity: { item: { name: 'Ring', source: 'TEST' }, attachedSpells: [
+        { name: 'Light', selectedByUser: true, spell: { level: 0 } as import('../models/character.model').SpellEntity, usageNotes: [] },
+        { name: 'Fixed', usageNotes: [] },
+      ] } }];
+    const item = sheet.inventory[0];
     fixture.componentRef.setInput('sheet', sheet);
-    for (const item of sheet.inventory) fixture.componentInstance.expanded.add(item);
+    fixture.componentInstance.expanded.add(item);
     await fixture.whenStable();
-    const pickers = () => fixture.nativeElement.querySelectorAll('app-item-spell-choice');
-    const toggle = fixture.nativeElement.querySelector('[title="Enable spell selection for this item"]');
-    expect(pickers()).toHaveLength(2);
+    const find = (selector: string) => fixture.nativeElement.querySelector(selector);
+    const toggle = find('button[aria-controls^="spells-panel-"]');
+    expect(find('app-item-spell-choice')).toBeNull();
     toggle.click(); await fixture.whenStable();
-    expect(sheet.inventory[0].allowSpellChoice).toBe(true);
-    expect(pickers()).toHaveLength(3);
+    const tracker = find('select[aria-label="Use tracker for Light"]');
+    tracker.value = '0';
+    tracker.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(item.uses![0].itemPool).toBeTruthy();
+    expect(item.entity!.attachedSpells![0].casts![0].pool).toBe(item.uses![0].itemPool);
+    find('button[title="Edit use trackers"]').click(); await fixture.whenStable();
+    expect(find('app-item-spell-choice')).toBeNull();
     toggle.click(); await fixture.whenStable();
-    expect(pickers()).toHaveLength(2);
+    expect(find('select[aria-label="Use tracker for Light"]').value).toBe('0');
+    find('button[aria-label="Unlink Light"]').click(); await fixture.whenStable();
+    expect(item.entity!.attachedSpells!.map(ref => ref.name)).toEqual(['Fixed']);
+    expect(item.uses).toHaveLength(1);
   });
 
   it('resolves switch-weapon forms in the catalog description before adding the item', async () => {

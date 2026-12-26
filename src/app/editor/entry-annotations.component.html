@@ -4,6 +4,13 @@
     @if (showUses()) {
       <button type="button" class="annotation-button disabled:opacity-50" [disabled]="!annotationsEnabled()" [title]="annotationsEnabled() ? 'Edit use trackers' : 'Prepare this spell to edit uses'" [attr.aria-expanded]="activePanel === 'uses' && annotationsEnabled()" [attr.aria-pressed]="activePanel === 'uses'" [attr.aria-controls]="'uses-panel-' + i" [class.bg-secondary-container]="activePanel === 'uses'" (click)="togglePanel('uses')"><app-ui-icon name="tally" /> Uses @if (entry().uses?.length) { <span class="tool-count">{{ entry().uses?.length }}</span> }</button>
     }
+    @if (spellCount() != null) {
+      <button type="button" class="annotation-button" [attr.aria-expanded]="activePanel === 'spells'"
+        [attr.aria-pressed]="activePanel === 'spells'" [attr.aria-controls]="'spells-panel-' + i"
+        [class.bg-secondary-container]="activePanel === 'spells'" (click)="togglePanel('spells')">
+        <app-ui-icon name="wand" /> Link Spells @if (spellCount()) { <span class="tool-count">{{ spellCount() }}</span> }
+      </button>
+    }
     @if (showNotes()) {
     <button type="button" class="annotation-button disabled:opacity-50" [disabled]="!annotationsEnabled()" [title]="annotationsEnabled() ? 'Edit notes' : 'Prepare this spell to edit notes'" [attr.aria-expanded]="activePanel === 'notes' && annotationsEnabled()" [attr.aria-pressed]="activePanel === 'notes'" [attr.aria-controls]="'notes-panel-' + i" [class.bg-secondary-container]="activePanel === 'notes'" (click)="togglePanel('notes')"><app-ui-icon name="file" /> Notes @if (entry().notes?.length) { <span class="tool-count">{{ entry().notes?.length }}</span> }</button>
     }
@@ -15,6 +22,11 @@
     <ng-content select="[annotation-options]" />
     @if (showVisibility()) { <button appEntryVisibility [labelled]="true" class="annotation-button" [entries]="visibilityEntries() ?? [entry()]" (edited)="change()"></button> }
   </div>
+  @if (spellCount() != null) {
+    <section class="annotation-panel" [hidden]="activePanel !== 'spells'" [id]="'spells-panel-' + i" aria-label="Linked spells">
+      <ng-content select="[annotation-spells]" />
+    </section>
+  }
   <section class="annotation-panel" [hidden]="!showResources() || activePanel !== 'resources'" [id]="'resource-panel-' + i" aria-label="Resource links editor">
     <h3 class="mb-2 font-semibold">Linked resources</h3><ng-content select="[annotation-resources]" />
   </section>

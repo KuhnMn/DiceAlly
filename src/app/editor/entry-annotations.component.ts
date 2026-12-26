@@ -31,11 +31,12 @@ export class EntryAnnotationsComponent extends EntryAnnotationsEditor {
   readonly showUses = input(true);
   readonly showNotes = input(true);
   readonly showBonus = input(false);
+  readonly spellCount = input<number>();
   readonly showResources = input(false);
   readonly showVisibility = input(true);
   readonly visibilityEntries = input<readonly ViewerEntryVisibility[]>();
-  activePanel: 'uses' | 'notes' | 'bonus' | 'resources' | null = null;
-  togglePanel(panel: 'uses' | 'notes' | 'bonus' | 'resources') { this.activePanel = this.activePanel === panel ? null : panel; }
+  activePanel: 'uses' | 'notes' | 'bonus' | 'resources' | 'spells' | null = null;
+  togglePanel(panel: 'uses' | 'notes' | 'bonus' | 'resources' | 'spells') { this.activePanel = this.activePanel === panel ? null : panel; }
   private readonly dialogs = inject(AppDialogService);
   // Undefined opens the first item by default. Null keeps all items collapsed.
   expandedTracker?: FeatureUses | null;

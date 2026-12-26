@@ -1,4 +1,4 @@
-import { setItemSpell } from './item-spell-choice';
+import { linkItemSpell } from './item-spell-choice';
 import { facilitySnapshot } from './facility-selection';
 import type { BasicActionCache } from '../content/basic-action-descriptions';
 import { ContentRecord, ImportRevision, JsonObject, entityKey } from '../content/content.model';
@@ -99,8 +99,9 @@ export async function refreshCharacterDescriptions(
         (item.uses ??= []).push(use);
       }
     }
-    const choice = item.entity?.attachedSpells?.find(ref => ref.selectedByUser);
-    if (choice) setItemSpell(refreshedItem, choice);
+    for (const choice of item.entity?.attachedSpells ?? []) {
+      if (choice.selectedByUser) linkItemSpell(refreshedItem, choice);
+    }
     item.entity = refreshedItem.entity;
     updated(item, record);
   }
