@@ -540,10 +540,10 @@ export class CharacterSheetComponent implements OnDestroy {
       const before = JSON.stringify(character);
       const dawn = previewDawn(character);
       const changes = this.restService.previewRest(character, type);
-      const policy = type === 'long'
-        ? 'Current recovery policy: restore all spent Hit Dice, heal to maximum HP, clear temporary HP, and recover eligible resources.'
-        : 'Current recovery policy: recover resources marked for a short rest. HP and Hit Dice are adjusted manually.';
-      const accepted = await this.dialogs.confirm(policy + '\n\n' + (changes.join('\n') || 'No resources need restoring.'),
+      const description = type === 'long'
+        ? 'You heal to full HP and restore all spent Hit Dice. Any temporary HP fade away. Check below to see what else you regain.'
+        : 'Some abilities and spell slots recharge on a short rest. If you spend Hit Dice to heal, update your HP and Hit Dice yourself.';
+      const accepted = await this.dialogs.confirm(description + '\n\n' + (changes.join('\n') || 'No resources need restoring.'),
         type === 'long' ? 'Preview Long Rest' : 'Preview Short Rest', 'Apply Rest', dawn);
       if (!accepted) return;
       if (this.characterData() !== character || JSON.stringify(character) !== before) {
