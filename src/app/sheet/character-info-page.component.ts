@@ -471,7 +471,7 @@ import { ViewerVisibilityToggleComponent } from './viewer-visibility-toggle.comp
                           <app-basic-combat-actions [actions]="groupedBasicActions()[actionType]" />
                         }
                         @for (action of groupedCombatActions()[actionType]; track action.editorId ?? $index) {
-                          <app-combat-action [action]="action" [sheet]="characterData()!" [linkType]="getCombatActionLinkType(action)" [navigable]="isActionClickable(action)" (navigated)="navigateToCombatAction(action)" />
+                          <app-combat-action (navigateToSource)="navigateToFeatures.emit($event)" [action]="action" [sheet]="characterData()!" [linkType]="getCombatActionLinkType(action)" [navigable]="isActionClickable(action)" (navigated)="navigateToCombatAction(action)" />
                         }
                       </div>
                     </div>

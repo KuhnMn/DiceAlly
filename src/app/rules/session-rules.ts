@@ -7,7 +7,7 @@ export interface RestPool {
   id: string;
   kind: 'hit-dice' | 'spell-slots' | 'feature-uses';
   total: number;
-  regain: 'LONG_REST' | 'SHORT_REST' | 'SHORT_REST_ONE' | 'MANUAL';
+  regain: 'LONG_REST' | 'SHORT_REST' | 'SHORT_REST_ONE' | 'ON_DAWN' | 'MANUAL';
 }
 export type SessionAction = { type: 'damage' | 'heal' | 'temp-hp'; amount: number }
   | { type: 'death-saves'; successes: number; failures: number }
@@ -25,7 +25,7 @@ export function applySessionAction(state: HealthPlayState,maxHp: number,pools: r
   for (const pool of pools) {
     integer(pool.total,'pool total');
     if (!pool.id || ids.has(pool.id) || pool.total < 0 || !['hit-dice','spell-slots','feature-uses'].includes(pool.kind)
-      || !['LONG_REST','SHORT_REST','SHORT_REST_ONE','MANUAL'].includes(pool.regain)) throw new Error('Invalid rest resource.');
+      || !['LONG_REST','SHORT_REST','SHORT_REST_ONE','ON_DAWN','MANUAL'].includes(pool.regain)) throw new Error('Invalid rest resource.');
     ids.add(pool.id);
   }
   for (const usage of Object.values(state.resources)) { integer(usage.used,'resource usage'); if (usage.used < 0) throw new Error('Invalid resource usage.'); }

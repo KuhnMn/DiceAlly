@@ -44,6 +44,22 @@ function document(name = 'Homebrew Spell') {
 
 describe('Explicit single-file homebrew imports', () => {
   beforeAll(warmContentSchemas, 30000);
+  it.each(['brew', 'ua'] as const)('imports %s item charges and independent daily uses without Foundry', async profile => {
+    const f = await fixture();
+    const source = profile === 'ua' ? 'XUATESTPlaytest' : 'TESTBREW';
+    const file = await parseHomebrewFile(homebrewDocumentFixture({
+      _meta: { sources: [{ json: source }] },
+      item: [{ name: 'Test Wand', source, rarity: 'rare', charges: 5, recharge: 'dawn',
+        attachedSpells: { charges: { '2': ['Core Spell|PHB'] }, daily: { '1e': ['Core Spell|PHB'] } } }],
+    }), 'wand.json', undefined, profile);
+    const revision = await importHomebrew(f.cache, { ...f, file, bytes: 1 });
+    const [record] = await f.cache.category(revision.id, 'item');
+    const wand = await createInventoryEntry(f.cache, record, revision);
+    expect(wand.entity?.attachedSpells?.[0].casts).toEqual(expect.arrayContaining([
+      expect.objectContaining({ mode: 'charges', cost: 2 }), expect.objectContaining({ mode: 'daily', maximum: 1 }),
+    ]));
+    expect(wand.uses?.map(use => use.freeUsesRegainCondition)).toEqual(['ON_DAWN', 'ON_DAWN']);
+  });
   it('installs prerelease alongside homebrew, replays its schema and removes only the selected file', async () => {
     const f = await fixture();
     const prerelease = await parseHomebrewFile(homebrewDocumentFixture({

@@ -31,7 +31,15 @@ import { SpellSourceCount } from './spell-selection';
             [ngClass]="value() === option.value ? activeClasses : 'border-outline-variant bg-surface-container'"
             [attr.aria-pressed]="value() === option.value" (click)="selected.emit(option.value)">
             <span class="font-semibold">{{ option.label }}</span>
+            @if (itemSources().has(option.value)) {
+              <span role="img" aria-label="Item" title="Item" class="ml-1 inline-flex align-middle text-green">
+                <app-ui-icon name="backpack" />
+              </span>
+            }
             @if (showStats()) {
+              @if (itemSources().get(option.value); as hint) {
+                <span class="mt-1 block text-xs text-on-surface-variant">{{ hint }}</span>
+              }
               @if (option.source; as source) { <app-source-stats [stats]="stats(source)" /> }
             }
             @if (spellCounts(); as counts) {
@@ -61,6 +69,7 @@ import { SpellSourceCount } from './spell-selection';
 export class FeatureSourcePickerComponent {
   readonly character = input.required<NonNullable<ExportedCharacter['character']>>();
   readonly sources = input.required<FeatureSource[]>();
+  readonly itemSources = input<ReadonlyMap<string, string>>(new Map());
   readonly orphanNames = input<string[]>([]);
   readonly mode = input<'cards' | 'dropdown'>('cards');
   readonly compact = input(false);

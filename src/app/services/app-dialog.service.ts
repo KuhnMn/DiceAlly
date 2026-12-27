@@ -1,6 +1,9 @@
 import { Injectable, signal } from '@angular/core';
 
+import type { DawnPreview } from './dawn-recovery';
+
 export interface AppDialogRequest {
+  dawn?: DawnPreview;
   title: string;
   message: string;
   confirmLabel: string;
@@ -16,8 +19,8 @@ export class AppDialogService {
   readonly current = signal<AppDialogRequest | null>(null);
   private readonly queue: AppDialogRequest[] = [];
 
-  confirm(message: string, title = 'Confirm Change', confirmLabel = 'Continue'): Promise<boolean> {
-    return this.open({ title, message, confirmLabel, cancellable: true });
+  confirm(message: string, title = 'Confirm Change', confirmLabel = 'Continue', dawn?: DawnPreview): Promise<boolean> {
+    return this.open({ title, message, confirmLabel, dawn, cancellable: true });
   }
   alert(message: string): Promise<boolean> {
     return this.open({ title: 'Notice', message, confirmLabel: 'OK', cancellable: false });

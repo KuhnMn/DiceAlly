@@ -1,5 +1,7 @@
 import { ItemContainerControlsComponent } from '../editor/item-container-controls.component';
 import { InventoryNode, inventoryTree, isContainer, removeInventoryLayoutItem } from '../models/inventory-layout';
+import { isSheetPageVisible } from '../models/sheet-pages';
+import { ITEM_SPELL_TARGET, hasItemSpells, updateInventoryUse } from './item-spells';
 import { compareSearchMatches, rankSearchResults } from '../search-ranking';
 import { visibleInViewer } from '../models/entry-visibility';
 import { ListControlsComponent } from '../list-controls.component';
@@ -84,6 +86,16 @@ export class EquipmentPageComponent {
   /** Render the same source dialog in place, without mounting the catalog or consuming navigation. */
   readonly detailEntry = input<InventoryItem | null>(null);
   readonly detailNavigation = input<TemplateRef<unknown> | null>(null);
+  readonly navigateToSource = output<string>();
+  canOpenSpells(item: InventoryItem) {
+    return isSheetPageVisible(this.characterData(), 3) && hasItemSpells(item);
+  }
+  openSpells(item: InventoryItem) {
+    if (!this.canOpenSpells(item)) return;
+    if (this.detailEntry()) this.detailClosed.emit();
+    else this.expandedItems.set(new Set());
+    this.navigateToSource.emit(ITEM_SPELL_TARGET + item.editorId);
+  }
   readonly detailClosed = output<void>();
   closeDetail(id: string) {
     if (this.detailEntry()) this.detailClosed.emit();
@@ -324,13 +336,10 @@ export class EquipmentPageComponent {
     );
   }
 
-  updateItemUses(item: any, event: { used: number; tag?: string }) {
-    if (item.uses) {
-      const useEntry = item.uses.find((u: any) => u.tag === event.tag);
-      if (useEntry) {
-        useEntry.used = event.used;
-      }
-    }
+  updateItemUses(item: InventoryItem, event: { used: number; tag?: string }) {
+    const sheet = this.characterData();
+    const use = item.uses?.find(entry => entry.tag === event.tag);
+    if (sheet?.inventory && use) this.store.setCharacter(updateInventoryUse(sheet, use, event.used));
   }
 
   updateItemNotes(item: any, event: FeatureNotes[]): void {

@@ -59,6 +59,7 @@ const ICON_PATHS: Record<string, string | undefined> = {
   wand: 'm3 17 12-12 4 4L7 21ZM12 8l4 4M5 3v4M3 5h4M21 2v4M19 4h4M21 17v4M19 19h4',
   bookmark: 'M6 3h12v18l-6-4-6 4V3Z',
   book: 'M12 5C9 3 5 3 2 4v16c3-1 7-1 10 1 3-2 7-2 10-1V4c-3-1-7-1-10 1ZM12 5v16',
+  'linked-spells': 'M12 2l1.5 4.5L18 8l-4.5 1.5L12 14l-1.5-4.5L6 8l4.5-1.5ZM7 12c-1.5-.7-3-1-5-1v8c4 0 7 1 10 3 3-2 6-3 10-3v-8c-2 0-3.5.3-5 1M12 17v5',
 };
 
 /** Decorative outline icons inherit the control's color; the control supplies its accessible name. */

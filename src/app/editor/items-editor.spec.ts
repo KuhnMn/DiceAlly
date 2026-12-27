@@ -1,3 +1,4 @@
+import { ItemSpellChoiceComponent } from './item-spell-choice.component';
 import 'fake-indexeddb/auto';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -28,6 +29,62 @@ describe('Items creator', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
     TestBed.inject(SourceBookFilterService).setSelection([]);
   });
+  it('edits the optional reminder only for On Dawn and displays the item default', async () => {
+    const fixture = TestBed.createComponent(ItemsEditorComponent);
+    const sheet = emptyBasicCharacter();
+    sheet.inventory = [{ name: 'Wand', editorId: 'wand', entity: { item: { name: 'Wand', source: 'TEST', rechargeAmount: '{@dice 1d4}' } },
+      uses: [{ itemPool: 'charges', used: 1, total: { kind: 'fixed', value: 4 } }] }];
+    fixture.componentRef.setInput('sheet', sheet);
+    fixture.componentInstance.expanded.add(sheet.inventory[0]);
+    await fixture.whenStable();
+    const find = (selector: string) => fixture.nativeElement.querySelector(selector);
+    find('button[title="Edit use trackers"]').click();
+    await fixture.whenStable();
+    const field = () => find('.tracker-fields input[type="text"]');
+    expect(field()).toBeNull();
+    const select = find('select.tracker-recovery');
+    select.value = 'ON_DAWN';
+    select.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(field().value).toBe('1d4');
+    field().value = 'Half';
+    field().dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(sheet.inventory[0].uses![0].dawnRecoveryText).toBe('Half');
+  });
+
+  it('opens Link Spells like Uses and edits only the chosen item tracker', async () => {
+    vi.spyOn(IndexedDbContentCache.prototype, 'active').mockResolvedValue(undefined);
+    const fixture = TestBed.createComponent(ItemsEditorComponent);
+    const sheet = emptyBasicCharacter();
+    sheet.inventory = [{ editorId: 'linked', name: 'Ring', uses: [{ tag: 'Focus', used: 0, total: { kind: 'fixed', value: 2 } }],
+      entity: { item: { name: 'Ring', source: 'TEST' }, attachedSpells: [
+        { name: 'Light', selectedByUser: true, spell: { level: 0 } as import('../models/character.model').SpellEntity, usageNotes: [] },
+        { name: 'Fixed', usageNotes: [] },
+      ] } }];
+    const item = sheet.inventory[0];
+    fixture.componentRef.setInput('sheet', sheet);
+    fixture.componentInstance.expanded.add(item);
+    await fixture.whenStable();
+    const find = (selector: string) => fixture.nativeElement.querySelector(selector);
+    const toggle = find('button[aria-controls^="spells-panel-"]');
+    expect(find('app-item-spell-choice')).toBeNull();
+    toggle.click(); await fixture.whenStable();
+    const tracker = find('select[aria-label="Use tracker for Light"]');
+    tracker.value = '0';
+    tracker.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(item.uses![0].itemPool).toBeTruthy();
+    expect(item.entity!.attachedSpells![0].casts![0].pool).toBe(item.uses![0].itemPool);
+    find('button[title="Edit use trackers"]').click(); await fixture.whenStable();
+    expect(find('app-item-spell-choice')).toBeNull();
+    toggle.click(); await fixture.whenStable();
+    expect(find('select[aria-label="Use tracker for Light"]').value).toBe('0');
+    find('button[aria-label="Unlink Light"]').click(); await fixture.whenStable();
+    expect(item.entity!.attachedSpells!.map(ref => ref.name)).toEqual(['Fixed']);
+    expect(item.uses).toHaveLength(1);
+  });
+
   it('resolves switch-weapon forms in the catalog description before adding the item', async () => {
     const cache = new IndexedDbContentCache();
     const imported = { ...revision, id: crypto.randomUUID(), status: 'staging' as const, source: { ...DEFAULT_CONTENT_SOURCE, owner: crypto.randomUUID() } };
@@ -196,6 +253,40 @@ describe('Items creator', () => {
     expect(sheet.inventory![1].entity!.item.value).toBeUndefined();
     expect(sheet.inventory![1].entity!.itemType).toBeUndefined();
   });
+  it('prompts once per new spell item, including cantrips, and lets the user defer the choice', async () => {
+    vi.spyOn(IndexedDbContentCache.prototype, 'savedSource').mockResolvedValue(DEFAULT_CONTENT_SOURCE);
+    vi.spyOn(IndexedDbContentCache.prototype, 'active').mockResolvedValue(revision);
+    const fixture = TestBed.createComponent(ItemCatalogComponent);
+    const sheet = emptyBasicCharacter();
+    fixture.componentRef.setInput('sheet', sheet);
+    await fixture.whenStable();
+    const catalog = fixture.componentInstance;
+    await catalog.refreshContent();
+    const scroll = { ...record, links: [], data: { ...record.data, spellScrollLevel: 0 } };
+    await catalog.add(scroll);
+    await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('input[aria-label="Search spells"]')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('Add spell');
+    fixture.nativeElement.querySelector('button[aria-label="Skip"]').click();
+    await fixture.whenStable();
+    expect(sheet.inventory).toHaveLength(1);
+    expect(fixture.nativeElement.querySelector('app-item-spell-choice')).toBeNull();
+    await catalog.add(scroll);
+    await fixture.whenStable();
+    const picker = fixture.debugElement.query(By.directive(ItemSpellChoiceComponent)).componentInstance as ItemSpellChoiceComponent;
+    const spell: ContentRecord = { ...record, kind: 'spell', name: 'Light', publication: 'XPHB', links: [],
+      data: { name: 'Light', source: 'XPHB', level: 0, school: 'V', time: [{ number: 1, unit: 'action' }],
+        components: { v: true }, range: { type: 'point', distance: { type: 'touch' } },
+        duration: [{ type: 'instant' }], entries: ['Light'] } };
+    expect(picker.query().includes(spell)).toBe(true);
+    expect(picker.query().includes({ ...spell, data: { ...spell.data, level: 1 } })).toBe(false);
+    picker.save(spell);
+    await fixture.whenStable();
+    expect(sheet.inventory).toHaveLength(2);
+    expect(sheet.inventory![1].entity?.attachedSpells?.[0].name).toBe('Light');
+    expect(fixture.nativeElement.querySelector('app-item-spell-choice')).toBeNull();
+  });
+
   it('uses the shared filtered catalog in the viewer without offering annotation configuration', async () => {
     const sheet = emptyBasicCharacter();
     const store = TestBed.inject(CharacterStore); store.setCharacter(sheet);

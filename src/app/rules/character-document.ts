@@ -147,7 +147,7 @@ export function validateCharacterDocument(value: unknown): CharacterDocument {
     if (field === 'pools') {
       if (!Number.isSafeInteger(instance['total']) || Number(instance['total']) < 0 || typeof instance['manual'] !== 'boolean'
         || !['hit-dice','spell-slots','feature-uses'].includes(String(instance['kind']))
-        || !['LONG_REST','SHORT_REST','SHORT_REST_ONE','MANUAL'].includes(String(instance['regain']))
+        || !['LONG_REST','SHORT_REST','SHORT_REST_ONE','ON_DAWN','MANUAL'].includes(String(instance['regain']))
         || requireArray(instance['origins'],'pool origins').some(v => typeof v !== 'string')) throw new Error('Invalid resource definition.');
       if (instance['kind'] === 'spell-slots' && (!Number.isSafeInteger(instance['rank']) || Number(instance['rank']) < 1 || Number(instance['rank']) > 9)) throw new Error('Invalid spell slot level.');
     }

@@ -69,6 +69,27 @@ describe('Sheet navigation and mobile health integration', () => {
     expect(component.hasUnsavedChanges()).toBe(false);
   });
 
+  it('groups mobile rest changes by source and keeps dismissal independent of the changes', async () => {
+    const { fixture, component, sheet, store } = setup(true);
+    sheet.character!.tempHp = 3;
+    sheet.inventory = [{ name: 'Harp', uses: ['Confusion', 'Control Weather'].map(tag =>
+      ({ tag, used: 1, total: { kind: 'fixed', value: 1 }, freeUsesRegainCondition: 'LONG_REST' })) }];
+    store.setCharacter(sheet);
+    vi.spyOn(TestBed.inject(AppDialogService), 'confirm').mockResolvedValue(true);
+    await component.performLongRest();
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const report = root.querySelector('[aria-label="Rest summary"]')!;
+    expect([...report.querySelectorAll('h3')].map(h => h.textContent?.trim())).toContain('Harp');
+    expect(report.textContent?.match(/Harp/g)).toHaveLength(1);
+    expect([...report.querySelectorAll('dt')].map(el => el.textContent?.trim())).toEqual(['HP', 'Temporary HP', 'Confusion', 'Control Weather']);
+    expect([...report.querySelectorAll('dd')].map(el => el.textContent?.trim())).toEqual(['+10', '-3', '+1', '+1']);
+    report.querySelector<HTMLButtonElement>('[aria-label="Dismiss rest report"]')!.click();
+    fixture.detectChanges();
+    expect(root.querySelector('[aria-label="Rest summary"]')).toBeNull();
+    expect(store.characterData()?.character?.currentHp).toBe(30);
+  });
+
   it('previews rest without changing data and cancels safely', async () => {
     const { component, store } = setup(true);
     const before = structuredClone(store.characterData());

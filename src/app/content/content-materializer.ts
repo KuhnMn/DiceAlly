@@ -16,7 +16,7 @@ function unique(values: unknown[]): unknown[] {
 function derived(input: ContentRecord, kind: string, key: string, data: JsonObject,
   operation: NonNullable<ContentRecord['derivation']>['operation'], inputs: ContentLink[]): ContentRecord {
   return { key, kind, name: string(data['name']), publication: string(data['source']), file: input.file,
-    data, links: inputs, derivation: { operation, inputs, version: MATERIALIZER_VERSION } };
+    ...(input.foundryCasts ? { foundryCasts: input.foundryCasts } : {}), data, links: inputs, derivation: { operation, inputs, version: MATERIALIZER_VERSION } };
 }
 
 /** Android-compatible numeric/conditional movement, without losing extra upstream movement metadata. */

@@ -1,3 +1,4 @@
+import { itemActivities } from './foundry-item-casts';
 import { referenceSourceData } from './reference-record-adapter';
 import { contentEntries, visitEntryTree, tablePresentation, TABLE_PRESENTATION_FIELDS } from './content-entries';
 import { attachedSpells, visitAttachedSpells } from './attached-spells';
@@ -164,6 +165,13 @@ export function linkContent(record: ContentRecord, index: ContentReferenceIndex)
   }
   const attached = attachedSpells(record);
   if (attached) visitAttachedSpells(attached, (token, path) => uid('spell', token, 'PHB', 'spell-grant', path, 'rule', true));
+
+  if (record.kind === 'item') {
+    itemActivities(record).forEach((cast, index) => {
+      if (!cast.pool || links.some(link => link.role === 'spell-grant' && normalize(link.reference ?? '') === cast.uid)) return;
+      uid('spell', cast.uid, 'PHB', 'spell-grant', `foundryCasts[${index}]`, 'rule', false);
+    });
+  }
 
   const reference = (kind: 'classFeature' | 'subclassFeature', value: unknown, path: string) => {
     try {

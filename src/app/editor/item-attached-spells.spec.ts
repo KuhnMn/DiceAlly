@@ -1,3 +1,6 @@
+import { itemSpellChoice, linkItemSpell, setSpellTracker, unlinkItemSpell } from './item-spell-choice';
+import { itemSpells, spendItemCast } from '../sheet/item-spells';
+import { ContentReferenceIndex, linkContent } from '../content/content-linker';
 import 'fake-indexeddb/auto';
 import { ContentRecord, ADAPTER_VERSION, DEFAULT_CONTENT_SOURCE, ImportRevision, entityKey, sourceIdentity } from '../content/content.model';
 import { IndexedDbContentCache } from '../content/content-cache';
@@ -25,6 +28,49 @@ function fixture() {
 }
 
 describe('Attached equipment spell snapshots', () => {
+  it('keeps a personal spell across refresh and spends only the selected item charge', async () => {
+    const { item, spell, revision } = fixture();
+    item.links = [];
+    item.data = { name: item.name, source: item.publication, charges: 3, spellScrollLevel: 0 };
+    const cache = new IndexedDbContentCache();
+    await cache.stage(revision);
+    try {
+      await cache.put(revision.id, [item, spell]);
+      const entry = await createInventoryEntry(cache, item, revision);
+      expect(entry.entity?.item.spellScrollLevel).toBe(0);
+      entry.isEquipped = true;
+      const sheet = emptyBasicCharacter();
+      sheet.inventory = [entry];
+      const light = itemSpellChoice(spell, entry.uses![0]);
+      linkItemSpell(entry, light);
+      const other = itemSpellChoice({ ...spell, name: 'Glow', data: { ...spell.data, name: 'Glow' } });
+      linkItemSpell(entry, other);
+      linkItemSpell(entry, light);
+      const refreshed = (await refreshCharacterDescriptions(sheet, cache, revision)).sheet;
+      expect(itemSpells(refreshed).map(s => s.name)).toEqual(['Light', 'Glow']);
+      const [grant] = itemSpells(refreshed);
+      expect(grant.name).toBe('Light');
+      expect(spendItemCast(refreshed, grant, grant.itemGrant!.casts[0], 0)?.inventory![0].uses![0].used).toBe(1);
+      const counter = { tag: 'Focus', total: { kind: 'fixed' as const, value: 2 }, used: 1 };
+      entry.uses!.push(counter);
+      setSpellTracker(light, counter);
+      setSpellTracker(other, counter);
+      counter.tag = 'Renamed';
+      entry.uses!.reverse();
+      const [first, second] = itemSpells(sheet);
+      const spent = spendItemCast(sheet, first, first.itemGrant!.casts[0], 0)!;
+      expect(spent.inventory![0].uses!.map(use => use.used)).toEqual([2, 0]);
+      expect(spendItemCast(spent, second, second.itemGrant!.casts[0], 0)).toBeUndefined();
+      entry.uses!.shift();
+      expect(spendItemCast(sheet, first, first.itemGrant!.casts[0], 0)).toBeUndefined();
+      unlinkItemSpell(entry, other);
+      setSpellTracker(light);
+      expect(itemSpells(sheet).map(s => s.itemGrant?.casts)).toEqual([[{ mode: 'manual', cost: 0, level: 0 }]]);
+      unlinkItemSpell(entry, light);
+      expect(itemSpells(sheet)).toEqual([]);
+    } finally { await cache.discard(revision.id); }
+  });
+
   it('resolves the exact linked publication, deduplicates descriptions and retains usage alternatives offline', async () => {
     const { item, spell, revision } = fixture();
     const cache = new IndexedDbContentCache(); await cache.stage(revision); await cache.put(revision.id, [item, spell]);
@@ -65,4 +111,23 @@ describe('Attached equipment spell snapshots', () => {
     const { item } = fixture();
     await expect(prepareItemAttachedSpells({ get: async () => undefined }, item, 'revision')).rejects.toThrow('Missing attached spell');
   });
+});
+
+it('links a Foundry-only homebrew cast to a matching item balance and keeps its recovery formula', async () => {
+  const { item, spell, revision } = fixture();
+  delete item.data['attachedSpells'];
+  item.links = [];
+  Object.assign(item.data, { charges: 6, recharge: 'dawn', rechargeAmount: '1d6', foundryActivities: [
+    { type: 'cast', spell: { uuid: '@spell[Light|XPHB]', challenge: { save: 13, override: true } },
+      consumption: { targets: [{ type: 'activityUses', value: '1' }] },
+      uses: { max: '6', recovery: [{ period: 'dawn', type: 'formula', formula: '1d6' }] } },
+    { type: 'cast', spell: { uuid: '@spell[Bad link' } },
+  ] });
+  const index = new ContentReferenceIndex();
+  index.add(spell);
+  item.links = linkContent(item, index).links;
+  const entry = await createInventoryEntry({ get: async () => spell }, item, revision);
+  expect(entry.entity?.attachedSpells?.[0].casts).toEqual([{ level: 0, mode: 'charges', dc: 13, pool: 'charges', cost: 1 }]);
+  expect(entry.uses).toHaveLength(1);
+  expect(entry.uses![0].freeUsesRegainCondition).toBe('ON_DAWN');
 });

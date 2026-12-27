@@ -12,7 +12,7 @@ describe('Equipment reference details', () => {
     const panel = fixture.nativeElement.querySelector('[aria-label="Item charges"]') as HTMLElement;
     expect(panel.textContent).toContain('Charges: 7'); expect(panel.textContent).toContain('At Dawn');
     expect(panel.textContent).toContain('1d6 + 1'); expect(panel.textContent).not.toContain('{@dice');
-    expect(prepareEquipmentDetails(fixture.componentInstance.entity()!).charges?.trackerRecoveryCondition).toBe('MANUAL');
+    expect(prepareEquipmentDetails(fixture.componentInstance.entity()!).charges?.trackerRecoveryCondition).toBe('ON_DAWN');
   });
 
   it('renders ammunition references without publication tokens or duplicate rule headings', () => {

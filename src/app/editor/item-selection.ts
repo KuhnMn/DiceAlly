@@ -1,3 +1,4 @@
+import { itemSpellTrackers } from './item-spell-casts';
 import { ContentCache } from '../content/content-cache';
 import { ContentRecord, ImportRevision } from '../content/content.model';
 import { resolveItemView } from '../content/item-resolver';
@@ -23,7 +24,7 @@ export async function createInventoryEntry(cache: Pick<ContentCache, 'get'>, rec
   const entity = await createItemSnapshot(cache, record, revision);
   return { editorId: newEditorId(), contentReference: contentReference(record, revision), name: record.name,
     source: record.publication, count: 1, allowMultiples: false, isEquipped: false, isAttuned: false,
-    entity, uses: createItemChargeTrackers(entity.item), notes: [] };
+    entity, uses: [...createItemChargeTrackers(entity.item), ...itemSpellTrackers(entity)], notes: [] };
 }
 
 export function setCustomItemDescription(item: InventoryItem, text: string): void {

@@ -1,3 +1,4 @@
+import { attachFoundryCasts } from './foundry-item-casts';
 import { ContentLink, ContentRecord, entityKey, ImportDiagnostic, JsonObject, normalize, object, string } from './content.model';
 import { applyCopyModifiers } from './copy-modifiers';
 import { resolveCopyVariables } from './copy-variables';
@@ -22,6 +23,8 @@ export function mapContent(value: unknown, file: string): { records: ContentReco
     })];
     delete root['tableGroup'];
   }
+  const side = { item: root['foundryItem'], baseitem: root['foundryBaseitem'], magicvariant: root['foundryMagicvariant'] };
+  for (const field of ['foundryItem', 'foundryBaseitem', 'foundryMagicvariant']) delete root[field];
   const records: ContentRecord[] = [];
   const diagnostics: ImportDiagnostic[] = [];
   for (const [kind, values] of Object.entries(root)) {
@@ -53,6 +56,7 @@ export function mapContent(value: unknown, file: string): { records: ContentReco
   if (!records.length && !file.endsWith('spells/sources.json')) {
     diagnostics.push({ severity: 'warning', file, message: 'No supported content category was found.' });
   }
+  attachFoundryCasts(records, side);
   return { records, diagnostics };
 }
 

@@ -26,6 +26,7 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule, Router } from '@angular/router';
 import { CharacterLibraryService } from '../characters/character-library.service';
 import { CharacterStore } from '../stores/character.store';
+import { previewDawn } from '../services/dawn-recovery';
 import { RestService } from '../services/rest.service';
 import { UnsavedChangesGuard } from '../guards/unsaved-changes.guard';
 import { CharacterInfoPageComponent } from './character-info-page.component';
@@ -135,16 +136,36 @@ import { NotesPageComponent } from './notes-page.component';
 
         <ng-template #restReport>
         @if (restService.report(); as report) {
-          <section class="mb-1 rounded-lg bg-secondary-container text-on-secondary-container px-2 py-1 sm:mb-4 sm:p-3" role="status" aria-live="polite">
-            <div class="flex items-center justify-between gap-2 sm:gap-3">
-              <h2 class="font-semibold text-sm">{{ report.title }}</h2>
-              <button type="button" class="rounded px-1 py-0.5 text-sm sm:px-2 sm:py-1 sm:text-base hover:bg-surface-container focus-visible:outline-2" aria-label="Dismiss rest report" (click)="restService.report.set(null)">Dismiss</button>
+          <section class="mb-2 rounded-xl border border-outline-variant bg-surface-container text-on-surface sm:mb-4" aria-label="Rest summary" role="status" aria-live="polite">
+            <div class="flex items-center justify-between gap-2 px-3 py-1.5">
+              <h2 class="flex min-w-0 items-center gap-2 text-sm font-semibold">
+                <app-ui-icon [name]="report.icon" class="text-lg text-primary" /> {{ report.title }}
+              </h2>
+              <button type="button" class="inline-flex min-h-11 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-semibold text-on-primary hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                aria-label="Dismiss rest report" (click)="restService.report.set(null)">
+                <app-ui-icon name="close" /> Dismiss
+              </button>
             </div>
-            @if (report.changes.length) {
-              <ul class="mt-1 list-disc pl-5 text-sm space-y-1 max-h-48 overflow-y-auto">
-                @for (change of report.changes; track $index) { <li>{{ change }}</li> }
-              </ul>
-            } @else { <p class="text-sm mt-1">No resources needed restoring.</p> }
+            @if (report.groups.length) {
+              <div class="max-h-48 overflow-y-auto overscroll-contain divide-y divide-outline-variant border-t border-outline-variant px-3" tabindex="0" role="region" aria-label="Rest changes">
+                @for (group of report.groups; track group) {
+                  <div class="py-2 text-sm [overflow-wrap:anywhere]">
+                    @if (group.name) { <h3 class="mb-1 font-semibold">{{ group.name }}</h3> }
+                    <dl class="space-y-1">
+                      @for (row of group.rows; track row) {
+                        <div class="flex items-center justify-between gap-3">
+                          <dt class="min-w-0 text-on-surface-variant">{{ row.label }}</dt>
+                          <dd class="min-w-10 shrink-0 rounded-md px-2 py-0.5 text-center text-xs font-semibold tabular-nums"
+                            [class]="row.delta > 0 ? 'bg-green-container text-on-green-container' : 'bg-surface-container-highest text-on-surface'">
+                            {{ row.delta > 0 ? '+' : '' }}{{ row.delta }}
+                          </dd>
+                        </div>
+                      }
+                    </dl>
+                  </div>
+                }
+              </div>
+            } @else { <p class="px-3 pb-3 text-sm text-on-surface-variant">No resources needed restoring.</p> }
           </section>
         }
         </ng-template>
@@ -182,7 +203,7 @@ import { NotesPageComponent } from './notes-page.component';
           @if (visitedPages().has(7) && isPageVisible(7)) { <div [class.hidden]="currentPage() !== 7"><app-mobile-combat-page [characterData]="characterData()" (navigateToFeatures)="navigateToFeatures($event)" /></div> }
           @if (visitedPages().has(2)) { <div [class.hidden]="currentPage() !== 2"><app-features-page [characterData]="characterData()" /></div> }
           @if (visitedPages().has(3) && isPageVisible(3)) { <div [class.hidden]="currentPage() !== 3"><app-spells-page [characterData]="characterData()" (navigateToSource)="navigateToFeatures($event)" /></div> }
-          @if (visitedPages().has(4) && isPageVisible(4)) { <div [class.hidden]="currentPage() !== 4"><app-equipment-page [characterData]="characterData()" /></div> }
+          @if (visitedPages().has(4) && isPageVisible(4)) { <div [class.hidden]="currentPage() !== 4"><app-equipment-page (navigateToSource)="navigateToFeatures($event)" [characterData]="characterData()" /></div> }
           @if (visitedPages().has(5) && isPageVisible(5)) { <div [class.hidden]="currentPage() !== 5"><app-monsters-page [characterData]="characterData()" /></div> }
           @if (visitedPages().has(8) && isPageVisible(8)) { <div [class.hidden]="currentPage() !== 8"><app-bastions-page [characterData]="characterData()" /></div> }
           @if (visitedPages().has(6) && isPageVisible(6)) { <div [class.hidden]="currentPage() !== 6"><app-notes-page [characterData]="characterData()" /></div> }
@@ -537,19 +558,20 @@ export class CharacterSheetComponent implements OnDestroy {
     this.restPending = true;
     try {
       const before = JSON.stringify(character);
+      const dawn = previewDawn(character);
       const changes = this.restService.previewRest(character, type);
-      const policy = type === 'long'
-        ? 'Current recovery policy: restore all spent Hit Dice, heal to maximum HP, clear temporary HP, and recover eligible resources.'
-        : 'Current recovery policy: recover resources marked for a short rest. HP and Hit Dice are adjusted manually.';
-      const accepted = await this.dialogs.confirm(policy + '\n\n' + (changes.join('\n') || 'No resources need restoring.'),
-        type === 'long' ? 'Preview Long Rest' : 'Preview Short Rest', 'Apply Rest');
+      const description = type === 'long'
+        ? 'You heal to full HP and restore all spent Hit Dice. Any temporary HP fade away. Check below to see what else you regain.'
+        : 'Some abilities and spell slots recharge on a short rest. If you spend Hit Dice to heal, update your HP and Hit Dice yourself.';
+      const accepted = await this.dialogs.confirm(description + '\n\n' + (changes.join('\n') || 'No resources need restoring.'),
+        type === 'long' ? 'Preview Long Rest' : 'Preview Short Rest', 'Apply Rest', dawn);
       if (!accepted) return;
       if (this.characterData() !== character || JSON.stringify(character) !== before) {
         await this.dialogs.alert('The character changed while the preview was open. Open the rest preview again.');
         return;
       }
-      if (type === 'long') this.restService.performLongRest(character);
-      else this.restService.performShortRest(character);
+      if (type === 'long') this.restService.performLongRest(character, dawn);
+      else this.restService.performShortRest(character, dawn);
       this.store.setCharacter(structuredClone(character));
     } finally { this.restPending = false; }
   }

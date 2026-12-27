@@ -1,4 +1,5 @@
 import { FoundryIndex, supplements } from './foundry';
+import { attachFoundryCasts } from './foundry-item-casts';
 import { ContentCache } from './content-cache';
 import { mapContent } from './content-adapter';
 import { ADAPTER_VERSION, ContentSource, HomebrewFile, ImportDiagnostic, ImportProgress, ImportRevision, object, sourceIdentity, validateSource } from './content.model';
@@ -46,6 +47,17 @@ export async function importContent(cache: ContentCache, options: ImportOptions,
   await cache.stage(revision);
   try {
     let overlay: unknown;
+    let itemSupplement;
+    const sideFile = 'foundry-items.json';
+    try {
+      const side = await fetcher(rawUrl(source, commit, sideFile), signal);
+      itemSupplement = object(side.value);
+      bytes += side.bytes;
+      revision.files = [...revision.files, sideFile];
+    } catch {
+      signal?.throwIfAborted();
+      diagnostics.push({ severity: 'warning', file: sideFile, message: 'Optional Foundry item casting data unavailable.' });
+    }
     // A single file in memory at a time. Parsing, mapping and database writes occur in the worker.
     for (const [index, file] of discovery.files.entries()) {
       signal?.throwIfAborted();
@@ -56,6 +68,7 @@ export async function importContent(cache: ContentCache, options: ImportOptions,
       diagnostics.push(...await validateCoreDocument(result.value, file));
       if (file === 'spells/sources.json') { overlay = result.value; continue; }
       const mapped = mapContent(result.value, file);
+      if (itemSupplement && ['items.json', 'items-base.json', 'magicvariants.json'].includes(file)) attachFoundryCasts(mapped.records, itemSupplement);
       diagnostics.push(...mapped.diagnostics);
       // A key collision across files must not silently overwrite records.
       const seen = new Set<string>();

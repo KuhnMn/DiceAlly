@@ -43,7 +43,7 @@ import { visibleInViewer } from '../models/entry-visibility';
           </button>
         }
       </ng-template>
-      <app-equipment-page [characterData]="sheet()" [detailEntry]="item" [detailNavigation]="navigation" (detailClosed)="openedKey.set(null)" />
+      <app-equipment-page (navigateToSource)="navigateToSource.emit($event)" [characterData]="sheet()" [detailEntry]="item" [detailNavigation]="navigation" (detailClosed)="openedKey.set(null)" />
     }
   `,
 })
