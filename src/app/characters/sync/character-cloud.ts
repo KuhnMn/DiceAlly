@@ -31,7 +31,16 @@ export async function encodeCloudCharacter(record: CharacterRecord, revision: nu
     return { meta: { revision, hash: await characterHash('', true), deleted: true, updatedAt: record.updatedAt } };
   }
   assertExternalIllustrations(record.sheet);
-  const body = JSON.stringify(portableCharacter(record.sheet));
+  const sheet = portableCharacter(record.sheet);
+  const proficiencies = sheet.character?.proficiencies;
+  // Beta and 2.41.0 share Firebase. Older clients read manual bonuses only by lowercase ability.
+  // portableCharacter restores uppercase keys on download, after verification of the original body.
+  if (proficiencies?.saveMiscBonuses) {
+    proficiencies.saveMiscBonuses = Object.fromEntries(
+      Object.entries(proficiencies.saveMiscBonuses).map(([key, bonus]) => [key.toLowerCase(), bonus]),
+    );
+  }
+  const body = JSON.stringify(sheet);
   if (new TextEncoder().encode(body).length > 8_000_000) throw new Error('Character exceeds the 8 MB cloud save limit.');
   return { body, meta: { revision, hash: await characterHash(body, false), deleted: false, updatedAt: record.updatedAt } };
 }

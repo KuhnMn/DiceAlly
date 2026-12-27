@@ -2,13 +2,13 @@ import 'fake-indexeddb/auto';
 import { emptyBasicCharacter } from '../editor/basic-info';
 import { normalizeCharacterEditorIdentity } from '../editor/editor-identity';
 import { IndexedDbCharacterRepository } from './indexeddb-character-repository';
-import { encodeCloudCharacter } from './sync/character-cloud';
+import { decodeCloudCharacter, encodeCloudCharacter } from './sync/character-cloud';
 import { portableCharacter } from './portable-character';
 import type { ExportedCharacter } from '../models/character.model';
 import { wizardFingerprint } from '../editor/wizard-fingerprint';
 
 describe('Portable character proficiencies', () => {
-  it('uses the same compact representation for imports, IndexedDB and cloud saves', async () => {
+  it('round-trips normalized proficiencies through the shared cloud format and IndexedDB', async () => {
     const input = emptyBasicCharacter();
     Object.assign(input.character!, {
       savingThrows: ['Wisdom', 'wis', 'dex'],
@@ -32,8 +32,12 @@ describe('Portable character proficiencies', () => {
     await repository.save(input, 0);
     const record = (await repository.get(input.character!.characterUuid!))!;
     const cloud = await encodeCloudCharacter({ ...record, sheet: input }, 1);
-    for (const sheet of [imported, record.sheet, JSON.parse(cloud.body!)]) {
-      expect(sheet.character.proficiencies).toEqual(expected);
+    const uploaded = JSON.parse(cloud.body!).character;
+    expect(uploaded.proficiencies).toEqual({ ...expected, saveMiscBonuses: { wis: -1, dex: 2 } });
+    expect(uploaded).not.toHaveProperty('savingThrows');
+    const downloaded = await decodeCloudCharacter(record.id, cloud);
+    for (const sheet of [imported, record.sheet, downloaded.sheet]) {
+      expect(sheet.character!.proficiencies).toEqual(expected);
       expect(sheet.character).not.toHaveProperty('savingThrows');
     }
     expect(portableCharacter(imported)).toEqual(imported);
