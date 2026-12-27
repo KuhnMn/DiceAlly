@@ -1,6 +1,6 @@
 import { Component, ElementRef, OnDestroy, OnInit, afterNextRender, inject, input, viewChild, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { validDawn } from './services/dawn-recovery';
+import { DawnPreview, validDawn } from './services/dawn-recovery';
 import { A11yModule } from '@angular/cdk/a11y';
 import { AppDialogRequest, AppDialogService } from './services/app-dialog.service';
 import { DialogScrollLockService } from './editor/dialog-scroll-lock.service';
@@ -26,14 +26,26 @@ import { DialogScrollLockService } from './editor/dialog-scroll-lock.service';
               <input type="checkbox" class="size-5 accent-primary" [(ngModel)]="dawn.enabled" /> Pass Dawn
             </label>
             @if (dawn.enabled) {
-              <p class="text-sm text-on-surface-variant">Roll any dice yourself. Enter how many uses you regain, or 0 for none.</p>
+              @if (needsDawnInput(dawn)) {
+                <p class="text-sm text-on-surface-variant">Enter your roll or 0 for none. You only regain spent uses.</p>
+              }
               @for (row of dawn.rows; track $index) {
-                <label class="mt-2 flex items-center justify-between gap-3 rounded bg-surface-container-high p-2 text-sm">
-                  <span class="min-w-0 break-words">{{ row.label }}
-                    <span class="block text-xs text-on-surface-variant">{{ row.formula || 'Restore' }} · Max {{ row.maximum }}</span>
-                  </span>
-                  <input type="number" min="0" step="1" [max]="row.maximum" required class="editor-input max-w-20" [(ngModel)]="row.amount" />
-                </label>
+                @if (row.formula) {
+                  <label class="mt-2 flex items-center justify-between gap-3 rounded bg-surface-container-high p-2 text-sm">
+                    <span class="min-w-0 break-words">{{ row.label }}
+                      <span class="block text-xs text-on-surface-variant">{{ row.formula }} · Up to {{ row.maximum }}</span>
+                      @if (row.amount !== null && row.amount > row.maximum) {
+                        <span class="block text-xs text-primary" aria-live="polite">You’ll regain {{ row.maximum }}.</span>
+                      }
+                    </span>
+                    <input type="number" min="0" step="1" required class="editor-input max-w-20" [(ngModel)]="row.amount" />
+                  </label>
+                } @else {
+                  <div class="mt-2 flex items-center justify-between gap-3 rounded bg-surface-container-high p-2 text-sm">
+                    <span class="min-w-0 break-words">{{ row.label }}</span>
+                    <span class="shrink-0 text-xs text-on-surface-variant">Auto +{{ row.maximum }}</span>
+                  </div>
+                }
               }
             }
           }
@@ -50,6 +62,7 @@ import { DialogScrollLockService } from './editor/dialog-scroll-lock.service';
 })
 export class AppDialogComponent implements OnInit, OnDestroy {
   readonly validDawn = validDawn;
+  needsDawnInput(dawn: DawnPreview) { return dawn.rows.some(row => !!row.formula); }
   readonly request = input.required<AppDialogRequest>();
   readonly dialogs = inject(AppDialogService);
   private readonly scrollLock = inject(DialogScrollLockService);

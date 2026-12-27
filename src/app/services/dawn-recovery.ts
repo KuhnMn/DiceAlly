@@ -19,7 +19,7 @@ export interface DawnPreview { enabled: boolean; rows: DawnRow[] }
 
 export function validDawn(preview?: DawnPreview): boolean {
   return !preview?.enabled || preview.rows.every(row => row.amount !== null && Number.isSafeInteger(row.amount)
-    && row.amount >= 0 && row.amount <= row.maximum);
+    && row.amount >= 0);
 }
 
 /** Match preview and commit by stable sheet traversal. The rest dialog rejects edits while open. */
@@ -27,9 +27,9 @@ function counters(sheet: ExportedCharacter) {
   const counters: { row: DawnRow; counter: { used: number } }[] = [];
   function add(label: string, counter: { used: number }, condition?: string, recovery?: number | string, reminder?: string) {
     if (condition !== 'ON_DAWN' || !Number.isSafeInteger(counter.used) || counter.used <= 0) return;
-    const maximum = typeof recovery === 'number' ? Math.min(counter.used, Math.max(0, recovery)) : counter.used;
     const formula = (reminder ?? recovery?.toString())?.trim() || undefined;
-    counters.push({ counter, row: { label, maximum, formula, amount: null } });
+    const maximum = formula && typeof recovery === 'number' ? Math.min(counter.used, Math.max(0, recovery)) : counter.used;
+    counters.push({ counter, row: { label, maximum, formula, amount: formula ? null : maximum } });
   }
   function uses(name: string, list?: FeatureUses[], recharge?: number | string) {
     for (const use of list ?? []) add(use.tag ? name + ' · ' + use.tag : name, use, use.freeUsesRegainCondition,
@@ -61,5 +61,5 @@ export function applyDawn(sheet: ExportedCharacter, preview?: DawnPreview) {
   const current = counters(sheet);
   if (current.length !== preview.rows.length || current.some(({ row }, i) =>
     row.label !== preview.rows[i].label || row.maximum !== preview.rows[i].maximum || row.formula !== preview.rows[i].formula)) return;
-  current.forEach(({ counter }, i) => counter.used -= preview.rows[i].amount!);
+  current.forEach(({ counter, row }, i) => counter.used -= Math.min(row.maximum, preview.rows[i].amount!));
 }

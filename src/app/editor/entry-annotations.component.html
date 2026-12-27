@@ -120,7 +120,7 @@
                   <input type="text" class="editor-input" [name]="'uses-dawn-' + i + '-' + u"
                     [ngModel]="dawnRecoveryText(uses, rechargeAmount())" (ngModelChange)="uses.dawnRecoveryText = $event; change()" />
                   <span class="block mt-1 text-xs text-on-surface-variant">
-                    This reminder appears beside the sun. Enter the amount you regain when you rest.
+                    Leave blank to regain all spent uses at dawn. Add a reminder to enter the amount yourself.
                   </span>
                 </label>
               }

@@ -63,6 +63,26 @@ describe('Preconfigured item charges', () => {
 });
 
 describe('Pass Dawn', () => {
+  it('caps an excess roll and fully restores a cleared reminder only at dawn', async () => {
+    const sheet = emptyBasicCharacter();
+    const wand = await createInventoryEntry({ get: async () => undefined }, chargeItem(), revision);
+    const copy = structuredClone(wand);
+    sheet.inventory = [wand, copy];
+    wand.uses![0].used = 2;
+    copy.uses![0].used = 3;
+    copy.uses![0].dawnRecoveryText = '  ';
+    const rest = TestBed.inject(RestService);
+    const preview = previewDawn(sheet);
+    rest.performLongRest(sheet, preview);
+    expect(copy.uses![0].used).toBe(3);
+    preview.enabled = true;
+    preview.rows[0].amount = 5;
+    expect(validDawn(preview)).toBe(true);
+    rest.performLongRest(sheet, preview);
+    expect(wand.uses![0].used).toBe(0);
+    expect(copy.uses![0].used).toBe(0);
+  });
+
   it('only recovers confirmed amounts and reports actual changes independently of rest length', async () => {
     const sheet = emptyBasicCharacter();
     const wand = await createInventoryEntry({ get: async () => undefined }, chargeItem(), revision);
@@ -81,17 +101,15 @@ describe('Pass Dawn', () => {
     rest.performLongRest(sheet, preview);
     expect(wand.uses![0].used).toBe(6);
     preview.enabled = true;
-    expect(preview.rows[1].amount).toBeNull();
-    preview.rows[1].amount = 1;
-    for (const invalid of [null, 1.5, 7, -1]) {
+    expect(preview.rows[1].amount).toBe(1);
+    for (const invalid of [null, 1.5, Number.MAX_SAFE_INTEGER + 1, -1]) {
       preview.rows[0].amount = invalid;
       expect(validDawn(preview)).toBe(false);
     }
     preview.rows[0].amount = 4;
-    preview.rows[1].amount = 0;
     rest.performShortRest(sheet, preview);
     expect(wand.uses![0].used).toBe(2);
-    expect(sheet.spells[0].uses!.map(use => use.used)).toEqual([1, 1]);
+    expect(sheet.spells[0].uses!.map(use => use.used)).toEqual([0, 1]);
     expect(rest.report()?.changes).toContain('Wand of Magic Missiles (Charges) uses: 4 restored');
   });
 });
