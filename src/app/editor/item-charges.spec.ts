@@ -68,6 +68,7 @@ describe('Pass Dawn', () => {
     const wand = await createInventoryEntry({ get: async () => undefined }, chargeItem(), revision);
     sheet.inventory = [wand];
     wand.uses![0].used = 6;
+    expect(previewDawn(sheet).rows[0]).toMatchObject({ formula: '1d6 + 1', amount: null });
     wand.uses![0].dawnRecoveryText = 'Roll at sunrise';
     sheet.spells = [{ name: 'Light', uses: [
       { total: { kind: 'fixed', value: 1 }, used: 1, freeUsesRegainCondition: 'ON_DAWN' },
@@ -76,18 +77,21 @@ describe('Pass Dawn', () => {
     const rest = TestBed.inject(RestService);
     const preview = previewDawn(sheet);
     expect(preview.enabled).toBe(false);
-    expect(preview.rows[0]).toMatchObject({ maximum: 6, formula: '1d6 + 1', amount: null });
+    expect(preview.rows[0]).toMatchObject({ maximum: 6, formula: 'Roll at sunrise', amount: null });
     rest.performLongRest(sheet, preview);
     expect(wand.uses![0].used).toBe(6);
     preview.enabled = true;
+    expect(preview.rows[1].amount).toBeNull();
+    preview.rows[1].amount = 1;
     for (const invalid of [null, 1.5, 7, -1]) {
       preview.rows[0].amount = invalid;
       expect(validDawn(preview)).toBe(false);
     }
     preview.rows[0].amount = 4;
+    preview.rows[1].amount = 0;
     rest.performShortRest(sheet, preview);
     expect(wand.uses![0].used).toBe(2);
-    expect(sheet.spells[0].uses!.map(use => use.used)).toEqual([0, 1]);
+    expect(sheet.spells[0].uses!.map(use => use.used)).toEqual([1, 1]);
     expect(rest.report()?.changes).toContain('Wand of Magic Missiles (Charges) uses: 4 restored');
   });
 });

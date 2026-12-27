@@ -80,10 +80,6 @@ interface CastingPool {
             @if (cast.pool) { · {{ resource()!.remaining }}/{{ resource()!.total }} remaining }
           </p>
           @if (!cast.dc || spell().entity?.spellAttack?.length) {
-            @if (statOptions().length > 1) {
-              <app-resource-select label="Spellcasting stats" ariaLabel="Spellcasting stats" placeholder="Choose a source"
-                [value]="statChoice()" [options]="statOptions()" [disabled]="pending()" (changed)="statChoice.set($event)" />
-            }
             @if (selectedStats(); as selected) {
               <p class="border-l-2 border-green pl-2 text-xs" aria-live="polite">
                 {{ selected.label }}
@@ -129,7 +125,6 @@ export class SpellCastControlComponent {
   });
   private readonly spellKey = computed(() => JSON.stringify([this.spell().editorId ?? spellIdentity(this.spell()), this.baseLevel()]));
   readonly helpers = inject(CharacterHelpersService);
-  readonly statChoice = linkedSignal(() => { this.spellKey(); return ''; });
   readonly statOptions = computed(() => {
     const id = this.spell().itemGrant?.itemId;
     const sheet = this.liveSheet();
@@ -139,7 +134,7 @@ export class SpellCastControlComponent {
   });
   readonly selectedStats = computed(() => {
     const options = this.statOptions();
-    return options.length === 1 ? options[0] : options.find(option => option.value === this.statChoice());
+    return options.length === 1 ? options[0] : undefined;
   });
   itemStats() {
     const stats = this.selectedStats()?.stats;

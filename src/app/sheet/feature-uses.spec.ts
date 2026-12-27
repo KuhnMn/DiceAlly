@@ -29,6 +29,14 @@ describe('Use tracker controls', () => {
     fixture.componentRef.setInput('uses', { ...use, dawnRecoveryText: 'Half' });
     fixture.detectChanges();
     expect(indicator.previousElementSibling.textContent).toBe('Half');
+    fixture.componentRef.setInput('uses', { ...use, dawnRecoveryText: '' });
+    fixture.detectChanges();
+    expect(indicator.previousElementSibling).toBeNull();
+    fixture.componentRef.setInput('uses', use);
+    fixture.componentRef.setInput('rechargeAmount', undefined);
+    fixture.detectChanges();
+    expect(indicator.previousElementSibling).toBeNull();
+    expect(indicator.querySelector('[aria-label="Regain: On Dawn"]')).not.toBeNull();
     fixture.componentRef.setInput('uses', { ...use, freeUsesRegainCondition: 'MANUAL', dawnRecoveryText: 'Half' });
     fixture.detectChanges();
     expect(indicator.previousElementSibling).toBeNull();

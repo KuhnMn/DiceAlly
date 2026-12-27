@@ -1,4 +1,4 @@
-import { defaultDawnRecovery } from '../services/dawn-recovery';
+import { dawnRecoveryText } from '../services/dawn-recovery';
 import { RecoveryIndicatorComponent } from '../recovery-indicator.component';
 import { Component, input, output, computed, effect, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CharacterData, FeatureUses } from '../models/character.model';
@@ -30,7 +30,7 @@ const TRACKER_COLORS: Record<TrackerTone, { accent: string; fill: string; button
           }
           @if (trackUses()) {
           <div class="flex min-w-0 items-center gap-1">
-            @if (regainCondition() === 'ON_DAWN') {
+            @if (regainCondition() === 'ON_DAWN' && recoveryText()) {
               <span class="min-w-0 text-right text-xs text-on-surface-variant [overflow-wrap:anywhere]">{{ recoveryText() }}</span>
             }
             <app-recovery-indicator [condition]="regainCondition()" />
@@ -85,7 +85,7 @@ export class FeatureUsesComponent {
   readonly rechargeAmount = input<number | string>();
   readonly recoveryText = computed(() => {
     const use = this.uses();
-    return use ? use.dawnRecoveryText?.trim() || (defaultDawnRecovery(use, this.rechargeAmount()) ?? 'All') : '';
+    return use ? dawnRecoveryText(use, this.rechargeAmount()).trim() : '';
   });
   readonly character = input<CharacterData | null | undefined>(undefined);
   usesUpdated = output<{ used: number; tag?: string }>();

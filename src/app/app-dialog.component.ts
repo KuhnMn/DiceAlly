@@ -26,7 +26,7 @@ import { DialogScrollLockService } from './editor/dialog-scroll-lock.service';
               <input type="checkbox" class="size-5 accent-primary" [(ngModel)]="dawn.enabled" /> Pass Dawn
             </label>
             @if (dawn.enabled) {
-              <p class="text-sm text-on-surface-variant">Enter amounts to restore, up to the missing uses. Roll any dice yourself.</p>
+              <p class="text-sm text-on-surface-variant">Roll any dice yourself. Enter how many uses you regain, or 0 for none.</p>
               @for (row of dawn.rows; track $index) {
                 <label class="mt-2 flex items-center justify-between gap-3 rounded bg-surface-container-high p-2 text-sm">
                   <span class="min-w-0 break-words">{{ row.label }}

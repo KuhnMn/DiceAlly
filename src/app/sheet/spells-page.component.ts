@@ -80,7 +80,7 @@ type SpellRitualFilter = 'ALL' | 'RITUAL' | 'NON_RITUAL';
                         @if (spell.entity?.school) { <span class="rounded bg-teal-container px-2 py-0.5 text-xs text-on-teal-container">{{ helpers.spellSchoolLabel(spell.entity?.school ?? '') }}</span> }
                         @if (spell.entity?.meta?.ritual) { <span class="rounded bg-green-container px-2 py-0.5 text-xs text-on-green-container">Ritual</span> }
                         @if (requiresConcentration(spell)) { <span class="rounded bg-tertiary-container px-2 py-0.5 text-xs text-on-tertiary-container" title="Concentration" aria-label="Concentration">C</span> }
-                        @if (spell.castingSourceName) { <span class="inline-flex items-center gap-1 text-xs bg-secondary-container text-on-secondary-container px-2 py-0.5 rounded">@if (spell.itemGrant) { <span role="img" aria-label="Item" title="Item"><app-ui-icon name="backpack" /></span> }{{ spell.castingSourceName }}</span> }
+                        @if (spell.castingSourceName) { <span class="inline-flex items-center gap-1 text-xs bg-secondary-container text-on-secondary-container px-2 py-0.5 rounded">{{ spell.castingSourceName }}@if (spell.itemGrant) { <span role="img" aria-label="Item" title="Item"><app-ui-icon name="backpack" /></span> }</span> }
                         @if (spell.source) { <span class="text-xs bg-surface-container-highest text-on-surface px-2 py-0.5 rounded">{{ spell.source }}</span> }
                       </ng-template>
                       <ng-template #description>
@@ -272,7 +272,7 @@ type SpellRitualFilter = 'ALL' | 'RITUAL' | 'NON_RITUAL';
                         <span class="text-xs bg-surface-container-highest text-on-surface px-2 py-0.5 rounded">{{ spell.source }}</span>
                       }
                       @if (spell.castingSourceName) {
-                        <span class="inline-flex items-center gap-1 text-xs bg-secondary-container text-on-secondary-container px-2 py-0.5 rounded">@if (spell.itemGrant) { <span role="img" aria-label="Item" title="Item"><app-ui-icon name="backpack" /></span> }{{ spell.castingSourceName }}</span>
+                        <span class="inline-flex items-center gap-1 text-xs bg-secondary-container text-on-secondary-container px-2 py-0.5 rounded">{{ spell.castingSourceName }}@if (spell.itemGrant) { <span role="img" aria-label="Item" title="Item"><app-ui-icon name="backpack" /></span> }</span>
                       }
                     </div>
 

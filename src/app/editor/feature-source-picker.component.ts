@@ -30,12 +30,12 @@ import { SpellSourceCount } from './spell-selection';
           <button type="button" class="max-w-full border-2 rounded-lg px-3 py-2 text-center text-sm break-words transition-colors max-sm:w-max"
             [ngClass]="value() === option.value ? activeClasses : 'border-outline-variant bg-surface-container'"
             [attr.aria-pressed]="value() === option.value" (click)="selected.emit(option.value)">
+            <span class="font-semibold">{{ option.label }}</span>
             @if (itemSources().has(option.value)) {
-              <span class="inline-flex items-center gap-1 rounded bg-green-container px-1.5 py-0.5 text-xs font-semibold text-on-green-container">
-                <app-ui-icon name="backpack" /> Item
+              <span role="img" aria-label="Item" title="Item" class="ml-1 inline-flex align-middle text-green">
+                <app-ui-icon name="backpack" />
               </span>
             }
-            <span class="font-semibold">{{ option.label }}</span>
             @if (showStats()) {
               @if (itemSources().get(option.value); as hint) {
                 <span class="mt-1 block text-xs text-on-surface-variant">{{ hint }}</span>

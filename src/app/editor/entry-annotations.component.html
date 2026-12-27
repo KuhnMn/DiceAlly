@@ -115,13 +115,12 @@
                 </select></span>
               </label>
               @if (uses.freeUsesRegainCondition === 'ON_DAWN') {
-                @let fallback = defaultDawnRecovery(uses, rechargeAmount());
                 <label class="col-span-full min-w-0">
                   <span class="field-label">Dawn recovery (optional)</span>
                   <input type="text" class="editor-input" [name]="'uses-dawn-' + i + '-' + u"
-                    placeholder="{{ fallback ?? 'All spent uses' }}" [(ngModel)]="uses.dawnRecoveryText" (ngModelChange)="change()" />
+                    [ngModel]="dawnRecoveryText(uses, rechargeAmount())" (ngModelChange)="uses.dawnRecoveryText = $event; change()" />
                   <span class="block mt-1 text-xs text-on-surface-variant">
-                    Add a reminder like “1d6 + 1” to show beside the sun. This won’t change how many uses you get back.
+                    This reminder appears beside the sun. Enter the amount you regain when you rest.
                   </span>
                 </label>
               }

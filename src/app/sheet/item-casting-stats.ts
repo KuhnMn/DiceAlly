@@ -4,7 +4,6 @@ import { SOURCE_ABILITIES, SourceCombatStats } from '../models/feature-source-ab
 import { CharacterHelpersService } from './character-helpers.service';
 
 export interface ItemCastingOption {
-  value: string;
   label: string;
   stats: SourceCombatStats;
 }
@@ -22,13 +21,12 @@ export function itemCastingOptions(
       const score = character.abilityScores?.[key];
       if (!choices.some(value => value.toUpperCase() === label) || score == null) return [];
       const attackModifier = helpers.modifierNumber(score) + helpers.proficiencyBonus(character);
-      return [{ value: key, label, stats: { attackModifier, savingThrowDifficulty: 8 + attackModifier } }];
+      return [{ label, stats: { attackModifier, savingThrowDifficulty: 8 + attackModifier } }];
     });
   }
   return (character.featureSources ?? []).flatMap(source => {
     if (!source.isSpellcastingSource || !source.name) return [];
     return featureSourceStats(source, character, helpers, 'spellcasting').map(stat => ({
-      value: JSON.stringify([source.editorId ?? source.name, stat.ability]),
       label: stat.ability === 'CUSTOM' ? source.name! : source.name + ' · ' + stat.ability,
       stats: { savingThrowDifficulty: stat.save, attackModifier: stat.attack === '—' ? undefined : Number(stat.attack) },
     }));
@@ -39,7 +37,7 @@ export function itemSourceHint(options: ItemCastingOption[], dcs: Set<number | u
   if (dcs.size > 1) return 'DC varies by spell';
   const [dc] = dcs;
   if (dc != null) return 'Save DC ' + dc;
-  if (options.length > 1) return 'Choose stats in spell details';
+  if (options.length > 1) return 'Any Spellcasting';
   if (!options.length) return 'Check item rules for DC and attack';
   const [{ label, stats }] = options;
   return [label, stats.savingThrowDifficulty != null ? 'DC ' + stats.savingThrowDifficulty : '',

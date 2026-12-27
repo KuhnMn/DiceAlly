@@ -1,3 +1,4 @@
+import { itemSourceHint } from './item-casting-stats';
 import { EquipmentPageComponent } from './equipment-page.component';
 import { sheetPageForAnchor } from '../models/sheet-pages';
 import { vi } from 'vitest';
@@ -588,7 +589,10 @@ describe('Equipped item casting', () => {
     expect(page.searchQuery()).toBe('');
     expect(page.spells().map(s => s.itemGrant?.itemId)).toEqual(['b']);
     const selected = fixture.nativeElement.querySelector('#spell-source-filter button[aria-pressed="true"]');
-    expect(selected.textContent).toContain('Item');
+    expect(selected.textContent).not.toContain('Item');
+    const badge = selected.querySelector('[aria-label="Item"]');
+    expect(badge.querySelector('app-ui-icon')).not.toBeNull();
+    expect(badge.previousElementSibling.textContent).toBe('Wand #2');
     expect(selected.textContent).toContain('Wand #2');
     expect(selected.textContent).toContain('Save DC 15');
     gear.destroy();
@@ -606,18 +610,16 @@ describe('Equipped item casting', () => {
     cast.dc = 15;
     expect(control.itemStats()).toEqual({ attackModifier: 7, savingThrowDifficulty: 15 });
   });
-  it('keeps multiclass DC and attack together and honors an explicit item ability', () => {
+  it('leaves ambiguous item stats unset and honors an explicit item ability', () => {
     const value = equipped();
     value.character!.featureSources = [{ name: 'Wizard', isSpellcastingSource: true, customToHit: 7, customDc: 13 },
       { name: 'Cleric', isSpellcastingSource: true, customToHit: 5, customDc: 16 }];
     delete value.inventory![0].entity!.attachedSpells![0].casts![0].dc;
     const { control, fixture } = setup(itemSpells(value)[0], value);
     expect(control.selectedStats()).toBeUndefined();
-    const select = fixture.nativeElement.querySelector('select[aria-label="Spellcasting stats"]') as HTMLSelectElement;
-    select.value = control.statOptions()[1].value;
-    select.dispatchEvent(new Event('change'));
-    fixture.detectChanges();
-    expect(control.itemStats()).toEqual({ attackModifier: 5, savingThrowDifficulty: 16 });
+    expect(itemSourceHint(control.statOptions(), new Set([undefined]), control.helpers)).toBe('Any Spellcasting');
+    expect(fixture.nativeElement.querySelector('select[aria-label="Spellcasting stats"]')).toBeNull();
+    expect(control.itemStats()).toEqual({ attackModifier: undefined, savingThrowDifficulty: undefined });
     const revised = structuredClone(value);
     revised.inventory![0].entity!.item.attachedSpells = { ability: 'wis', will: ['Test Spell|TEST'] };
     revised.abilityBonuses!.base.wisdom = 18;

@@ -46,7 +46,7 @@ describe('Items creator', () => {
     select.value = 'ON_DAWN';
     select.dispatchEvent(new Event('change'));
     await fixture.whenStable();
-    expect(field().placeholder).toBe('1d4');
+    expect(field().value).toBe('1d4');
     field().value = 'Half';
     field().dispatchEvent(new Event('input'));
     await fixture.whenStable();

@@ -1,4 +1,4 @@
-import { defaultDawnRecovery } from '../services/dawn-recovery';
+import { dawnRecoveryText } from '../services/dawn-recovery';
 import { WizardOriginComponent } from './wizard-origin.component';
 import { forgetChild } from './wizard-prefill';
 import { RecoveryIndicatorComponent } from '../recovery-indicator.component';
@@ -33,7 +33,7 @@ export class EntryAnnotationsComponent extends EntryAnnotationsEditor {
   readonly showNotes = input(true);
   readonly showBonus = input(false);
   readonly rechargeAmount = input<number | string>();
-  readonly defaultDawnRecovery = defaultDawnRecovery;
+  readonly dawnRecoveryText = dawnRecoveryText;
   readonly spellCount = input<number>();
   readonly showResources = input(false);
   readonly showVisibility = input(true);
