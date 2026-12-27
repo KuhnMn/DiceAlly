@@ -279,6 +279,7 @@ describe('Basic Info editor', () => {
     editor.character.level = 5; editor.abilities.abilityScores.wisdom = 16;
     editor.proficiencies.setSkillLevel('STEALTH', 'EXPERTISE');
     editor.proficiencies.setSaveBonus('wis', -1); expect(editor.proficiencies.saveTotal('wisdom')).toBe('+2');
+    expect(editor.character.proficiencies?.saveMiscBonuses).toEqual({ WIS: -1 });
     editor.proficiencies.toggleSaveProficiency('wis'); expect(editor.proficiencies.saveTotal('wisdom')).toBe('+5');
     editor.proficiencies.toggleSaveProficiency('wis'); expect(editor.proficiencies.saveProficient('wis')).toBe(false);
     editor.proficiencies.toggleSaveProficiency('wis'); editor.setPage(editor.pages.indexOf('Proficiencies & More'));

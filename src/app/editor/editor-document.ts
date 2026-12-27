@@ -1,3 +1,4 @@
+import { normalizeProficiencies, skillProficiencyLevel } from '../models/character-proficiencies';
 import { projectSpellData } from '../content/spell-adapter';
 import { characterOptionSourceData } from '../content/character-option-adapter';
 import { projectClassFeatureData } from '../content/class-adapter';
@@ -55,9 +56,8 @@ export function projectSheet(document: CharacterDocument): ExportedCharacter {
     hitDice: document.instances.pools.filter(p => p.kind === 'hit-dice').map(p => ({ total: p.total,
       used: document.session.resources[p.id]?.used ?? 0, dieType: `d${p.rank}`, userAdded: p.manual })),
     proficiencies: { savingThrows: Object.keys(names).filter(a => rank('save', a) > 0).map(a => a.toUpperCase()),
-      skills: Object.fromEntries(Object.keys(stats?.skills ?? {}).map(skill => [skill.toUpperCase().replace(/\s+/g, '_'),
-        rank('skill', skill) === 2 ? 'EXPERTISE' : rank('skill', skill) === 1 ? 'PROFICIENT' : rank('skill', skill) === .5 ? 'HALF' : 'NONE'])),
-      skillMiscBonuses: Object.fromEntries(Object.entries(document.creation.stats.skillBonuses ?? {}).map(([key, value]) => [key.toUpperCase().replace(/\s+/g, '_'), value])),
+      skills: Object.fromEntries(Object.keys(stats?.skills ?? {}).map(skill => [skill, skillProficiencyLevel(rank('skill', skill))])),
+      skillMiscBonuses: document.creation.stats.skillBonuses,
       saveMiscBonuses: document.creation.stats.saveBonuses, custom: (stats?.contributions ?? []).filter(p => !['save', 'skill'].includes(p.kind)).map(p => `${p.kind}: ${p.target}`) },
     spellSlots: { 'Spell slots': document.instances.pools.filter(p => p.kind === 'spell-slots').map(p => ({ level: p.rank ?? 1, total: p.total,
         used: document.session.resources[p.id]?.used ?? 0, regainCondition: p.regain, userAdded: p.manual, nativePoolId: p.id })) },
@@ -124,6 +124,7 @@ export function projectSheet(document: CharacterDocument): ExportedCharacter {
     if (authored?.resourceLinks) entry.resourceLinks = structuredClone(authored.resourceLinks);
     if (authored?.hidden !== undefined) entry.hidden = authored.hidden;
   }
+  normalizeProficiencies(sheet.character);
   migrateCharacterUses(sheet);
   return sheet;
 }

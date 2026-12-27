@@ -782,7 +782,6 @@ export interface CharacterData {
   featureSources?: FeatureSource[];
   hitDice?: HitDieEntry[] | string | null;
   speeds?: CharacterSpeed[];
-  savingThrows?: string[];
   currency?: Record<string, number>;
   spellSlots?: Record<string, SpellSlot[]>;
   advantageOn?: AdvantageOn[];

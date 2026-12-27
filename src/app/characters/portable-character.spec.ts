@@ -7,6 +7,52 @@ import { portableCharacter } from './portable-character';
 import type { ExportedCharacter } from '../models/character.model';
 import { wizardFingerprint } from '../editor/wizard-fingerprint';
 
+describe('Portable character proficiencies', () => {
+  it('uses the same compact representation for imports, IndexedDB and cloud saves', async () => {
+    const input = emptyBasicCharacter();
+    Object.assign(input.character!, {
+      savingThrows: ['Wisdom', 'wis', 'dex'],
+      proficiencies: {
+        skills: { stealth: true, 'Animal Handling': 0.5, Arcana: 2, History: 1, Perception: false, Nature: 0, Athletics: 'NONE' },
+        skillMiscBonuses: { athletics: -1, 'Animal Handling': 2 },
+        saveMiscBonuses: { wis: -1, DEX: 2 },
+        languages: ['Common'], tools: { 'Legacy tool': 42 },
+      },
+    });
+    const before = structuredClone(input);
+    const expected = {
+      savingThrows: ['WIS', 'DEX'],
+      skills: { STEALTH: 'PROFICIENT', ANIMAL_HANDLING: 'HALF', ARCANA: 'EXPERTISE', HISTORY: 'PROFICIENT' },
+      skillMiscBonuses: { ATHLETICS: -1, ANIMAL_HANDLING: 2 },
+      saveMiscBonuses: { WIS: -1, DEX: 2 },
+      languages: ['Common'], tools: { 'Legacy tool': 42 },
+    };
+    const imported = normalizeCharacterEditorIdentity(input);
+    const repository = new IndexedDbCharacterRepository(`proficiencies-${crypto.randomUUID()}`);
+    await repository.save(input, 0);
+    const record = (await repository.get(input.character!.characterUuid!))!;
+    const cloud = await encodeCloudCharacter({ ...record, sheet: input }, 1);
+    for (const sheet of [imported, record.sheet, JSON.parse(cloud.body!)]) {
+      expect(sheet.character.proficiencies).toEqual(expected);
+      expect(sheet.character).not.toHaveProperty('savingThrows');
+    }
+    expect(portableCharacter(imported)).toEqual(imported);
+    expect(input).toEqual(before);
+  });
+
+  it('respects cleared saves, canonical keys and independent bonuses on untrained skills', () => {
+    const input = { character: { savingThrows: ['STR'], proficiencies: {
+      savingThrows: [], skills: { STEALTH: 'NONE', stealth: 'EXPERTISE' },
+      skillMiscBonuses: { STEALTH: -2 }, saveMiscBonuses: { WIS: 3, wis: -1 },
+    } } };
+    const character = portableCharacter(input).character!;
+    expect(character).not.toHaveProperty('savingThrows');
+    expect(character.proficiencies).toEqual({
+      savingThrows: [], skillMiscBonuses: { STEALTH: -2 }, saveMiscBonuses: { WIS: 3 },
+    });
+  });
+});
+
 describe('Portable character metadata', () => {
   it('migrates old use limits for every owner without mutating input or losing consumption', async () => {
     const uses = [

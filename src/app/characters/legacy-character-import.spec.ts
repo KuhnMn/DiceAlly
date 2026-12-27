@@ -47,6 +47,7 @@ describe('Old app JSON migration', () => {
     expect(input).toEqual(original());
     expect(migrated.character!.proficiencies!.languages).toEqual(['Common', 'Elvish', 'Halfling']);
     expect(migrated.character!.proficiencies!.custom).toEqual([]);
+    expect(migrated.character!.proficiencies!.skills).not.toHaveProperty('DECEPTION');
     expect(migrated.character!.proficiencies!.tools!["Woodcarver's Tools (XPHB)"]).toMatchObject({ contentKey: expect.any(String), revisionId: revision.id });
     expect(migrated.character!.featureSources).toHaveLength(3);
     expect(migrated.character!.featureSources!.find(source => source.name === 'Wizard (XPHB)')).toMatchObject({

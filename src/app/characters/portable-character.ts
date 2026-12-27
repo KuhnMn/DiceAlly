@@ -1,3 +1,4 @@
+import { normalizeProficiencies } from '../models/character-proficiencies';
 import { validateResources } from '../models/source-resources';
 import type { ExportedCharacter } from '../models/character.model';
 import { validateSpeciesEntity } from '../content/species-compatibility';
@@ -14,6 +15,7 @@ export function portableCharacter(input: ExportedCharacter): ExportedCharacter {
   const sheet = structuredClone(input);
   migrateCharacterUses(sheet);
   if (sheet.character) {
+    normalizeProficiencies(sheet.character);
     const previous: unknown = sheet.character.speeds;
     sheet.character.speeds = decodeCharacterSpeeds(previous);
     // Move old per-mode wizard bookkeeping to stable list-entry paths without losing manual edits.

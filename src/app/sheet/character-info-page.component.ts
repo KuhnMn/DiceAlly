@@ -1,3 +1,4 @@
+import { skillKey } from '../models/character-proficiencies';
 import { abilityScoreFormula } from '../models/ability-score-bonuses';
 import { AbilityScores } from '../models/character.model';
 import { SheetStatTooltipComponent } from './sheet-stat-tooltip.component';
@@ -715,7 +716,7 @@ export class CharacterInfoPageComponent {
   skillList = computed(() => {
     const skills = this.character()?.proficiencies?.skills ?? {};
     return this.helpers.skillDefinitions.map((skill) => {
-      const rawProf = skills[skill.name.toUpperCase().replace(/\s+/g, '_')] ?? 'NONE';
+      const rawProf = skills[skillKey(skill.name)] ?? 'NONE';
       const level = this.helpers.skillProficiencyLevel(rawProf);
       const abilityScore = this.helpers.abilityScoreValue(this.character(), skill.ability);
       const base = this.helpers.modifierNumber(abilityScore);
