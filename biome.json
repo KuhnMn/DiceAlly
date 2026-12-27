@@ -1,0 +1,21 @@
+{
+	"files": {
+		"includes": ["src/**/*.ts", "src/**/*.css", "!!src/app/content/generated"]
+	},
+	"css": { "parser": { "tailwindDirectives": true } },
+	"linter": {
+		"rules": {
+			"preset": "none",
+			"correctness": {
+				"noUnusedImports": "error",
+				"noUnusedVariables": "error"
+			},
+			"suspicious": {
+				"noDuplicateClassMembers": "error",
+				"noDuplicateObjectKeys": "error",
+				"noDuplicateProperties": "error",
+				"noDuplicateSelectors": "error"
+			}
+		}
+	}
+}

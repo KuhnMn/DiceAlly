@@ -128,10 +128,6 @@ export class FeatureUsesComponent {
     this.setUsedCount(newUsedCount);
   }
 
-  addOneUse() {
-    this.adjustRemaining(-1);
-  }
-
   adjustRemaining(delta: -1 | 1) {
     this.setUsedCount(this.usedCount() - delta);
   }

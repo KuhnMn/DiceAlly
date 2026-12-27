@@ -154,16 +154,16 @@ type StyleType = 'TAG' | 'BONUS' | 'LINK' | 'BOLD';
           <app-entry-renderer [entries]="asSectionEntry(entry()!)?.entries ?? []" [compact]="compact()"></app-entry-renderer>
         }
         @case ('refSubclassFeature') {
-          <div class="text-sm [overflow-wrap:anywhere]"><span class="text-on-surface-variant">Subclass Feature:</span> <span class="font-semibold text-primary">{{ referenceName($safeNavigationMigration(asRefSubclassEntry(entry()!)?.subclassFeature)) }}</span></div>
+          <div class="text-sm [overflow-wrap:anywhere]"><span class="text-on-surface-variant">Subclass Feature:</span> <span class="font-semibold text-primary">{{ referenceName(asRefSubclassEntry(entry()!)?.subclassFeature) }}</span></div>
         }
         @case ('refClassFeature') {
-          <div class="text-sm [overflow-wrap:anywhere]"><span class="text-on-surface-variant">Class Feature:</span> <span class="font-semibold text-primary">{{ referenceName($safeNavigationMigration(asRefClassEntry(entry()!)?.classFeature)) }}</span></div>
+          <div class="text-sm [overflow-wrap:anywhere]"><span class="text-on-surface-variant">Class Feature:</span> <span class="font-semibold text-primary">{{ referenceName(asRefClassEntry(entry()!)?.classFeature) }}</span></div>
         }
         @case ('refFeat') {
-          <div class="text-sm [overflow-wrap:anywhere]"><span class="text-on-surface-variant">Feat:</span> <span class="font-semibold text-primary">{{ referenceName($safeNavigationMigration(asRefFeatEntry(entry()!)?.feat)) }}</span></div>
+          <div class="text-sm [overflow-wrap:anywhere]"><span class="text-on-surface-variant">Feat:</span> <span class="font-semibold text-primary">{{ referenceName(asRefFeatEntry(entry()!)?.feat) }}</span></div>
         }
         @case ('refOptionalfeature') {
-          <div class="text-sm [overflow-wrap:anywhere]"><span class="text-on-surface-variant">Optional Feature:</span> <span class="font-semibold text-primary">{{ referenceName($safeNavigationMigration(asRefOptionalEntry(entry()!)?.optionalfeature)) }}</span></div>
+          <div class="text-sm [overflow-wrap:anywhere]"><span class="text-on-surface-variant">Optional Feature:</span> <span class="font-semibold text-primary">{{ referenceName(asRefOptionalEntry(entry()!)?.optionalfeature) }}</span></div>
         }
         @default {
           <div class="whitespace-pre-wrap" [class.text-sm]="!inline()" [class.inline]="inline()">
@@ -519,29 +519,4 @@ export class EntryRendererComponent {
       })
       .join(' ');
   }
-
-  formatText(text: string) {
-    if (!text) return '';
-    return text
-      .replace(/\{@spell\s([^|}]+)(?:\|[^}]+)?\}/g, '$1')
-      .replace(/\{@skill\s([^|}]+)(?:\|[^}]+)?\}/g, '$1')
-      .replace(/\{@action\s([^|}]+)(?:\|[^}]+)?\}/g, '$1')
-      .replace(/\{@condition\s([^|}]+)(?:\|[^}]+)?\}/g, '$1')
-      .replace(/\{@damage\s([^}]+)\}/g, '$1')
-      .replace(/\{@dice\s([^}]+)\}/g, '$1')
-      .replace(/\{@dc\s([^}]+)\}/g, 'DC $1')
-      .replace(/\{@hit\s([^}]+)\}/g, '+$1')
-      .replace(/\{@variantrule\s([^|}]+)(?:\|[^}]+)?\}/g, '$1')
-      .replace(/\{@book\s([^|}]+)(?:\|[^}]+)?\}/g, '$1')
-      .replace(/\{@i\s([^}]+)\}/g, '$1')
-      .replace(/\{@b\s([^}]+)\}/g, '$1')
-      .replace(/\{@recharge\s([^}]+)\}/g, 'Recharge $1')
-      .replace(/\{@actSave\s([^}]+)\}/g, '$1 save')
-      .replace(/\{@actSaveFail\s([^}]+)\}/g, 'On fail: $1')
-      .replace(/\{@actSaveSuccess\s([^}]+)\}/g, 'On success: $1')
-      .replace(/\{@actSaveSuccessOrFail\s([^}]+)\}/g, '$1');
-  }
-
-
 }
-

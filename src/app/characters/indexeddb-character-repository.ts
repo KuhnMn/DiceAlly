@@ -25,6 +25,16 @@ export class IndexedDbCharacterRepository implements CharacterRepository {
     return (await this.listAll()).filter(record => !record.deletedAt);
   }
 
+  /** Include tombstones without cloning every snapshot before the per-ID sync pass. */
+  async listIds(): Promise<string[]> {
+    const db = await this.db();
+    return new Promise((resolve, reject) => {
+      const request = db.transaction('characters').objectStore('characters').getAllKeys();
+      request.onsuccess = () => resolve(request.result as string[]);
+      request.onerror = () => reject(request.error);
+    });
+  }
+
   /** Tombstones and unsent changes live in the same durable rows as their character snapshots. */
   async listAll(): Promise<CharacterRecord[]> {
     const db = await this.db();

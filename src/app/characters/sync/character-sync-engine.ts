@@ -11,8 +11,8 @@ export class CharacterSyncEngine {
 
   async run(): Promise<SyncResult> {
     const result: SyncResult = { changed: false, pending: 0, conflicts: [], errors: [] };
-    const localRows = await this.local.listAll();
-    const ids = new Set([...localRows.map(row => row.id), ...await this.cloud.ids()]);
+    const [localIds, cloudIds] = await Promise.all([this.local.listIds(), this.cloud.ids()]);
+    const ids = new Set([...localIds, ...cloudIds]);
     for (const id of ids) {
       if (!this.active()) break;
       try { result.changed = await this.syncOne(id) || result.changed; }

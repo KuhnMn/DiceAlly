@@ -22,7 +22,7 @@ import { vehicleItemStatistics } from './vehicle-item-presentation';
           }
         </dl>
       }
-      <app-vehicle-item-details [item]="$safeNavigationMigration(entity()?.item)" [showCost]="showStatistics()" />
+      <app-vehicle-item-details [item]="entity()?.item" [showCost]="showStatistics()" />
       @if (detail.charges; as charges) {
         <section aria-label="Item charges" class="rounded-lg border border-outline-variant bg-surface-container p-3 text-sm">
           <div class="flex flex-wrap items-center gap-x-4 gap-y-2">

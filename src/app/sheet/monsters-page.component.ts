@@ -1,3 +1,4 @@
+import { SheetHighlight } from './sheet-highlight';
 import { rankSearchResults } from '../search-ranking';
 import { visibleInViewer } from '../models/entry-visibility';
 import { ListControlsComponent } from '../list-controls.component';
@@ -12,10 +13,7 @@ import { CompanionHealthActionsComponent } from './companion-health-actions.comp
 import { FeatureNotesComponent } from './feature-notes.component';
 import { Component, computed, input, output, TemplateRef, signal, inject, effect, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import {
-  ExportedCharacter,
-  Monster,
-} from '../models/character.model';
+import type { ExportedCharacter } from '../models/character.model';
 import { CharacterHelpersService } from './character-helpers.service';
 import { CharacterStore } from '../stores/character.store';
 import { Companion, COMPANION_TYPES, CompanionType, companionHitPoints, companionBaseHitPoints, isObjectCompanion, objectTypeName } from '../models/companions';
@@ -26,27 +24,7 @@ import { ObjectStatBlockComponent } from './object-stat-block.component';
   selector: 'app-monsters-page',
   imports: [CompanionHealthActionsComponent, CompanionStatBlockComponent, ObjectStatBlockComponent, ListControlsComponent, SheetListLayoutComponent, SheetDetailDialogComponent, HorizontalRowDirective, UiIconComponent, CommonModule, EntryRendererComponent, FeatureUsesComponent, FeatureNotesComponent],
   styles: [`
-    .flash-highlight {
-      animation: monster-flash 1.6s ease-out;
-    }
-
-    @keyframes monster-flash {
-      0% {
-        background-color: rgba(79, 219, 216, 0.5);
-        box-shadow: 0 0 0 0 rgba(79, 219, 216, 0.8);
-      
-      }
-      40% {
-        background-color: rgba(79, 219, 216, 0.25);
-        box-shadow: 0 0 0 8px rgba(79, 219, 216, 0.2);
-        border-color: rgb(79, 219, 216);
-      }
-      100% {
-        background-color: transparent;
-        box-shadow: 0 0 0 0 rgba(79, 219, 216, 0);
-      
-      }
-    }
+    .flash-highlight { --sheet-highlight: 79 219 216; }
   `],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './monsters-page.component.html',
@@ -91,7 +69,7 @@ export class MonstersPageComponent extends MonsterPresentation {
   helpers = inject(CharacterHelpersService);
   expandedItems = signal<Set<string>>(new Set());
   
-  highlightedId = signal<string | null>(null);
+  readonly highlight = new SheetHighlight(this.store);
 
   monsters = computed(() => 
     [...(this.characterData()?.monsters ?? [])].sort((a, b) => {
@@ -141,16 +119,7 @@ export class MonstersPageComponent extends MonsterPresentation {
       const target = entries.find(monster => this.monsterKey(monster) === targetId);
       if (target) this.companionType.set(type);
       if (target) { this.searchQuery.set(''); this.monsterFilter.set('all'); this.expandedItems.set(new Set([this.monsterKey(target)])); }
-      if (typeof document === 'undefined') return;
-      setTimeout(() => {
-        const el = document.getElementById(targetId);
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          this.highlightedId.set(targetId);
-          setTimeout(() => this.highlightedId.set(null), 1600);
-        }
-        this.store.setFeatureScrollTarget(null);
-      }, 0);
+      this.highlight.reveal(targetId);
     });
   }
 

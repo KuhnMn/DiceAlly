@@ -21,7 +21,7 @@ import { ThemePickerComponent } from '../theme-picker.component';
 import { ScrollableTabsDirective } from '../scrollable-tabs.directive';
 import { AppDialogService } from '../services/app-dialog.service';
 import { observeResizeAfterFrame } from '../resize-observer';
-import { Component, inject, signal, ElementRef, viewChild, OnDestroy, computed, effect, HostListener, untracked, afterNextRender, afterRenderEffect, DestroyRef, NgZone, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, signal, ElementRef, viewChild, OnDestroy, computed, effect, untracked, afterNextRender, afterRenderEffect, DestroyRef, NgZone, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule, Router } from '@angular/router';
 import { CharacterLibraryService } from '../characters/character-library.service';
@@ -38,7 +38,7 @@ import { NotesPageComponent } from './notes-page.component';
 
 @Component({
   selector: 'app-character-sheet',
-  host: { class: 'block w-full min-w-0 max-w-full', '[attr.data-sheet-mode]': 'layout.mode()', '[class.short-tablet]': 'layout.shortTablet()', '[style.--sheet-status-scroll.px]': 'phoneStatusScroll()' },
+  host: { '(window:beforeunload)': 'beforeUnload($event)', class: 'block w-full min-w-0 max-w-full', '[attr.data-sheet-mode]': 'layout.mode()', '[class.short-tablet]': 'layout.shortTablet()', '[style.--sheet-status-scroll.px]': 'phoneStatusScroll()' },
   imports: [TutorialProgressComponent, BastionsPageComponent, ScrollToTopComponent, MobileCharacterHeaderComponent, MobileCombatPageComponent, MobileCharacterInfoPageComponent, MobileSheetStatusComponent, MobileSheetActionsComponent, SwipePagesDirective, CharacterUpdateNoticeComponent, SharedCharacterBannerComponent, UiIconComponent,
     ThemePickerComponent, SheetHealthBarComponent,
     ScrollableTabsDirective,
@@ -373,8 +373,8 @@ export class CharacterSheetComponent implements OnDestroy {
       });
     }
   }
-  @HostListener('window:beforeunload', ['$event']) beforeUnload(event: BeforeUnloadEvent) {
-    if (this.hasUnsavedChanges()) { event.preventDefault(); event.returnValue = ''; }
+  beforeUnload(event: BeforeUnloadEvent) {
+    if (this.hasUnsavedChanges()) event.preventDefault();
   }
   ngOnDestroy() {
     this.store.noteDraft.set(null);

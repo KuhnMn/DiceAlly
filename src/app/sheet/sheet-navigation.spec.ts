@@ -130,6 +130,17 @@ describe('Sheet navigation and mobile health integration', () => {
     return { fixture, sheet, store, component: fixture.componentInstance };
   }
 
+  it('reveals only the latest source when navigation changes before render', () => {
+    const { fixture, sheet, store, component } = setup();
+    store.setCharacter({ ...sheet, inventory: [{ editorId: 'sword', name: 'Sword' }, { editorId: 'bow', name: 'Bow' }] });
+    component.navigateToFeatures('item-sword');
+    component.navigateToFeatures('item-bow');
+    fixture.detectChanges();
+    fixture.detectChanges();
+    expect(store.featureScrollTarget()).toBeNull();
+    expect(fixture.nativeElement.querySelector('.flash-highlight')?.id).toBe('item-bow');
+  });
+
   it('retains the mounted page and its filters and rejects navigation past either end', () => {
     const { fixture, component } = setup();
     component.switchPage(3, false); fixture.detectChanges();

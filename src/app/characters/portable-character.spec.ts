@@ -94,8 +94,30 @@ describe('Portable character metadata', () => {
     const saved = (await repository.get(sheet.character!.characterUuid!))!;
     expect(saved.sheet).toEqual(sheet);
     const cloud = await encodeCloudCharacter(saved, 1);
-    expect(JSON.parse(cloud.body!)).toEqual(JSON.parse(JSON.stringify(sheet)));
+    const wire = JSON.parse(cloud.body!);
+    expect(wire.character).not.toHaveProperty('abilityScores');
+    expect(wire.features[0].uses[1]).not.toHaveProperty('used');
+    expect(wire.features[0].uses[0].used).toBe(3);
+    expect(cloud.body!.length).toBeLessThan(JSON.stringify(sheet).length);
+    expect((await decodeCloudCharacter(saved.id, cloud)).sheet).toEqual(sheet);
+    expect(saved.sheet).toEqual(sheet);
     expect(cloud.body).not.toMatch(/totalFreeUses|usedFreeUses|totalCalculation/);
+  });
+  it('preserves manual ability scores and reconstructs unused resource counters', async () => {
+    const sheet = emptyBasicCharacter();
+    sheet.abilityBonuses!.enabled = false;
+    sheet.character!.abilityScores!.strength = 17;
+    sheet.resources = [{ id: 'pool', sourceId: 'source', name: 'Pool', mode: 'counter', note: '',
+      total: { kind: 'fixed', value: 0 }, used: 0, recovery: 'NONE', features: true, spells: false }];
+    const id = sheet.character!.characterUuid!;
+    const record = { sheet, id, updatedAt: new Date().toISOString(), version: 1 };
+    const cloud = await encodeCloudCharacter(record, 1);
+    const wire = JSON.parse(cloud.body!);
+    expect(wire.character.abilityScores.strength).toBe(17);
+    expect(wire.resources[0]).not.toHaveProperty('used');
+    const decoded = await decodeCloudCharacter(id, cloud);
+    expect(decoded.sheet).toEqual(sheet);
+    expect((await encodeCloudCharacter(decoded, 2)).meta.hash).toBe(cloud.meta.hash);
   });
   it('upgrades unchanged resource fingerprints and retains protection for manually changed totals', () => {
     const resource = { id: 'pool', sourceId: 'source', name: 'Pool', mode: 'counter', note: '',

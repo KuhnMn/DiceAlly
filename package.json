@@ -1,6 +1,6 @@
 {
   "name": "ally-sheet-viewer",
-  "version": "2.41.0",
+  "version": "2.41.1-beta.1",
   "scripts": {
     "schemas:snapshot": "node scripts/snapshot-content-schemas.mjs",
     "schemas:generate": "node scripts/generate-content-schemas.mjs",
@@ -26,7 +26,8 @@
     "test:all": "node scripts/run-tests.mjs all",
     "test:tools": "node scripts/test-workflow.test.mjs && node scripts/retain-release-assets.test.mjs",
     "schemas:ensure": "node scripts/ensure-content-schemas.mjs",
-    "lint:creator": "biome lint --error-on-warnings --only=correctness/noUnusedImports --only=correctness/noUnusedVariables --only=suspicious/noDuplicateClassMembers --only=suspicious/noDuplicateObjectKeys --only=suspicious/noDuplicateProperties --only=suspicious/noDuplicateSelectors src/app/editor/*.ts src/app/editor/*.css"
+    "lint:creator": "biome lint src/app/editor",
+    "lint": "biome lint src"
   },
   "prettier": {
     "printWidth": 100,
@@ -62,7 +63,7 @@
     "@firebase/rules-unit-testing": "^6.0.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^24.19.5",
-    "ajv": "8.20.0",
+    "ajv": "8.21.0",
     "ajv-formats": "3.0.1",
     "angular-cli-ghpages": "^3.1.2",
     "fake-indexeddb": "^6.2.9",

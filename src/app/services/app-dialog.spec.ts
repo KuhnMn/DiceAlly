@@ -44,6 +44,8 @@ describe('Application dialogs', () => {
       await fixture.whenStable();
       const reminder = fixture.nativeElement.querySelector('dialog') as HTMLDialogElement;
       expect(reminder.open).toBe(true);
+      expect(Array.from(reminder.querySelectorAll('button'), button => button.textContent?.trim()))
+        .toEqual(['End Concentration', 'Okay']);
       reminder.dispatchEvent(new Event('cancel', { cancelable: true }));
       expect(await result).toBe(true);
       expect(healthDialog.open).toBe(true);
@@ -65,17 +67,6 @@ describe('Application dialogs', () => {
     dialogs.finish(true);
     expect(await notice).toBe(true);
     expect(dialogs.current()).toBeNull();
-  });
-
-  it('offers Okay and an explicit secondary action, while Escape only acknowledges', async () => {
-    const dialogs = TestBed.inject(AppDialogService);
-    const result = dialogs.alertWithAction('Roll concentration.', 'Concentration Reminder', 'End Concentration');
-    const fixture = TestBed.createComponent(AppDialogComponent);
-    fixture.componentRef.setInput('request', dialogs.current()); fixture.detectChanges();
-    expect([...fixture.nativeElement.querySelectorAll('button')].map((button: any) => button.textContent.trim())).toEqual(['End Concentration', 'Okay']);
-    fixture.componentInstance.escape(new KeyboardEvent('keydown', { key: 'Escape' }));
-    expect(await result).toBe(true);
-    fixture.destroy();
   });
 
   it('renders safe text and cancels a confirmation with Escape', async () => {

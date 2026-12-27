@@ -1,5 +1,5 @@
 import { itemTypeCode } from './item.model';
-import { compareSearchMatches } from '../search-ranking';
+import { searchComparator } from '../search-ranking';
 import { ContentRecord, ContentSource, ImportRevision, sourceIdentity } from './content.model';
 import type { ContentBrowseSummary } from './content-browse-summary';
 
@@ -173,11 +173,13 @@ export class IndexedDbContentCache implements ContentCache {
     return groups.flat();
   }
   /** Rank before paging, retaining at most offset + limit candidates for a search. */
-  async searchCategory(revisionId: string, kinds: readonly string[], search: string, offset = 0, limit = 30, matches?: (record: ContentRecord) => boolean, order?: (a: ContentRecord, b: ContentRecord) => number): Promise<{ records: ContentRecord[]; total: number }> {
+  async searchCategory(revisionId: string, kinds: readonly string[], search: string, offset = 0, limit = 30, matches?: (record: ContentRecord) => boolean, order?: (a: ContentRecord, b: ContentRecord) => number, current?: () => boolean): Promise<{ records: ContentRecord[]; total: number }> {
     const db = await this.db();
     const query = search.trim().toLowerCase();
+    const terms = query.split(/\s+/);
+    const relevance = searchComparator(query);
     const retained = Math.max(0, offset + limit);
-    const compare = (a: ContentRecord, b: ContentRecord) => compareSearchMatches(a.name, b.name, query)
+    const compare = (a: ContentRecord, b: ContentRecord) => relevance(a.name, b.name)
       || (order?.(a, b) ?? 0) || a.name.localeCompare(b.name) || a.publication.localeCompare(b.publication) || a.key.localeCompare(b.key);
     return new Promise((resolve, reject) => {
       const tx = db.transaction('records');
@@ -186,14 +188,18 @@ export class IndexedDbContentCache implements ContentCache {
         if (position >= kinds.length) return;
         const cursor = tx.objectStore('records').index('category').openCursor(IDBKeyRange.only([revisionId, kinds[position]]));
         cursor.onsuccess = () => {
+          // A superseded search can let this transaction finish without scanning the remaining rows.
+          if (current && !current()) return;
           const row = cursor.result;
           if (!row) { next(position + 1); return; }
           const record = row.value as ContentRecord;
-          // Activated library records were validated at import; search reads their explicit index fields.
-          const definition = record.classDefinition;
-          const text = [record.name, record.publication, definition?.parent?.name, definition?.subclass?.shortName,
-            definition?.level, record.characterOption?.featureTypes].join(' ').toLowerCase();
-          if (query.split(/\s+/).every(term => text.includes(term)) && (!matches || matches(record))) {
+          if (query) {
+            const definition = record.classDefinition;
+            const text = [record.name, record.publication, definition?.parent?.name, definition?.subclass?.shortName,
+              definition?.level, record.characterOption?.featureTypes].join(' ').toLowerCase();
+            if (!terms.every(term => text.includes(term))) { row.continue(); return; }
+          }
+          if (!matches || matches(record)) {
             if ((query || order) && limit > 0) {
               // Keep the best candidates across the entire corpus, not just this cursor page.
               let low = 0, high = records.length;

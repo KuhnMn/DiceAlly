@@ -1,3 +1,4 @@
+import { SheetHighlight } from './sheet-highlight';
 import { ResourceLinkTagsComponent } from './resource-link-tags.component';
 import { visibleInViewer } from '../models/entry-visibility';
 import { ResourceUseComponent } from './resource-use.component';
@@ -32,46 +33,8 @@ import { referenceDescription } from '../models/character-references';
   selector: 'app-features-page',
   imports: [ResourceLinkTagsComponent,ResourceUseComponent,SourceResourcesComponent,AbilityBonusSummaryComponent, RuleReferenceComponent, PrerequisiteDetailsComponent, FeatureFiltersComponent, ListControlsComponent, SheetListLayoutComponent, SheetDetailDialogComponent, UiIconComponent, SheetSourcePickerComponent, HorizontalRowDirective, CommonModule, EntryRendererComponent, FeatureUsesComponent, FeatureNotesComponent],
   styles: [`
-    .flash-highlight {
-      animation: feature-flash 1.6s ease-out;
-    }
-
-    @keyframes feature-flash {
-      0% {
-        background-color: rgba(145, 201, 255, 0.5);
-        box-shadow: 0 0 0 0 rgba(145, 201, 255, 0.8);
-
-      }
-      40% {
-        background-color: rgba(145, 201, 255, 0.25);
-        box-shadow: 0 0 0 8px rgba(145, 201, 255, 0.2);
-        border-color: rgb(145, 201, 255);
-      }
-      100% {
-        background-color: transparent;
-        box-shadow: 0 0 0 0 rgba(145, 201, 255, 0);
-      }
-    }
-
-    #species-section.flash-highlight {
-      animation: species-flash 1.6s ease-out;
-    }
-
-    @keyframes species-flash {
-      0% {
-        background-color: rgba(255, 178, 191, 0.5);
-        box-shadow: 0 0 0 0 rgba(255, 178, 191, 0.8);
-      }
-      40% {
-        background-color: rgba(255, 178, 191, 0.25);
-        box-shadow: 0 0 0 8px rgba(255, 178, 191, 0.2);
-        border-color: rgb(255, 178, 191);
-      }
-      100% {
-        background-color: transparent;
-        box-shadow: 0 0 0 0 rgba(255, 178, 191, 0);
-      }
-    }
+    .flash-highlight { --sheet-highlight: 145 201 255; }
+    #species-section.flash-highlight { --sheet-highlight: 255 178 191; }
   `],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `<ng-template #speciesSourceTag>
@@ -91,7 +54,7 @@ import { referenceDescription } from '../models/character-references';
         }
       </ng-template>
 <ng-template #speciesDetail>
-<app-sheet-detail-dialog [reference]="$safeNavigationMigration(species()?.contentReference)" [title]="species()?.name ?? 'Species'" [tags]="species()?.source ? speciesSourceTag : null" (closed)="closeDetail('species')">
+<app-sheet-detail-dialog [reference]="species()?.contentReference" [title]="species()?.name ?? 'Species'" [tags]="species()?.source ? speciesSourceTag : null" (closed)="closeDetail('species')">
             <div appHorizontalRow role="region" aria-label="Species details" tabindex="0" class="flex flex-nowrap items-center gap-4 overflow-x-auto overscroll-x-contain py-1 text-sm [&>*]:shrink-0 [&>*]:whitespace-nowrap">
               <span>Size: {{ speciesSize() || '—' }}</span>
               <span>Speed: {{ speciesMovement() }}</span>
@@ -111,7 +74,7 @@ import { referenceDescription } from '../models/character-references';
                 <div class="mt-2 sm:mt-4 border-t border-outline-variant pt-2 sm:pt-4">
                   <div class="feature-uses-row" data-horizontal-row role="region" aria-label="Use trackers" tabindex="0">
                     @for (use of species()?.uses ?? []; track use) {
-                                        <app-feature-uses [character]="$safeNavigationMigration(characterData()?.character)" tone="species"
+                                        <app-feature-uses [character]="characterData()?.character" tone="species"
                                           [uses]="use"
                                           (usesUpdated)="use.used = $event.used"
                                         />
@@ -120,7 +83,7 @@ import { referenceDescription } from '../models/character-references';
                 </div>
               }
               <app-feature-notes
-                [notes]="$safeNavigationMigration(species()?.notes)"
+                [notes]="species()?.notes"
                 (notesChanged)="updateSpeciesNotes($event)"
               />
             <ng-container [ngTemplateOutlet]="detailNavigation()" />
@@ -153,7 +116,7 @@ import { referenceDescription } from '../models/character-references';
                       <div class="mt-2 sm:mt-4 border-t border-outline-variant pt-2 sm:pt-4">
                         <div class="feature-uses-row" data-horizontal-row role="region" aria-label="Use trackers" tabindex="0">
                           @for (use of feature.uses; track use) {
-                                                    <app-feature-uses [character]="$safeNavigationMigration(characterData()?.character)" tone="features"
+                                                    <app-feature-uses [character]="characterData()?.character" tone="features"
                                                       [uses]="use"
                                                       (usesUpdated)="use.used = $event.used"
                                                     />
@@ -177,7 +140,7 @@ import { referenceDescription } from '../models/character-references';
     <div class="bg-surface-container-highest p-3 sm:p-5 rounded-lg border-2 border-outline  shadow-lg">
       <header class="mb-4 flex items-center justify-between gap-2 sm:mb-6">
         <h2 class="text-xl sm:text-3xl font-bold">Features & Traits</h2>
-        <app-sheet-list-layout #listLayout [characterId]="$safeNavigationMigration(characterData()?.character?.characterUuid)" page="features" />
+        <app-sheet-list-layout #listLayout [characterId]="characterData()?.character?.characterUuid" page="features" />
       </header>
       @if (characterData(); as resourceSheet) { <app-source-resources [sheet]="resourceSheet" page="features" [columns]="listLayout.displayColumns()" /> }
 
@@ -186,7 +149,7 @@ import { referenceDescription } from '../models/character-references';
         <div
           id="species-section"
           class="mb-4 sm:mb-8 border-2 border-rose rounded-lg px-3 py-2 sm:p-4 bg-surface-container"
-          [class.flash-highlight]="highlightedId() === 'species-section'"
+          [class.flash-highlight]="highlight.id() === 'species-section'"
         >
           <!-- Header (always visible, clickable) -->
           <button
@@ -226,11 +189,11 @@ import { referenceDescription } from '../models/character-references';
           @if (!isExpanded('species')) {
                   <div class="feature-uses-row" data-horizontal-row role="region" aria-label="Use trackers" tabindex="0">
                     @for (use of species()?.uses ?? []; track use) {
-                                        <app-feature-uses [character]="$safeNavigationMigration(characterData()?.character)" tone="species" [uses]="use" (usesUpdated)="use.used = $event.used" />
+                                        <app-feature-uses [character]="characterData()?.character" tone="species" [uses]="use" (usesUpdated)="use.used = $event.used" />
                                       }
                   </div>
                 }
-                <app-feature-notes [notes]="$safeNavigationMigration(species()?.notes)" (notesChanged)="updateSpeciesNotes($event)" />
+                <app-feature-notes [notes]="species()?.notes" (notesChanged)="updateSpeciesNotes($event)" />
                 @if (isExpanded('species')) {
           <ng-container [ngTemplateOutlet]="speciesDetail" />
           }
@@ -272,7 +235,7 @@ import { referenceDescription } from '../models/character-references';
             <div
               class="min-w-0 border-2 border-blue rounded-lg px-3 py-1.5 sm:py-2 bg-surface-container transition-colors"
               [attr.id]="featureAnchorId(feature)"
-              [class.flash-highlight]="highlightedId() === featureAnchorId(feature)"
+              [class.flash-highlight]="highlight.id() === featureAnchorId(feature)"
             >
                 <!-- Header (always visible, clickable) -->
                 <button
@@ -312,7 +275,7 @@ import { referenceDescription } from '../models/character-references';
                 @if (!isExpanded(featureAnchorId(feature) ?? 'feature')) {
                   <div class="feature-uses-row" data-horizontal-row role="region" aria-label="Use trackers" tabindex="0">
                     @for (use of feature.uses ?? []; track use) {
-                                        <app-feature-uses [character]="$safeNavigationMigration(characterData()?.character)" tone="features" [uses]="use" (usesUpdated)="use.used = $event.used" />
+                                        <app-feature-uses [character]="characterData()?.character" tone="features" [uses]="use" (usesUpdated)="use.used = $event.used" />
                                       }
                   </div>
                 }
@@ -348,7 +311,7 @@ export class FeaturesPageComponent {
   helpers = inject(CharacterHelpersService);
   store = inject(CharacterStore);
 
-  highlightedId = signal<string | null>(null);
+  readonly highlight = new SheetHighlight(this.store);
   expandedItems = signal<Set<string>>(new Set());
 
   readonly searchQuery = signal('');
@@ -388,22 +351,13 @@ export class FeaturesPageComponent {
       if (targetId === 'species-section') this.expandedItems.set(new Set(['species']));
       if (targetId.startsWith('feature-')) {
         this.searchQuery.set('');
-        const target = this.characterData()?.features?.find(feature => 'feature-' + (feature.editorId ?? this.helpers.sourceId(feature.name + '-' + (feature.source ?? ''))) === targetId);
+        const target = this.characterData()?.features?.find(feature => this.featureAnchorId(feature) === targetId);
         if (target) this.setFeatureView(this.helpers.featureTypeLabel(target) as FeatureType);
         this.featureSourceFilter.set('ALL');
         this.featureCategoriesFilter.set([]); this.featureLevels.set([]);
         this.expandedItems.set(new Set([targetId]));
       }
-      if (typeof document === 'undefined') return;
-      setTimeout(() => {
-        const el = document.getElementById(targetId);
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          this.highlightedId.set(targetId);
-          setTimeout(() => this.highlightedId.set(null), 1600);
-        }
-        this.store.setFeatureScrollTarget(null);
-      }, 0);
+      this.highlight.reveal(targetId);
     });
   }
 
@@ -444,25 +398,6 @@ export class FeaturesPageComponent {
 
   isExpanded(id: string): boolean {
     return this.expandedItems().has(id);
-  }
-
-  updateFeatureUses(feature: any, event: { used: number; tag?: string }) {
-    // Find the matching use entry and update it
-    if (feature.uses) {
-      const useEntry = feature.uses.find((u: any) => u.tag === event.tag);
-      if (useEntry) {
-        useEntry.used = event.used;
-      }
-    }
-  }
-
-  updateSpeciesUses(event: { used: number; tag?: string }) {
-    const species = this.species();
-    if (!species?.uses) return;
-    const useEntry = species.uses.find((u: any) => u.tag === event.tag);
-    if (useEntry) {
-      useEntry.used = event.used;
-    }
   }
 
   updateSpeciesNotes(event: FeatureNotes[]): void {

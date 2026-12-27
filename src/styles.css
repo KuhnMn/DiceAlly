@@ -29,7 +29,6 @@ html {
   color: var(--md-sys-color-on-background);
   color-scheme: light;
 }
-html.dark-theme { color-scheme: dark; }
 
 /* Light theme - applies .light-medium-contrast CSS variables */
 html.light-theme,
@@ -112,6 +111,7 @@ html:not(.dark-theme) {
 
 /* Dark theme - applies .dark-medium-contrast CSS variables */
 html.dark-theme {
+  color-scheme: dark;
   --md-sys-color-primary: rgb(255 209 215);
   --md-sys-color-primary-rgb: 255 209 215;
   --md-sys-color-surface-tint: rgb(255 178 191);
@@ -1345,3 +1345,20 @@ html:has(.app-container.sheet-layout) { scrollbar-gutter: stable; }
 /* Sheet navigation always remains a single row; other tab bars retain their existing behavior. */
 .page-tabs.sheet-page-tabs { flex-wrap: nowrap; overflow-x: auto; }
 .page-tabs.sheet-page-tabs > button { flex: 1 0 auto; white-space: nowrap; }
+
+/* Each sheet page supplies the accent for its navigation target. */
+.flash-highlight {
+  animation: sheet-highlight 1.6s ease-out;
+}
+
+@keyframes sheet-highlight {
+  0% {
+    background-color: rgb(var(--sheet-highlight) / 50%);
+    box-shadow: 0 0 0 0 rgb(var(--sheet-highlight) / 80%);
+  }
+  40% {
+    background-color: rgb(var(--sheet-highlight) / 25%);
+    box-shadow: 0 0 0 8px rgb(var(--sheet-highlight) / 20%);
+    border-color: rgb(var(--sheet-highlight));
+  }
+}
