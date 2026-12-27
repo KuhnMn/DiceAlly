@@ -1,37 +1,58 @@
 import { ExportedCharacter, FeatureUses } from '../models/character.model';
 
-/** Compare actual state changes so the report also works with repository-provided rest rules. */
-export function summarizeRest(before: ExportedCharacter, after: ExportedCharacter): string[] {
+interface RestRow { label: string; delta: number }
+export interface RestGroup { name?: string; rows: RestRow[] }
+
+/** Build the text preview and the grouped report from the same actual changes. */
+export function restReport(before: ExportedCharacter, after: ExportedCharacter) {
   const changes: string[] = [];
-  const restored = (label: string, previous = 0, current = 0) => {
-    if (previous > current) changes.push(`${label}: ${previous - current} restored`);
+  const groups: RestGroup[] = [];
+  const group = (name?: string) => {
+    const rows: RestRow[] = [];
+    return (label: string, delta: number, description = label) => {
+      if (!delta) return;
+      if (!rows.length) groups.push({ name, rows });
+      rows.push({ label, delta });
+      changes.push(description + ': ' + Math.abs(delta) + (delta > 0 ? ' restored' : ' cleared'));
+    };
   };
-  for (const resource of before.resources ?? []) restored(resource.name, resource.used, after.resources?.find(entry => entry.id === resource.id)?.used);
+  const recovered = (previous = 0, current = 0) => Math.max(0, previous - current);
+  const resources = group();
+  for (const resource of before.resources ?? []) {
+    resources(resource.name, recovered(resource.used, after.resources?.find(entry => entry.id === resource.id)?.used));
+  }
+
   const oldCharacter = before.character;
   const character = after.character;
-  const healing = (character?.currentHp ?? 0) - (oldCharacter?.currentHp ?? 0);
-  if (healing > 0) changes.push(`HP: ${healing} restored`);
-  const tempLost = (oldCharacter?.tempHp ?? 0) - (character?.tempHp ?? 0);
-  if (tempLost > 0) changes.push(`Temporary HP: ${tempLost} cleared`);
+  const health = group();
+  health('HP', recovered(character?.currentHp, oldCharacter?.currentHp));
+  health('Temporary HP', -recovered(oldCharacter?.tempHp, character?.tempHp));
+  const dice = group('Hit Dice');
   if (Array.isArray(oldCharacter?.hitDice) && Array.isArray(character?.hitDice)) {
-    oldCharacter.hitDice.forEach((die, index) => {
-      const current = character.hitDice;
-      if (Array.isArray(current)) restored(`Hit dice (${die.dieType})`, die.used, current[index]?.used);
-    });
+    const current = character.hitDice;
+    oldCharacter.hitDice.forEach((die, index) =>
+      dice(String(die.dieType), recovered(die.used, current[index]?.used), 'Hit dice (' + die.dieType + ')'));
   }
   for (const [source, slots] of Object.entries(oldCharacter?.spellSlots ?? {})) {
-    slots.forEach((slot, index) => restored(`${source}, level ${slot.level} slots`, slot.used,
-      character?.spellSlots?.[source]?.[index]?.used));
+    const spellSlots = group(source);
+    slots.forEach((slot, index) => spellSlots('Level ' + slot.level + ' slots',
+      recovered(slot.used, character?.spellSlots?.[source]?.[index]?.used), source + ', level ' + slot.level + ' slots'));
   }
-  const uses = (label: string, oldUses: FeatureUses[] = [], newUses: FeatureUses[] = []) => {
-    oldUses.forEach((use, index) => restored(`${label}${use.tag ? ` (${use.tag})` : ''} uses`,
-      use.used, newUses[index]?.used));
+
+  // Group by entry, not by name. Two copies of an item can have independent uses.
+  const uses = (name: string, oldUses: FeatureUses[] = [], newUses: FeatureUses[] = []) => {
+    const add = group(name);
+    oldUses.forEach((use, index) => add(use.tag?.trim() || 'Uses', recovered(use.used, newUses[index]?.used),
+      name + (use.tag ? ' (' + use.tag + ')' : '') + ' uses'));
   };
-  // Rest only changes counters; entries retain their order and identity.
   for (const category of ['features', 'spells', 'monsters', 'objects', 'inventory'] as const) {
     before[category]?.forEach((entry, index) => uses(entry.name || category, entry.uses,
       after[category]?.[index]?.uses));
   }
   if (before.species) uses(before.species.name || 'Species', before.species.uses, after.species?.uses);
-  return changes;
+  return { changes, groups };
+}
+
+export function summarizeRest(before: ExportedCharacter, after: ExportedCharacter): string[] {
+  return restReport(before, after).changes;
 }
