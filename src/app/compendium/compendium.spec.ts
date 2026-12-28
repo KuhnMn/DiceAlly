@@ -6,7 +6,7 @@ import { BehaviorSubject } from 'rxjs';
 import { vi } from 'vitest';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { CompendiumComponent } from './compendium.component';
-import { CONTENT_TYPES, facetLabel, matchesFilters, recordFacets } from './compendium-catalog';
+import { CONTENT_TYPES, facetLabel, categorySearch, recordFacets } from './compendium-catalog';
 import { ContentRecord, ImportRevision, ADAPTER_VERSION, DEFAULT_CONTENT_SOURCE, sourceIdentity } from '../content/content.model';
 import { IndexedDbContentCache } from '../content/content-cache';
 import { mapContent } from '../content/content-adapter';
@@ -40,11 +40,11 @@ describe('Compendium catalog', () => {
     expect(recordFacets(special)).toMatchObject({ facilityType: ['special'], facilityLevel: ['5'] });
     expect(recordFacets(basic)).toMatchObject({ facilityType: ['basic'], facilityLevel: ['unspecified'] });
     expect(recordFacets(special).level).toBeUndefined();
-    expect(matchesFilters(special, { facilityType: ['special'], facilityLevel: ['5'] })).toBe(true);
-    expect(matchesFilters(special, { facilityOrder: ['research'] })).toBe(true);
-    expect(matchesFilters(special, { facilityOrder: ['trade'] })).toBe(false);
+    expect(categorySearch({ facilityType: ['special'], facilityLevel: ['5'] }).matches(special)).toBe(true);
+    expect(categorySearch({ facilityOrder: ['research'] }).matches(special)).toBe(true);
+    expect(categorySearch({ facilityOrder: ['trade'] }).matches(special)).toBe(false);
     expect(facetLabel('facilityOrder', 'research')).toBe('Research');
-    expect(matchesFilters(basic, { facilityType: ['basic'], facilityLevel: ['5'] })).toBe(false);
+    expect(categorySearch({ facilityType: ['basic'], facilityLevel: ['5'] }).matches(basic)).toBe(false);
     expect(facetLabel('facilityLevel', '0')).toBe('Level 0');
     expect(facetLabel('facilityLevel', 'unspecified')).toBe('No Level Listed');
   });
@@ -58,8 +58,8 @@ describe('Compendium catalog', () => {
   it('reads canonical spell fields and combines facets with OR within and AND between groups', () => {
     const spell = records().find(record => record.name === 'Fire Ward')!;
     expect(recordFacets(spell)).toMatchObject({ source: ['PHB'], school: ['A'], level: ['1'], class: ['Wizard'], ritual: ['Yes'], concentration: ['Yes'], casting: ['reaction'] });
-    expect(matchesFilters(spell, { source: ['PHB', 'XPHB'], level: ['1'], school: ['A'] })).toBe(true);
-    expect(matchesFilters(spell, { class: ['Wizard'], level: ['0'] })).toBe(false);
+    expect(categorySearch({ source: ['PHB', 'XPHB'], level: ['1'], school: ['A'] }).matches(spell)).toBe(true);
+    expect(categorySearch({ class: ['Wizard'], level: ['0'] }).matches(spell)).toBe(false);
     expect(facetLabel('school', 'A')).toBe('Abjuration');
     expect(facetLabel('category', 'O')).toBe('Origin');
   });

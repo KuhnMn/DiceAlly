@@ -1,4 +1,9 @@
 import 'fake-indexeddb/auto';
+import { vi } from 'vitest';
+import { deferred } from '../deferred.testing';
+import { CharacterLibraryService } from '../characters/character-library.service';
+import { EDITOR_ROW_BATCH } from './editor-pages';
+import { SpellsEditorComponent } from './spells-editor.component';
 import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { LocalEditorComponent } from './local-editor.component';
@@ -14,6 +19,129 @@ import { ClassWizardComponent } from './class-wizard.component';
 
 describe('Basic Info editor', () => {
   beforeEach(async () => { await TestBed.configureTestingModule({ imports: [LocalEditorComponent], providers: [provideRouter([])] }).compileComponents(); });
+
+  it('checks edits once for display and protects live changes during and after saving', async () => {
+    const fixture = TestBed.createComponent(LocalEditorComponent);
+    const editor = fixture.componentInstance;
+    const checks = vi.spyOn(editor, 'unsaved', 'get');
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const status = () => root.querySelector('#basic-info footer p')!.textContent;
+    const rename = (name: string) => {
+      const field = root.querySelector<HTMLInputElement>('input[name="name"]')!;
+      field.value = name;
+      field.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+    checks.mockClear();
+    editor.setPage(editor.pages.indexOf('Notes')); fixture.detectChanges();
+    editor.setPage(0); fixture.detectChanges(); await fixture.whenStable();
+    expect(checks).not.toHaveBeenCalled();
+
+    rename('Aster');
+    expect(status()).toContain('Unsaved changes');
+    fixture.detectChanges();
+    expect(checks).toHaveBeenCalledOnce();
+    const write = deferred<number>();
+    vi.spyOn(TestBed.inject(CharacterLibraryService), 'save').mockReturnValueOnce(write.promise);
+    const saving = editor.save();
+    editor.character.name = 'Nova'; editor.changed();
+    write.resolve(1);
+    await saving; fixture.detectChanges();
+    expect(editor.error()).toBe('');
+    expect(status()).toContain('Unsaved changes');
+    rename('Aster');
+    expect(status()).toContain('Saved on this device');
+
+    // Even an unannounced in-place edit must be caught before leaving.
+    editor.character.name = 'Nova';
+    const unload = new Event('beforeunload', { cancelable: true }) as BeforeUnloadEvent;
+    editor.beforeUnload(unload);
+    expect(unload.defaultPrevented).toBe(true);
+  });
+
+  it('keeps the filtered spell list mounted without checking its rows behind either dialog', async () => {
+    const fixture = TestBed.createComponent(LocalEditorComponent);
+    const editor = fixture.componentInstance;
+    editor.sheet.spells = ['Light', 'Shield'].map(name => ({ name, editorId: name, listType: 'KNOWN' }));
+    editor.changed();
+    editor.setPage(editor.pages.indexOf('Spells'));
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const search = root.querySelector<HTMLInputElement>('[name="selected-spell-search"]')!;
+    search.value = 'Light';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    const spells = fixture.debugElement.query(By.directive(SpellsEditorComponent)).componentInstance as SpellsEditorComponent;
+    const rows = vi.spyOn(spells, 'preparedEntry');
+    const row = root.querySelector('#added-spells app-editor-entry-row');
+    expect(row?.textContent).toContain('Light');
+    for (const selector of ['button[title^="Character overview"]', '#basic-info .list-heading > button']) {
+      rows.mockClear();
+      root.querySelector<HTMLButtonElement>(selector)!.click();
+      await fixture.whenStable();
+      expect(root.querySelector('app-catalog-dialog')).not.toBeNull();
+      expect(rows).not.toHaveBeenCalled();
+      expect(root.querySelector('#added-spells app-editor-entry-row')).toBe(row);
+      root.querySelector<HTMLButtonElement>('button.catalog-close')!.click();
+      await fixture.whenStable();
+      expect(rows).toHaveBeenCalled();
+      expect(search.value).toBe('Light');
+      expect(root.querySelectorAll('#added-spells app-editor-entry-row')).toHaveLength(1);
+    }
+  });
+
+  it('paints the destination first, cancels stale navigation and progressively renders saved spells', async () => {
+    const fixture = TestBed.createComponent(LocalEditorComponent);
+    await fixture.whenStable();
+    const editor = fixture.componentInstance;
+    const root = fixture.nativeElement as HTMLElement;
+    const frames = new Map<number, FrameRequestCallback>();
+    let id = 0;
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      frames.set(++id, callback);
+      return id;
+    });
+    vi.stubGlobal('cancelAnimationFrame', (frame: number) => frames.delete(frame));
+    const paint = () => {
+      const callbacks = [...frames.values()];
+      frames.clear();
+      callbacks.forEach(callback => callback(performance.now()));
+      fixture.detectChanges();
+    };
+    try {
+      editor.sheet.spells = Array.from({ length: EDITOR_ROW_BATCH + 2 }, (_, index) => ({
+        name: 'Spell ' + index, editorId: 'entry-' + index, listType: 'KNOWN',
+      }));
+      editor.changed();
+      fixture.detectChanges();
+      const spells = root.querySelector<HTMLButtonElement>('.creator-register [aria-label="Spells"]')!;
+      spells.click();
+      fixture.detectChanges();
+      expect(spells.getAttribute('aria-current')).toBe('page');
+      expect(root.querySelector('#basic-info [role=status]')?.textContent).toContain('Loading Spells');
+      paint();
+      expect(root.querySelector('app-editor-spells')).toBeNull();
+      editor.setPage(editor.pages.indexOf('Notes'));
+      paint();
+      expect(root.querySelector('app-editor-notes')).not.toBeNull();
+      expect(root.querySelector('app-editor-spells')).toBeNull();
+
+      editor.setPage(editor.pages.indexOf('Spells'));
+      fixture.detectChanges();
+      paint();
+      paint();
+      const rows = () => root.querySelectorAll('#added-spells app-editor-entry-row');
+      expect(rows()).toHaveLength(EDITOR_ROW_BATCH);
+      expect(root.querySelector('#added-spells [role=status]')).not.toBeNull();
+      paint();
+      expect(rows()).toHaveLength(editor.sheet.spells.length);
+      expect(root.querySelector('#added-spells [role=status]')).toBeNull();
+    } finally {
+      fixture.destroy();
+      vi.unstubAllGlobals();
+    }
+  });
 
   it('keeps wizard HP comparisons separate from the last save and reflects draft edits in summaries', async () => {
     const fixture = TestBed.createComponent(LocalEditorComponent);
@@ -279,6 +407,7 @@ describe('Basic Info editor', () => {
     editor.character.level = 5; editor.abilities.abilityScores.wisdom = 16;
     editor.proficiencies.setSkillLevel('STEALTH', 'EXPERTISE');
     editor.proficiencies.setSaveBonus('wis', -1); expect(editor.proficiencies.saveTotal('wisdom')).toBe('+2');
+    expect(editor.character.proficiencies?.saveMiscBonuses).toEqual({ WIS: -1 });
     editor.proficiencies.toggleSaveProficiency('wis'); expect(editor.proficiencies.saveTotal('wisdom')).toBe('+5');
     editor.proficiencies.toggleSaveProficiency('wis'); expect(editor.proficiencies.saveProficient('wis')).toBe(false);
     editor.proficiencies.toggleSaveProficiency('wis'); editor.setPage(editor.pages.indexOf('Proficiencies & More'));

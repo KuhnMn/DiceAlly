@@ -23,7 +23,7 @@
     </div>
   </div>
   @if (catalogOpen) {
-    <app-catalog-dialog title="Add Facilities" subtitle="Browse the library or create a custom facility." (closed)="catalogOpen = false">
+    <app-catalog-dialog [loading]="catalog.loading()" title="Add Facilities" subtitle="Browse the library or create a custom facility." (closed)="catalogOpen = false">
       <app-source-book-filter />
       <p role="status" class="mb-2 text-xs font-semibold text-secondary">{{ catalogAdded }} added this visit</p>
       <details class="mb-3 rounded-lg bg-surface-container-high px-3 py-2">
@@ -43,7 +43,6 @@
         <app-facility-filters [value]="{type, level, order}" [levels]="catalogLevels" (changed)="setCatalogFilters($event)" />
       </app-list-controls>
       @if (catalog.message()) { <p role="status" class="mb-2 text-sm text-on-surface-variant">{{ catalog.message() }} <a routerLink="/content" class="text-primary underline">Content Imports</a></p> }
-      @if (catalog.loading()) { <p role="status" [class.sr-only]="catalog.results().length > 0" class="text-sm text-on-surface-variant">Searching…</p> }
       <div class="overflow-hidden rounded-lg bg-surface-container">
         @for (record of catalog.results(); track record.key) {
           <app-catalog-result-row [name]="record.name" [alreadyAdded]="hasExisting(record)" [disabled]="catalog.loading()" (addRequested)="add(record)">

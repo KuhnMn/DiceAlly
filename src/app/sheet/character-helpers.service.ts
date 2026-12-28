@@ -1,3 +1,4 @@
+import { saveKey, skillKey, skillProficiencyLevel } from '../models/character-proficiencies';
 import { spellSchoolLabel } from '../models/spell-metadata';
 import { SKILL_DEFINITIONS } from '../models/character-references';
 import { Injectable } from '@angular/core';
@@ -105,13 +106,13 @@ export class CharacterHelpersService {
   isProficientInSavingThrow(character: CharacterData | null, abbr?: string) {
     const saves = character?.proficiencies?.savingThrows ?? [];
     if (!abbr) return false;
-    return saves.includes((abbr || '').toUpperCase());
+    return saves.includes(saveKey(abbr));
   }
 
-  hasMiscBonusForSavingThrow(character: CharacterData | null, abbr?: string) {
-    const misc = character?.proficiencies?.saveMiscBonuses ?? {};
-    if (!abbr) return false;
-    return typeof misc[abbr.toLowerCase()] === 'number';
+  savingThrowBonus(character: CharacterData | null, ability: string) {
+    const bonuses = character?.proficiencies?.saveMiscBonuses;
+    const key = saveKey(ability);
+    return bonuses?.[key] ?? bonuses?.[key.toLowerCase()];
   }
 
   savingThrowValue(character: CharacterData | null, abilityScore: string, inventory: readonly InventoryItem[] = []) {
@@ -128,7 +129,7 @@ export class CharacterHelpersService {
     if (this.isProficientInSavingThrow(character, abbr)) {
       contributions.push({ name: 'Proficiency', value: this.proficiencyBonus(character) });
     }
-    const manualBonus = character.proficiencies?.saveMiscBonuses?.[abbr.toLowerCase()] ?? 0;
+    const manualBonus = this.savingThrowBonus(character, abbr) ?? 0;
     if (manualBonus) contributions.push({ name: 'Manual Bonus', value: manualBonus });
     const itemBonuses = character.calculateSavingThrowBonuses ? itemSavingThrowBonuses(inventory) : [];
     contributions.push(...itemBonuses);
@@ -212,19 +213,7 @@ export class CharacterHelpersService {
     return key;
   }
 
-  skillProficiencyLevel(value: unknown) {
-    if (typeof value === 'string') {
-      const normalized = value.trim();
-      if (normalized === 'EXPERTISE') return 'EXPERTISE' as const;
-      if (normalized === 'PROFICIENT') return 'PROFICIENT' as const;
-      if (normalized === 'HALF') return 'HALF' as const;
-      return 'NONE' as const;
-    }
-    if (value === true || value === 1) return 'PROFICIENT' as const;
-    if (value === 2) return 'EXPERTISE' as const;
-    if (value === 0.5) return 'HALF' as const;
-    return 'NONE' as const;
-  }
+  readonly skillProficiencyLevel = skillProficiencyLevel;
 
   proficiencyBonusValue(character: CharacterData | null, level: 'EXPERTISE' | 'PROFICIENT' | 'HALF' | 'NONE') {
     const bonus = this.proficiencyBonus(character);
@@ -235,7 +224,7 @@ export class CharacterHelpersService {
   }
 
   getCustomSkillBonus(character: CharacterData | null, skillName: string): number | undefined {
-    return character?.proficiencies?.skillMiscBonuses?.[(skillName.toUpperCase().replace(/\s+/g, '_'))] ?? 0;
+    return character?.proficiencies?.skillMiscBonuses?.[skillKey(skillName)] ?? 0;
   }
 
   proficiencyLabel(level: 'EXPERTISE' | 'PROFICIENT' | 'HALF' | 'NONE') {

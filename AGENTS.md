@@ -24,7 +24,9 @@
 
 ## Versions and releases
 
-- Work on a separate branch. Merge to `main` only when the user asks for it.
+- Work directly on the `beta` source branch by default. Fetch the latest remote refs before starting. Check the actual branch and version even when the environment opens on `work`. Preserve local changes and fast-forward to the current `origin/beta` when possible. Check for a newer release on `origin/main` before using a stale base.
+- Merge to `main` only when the user asks for it.
+- Keep beta tags and prerelease version strings out of commit subjects and bodies, including on `beta`. These messages carry over to `main`. Keep release identifiers in version metadata and release tags.
 - Use semantic versioning. The initial versioned release is **1.0.0**.
 - `package.json` is the version authority. Keep the root versions in `package-lock.json` synchronized; the small fixed footer on every route reads this version directly. Never maintain a separate hardcoded UI version.
 - Every successful publication must use a new version. For the first release of a new feature, increment **minor** and reset patch to zero. Further releases, fixes and refinements within that same feature increment **patch**. Breaking changes require a **major** increment, following semantic versioning. An explicit version requested by the user takes precedence, including the initial 1.0.0 release.

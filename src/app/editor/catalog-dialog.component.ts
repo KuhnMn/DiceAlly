@@ -4,7 +4,7 @@ import { A11yModule } from '@angular/cdk/a11y';
 import { DialogScrollLockService } from './dialog-scroll-lock.service';
 import { UiIconComponent } from '../ui-icon.component';
 
-/** Catalog workspace shared by feature and spell editors. */
+/** Catalog workspace shared by Creator dialogs. */
 @Component({
   selector: 'app-catalog-dialog',
   imports: [A11yModule, CdkScrollable, UiIconComponent],
@@ -15,7 +15,16 @@ import { UiIconComponent } from '../ui-icon.component';
     <section class="catalog-window" role="dialog" aria-modal="true" [attr.aria-label]="title()"
       cdkTrapFocus [cdkTrapFocusAutoCapture]="true">
       <header class="catalog-header">
-        <div><h2>{{ title() }}</h2>@if (subtitle()) { <p>{{ subtitle() }}</p> }</div>
+        <div>
+          <h2 class="flex flex-wrap items-center gap-x-3">{{ title() }}
+            @if (loading()) {
+              <span role="status" class="inline-flex items-center gap-1 text-xs font-medium">
+                <app-ui-icon name="loader" class="motion-safe:animate-spin" aria-hidden="true" /> Loading catalog…
+              </span>
+            }
+          </h2>
+          @if (subtitle()) { <p>{{ subtitle() }}</p> }
+        </div>
         <button type="button" class="secondary-button catalog-close" [attr.aria-label]="closeLabel()" [title]="closeLabel()" [disabled]="closeDisabled()" (click)="close()"><span class="catalog-close-label">{{ closeLabel() }}</span><app-ui-icon class="catalog-close-icon" name="close" /></button>
       </header>
       <div cdkScrollable class="catalog-body feature-editor"><ng-content /></div>
@@ -54,6 +63,7 @@ import { UiIconComponent } from '../ui-icon.component';
 })
 export class CatalogDialogComponent implements OnInit, OnDestroy {
   readonly title = input.required<string>();
+  readonly loading = input(false);
   readonly compact = input(false);
   readonly closeLabel = input('Close');
   readonly subtitle = input('Add entries, then return to your character.');

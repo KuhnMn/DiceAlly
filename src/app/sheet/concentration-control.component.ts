@@ -16,7 +16,7 @@ import { AppDialogService } from '../services/app-dialog.service';
       [class.bg-transparent]="!sheet().character?.concentrationEffect" [class.text-tertiary]="!sheet().character?.concentrationEffect"
       [class.bg-tertiary]="!!sheet().character?.concentrationEffect" [class.text-on-tertiary]="!!sheet().character?.concentrationEffect"
       [attr.aria-label]="sheet().character?.concentrationEffect ? 'Concentrating: ' + sheet().character?.concentrationEffect : 'Track concentration'"
-      [title]="sheet().character?.concentrationEffect ? 'Concentrating: ' + $safeNavigationMigration(sheet().character?.concentrationEffect) : 'Track concentration'"
+      [title]="sheet().character?.concentrationEffect ? 'Concentrating: ' + sheet().character?.concentrationEffect : 'Track concentration'"
       [attr.aria-pressed]="!!sheet().character?.concentrationEffect" aria-haspopup="dialog" (click)="open = true">
       <app-ui-icon name="head" [filled]="!!sheet().character?.concentrationEffect" />
     </button>

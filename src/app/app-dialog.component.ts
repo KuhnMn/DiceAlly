@@ -1,5 +1,4 @@
 import { Component, ElementRef, OnDestroy, OnInit, afterNextRender, inject, input, viewChild, ChangeDetectionStrategy } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 import { DawnPreview, validDawn } from './services/dawn-recovery';
 import { A11yModule } from '@angular/cdk/a11y';
 import { AppDialogRequest, AppDialogService } from './services/app-dialog.service';
@@ -7,7 +6,7 @@ import { DialogScrollLockService } from './editor/dialog-scroll-lock.service';
 
 @Component({
   selector: 'app-dialog',
-  imports: [A11yModule, FormsModule],
+  imports: [A11yModule],
   styleUrl: './editor/editor.css',
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `
@@ -23,7 +22,7 @@ import { DialogScrollLockService } from './editor/dialog-scroll-lock.service';
         @if (request().dawn; as dawn) {
           @if (dawn.rows.length) {
             <label class="mt-3 flex min-h-11 items-center gap-2 border-t border-outline-variant font-semibold">
-              <input type="checkbox" class="size-5 accent-primary" [(ngModel)]="dawn.enabled" /> Pass Dawn
+              <input type="checkbox" class="size-5 accent-primary" #passDawn [checked]="dawn.enabled" (change)="dawn.enabled = passDawn.checked" /> Pass Dawn
             </label>
             @if (dawn.enabled) {
               @if (needsDawnInput(dawn)) {
@@ -38,7 +37,8 @@ import { DialogScrollLockService } from './editor/dialog-scroll-lock.service';
                         <span class="block text-xs text-primary" aria-live="polite">You’ll regain {{ row.maximum }}.</span>
                       }
                     </span>
-                    <input type="number" min="0" step="1" required class="editor-input max-w-20" [(ngModel)]="row.amount" />
+                    <input type="number" min="0" step="1" required class="editor-input max-w-20" #roll
+                      [value]="row.amount ?? ''" (input)="row.amount = roll.value === '' ? null : roll.valueAsNumber" />
                   </label>
                 } @else {
                   <div class="mt-2 flex items-center justify-between gap-3 rounded bg-surface-container-high p-2 text-sm">

@@ -130,6 +130,32 @@ describe('Sheet navigation and mobile health integration', () => {
     return { fixture, sheet, store, component: fixture.componentInstance };
   }
 
+  it('reveals only the latest source when navigation changes before render', () => {
+    const { fixture, sheet, store, component } = setup();
+    store.setCharacter({ ...sheet, inventory: [{ editorId: 'sword', name: 'Sword' }, { editorId: 'bow', name: 'Bow' }] });
+    component.navigateToFeatures('item-sword');
+    component.navigateToFeatures('item-bow');
+    fixture.detectChanges();
+    fixture.detectChanges();
+    expect(store.featureScrollTarget()).toBeNull();
+    expect(fixture.nativeElement.querySelector('.flash-highlight')?.id).toBe('item-bow');
+  });
+
+  it.each([true, false])('pauses hidden page updates and applies the latest data on return (mobile %s)', mobile => {
+    const { fixture, component, sheet, store } = setup(mobile);
+    component.switchPage(3, false); fixture.detectChanges();
+    const spells = fixture.debugElement.query(By.directive(SpellsPageComponent)).componentInstance as SpellsPageComponent;
+    spells.spellRitualFilter.set('RITUAL');
+    component.switchPage(6, false); fixture.detectChanges();
+    const before = spells.characterData();
+    const latest = { ...sheet, character: { ...sheet.character!, name: 'Updated' } };
+    store.setCharacter(latest); fixture.detectChanges();
+    expect(spells.characterData()).toBe(before);
+    component.switchPage(3, false); fixture.detectChanges();
+    expect(spells.characterData()).toBe(latest);
+    expect(spells.spellRitualFilter()).toBe('RITUAL');
+  });
+
   it('retains the mounted page and its filters and rejects navigation past either end', () => {
     const { fixture, component } = setup();
     component.switchPage(3, false); fixture.detectChanges();

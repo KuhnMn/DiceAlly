@@ -92,13 +92,14 @@
     <div class="compendium-layout">
       <section aria-label="Compendium results" [attr.aria-busy]="loading()" class="min-w-0">
         <div class="overflow-hidden rounded-xl border border-outline-variant bg-surface-container">
-          @for (entry of results(); track entry.key) {
+          @for (row of rows(); track row.entry.key) {
+            @let entry = row.entry;
             <button type="button" class="result-row" [class.selected]="selected()?.key === entry.key" [attr.aria-pressed]="selected()?.key === entry.key" [disabled]="loading()" (click)="openDetails(entry)">
               <div class="min-w-0 flex-1">
                 <h2 class="font-semibold [overflow-wrap:anywhere]">{{ entry.name }}</h2>
                 <p class="mt-0.5 text-xs text-on-surface-variant">{{ kindLabel(entry.kind) }} · {{ entry.publication }}@if (entry.file.startsWith('homebrew/')) { · Homebrew }</p>
                 <app-class-feature-labels [record]="entry" />
-                @if (summary(entry); as text) { <p class="mt-1 text-xs text-on-surface-variant [overflow-wrap:anywhere]">{{ text }}</p> }
+                @if (row.description; as text) { <p class="mt-1 text-xs text-on-surface-variant [overflow-wrap:anywhere]">{{ text }}</p> }
               </div>
               <app-ui-icon name="chevron" class="shrink-0 text-primary" />
             </button>

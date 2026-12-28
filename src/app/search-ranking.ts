@@ -1,21 +1,27 @@
 const normalize = (value: string) => value.trim().toLowerCase().replace(/\s+/g, ' ');
 
 /** Name relevance only: preserve existing filters and use their ordering for ties. */
-export function compareSearchMatches(left: string, right: string, search: string): number {
+export function searchComparator(search: string): (left: string, right: string) => number {
   const query = normalize(search);
-  if (!query) return 0;
+  if (!query) return () => 0;
   const terms = query.split(' ');
-  const score = (label: string): [number, number] => {
-    const name = normalize(label);
-    const match = name === query ? 0 : name.includes(query) ? 1 : terms.every(term => name.includes(term)) ? 2 : 3;
-    return [match, name.length];
+  const rank = (name: string) => name === query ? 0 : name.includes(query) ? 1
+    : terms.every(term => name.includes(term)) ? 2 : 3;
+  return (left, right) => {
+    const a = normalize(left), b = normalize(right);
+    return rank(a) - rank(b) || a.length - b.length;
   };
-  const a = score(left), b = score(right);
-  return a[0] - b[0] || a[1] - b[1];
+}
+
+export function compareSearchMatches(left: string, right: string, search: string): number {
+  return searchComparator(search)(left, right);
 }
 
 export function rankSearchResults<T>(entries: readonly T[], search: string, label: (entry: T) => string): T[] {
-  return [...entries].sort((a, b) => compareSearchMatches(label(a), label(b), search));
+  const result = [...entries];
+  if (!search.trim()) return result;
+  const compare = searchComparator(search);
+  return result.sort((a, b) => compare(label(a), label(b)));
 }
 
 /** Stable priority within a filtered list. Name relevance breaks ties within each group. */

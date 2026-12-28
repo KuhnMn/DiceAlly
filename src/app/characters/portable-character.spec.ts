@@ -2,10 +2,60 @@ import 'fake-indexeddb/auto';
 import { emptyBasicCharacter } from '../editor/basic-info';
 import { normalizeCharacterEditorIdentity } from '../editor/editor-identity';
 import { IndexedDbCharacterRepository } from './indexeddb-character-repository';
-import { encodeCloudCharacter } from './sync/character-cloud';
+import { decodeCloudCharacter, encodeCloudCharacter } from './sync/character-cloud';
 import { portableCharacter } from './portable-character';
 import type { ExportedCharacter } from '../models/character.model';
 import { wizardFingerprint } from '../editor/wizard-fingerprint';
+
+describe('Portable character proficiencies', () => {
+  it('round-trips normalized proficiencies through the shared cloud format and IndexedDB', async () => {
+    const input = emptyBasicCharacter();
+    Object.assign(input.character!, {
+      savingThrows: ['Wisdom', 'wis', 'dex'],
+      proficiencies: {
+        skills: { stealth: true, 'Animal Handling': 0.5, Arcana: 2, History: 1, Perception: false, Nature: 0, Athletics: 'NONE' },
+        skillMiscBonuses: { athletics: -1, 'Animal Handling': 2 },
+        saveMiscBonuses: { wis: -1, DEX: 2 },
+        languages: ['Common'], tools: { 'Legacy tool': 42 },
+      },
+    });
+    const before = structuredClone(input);
+    const expected = {
+      savingThrows: ['WIS', 'DEX'],
+      skills: { STEALTH: 'PROFICIENT', ANIMAL_HANDLING: 'HALF', ARCANA: 'EXPERTISE', HISTORY: 'PROFICIENT' },
+      skillMiscBonuses: { ATHLETICS: -1, ANIMAL_HANDLING: 2 },
+      saveMiscBonuses: { WIS: -1, DEX: 2 },
+      languages: ['Common'], tools: { 'Legacy tool': 42 },
+    };
+    const imported = normalizeCharacterEditorIdentity(input);
+    const repository = new IndexedDbCharacterRepository(`proficiencies-${crypto.randomUUID()}`);
+    await repository.save(input, 0);
+    const record = (await repository.get(input.character!.characterUuid!))!;
+    const cloud = await encodeCloudCharacter({ ...record, sheet: input }, 1);
+    const uploaded = JSON.parse(cloud.body!).character;
+    expect(uploaded.proficiencies).toEqual({ ...expected, saveMiscBonuses: { wis: -1, dex: 2 } });
+    expect(uploaded).not.toHaveProperty('savingThrows');
+    const downloaded = await decodeCloudCharacter(record.id, cloud);
+    for (const sheet of [imported, record.sheet, downloaded.sheet]) {
+      expect(sheet.character!.proficiencies).toEqual(expected);
+      expect(sheet.character).not.toHaveProperty('savingThrows');
+    }
+    expect(portableCharacter(imported)).toEqual(imported);
+    expect(input).toEqual(before);
+  });
+
+  it('respects cleared saves, canonical keys and independent bonuses on untrained skills', () => {
+    const input = { character: { savingThrows: ['STR'], proficiencies: {
+      savingThrows: [], skills: { STEALTH: 'NONE', stealth: 'EXPERTISE' },
+      skillMiscBonuses: { STEALTH: -2 }, saveMiscBonuses: { WIS: 3, wis: -1 },
+    } } };
+    const character = portableCharacter(input).character!;
+    expect(character).not.toHaveProperty('savingThrows');
+    expect(character.proficiencies).toEqual({
+      savingThrows: [], skillMiscBonuses: { STEALTH: -2 }, saveMiscBonuses: { WIS: 3 },
+    });
+  });
+});
 
 describe('Portable character metadata', () => {
   it('migrates old use limits for every owner without mutating input or losing consumption', async () => {
@@ -44,8 +94,30 @@ describe('Portable character metadata', () => {
     const saved = (await repository.get(sheet.character!.characterUuid!))!;
     expect(saved.sheet).toEqual(sheet);
     const cloud = await encodeCloudCharacter(saved, 1);
-    expect(JSON.parse(cloud.body!)).toEqual(JSON.parse(JSON.stringify(sheet)));
+    const wire = JSON.parse(cloud.body!);
+    expect(wire.character).not.toHaveProperty('abilityScores');
+    expect(wire.features[0].uses[1]).not.toHaveProperty('used');
+    expect(wire.features[0].uses[0].used).toBe(3);
+    expect(cloud.body!.length).toBeLessThan(JSON.stringify(sheet).length);
+    expect((await decodeCloudCharacter(saved.id, cloud)).sheet).toEqual(sheet);
+    expect(saved.sheet).toEqual(sheet);
     expect(cloud.body).not.toMatch(/totalFreeUses|usedFreeUses|totalCalculation/);
+  });
+  it('preserves manual ability scores and reconstructs unused resource counters', async () => {
+    const sheet = emptyBasicCharacter();
+    sheet.abilityBonuses!.enabled = false;
+    sheet.character!.abilityScores!.strength = 17;
+    sheet.resources = [{ id: 'pool', sourceId: 'source', name: 'Pool', mode: 'counter', note: '',
+      total: { kind: 'fixed', value: 0 }, used: 0, recovery: 'NONE', features: true, spells: false }];
+    const id = sheet.character!.characterUuid!;
+    const record = { sheet, id, updatedAt: new Date().toISOString(), version: 1 };
+    const cloud = await encodeCloudCharacter(record, 1);
+    const wire = JSON.parse(cloud.body!);
+    expect(wire.character.abilityScores.strength).toBe(17);
+    expect(wire.resources[0]).not.toHaveProperty('used');
+    const decoded = await decodeCloudCharacter(id, cloud);
+    expect(decoded.sheet).toEqual(sheet);
+    expect((await encodeCloudCharacter(decoded, 2)).meta.hash).toBe(cloud.meta.hash);
   });
   it('upgrades unchanged resource fingerprints and retains protection for manually changed totals', () => {
     const resource = { id: 'pool', sourceId: 'source', name: 'Pool', mode: 'counter', note: '',

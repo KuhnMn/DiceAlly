@@ -1,3 +1,4 @@
+import { saveKey, skillKey } from '../models/character-proficiencies';
 import { SKILL_ABILITIES, ProficiencyContribution } from '../rules/derived-stats';
 import type { ContentRecord } from '../content/content.model';
 import type { ExportedCharacter } from '../models/character.model';
@@ -11,8 +12,8 @@ export function proficiencyPath(kind: ProficiencyChoice['kind'], target: string,
   const base = ['character', 'proficiencies'];
   const record = records.get(target);
   switch (kind) {
-    case 'save': return ['saves', target.toUpperCase()];
-    case 'skill': return [...base, 'skills', target.toUpperCase().replace(/\s+/g, '_')];
+    case 'save': return ['saves', saveKey(target)];
+    case 'skill': return [...base, 'skills', skillKey(target)];
     case 'language': return ['languages', capitalizeFirst(target)];
     case 'tool': return [...base, 'tools', record ? `${record.name} (${record.publication})` : capitalizeFirst(target)];
     case 'weapon':

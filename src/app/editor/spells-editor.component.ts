@@ -4,7 +4,10 @@ import { ResourceLinksEditorComponent } from './resource-links-editor.component'
 import { higherLevelEntries } from '../entries/entry-compatibility';
 import { spellDefinition, spellRecordClasses } from '../content/spell-adapter';
 import { EditorCombatIndex } from './editor-combat-index';
-import { compareSearchMatches } from '../search-ranking';
+import { searchComparator } from '../search-ranking';
+import { progressiveRowLimit } from './progressive-rows';
+import { EDITOR_ROW_BATCH } from './editor-pages';
+import { ActiveViewDirective } from '../active-view.directive';
 import { EditorEntryRowComponent } from './editor-entry-row.component';
 import { CatalogResultRowComponent } from './catalog-result-row.component';
 import { SpellFilterSectionComponent } from '../spell-filter-section.component';
@@ -17,7 +20,7 @@ import { DescriptionDialogComponent } from './description-dialog.component';
 import { CombatBookmarkComponent } from './combat-bookmark.component';
 import { UiIconComponent } from '../ui-icon.component';
 import { newEditorId, targetSourceName } from './editor-identity';
-import { ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
+import { computed, ElementRef, viewChild, ChangeDetectorRef, Component, DoCheck, OnDestroy, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -41,14 +44,23 @@ import { spellCastingStats } from './spell-source-stats';
 @Component({
   providers: [EditorCombatIndex],
   selector: 'app-editor-spells',
-  imports: [WizardOriginComponent, ConfigurationHelpComponent, NgTemplateOutlet, ResourceLinksEditorComponent, SpellFilterSectionComponent, SpellFiltersComponent, SpellDetailsComponent, EditorEntryRowComponent, CatalogResultRowComponent, ListControlsComponent, DescriptionDialogComponent, CombatBookmarkComponent, UiIconComponent, FormsModule, RouterLink, EntryRendererComponent, EntryAnnotationsComponent, CatalogDialogComponent, SourceBookFilterComponent, RemoveEntryDialogComponent, FeatureSourcePickerComponent],
+  imports: [ActiveViewDirective, WizardOriginComponent, ConfigurationHelpComponent, NgTemplateOutlet, ResourceLinksEditorComponent, SpellFilterSectionComponent, SpellFiltersComponent, SpellDetailsComponent, EditorEntryRowComponent, CatalogResultRowComponent, ListControlsComponent, DescriptionDialogComponent, CombatBookmarkComponent, UiIconComponent, FormsModule, RouterLink, EntryRendererComponent, EntryAnnotationsComponent, CatalogDialogComponent, SourceBookFilterComponent, RemoveEntryDialogComponent, FeatureSourcePickerComponent],
   templateUrl: './spells-editor.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./editor.css', './editor-feature-fields.css', './editor-spell-filters.css'],
 })
-export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
+export class SpellsEditorComponent implements OnDestroy, DoCheck {
   readonly higherLevelEntries = higherLevelEntries;
-  readonly definition = spellDefinition;
+  // IndexedDB returns fresh objects on every scan. Validate once per record during sorting
+  // and rendering, without retaining records that fall outside the results page.
+  private readonly definitions = new WeakMap<ContentRecord, ReturnType<typeof spellDefinition>>();
+  definition(record: ContentRecord) {
+    const cached = this.definitions.get(record);
+    if (cached) return cached;
+    const value = spellDefinition(record);
+    this.definitions.set(record, value);
+    return value;
+  }
   private readonly combatIndex = inject(EditorCombatIndex);
   readonly sheet = input.required<ExportedCharacter>();
   setConcentrationReminder(enabled: boolean) {
@@ -96,9 +108,13 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
   displayedPublications: string[] = [];
   displayedEffects: SpellEffectFilter = {};
   displayedTraits: Pick<SpellCatalogFilter, 'ritual' | 'concentration'> = { ritual: null, concentration: null };
-  readonly catalogClasses = spellRecordClasses;
-  spellClasses(classes: readonly { name: string }[] | null | undefined) {
-    return [...new Set(classes?.map(entry => entry.name))].join(', ');
+  private readonly classLabels = new WeakMap<ContentRecord, string>();
+  spellClasses(record: ContentRecord) {
+    const cached = this.classLabels.get(record);
+    if (cached !== undefined) return cached;
+    const label = [...new Set(spellRecordClasses(record).map(entry => entry.name))].join(', ');
+    this.classLabels.set(record, label);
+    return label;
   }
   readonly concentration = spellRequiresConcentration;
   castingStats(sourceName?: string) { return spellCastingStats(this.sheet(), sourceName, this.helpers); }
@@ -107,14 +123,27 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
   customName = '';
   customLevel = 0;
   customDescription = '';
-  catalogOpen = false;
+  readonly catalogOpen = signal(false);
+  readonly covered = input(false);
+  readonly listActive = computed(() => !this.catalogOpen() && !this.covered());
   catalogAdded = 0;
   pendingRemoval?: SpellEntryFull;
 
-  openCatalog() { this.catalogAdded = 0; this.catalogOpen = true; }
+  openCatalog() {
+    this.catalogAdded = 0; this.catalogOpen.set(true);
+    return this.catalog.ensureLoaded(() => this.refreshContent());
+  }
+
+  private readonly moreRows = viewChild<ElementRef<HTMLElement>>('moreRows');
+  readonly rowLimit = progressiveRowLimit(computed(() => this.listActive() ? this.moreRows() : undefined), 'scroll');
+  resetRows() { this.rowLimit.set(EDITOR_ROW_BATCH); }
+  showMore() { this.rowLimit.update(n => n + EDITOR_ROW_BATCH); }
 
   constructor() {
-    this.sourceBooks.watchFilters(() => { void this.refreshContent(); }, { skipInitial: true });
+    this.sourceBooks.watchFilters(() => {
+      if (this.catalogOpen()) void this.refreshContent();
+      else this.catalog.invalidate();
+    }, { skipInitial: true });
   }
 
   get sources() { return (this.sheet().character?.featureSources ?? []).filter(source => source.isSpellcastingSource && source.name?.trim()); }
@@ -178,6 +207,7 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
       + Number(this.filter.ritual != null) + Number(this.filter.concentration != null);
   }
   clearDisplayedFilters() {
+    this.resetRows();
     this.displayedPreparation = { PREPARED: null, SPELLBOOK: null };
     this.displayedLevels = [];
     this.displayedCastingTimes = [];
@@ -187,7 +217,10 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
     this.displayedTraits = { ritual: null, concentration: null };
   }
   get selected() {
-    return this.managedSpells.filter(spell => (this.sourceFilter === 'ALL' || (spell.castingSourceName ?? '') === this.sourceFilter)
+    const query = this.listSearch.trim().toLowerCase();
+    const compare = searchComparator(query);
+    return this.managedSpells.filter(spell => (!query || spell.name.toLowerCase().includes(query))
+      && (this.sourceFilter === 'ALL' || (spell.castingSourceName ?? '') === this.sourceFilter)
       && this.preparationOptions.every(({ list }) =>
         this.displayedPreparation[list] === null || this.displayedPreparation[list] === this.hasList(spell, list))
       && (!this.displayedLevels.length || this.displayedLevels.includes(spell.entity?.level ?? 0))
@@ -195,9 +228,8 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
       && matchesSpellTraits(spell.entity, this.displayedTraits)
       && matchesSpellSchool(spell.entity?.school, this.displayedSchools)
       && matchesSourceBooks(spellPublication(spell), this.displayedPublications)
-      && matchesSpellEffects(spell.entity, this.displayedEffects)
-      && spell.name.toLowerCase().includes(this.listSearch.trim().toLowerCase()))
-      .sort((a, b) => compareSearchMatches(a.name, b.name, this.listSearch)
+      && matchesSpellEffects(spell.entity, this.displayedEffects))
+      .sort((a, b) => compare(a.name, b.name)
         || (a.entity?.level ?? 0) - (b.entity?.level ?? 0) || a.name.localeCompare(b.name));
   }
   label(list: string) { return spellListLabel(list as SpellList); }
@@ -213,6 +245,7 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
   }
   count(list: SpellList) { return this.spells.filter(spell => spell.listType === list && (this.sourceFilter === 'ALL' || (spell.castingSourceName ?? '') === this.sourceFilter)).length; }
   setSource(name: string) {
+    this.resetRows();
     this.sourceFilter = name;
     if (name === '' || this.sources.some(source => source.name === name)) this.selectedSource = name;
   }
@@ -313,7 +346,6 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
         school: '', time: [], range: {}, components: {}, duration: [], entries: this.customDescription ? [{ text: this.customDescription }] : [] } };
     (this.sheet().spells ??= []).push(spell); this.catalogAdded++; this.customName = ''; this.customDescription = ''; this.change();
   }
-  async ngOnInit() { await this.refreshContent(); }
   ngOnDestroy() {
     this.destroyed = true;
     this.catalog.dispose();
@@ -333,10 +365,12 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
           if (!this.sourceBooks.allowsRecord(record, books)) return false;
           publications.add(record.publication || 'Unknown');
           spellRecordClasses(record).filter(entry => this.sourceBooks.allows(entry.source ?? record.publication, books)).forEach(entry => classes.add(entry.name));
-          if (record.kind === 'spell') levels.add(spellDefinition(record).level);
-          SPELL_SCHOOLS.filter(school => matchesSpellSchool(spellDefinition(record).school, [school.value])).forEach(school => schools.add(school.value));
+          const definition = spellDefinition(record);
+          levels.add(definition.level);
+          const school = SPELL_SCHOOLS.find(option => matchesSpellSchool(definition.school, [option.value]));
+          if (school) schools.add(school.value);
           return false;
-        });
+        }, undefined, isCurrent);
         if (isCurrent()) {
           // Keep active choices visible and reversible even when the current book scope
           // has no matching spells. Refreshing content must not change user filters.
@@ -350,15 +384,23 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
       },
     );
   }
-  filterChanged() { this.catalog.scheduleSearch(() => this.catalogQuery()); }
-  async searchContent() { await this.refreshTask; return this.catalog.search(this.catalogQuery()); }
+  searchChanged() { this.catalog.scheduleSearch(() => this.catalogQuery()); }
+  filterChanged() {
+    this.offset = 0;
+    return this.catalog.search(this.catalogQuery());
+  }
+  async searchContent() {
+    if (!this.catalog.revision() && !this.catalog.loading()) return this.refreshContent();
+    await this.refreshTask;
+    return this.catalog.search(this.catalogQuery());
+  }
   nextPage(direction: number) { void this.catalog.nextPage(direction, this.catalogQuery()); }
   private catalogQuery(): CatalogQuery {
     const books = this.sourceBooks.selected();
     const filter = structuredClone(this.filter);
     return {
       kinds: ['spell'],
-      order: (a, b) => spellDefinition(a).level - spellDefinition(b).level,
+      order: (a, b) => this.definition(a).level - this.definition(b).level,
       search: filter.search,
       includes: record => this.sourceBooks.allowsRecord(record, books) && matchesSpell(record, filter),
     };

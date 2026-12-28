@@ -1,5 +1,4 @@
 <section class="editor-card feature-editor">
-  @let shownRows = selected;
   <div class="list-heading !mb-1">
     <div class="flex items-center gap-1">
       <h2>Spells</h2>
@@ -15,19 +14,23 @@
       <span class="block text-xs text-on-surface-variant">Prompt for a save after taking damage.</span>
     </span>
   </label>
-  <div id="added-spells">
+  <div id="added-spells" *appActiveView="listActive()">
+  @let shownRows = selected;
 
   <app-feature-source-picker heading="Casting Source" tone="spells" [character]="sheet().character!"
     [sources]="sources" [value]="sourceFilter" [orphanNames]="orphanSources" [spellCounts]="sourceSpellCounts"
     (selected)="setSource($event)" />
 
-  <app-list-controls label="Search spells" searchName="selected-spell-search" [(query)]="listSearch"
+  <app-list-controls label="Search spells" searchName="selected-spell-search" [query]="listSearch" (queryChange)="listSearch = $event; resetRows()"
     [filterCount]="displayedFilterCount" (cleared)="clearDisplayedFilters()">
     <app-spell-filters [availableLevels]="levels" [availablePublications]="displayedPublicationOptions" [showTraits]="true"
-      [(levels)]="displayedLevels" [(schools)]="displayedSchools" [(castingTimes)]="displayedCastingTimes"
-      [(publications)]="displayedPublications" [(effects)]="displayedEffects"
-      [ritual]="displayedTraits.ritual ?? null" (ritualChange)="displayedTraits.ritual = $event"
-      [concentration]="displayedTraits.concentration ?? null" (concentrationChange)="displayedTraits.concentration = $event">
+      [levels]="displayedLevels" (levelsChange)="displayedLevels = $event; resetRows()"
+      [schools]="displayedSchools" (schoolsChange)="displayedSchools = $event; resetRows()"
+      [castingTimes]="displayedCastingTimes" (castingTimesChange)="displayedCastingTimes = $event; resetRows()"
+      [publications]="displayedPublications" (publicationsChange)="displayedPublications = $event; resetRows()"
+      [effects]="displayedEffects" (effectsChange)="displayedEffects = $event; resetRows()"
+      [ritual]="displayedTraits.ritual ?? null" (ritualChange)="displayedTraits.ritual = $event; resetRows()"
+      [concentration]="displayedTraits.concentration ?? null" (concentrationChange)="displayedTraits.concentration = $event; resetRows()">
       <app-spell-filter-section label="Preparation Status" [count]="preparationFilterCount">
         <div class="space-y-2">
           @for (option of preparationOptions; track option.list) {
@@ -38,7 +41,7 @@
                   <button type="button" class="spell-filter-chip"
                     [class.spell-filter-active]="displayedPreparation[option.list] === choice.value"
                     [attr.aria-pressed]="displayedPreparation[option.list] === choice.value"
-                    (click)="displayedPreparation[option.list] = choice.value">{{ choice.label }}</button>
+                    (click)="displayedPreparation[option.list] = choice.value; resetRows()">{{ choice.label }}</button>
                 }
               </div>
             }
@@ -59,9 +62,10 @@
     }
   </div>
   <div class="rounded-lg bg-surface-container">
-    @for (spell of shownRows; track spell.editorId ?? $index) {
+    @for (spell of shownRows.slice(0, rowLimit()); track spell.editorId ?? $index) {
       @let prepared = preparedEntry(spell);
       @let tracked = prepared ?? spell;
+      @let inBook = hasList(spell, 'SPELLBOOK');
       @let removal = removalHint(spell);
       <app-editor-entry-row [sheet]="sheet()" [resource]="spell" [name]="spell.name" [expanded]="expanded.has(spell)" (detailsRequested)="toggle(spell)" (removeRequested)="remove(spell)"
         [showRemove]="spell.listType !== 'PREPARED'" [removalDisabled]="!!removal" [removalTitle]="removal"
@@ -77,14 +81,14 @@
         <ng-container entry-actions>
           @if (usesSpellbook(spell)) {
             <button type="button" class="inline-flex w-8 shrink-0 items-center justify-center gap-0.5 rounded-full border border-outline-variant text-base"
-              [class.bg-purple-container]="hasList(spell, 'SPELLBOOK')" [class.text-on-purple-container]="hasList(spell, 'SPELLBOOK')" [attr.aria-pressed]="hasList(spell, 'SPELLBOOK')"
-              [attr.aria-label]="(hasList(spell, 'SPELLBOOK') ? 'Remove ' : 'Add ') + spell.name + (hasList(spell, 'SPELLBOOK') ? ' from Spellbook' : ' to Spellbook')"
-              [title]="hasList(spell, 'SPELLBOOK') ? 'Remove from Spellbook' : 'Add to Spellbook'" (click)="toggleMembership(spell, 'SPELLBOOK')"><app-ui-icon name="book" /><app-ui-icon [name]="hasList(spell, 'SPELLBOOK') ? 'close' : 'plus'" class="text-[10px]" /></button>
+              [class.bg-purple-container]="inBook" [class.text-on-purple-container]="inBook" [attr.aria-pressed]="inBook"
+              [attr.aria-label]="(inBook ? 'Remove ' : 'Add ') + spell.name + (inBook ? ' from Spellbook' : ' to Spellbook')"
+              [title]="inBook ? 'Remove from Spellbook' : 'Add to Spellbook'" (click)="toggleMembership(spell, 'SPELLBOOK')"><app-ui-icon name="book" /><app-ui-icon [name]="inBook ? 'close' : 'plus'" class="text-[10px]" /></button>
           }
           <button type="button" class="inline-flex w-8 shrink-0 items-center justify-center gap-0.5 rounded-full border border-outline-variant text-base"
-            [class.bg-blue-container]="hasList(spell, 'PREPARED')" [class.text-on-blue-container]="hasList(spell, 'PREPARED')" [attr.aria-pressed]="hasList(spell, 'PREPARED')"
-            [attr.aria-label]="(hasList(spell, 'PREPARED') ? 'Unprepare ' : 'Prepare ') + spell.name" [title]="hasList(spell, 'PREPARED') ? 'Unprepare spell' : 'Prepare spell'"
-            (click)="toggleMembership(spell, 'PREPARED')"><app-ui-icon name="clipboard-check" /><app-ui-icon [name]="hasList(spell, 'PREPARED') ? 'close' : 'plus'" class="text-[10px]" /></button>
+            [class.bg-blue-container]="!!prepared" [class.text-on-blue-container]="!!prepared" [attr.aria-pressed]="!!prepared"
+            [attr.aria-label]="(!!prepared ? 'Unprepare ' : 'Prepare ') + spell.name" [title]="!!prepared ? 'Unprepare spell' : 'Prepare spell'"
+            (click)="toggleMembership(spell, 'PREPARED')"><app-ui-icon name="clipboard-check" /><app-ui-icon [name]="!!prepared ? 'close' : 'plus'" class="text-[10px]" /></button>
         </ng-container>
         @if (expanded.has(spell)) {
           <div class="space-y-3">
@@ -114,10 +118,16 @@
         }
       </app-editor-entry-row>
     } @empty { <p class="text-sm text-on-surface-variant py-2">{{ managedSpells.length ? 'No spells match this search, source and filters.' : 'Use Add to Spell List to choose your first spell.' }}</p> }
+    @if (shownRows.length > rowLimit()) {
+      <div #moreRows class="flex items-center justify-center gap-2 p-3 text-sm text-on-surface-variant">
+        <span role="status">{{ rowLimit() }} / {{ shownRows.length }} spells shown</span>
+        <button type="button" class="secondary-button compact-button" (click)="showMore()">Show more</button>
+      </div>
+    }
   </div>
   </div>
-  @if (catalogOpen) {
-    <app-catalog-dialog title="Add Spells" subtitle="Add spells to your spell list. Prepare them from Available spells." [closeDisabled]="adding()" (closed)="catalogOpen = false">
+  @if (catalogOpen()) {
+    <app-catalog-dialog [loading]="loading()" title="Add Spells" subtitle="Add spells to your spell list. Prepare them from Available spells." [closeDisabled]="adding()" (closed)="catalogOpen.set(false)">
       <app-source-book-filter />
       <p role="status" class="text-xs font-semibold text-secondary mb-2">{{ catalogAdded }} added this visit</p>
     <div class="mt-3 space-y-3">
@@ -127,13 +137,13 @@
       @if (!targetSource) {
         <p role="status" class="text-xs text-on-surface-variant">Choose a casting source before adding spells.
           <button type="button" class="flex min-h-11 items-center gap-1 text-left font-semibold text-primary underline"
-            (click)="catalogOpen = false; openSources.emit()">
+            (click)="catalogOpen.set(false); openSources.emit()">
             Go to Sources & Spell Slots <app-ui-icon name="right" />
           </button>
         </p>
       }
       <details class="rounded-lg bg-surface-container-high px-3 py-2 mb-3"><summary class="cursor-pointer text-sm font-semibold text-primary py-1">Add Custom Spell</summary><div class="mt-2 space-y-2"><div class="flex gap-2"><label class="flex-1"><span class="field-label">Name</span><input class="editor-input" name="custom-spell-name" [(ngModel)]="customName" /></label><label class="w-24"><span class="field-label">Level</span><select class="editor-input" name="custom-spell-level" [(ngModel)]="customLevel">@for (level of levels; track level) { <option [ngValue]="level">{{ level }}</option> }</select></label></div><label><span class="field-label">Description</span><textarea class="editor-input" name="custom-spell-description" rows="2" [(ngModel)]="customDescription"></textarea></label><button type="button" class="action-button" [disabled]="!targetSource || !customName.trim()" (click)="addCustom()">Add to Spell List</button></div></details>
-      <app-list-controls label="Search spells" searchName="spell-search" [query]="filter.search" (queryChange)="filter.search = $event; filterChanged()"
+      <app-list-controls label="Search spells" searchName="spell-search" [query]="filter.search" (queryChange)="filter.search = $event; searchChanged()"
         [disabled]="adding()" [filterCount]="catalogFilterCount" (cleared)="clearCatalogFilters()">
       <button list-toolbar-action type="button" class="flex h-11 w-8 shrink-0 items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-high" aria-label="Refresh spell catalog" title="Refresh spell catalog" [disabled]="loading() || adding()" (click)="refreshContent()"><app-ui-icon name="reset" /></button>
         <app-spell-filters [disabled]="adding()" [availableLevels]="catalogLevels()" [availableSchools]="catalogSchools()" [showTraits]="true"
@@ -156,7 +166,6 @@
       </app-list-controls>
       <div class="flex flex-wrap items-center justify-between gap-2"><span class="text-xs text-on-surface-variant">{{ total() }} matching spells · bulk additions include every page</span><button type="button" class="action-button !py-1.5 !text-sm" [disabled]="!targetSource || loading() || adding() || !revision() || !total()" (click)="addMatching()">{{ adding() ? 'Adding…' : 'Add All Matching to Spell List' }}</button></div>
       @if (message()) { <p role="status" class="text-sm text-on-surface-variant">{{ message() }} @if (!revision()) { <a routerLink="/content" class="text-primary underline">Content imports</a> }</p> }
-      @if (loading()) { <p role="status" [class.sr-only]="results().length > 0" class="text-xs text-on-surface-variant">Searching…</p> }
       <div class="overflow-hidden rounded-lg bg-surface-container">
         @for (record of results(); track record.key) {
           <app-catalog-result-row [name]="record.name" destination="Spell List" [selected]="isAdded(record)" [disabled]="!targetSource || loading() || adding()" (addRequested)="add(record)">
@@ -165,7 +174,7 @@
                 <span class="shrink-0 rounded bg-purple-container px-1 text-on-purple-container">{{ spell.level === 0 ? 'Cantrip' : 'Level ' + spell.level }}</span>
                 @if (spell.school; as school) { <span class="shrink-0 rounded bg-teal-container px-1 text-on-teal-container" [title]="helpers.spellSchoolLabel($any(school))">{{ shortSchoolLabel(school) }}</span> }
                 <ng-container *ngTemplateOutlet="spellTraits; context: { ritual: $safeNavigationMigration(spell.meta?.ritual), concentration: concentration(spell) }" />
-                @if (spellClasses(catalogClasses(record)); as classes) {
+                @if (spellClasses(record); as classes) {
                   <span class="min-w-0 truncate rounded bg-secondary-container px-1 text-on-secondary-container" [title]="classes">{{ classes }}</span>
                 }
                 <span class="min-w-0 max-w-[30%] truncate rounded bg-surface-container-highest px-1 text-on-surface" [title]="record.publication">{{ record.publication }}</span>

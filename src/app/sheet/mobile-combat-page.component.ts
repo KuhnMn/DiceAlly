@@ -37,7 +37,7 @@ import { ViewerVisibilityToggleComponent } from './viewer-visibility-toggle.comp
               <h2 class="text-xl font-bold sm:text-3xl">Combat</h2>
               <div class="flex items-center gap-2">
                 <app-viewer-visibility-toggle [(showHidden)]="showHiddenCombat" />
-                <app-sheet-list-layout #listLayout [characterId]="$safeNavigationMigration(characterData()?.character?.characterUuid)" page="combat" />
+                <app-sheet-list-layout #listLayout [characterId]="characterData()?.character?.characterUuid" page="combat" />
               </div>
             </header>
             <div class="mb-4 flex flex-wrap items-center gap-2" role="group" aria-label="Concentration &amp; Round Tracker">

@@ -78,7 +78,7 @@ const ICON_PATHS: Record<string, string | undefined> = {
       <path [attr.d]="paths[name()] ?? paths['info']" />
     }
   </svg>`,
-  changeDetection: ChangeDetectionStrategy.Eager,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   styles: [':host { display: inline-flex; width: 1em; height: 1em; flex-shrink: 0; vertical-align: -.15em; } svg { width: 100%; height: 100%; }'],
 })
 export class UiIconComponent {

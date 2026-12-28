@@ -27,6 +27,7 @@ export class EditorCatalog {
   private searchVersion = 0;
   private refreshVersion = 0;
   private preparing = false;
+  private failed = false;
   private timer?: ReturnType<typeof setTimeout>;
 
   constructor(private readonly cache: IndexedDbContentCache) {}
@@ -47,7 +48,17 @@ export class EditorCatalog {
     this.total.set(0);
   }
 
-  resetSearch() {
+  /** Reuse a completed lookup or an in-flight request while the dialog is closed. */
+  ensureLoaded(refresh: () => Promise<void>) {
+    if (this.loading() || (this.revision() && !this.failed)) return;
+    return refresh();
+  }
+
+  invalidate() {
+    this.refreshVersion++;
+    this.preparing = false;
+    this.revision.set(null);
+    this.message.set('');
     this.invalidateSearch();
     this.clearResults();
     this.loading.set(false);
@@ -71,14 +82,17 @@ export class EditorCatalog {
     try {
       const page = await this.cache.searchCategory(
         revision.id, query.kinds, query.search, this.offset, this.pageSize, query.includes, query.order,
+        () => version === this.searchVersion,
       );
       if (version !== this.searchVersion) return;
+      this.failed = false;
       this.results.set(page.records);
       this.total.set(page.total);
       this.message.set('');
     } catch (error) {
       if (version === this.searchVersion) {
         this.clearResults();
+        this.failed = true;
         this.message.set(String(error));
       }
     } finally {
@@ -117,6 +131,7 @@ export class EditorCatalog {
       if (isCurrent()) {
         this.preparing = false;
         this.clearResults();
+        this.failed = true;
         this.message.set(String(error));
         this.loading.set(false);
       }

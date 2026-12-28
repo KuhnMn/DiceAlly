@@ -6,10 +6,9 @@ import { loadRelatedEntries } from './related-entries';
 import { EntryHistory } from './entry-history';
 import { ActiveFilterChipsComponent, ActiveFilterGroup } from './active-filter-chips.component';
 import { sourceChipValues, sourceFilterCount } from './compendium-sources';
-import { Component, OnDestroy, OnInit, effect, inject, signal, untracked, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnDestroy, OnInit, computed, effect, inject, signal, untracked, ChangeDetectionStrategy } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { Subscription } from 'rxjs';
-import { map } from 'rxjs';
+import { map, Subscription } from 'rxjs';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { IndexedDbContentCache } from '../content/content-cache';
@@ -22,7 +21,7 @@ import { SheetDetailDialogComponent } from '../sheet/sheet-detail-dialog.compone
 import { CompendiumDetailsComponent } from './compendium-details.component';
 import { SpellEffectFilterComponent } from '../spell-effect-filter.component';
 import { SPELL_EFFECT_FILTER_GROUPS, SpellEffectFilter, matchesSpellEffects, spellEffectFilterCount, spellEffectsFromRecord } from '../content/spell-effects';
-import { CONTENT_TYPES, ContentType, FACET_LABELS, Facet, Filters, facetLabel, kindLabel, matchesFilters, recordFacets, summary } from './compendium-catalog';
+import { CONTENT_TYPES, ContentType, FACET_LABELS, Facet, Filters, facetLabel, kindLabel, categorySearch, recordFacets, summary } from './compendium-catalog';
 import { LibraryNavigationComponent } from '../library-navigation.component';
 import { SourceBookFilterComponent } from '../editor/source-book-filter.component';
 import { SourceBookFilterService } from '../editor/source-book-filter.service';
@@ -69,7 +68,7 @@ export class CompendiumComponent implements OnInit, OnDestroy {
   readonly detailError = signal('');
   readonly detailLoading = signal(false);
   readonly facetLabel = facetLabel;
-  readonly summary = summary;
+  readonly rows = computed(() => this.results().map(entry => ({ entry, description: summary(entry) })));
   readonly kindLabel = kindLabel;
   readonly facets = signal<{ key: Facet; label: string; values: string[] }[]>([]);
   query = '';
@@ -135,7 +134,7 @@ export class CompendiumComponent implements OnInit, OnDestroy {
     else await this.cache.searchCategory(revisionId, type.kinds, '', 0, 0, record => {
       if (this.sourceDefaults.isVisible(record, hidden, reskinsHidden)) addOptions(recordFacets(record));
       return false;
-    });
+    }, undefined, current);
     if (!current()) return;
     const showKind = (options.get('kind')?.size ?? 0) > 1;
     if (!showKind && this.filters.kind) {
@@ -260,14 +259,18 @@ export class CompendiumComponent implements OnInit, OnDestroy {
     if (!revision || !type || this.destroyed) return;
     this.saveFilters();
     const version = ++this.version;
-    const filters = structuredClone(this.filters);
+    const filters = categorySearch(structuredClone(this.filters));
     const effects = structuredClone(this.effects);
+    const filterEffects = spellEffectFilterCount(effects) > 0;
+    const order = this.sort === 'level' ? filters.byLevel : this.sort === 'source'
+      ? (a: ContentRecord, b: ContentRecord) => a.publication.localeCompare(b.publication)
+      : (a: ContentRecord, b: ContentRecord) => a.name.localeCompare(b.name);
     this.loading.set(true); this.error.set('');
     try {
       const page = await this.cache.searchCategory(revision.id, type.kinds, this.query, this.offset, this.pageSize,
-        record => this.sourceDefaults.isVisible(record) && matchesFilters(record, filters) && (record.kind !== 'spell' || !spellEffectFilterCount(effects) || matchesSpellEffects(spellEffectsFromRecord(record), effects)),
-        (a, b) => this.sort === 'source' ? a.publication.localeCompare(b.publication) : this.sort === 'level'
-          ? Number(recordFacets(a).level?.[0] ?? -1) - Number(recordFacets(b).level?.[0] ?? -1) : a.name.localeCompare(b.name));
+        record => this.sourceDefaults.isVisible(record) && filters.matches(record)
+          && (!filterEffects || record.kind !== 'spell' || matchesSpellEffects(spellEffectsFromRecord(record), effects)),
+        order, () => version === this.version);
       if (version !== this.version) return;
       this.results.set(page.records); this.total.set(page.total);
     } catch (error) { if (version === this.version) this.error.set(`Could not search the library: ${String(error)}`); }

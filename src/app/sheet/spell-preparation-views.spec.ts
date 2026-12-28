@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import { CharacterStore } from '../stores/character.store';
 import { SpellsPageComponent } from './spells-page.component';
 import { SpellsEditorComponent } from '../editor/spells-editor.component';
 import { emptyBasicCharacter } from '../editor/basic-info';
@@ -195,7 +196,9 @@ describe('Spell preparation views and casting times', () => {
       expect(fixture.nativeElement.querySelector('app-feature-source-picker app-source-stats')).toBeNull();
     }
     page.spellView.set('PREPARED'); fixture.detectChanges(); expect(slots()).not.toBeNull();
-    page.toggleSpellSlot('Wizard', { level: 1, total: 4, used: 1 }, 1); fixture.detectChanges();
+    slots().querySelectorAll<HTMLInputElement>('input[type=checkbox]')[1].click();
+    fixture.detectChanges();
+    expect(TestBed.inject(CharacterStore).characterData()?.character?.spellSlots?.['Wizard'][0].used).toBe(2);
     expect(slots().textContent).toContain('2 / 4');
     expect(fixture.nativeElement.querySelector('app-feature-source-picker app-source-stats')).not.toBeNull();
   });

@@ -37,7 +37,7 @@ export class CreatorOverviewComponent implements OnInit {
     const sheet = this.sheet();
     return [sheet.character?.name, sheet.species?.name, sheet.classes?.map(entry => entry.name).join(' / ')].filter(Boolean).join(' · ');
   });
-  readonly groups = computed(() => creatorPages(this.sheet(), this.helpers));
+  readonly groups = input.required<ReturnType<typeof creatorPages>>();
   readonly saved = input<string>();
   readonly changes = computed(() => {
     const saved = this.saved();

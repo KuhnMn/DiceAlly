@@ -1,3 +1,5 @@
+import { ABILITY_NAMES, SKILL_DEFINITIONS } from '../models/character-references';
+import { normalizeProficiencies, saveKey, skillKey } from '../models/character-proficiencies';
 import { itemTypeCode } from '../content/item.model';
 import { classDefinition, isClassKind } from '../content/class-adapter';
 import { IndexedDbContentCache } from '../content/content-cache';
@@ -25,8 +27,7 @@ export function isLegacyCharacterExport(sheet: ExportedCharacter): boolean {
 const LANGUAGES = new Map(('Common,Common Sign Language,Draconic,Dwarvish,Elvish,Giant,Gnomish,Goblin,Halfling,Orc,Abyssal,'
   + 'Celestial,Deep Speech,Druidic,Infernal,Primordial,Sylvan,Undercommon,Aquan,Auran,Ignan,Terran,Thieves’ Cant,Thieves\' Cant')
   .split(',').map(name => [normalize(name), name]));
-const ABILITIES: Record<string, string> = { strength: 'STR', dexterity: 'DEX', constitution: 'CON', intelligence: 'INT', wisdom: 'WIS', charisma: 'CHA' };
-const SKILLS = 'Acrobatics,Animal Handling,Arcana,Athletics,Deception,History,Insight,Intimidation,Investigation,Medicine,Nature,Perception,Performance,Persuasion,Religion,Sleight of Hand,Stealth,Survival'.split(',');
+const ABILITIES = new Set(Object.values(ABILITY_NAMES).map(name => normalize(name)));
 const TOOL_TYPES = new Set(['T', 'AT', 'GS', 'INS']);
 
 /** Match every available qualifier, never a numeric installation ID or a different publication. */
@@ -110,16 +111,18 @@ function mapProficiencies(sheet: ExportedCharacter, records: readonly ContentRec
       return false;
     }
     if (flags[name]) { Object.assign(prof, { [flags[name]]: true }); return false; }
-    const skill = SKILLS.find(skill => normalize(skill) === name.replace(/ proficiency$/, ''));
+    const skill = SKILL_DEFINITIONS.find(skill => normalize(skill.name) === name.replace(/ proficiency$/, ''));
     if (skill) {
-      const skills = prof.skills ??= {}; const key = skill.toUpperCase().replaceAll(' ', '_');
+      const skills = prof.skills ??= {};
+      const key = skillKey(skill.name);
       if (!skills[key] || skills[key] === 'NONE') skills[key] = 'PROFICIENT';
       return false;
     }
     const save = /^(\w+) saving throws?$/.exec(name);
-    if (save && ABILITIES[save[1]]) {
+    if (save && ABILITIES.has(save[1])) {
       const saves = prof.savingThrows ??= [];
-      if (!saves.includes(ABILITIES[save[1]])) saves.push(ABILITIES[save[1]]);
+      const key = saveKey(save[1]);
+      if (!saves.includes(key)) saves.push(key);
       return false;
     }
     const match = revision && tool(text);
@@ -137,6 +140,7 @@ export function migrateLegacyCharacter(sheet: ExportedCharacter, records: readon
   if (!isLegacyCharacterExport(sheet)) return sheet;
   let migrated = structuredClone(sheet);
   combineSources(migrated);
+  if (migrated.character) normalizeProficiencies(migrated.character);
   mapProficiencies(migrated, records, revision);
   const linked = new Map<object, ContentRecord>();
   const link = (entry: { name?: string; source?: string; contentReference?: ReturnType<typeof contentReference> }, kinds: string[], snapshot: unknown) => {

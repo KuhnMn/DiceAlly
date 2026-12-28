@@ -1,8 +1,10 @@
+import { ItemCatalogState } from '../editor/item-catalog-state';
+import { SheetHighlight } from './sheet-highlight';
 import { ItemContainerControlsComponent } from '../editor/item-container-controls.component';
 import { InventoryNode, inventoryTree, isContainer, removeInventoryLayoutItem } from '../models/inventory-layout';
 import { isSheetPageVisible } from '../models/sheet-pages';
 import { ITEM_SPELL_TARGET, hasItemSpells, updateInventoryUse } from './item-spells';
-import { compareSearchMatches, rankSearchResults } from '../search-ranking';
+import { searchComparator, rankSearchResults } from '../search-ranking';
 import { visibleInViewer } from '../models/entry-visibility';
 import { ListControlsComponent } from '../list-controls.component';
 import { SheetListLayoutComponent } from './sheet-list-layout.component';
@@ -24,6 +26,7 @@ import { CharacterStore } from '../stores/character.store';
 
 @Component({
   selector: 'app-equipment-page',
+  providers: [ItemCatalogState],
   imports: [ItemContainerControlsComponent, ListControlsComponent, SheetListLayoutComponent, ItemRuleTagComponent, SheetDetailDialogComponent, HorizontalRowDirective, EquipmentDetailsComponent, ItemCatalogComponent, UiIconComponent, CommonModule, FormsModule, FeatureUsesComponent, FeatureNotesComponent],
   styles: [`
     /* Theme colors are plain CSS utilities, not Tailwind responsive utilities. */
@@ -55,28 +58,7 @@ import { CharacterStore } from '../stores/character.store';
         outline-offset: 0;
       }
     }
-    .flash-highlight {
-      animation: item-flash 1.6s ease-out;
-    }
-
-    @keyframes item-flash {
-      0% {
-        background-color: rgba(152, 216, 81, 0.5);
-        box-shadow: 0 0 0 0 rgba(152, 216, 81, 0.8);
-        border-color: rgb(152, 216, 81);
-      }
-      40% {
-        background-color: rgba(152, 216, 81, 0.25);
-        box-shadow: 0 0 0 8px rgba(152, 216, 81, 0.2);
-        border-color: rgb(152, 216, 81);
-      }
-      100% {
-        background-color: transparent;
-        box-shadow: 0 0 0 0 rgba(152, 216, 81, 0);
-        border-color: rgb(var(--md-sys-color-outline-variant));
-      }
-    }
-    
+    .flash-highlight { --sheet-highlight: 152 216 81; }
   `],
   styleUrls: ['./item-actions.css'],
   changeDetection: ChangeDetectionStrategy.Eager,
@@ -108,6 +90,7 @@ export class EquipmentPageComponent {
     { kind: 'copper', label: 'Copper (CP)', name: 'Copper', unit: 'CP' },
   ];
   readonly searchQuery = signal('');
+  private readonly compareNames = computed(() => searchComparator(this.searchQuery()));
   readonly showHidden = signal(false);
   readonly inventoryFilter = signal<'all' | 'equipped' | 'attuned'>('all');
   readonly inventoryFilters = [{ value: 'all', label: 'All' }, { value: 'equipped', label: 'Equipped' }, { value: 'attuned', label: 'Attuned' }] as const;
@@ -133,7 +116,7 @@ export class EquipmentPageComponent {
       groups.set(label, entries);
     }
     return [...groups].map(([label, nodes]) => ({ label, items: nodes.map(node => node.item), nodes }))
-      .sort((a, b) => compareSearchMatches(a.items[0].name, b.items[0].name, this.searchQuery()) || a.label.localeCompare(b.label));
+      .sort((a, b) => this.compareNames()(a.items[0].name, b.items[0].name) || a.label.localeCompare(b.label));
   });
   readonly collapsedContainers = signal(new Set<InventoryItem>());
   isContainer(item: InventoryItem) { return isContainer(this.characterData() ?? {}, item); }
@@ -150,7 +133,7 @@ export class EquipmentPageComponent {
   private store = inject(CharacterStore);
   helpers = inject(CharacterHelpersService);
   
-  highlightedId = signal<string | null>(null);
+  readonly highlight = new SheetHighlight(this.store);
   
   character = computed(() => this.characterData()?.character ?? null);
   inventory = computed(() => this.characterData()?.inventory ?? []);
@@ -181,18 +164,9 @@ export class EquipmentPageComponent {
       if (this.detailEntry()) return;
       const targetId = this.store.featureScrollTarget();
       if (!targetId || (!targetId.startsWith('item-'))) return;
-      const target = this.characterData()?.inventory?.find(item => `item-${item.editorId ?? this.helpers.sourceId(item.name + '-' + (item.source ?? ''))}` === targetId);
+      const target = this.characterData()?.inventory?.find(item => this.itemKey(item) === targetId);
       if (target) { this.collapsedContainers.set(new Set()); this.searchQuery.set(''); this.inventoryFilter.set('all'); this.expandedItems.set(new Set([this.itemKey(target)])); }
-      if (typeof document === 'undefined') return;
-      setTimeout(() => {
-        const el = document.getElementById(targetId);
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          this.highlightedId.set(targetId);
-          setTimeout(() => this.highlightedId.set(null), 1600);
-        }
-        this.store.setFeatureScrollTarget(null);
-      }, 0);
+      this.highlight.reveal(targetId);
     });
   }
 
@@ -266,20 +240,6 @@ export class EquipmentPageComponent {
     }
     return `${value} cp`;
   }
-
-  getItemProperties(item: InventoryItem): string {
-    const properties = item.entity?.properties;
-    if (!properties || !Array.isArray(properties)) return '—';
-    return properties.map((p: any) => p.name).join(', ');
-  }
-
-  getItemMasteries(item: InventoryItem): string {
-    const masteries = item.entity?.masteries;
-    if (!masteries || !Array.isArray(masteries)) return '—';
-    return masteries.map((m: any) => m.name).join(', ');
-  }
-
-
 
   getItemTypeTags(item: InventoryItem): string[] {
     const tags: string[] = [];

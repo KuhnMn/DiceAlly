@@ -1,3 +1,4 @@
+import { ItemCatalogState } from '../editor/item-catalog-state';
 import 'fake-indexeddb/auto';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -35,7 +36,7 @@ const shipCache = { get: async (_revision: string, key: string) => shipRecords.g
 
 describe('Vehicle equipment details', () => {
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), ItemCatalogState] });
     TestBed.inject(SourceBookFilterService).setSelection([]);
   });
 
@@ -69,7 +70,7 @@ describe('Vehicle equipment details', () => {
     const fixture = TestBed.createComponent(ItemCatalogComponent);
     fixture.componentRef.setInput('sheet', emptyBasicCharacter()); fixture.detectChanges();
     await fixture.componentInstance.refreshContent();
-    fixture.componentInstance.itemTypes = [shipType];
+    fixture.componentInstance.library.types.set([shipType]);
     fixture.componentInstance.catalog.results.set([linkedGalley]); fixture.componentInstance.catalog.loading.set(false);
     fixture.detectChanges();
     fixture.nativeElement.querySelector('app-description-dialog button').click(); fixture.detectChanges();

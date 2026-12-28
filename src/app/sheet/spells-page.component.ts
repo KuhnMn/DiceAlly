@@ -1,3 +1,4 @@
+import { SheetHighlight } from './sheet-highlight';
 import { itemCastingOptions, itemSourceHint } from './item-casting-stats';
 import { ITEM_SPELL_TARGET, itemSpells, updateInventoryUse } from './item-spells';
 import { ResourceLinkTagsComponent } from './resource-link-tags.component';
@@ -6,7 +7,7 @@ import { SourceResourcesComponent } from './source-resources.component';
 import { ItemEffectRemindersComponent } from './item-effect-reminders.component';
 import { SpellCastControlComponent } from './spell-cast-control.component';
 import { higherLevelEntries } from '../entries/entry-compatibility';
-import { compareSearchMatches } from '../search-ranking';
+import { searchComparator } from '../search-ranking';
 import { SpellViewSwitcherComponent } from '../spell-view-switcher.component';
 import { SpellFiltersComponent } from '../spell-filters.component';
 import { individualSourceBooks, matchesSourceBooks } from '../content/source-book-selection';
@@ -52,31 +53,13 @@ type SpellRitualFilter = 'ALL' | 'RITUAL' | 'NON_RITUAL';
     .spell-preparation-view .preparation-level { font-size: .8125rem; margin-bottom: .25rem; padding-bottom: .125rem; border-bottom-width: 1px; }
     .spell-preparation-view .preparation-groups > :not([hidden]) ~ :not([hidden]) { margin-top: .75rem; }
 
-    .flash-highlight {
-      animation: spell-flash 1.6s ease-out;
-    }
-
-    @keyframes spell-flash {
-      0% {
-        background-color: rgba(219, 186, 255, 0.5);
-        box-shadow: 0 0 0 0 rgba(219, 186, 255, 0.8);
-      }
-      40% {
-        background-color: rgba(219, 186, 255, 0.25);
-        box-shadow: 0 0 0 8px rgba(219, 186, 255, 0.2);
-        border-color: rgb(219, 186, 255);
-      }
-      100% {
-        background-color: transparent;
-        box-shadow: 0 0 0 0 rgba(219, 186, 255, 0);
-      }
-    }
+    .flash-highlight { --sheet-highlight: 219 186 255; }
   `],
   changeDetection: ChangeDetectionStrategy.Eager,
   template: `<ng-template #spellDetail let-spell>
 <app-sheet-detail-dialog [reference]="spell.contentReference" [title]="spell.name" [tags]="spellDialogTags" (closed)="closeDetail(spellExpansionId(spell))">
                       <ng-template #spellDialogTags>
-                        @if ($safeNavigationMigration(spell.entity?.level) !== undefined) { <span class="rounded bg-purple-container px-2 py-0.5 text-xs font-normal text-on-purple-container">{{ helpers.spellLevelLabel(spell) }}</span> }
+                        @if (spell.entity?.level != null) { <span class="rounded bg-purple-container px-2 py-0.5 text-xs font-normal text-on-purple-container">{{ helpers.spellLevelLabel(spell) }}</span> }
                         @if (spell.entity?.school) { <span class="rounded bg-teal-container px-2 py-0.5 text-xs text-on-teal-container">{{ helpers.spellSchoolLabel(spell.entity?.school ?? '') }}</span> }
                         @if (spell.entity?.meta?.ritual) { <span class="rounded bg-green-container px-2 py-0.5 text-xs text-on-green-container">Ritual</span> }
                         @if (requiresConcentration(spell)) { <span class="rounded bg-tertiary-container px-2 py-0.5 text-xs text-on-tertiary-container" title="Concentration" aria-label="Concentration">C</span> }
@@ -105,7 +88,7 @@ type SpellRitualFilter = 'ALL' | 'RITUAL' | 'NON_RITUAL';
                           <div class="mt-2 sm:mt-4 border-t border-outline-variant pt-2 sm:pt-4">
                             <div class="feature-uses-row" data-horizontal-row role="region" aria-label="Use trackers" tabindex="0">
                               @for (use of spell.uses; track $index) {
-                                                            <app-feature-uses [character]="$safeNavigationMigration(characterData()?.character)" tone="spells"
+                                                            <app-feature-uses [character]="characterData()?.character" tone="spells"
                                                               [uses]="use" [rechargeAmount]="spell.itemGrant?.rechargeAmount"
                                                               (usesUpdated)="updateSpellUses(spell, use, $event.used)"
                                                             />
@@ -143,7 +126,7 @@ type SpellRitualFilter = 'ALL' | 'RITUAL' | 'NON_RITUAL';
         <h2 class="text-xl font-bold sm:text-3xl">Spellcasting</h2>
         <div class="ml-auto flex shrink-0 items-center gap-2">
           <app-spell-view-switcher [view]="spellView()" (viewChange)="spellView.set($event)" [showSpellbook]="showSpellbook()" />
-          <app-sheet-list-layout #listLayout [characterId]="$safeNavigationMigration(characterData()?.character?.characterUuid)" page="spells" class="sm:ml-2 sm:border-l sm:border-outline-variant sm:pl-4" />
+          <app-sheet-list-layout #listLayout [characterId]="characterData()?.character?.characterUuid" page="spells" class="sm:ml-2 sm:border-l sm:border-outline-variant sm:pl-4" />
         </div>
       </header>
 
@@ -156,7 +139,7 @@ type SpellRitualFilter = 'ALL' | 'RITUAL' | 'NON_RITUAL';
                 <div class="text-sm font-semibold text-on-surface mb-1.5">{{ group.source }}</div>
                 <div appHorizontalRow class="grid gap-2 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]">
                   @for (slot of group.slots; track slot.level) {
-                    <app-feature-uses [character]="$safeNavigationMigration(characterData()?.character)" tone="spells" class="max-sm:w-44 only:w-full only:col-span-full" [poolLayout]="true" checkboxNoun="slot" [controlLabel]="group.source + ' level ' + slot.level"
+                    <app-feature-uses [character]="characterData()?.character" tone="spells" class="max-sm:w-44 only:w-full only:col-span-full" [poolLayout]="true" checkboxNoun="slot" [controlLabel]="group.source + ' level ' + slot.level"
                       [uses]="{tag:'Level ' + slot.level,total:{kind:'fixed',value:slot.total},used:spellSlotUsed(group.source,slot),freeUsesRegainCondition:slot.regainCondition}"
                       (usesUpdated)="setSlotUsed(group.source,slot,$event.used)" />
                   }
@@ -209,7 +192,7 @@ type SpellRitualFilter = 'ALL' | 'RITUAL' | 'NON_RITUAL';
               </h4>
               <div class="sheet-entry-list" [class.preparation-list]="spellView() !== 'PREPARED'" [class.sheet-entry-list-two-columns]="listLayout.displayColumns() === 2" [class.sheet-entry-list-three-columns]="listLayout.displayColumns() === 3">
                 @for (spell of levelGroup.spells; track spell.editorId ?? spellExpansionId(spell)) {
-                  <div class="min-w-0 border-2 border-purple rounded-lg px-3 py-1.5 sm:py-2 bg-surface-container" [attr.id]="'spell-' + (spell.editorId ?? helpers.sourceId(spell.name + '-' + (spell.source ?? '')))" [class.preparation-card]="spellView() !== 'PREPARED'" [class.flash-highlight]="highlightedId() === ('spell-' + (spell.editorId ?? helpers.sourceId(spell.name + '-' + (spell.source ?? ''))))">
+                  <div class="min-w-0 border-2 border-purple rounded-lg px-3 py-1.5 sm:py-2 bg-surface-container" [attr.id]="spellAnchorId(spell)" [class.preparation-card]="spellView() !== 'PREPARED'" [class.flash-highlight]="highlight.id() === spellAnchorId(spell)">
                     @if (spellView() !== 'PREPARED') {
                       <div class="flex min-w-0 items-stretch gap-2">
                         <div class="relative min-w-0 flex-1 pr-8">
@@ -240,7 +223,7 @@ type SpellRitualFilter = 'ALL' | 'RITUAL' | 'NON_RITUAL';
                     <h3>
                       <button type="button" (click)="toggleExpanded(spellExpansionId(spell))" aria-haspopup="dialog" [attr.aria-expanded]="isExpanded(spellExpansionId(spell))" class="flex min-h-8 w-full items-center justify-between gap-2 rounded text-left text-base font-bold text-purple sm:gap-3 sm:text-xl focus-visible:outline-2 focus-visible:outline-primary">
                         <span class="sheet-entry-heading"><span class="min-w-0 truncate" [title]="spell.name">{{ spell.name }}</span>
-                        @if ($safeNavigationMigration(spell.entity?.level) !== undefined) { <span class="sheet-entry-heading-tags"><span class="rounded bg-purple-container px-2 py-0.5 text-xs font-normal text-on-purple-container" [title]="helpers.spellLevelLabel(spell)">{{ helpers.spellLevelLabel(spell) }}</span></span> }
+                        @if (spell.entity?.level != null) { <span class="sheet-entry-heading-tags"><span class="rounded bg-purple-container px-2 py-0.5 text-xs font-normal text-on-purple-container" [title]="helpers.spellLevelLabel(spell)">{{ helpers.spellLevelLabel(spell) }}</span></span> }
                         </span><app-ui-icon class="shrink-0" name="chevron" />
                       </button>
                     </h3>
@@ -282,7 +265,7 @@ type SpellRitualFilter = 'ALL' | 'RITUAL' | 'NON_RITUAL';
                     @if (!isExpanded(spellExpansionId(spell)) && spellView() === 'PREPARED') {
                       <div class="feature-uses-row" data-horizontal-row role="region" aria-label="Use trackers" tabindex="0">
                         @for (use of spell.uses ?? []; track $index) {
-                                                <app-feature-uses [character]="$safeNavigationMigration(characterData()?.character)" tone="spells" [uses]="use" [rechargeAmount]="spell.itemGrant?.rechargeAmount" (usesUpdated)="updateSpellUses(spell, use, $event.used)" />
+                                                <app-feature-uses [character]="characterData()?.character" tone="spells" [uses]="use" [rechargeAmount]="spell.itemGrant?.rechargeAmount" (usesUpdated)="updateSpellUses(spell, use, $event.used)" />
                                               }
                       </div>
                     }
@@ -323,9 +306,10 @@ export class SpellsPageComponent {
   private readonly dialogs = inject(AppDialogService);
   helpers = inject(CharacterHelpersService);
 
-  highlightedId = signal<string | null>(null);
+  readonly highlight = new SheetHighlight(this.store);
 
   readonly searchQuery = signal('');
+  private readonly compareNames = computed(() => searchComparator(this.searchQuery()));
   readonly showHidden = signal(false);
   spellView = signal<'PREPARED' | 'KNOWN' | 'SPELLBOOK'>('PREPARED');
   readonly viewerSpells = computed(() => [...this.characterData()?.spells ?? [], ...itemSpells(this.characterData())]);
@@ -436,8 +420,9 @@ export class SpellsPageComponent {
         && matchesSourceBooks(spellPublication(spell), publications) && matchesCastingTime(spell.entity?.time, castingTimes)
         && matchesSpellSchool(spell.entity?.school, schools) && matchesSpellEffects(spell.entity, effects);
     });
-    return [...filtered].sort((a, b) => {
-      const relevance = compareSearchMatches(a.name, b.name, this.searchQuery());
+    const compare = this.compareNames();
+    return filtered.sort((a, b) => {
+      const relevance = compare(a.name, b.name);
       if (relevance) return relevance;
       // Sort by casting source first
       const sourceA = a.castingSourceName ?? '';
@@ -454,10 +439,11 @@ export class SpellsPageComponent {
 
   spellsByLevel = computed(() => {
     const spells = this.spells();
-    const grouped = new Map<number, any[]>();
+    const query = this.searchQuery().trim().toLowerCase();
+    const grouped = new Map<number, SpellEntryFull[]>();
 
     for (const spell of spells) {
-      if (!spell.name.toLowerCase().includes(this.searchQuery().trim().toLowerCase())) continue;
+      if (!spell.name.toLowerCase().includes(query)) continue;
       const level = spell.entity?.level ?? 0;
       if (!grouped.has(level)) {
         grouped.set(level, []);
@@ -467,7 +453,7 @@ export class SpellsPageComponent {
 
     return Array.from(grouped.entries())
       .map(([level, spells]) => ({ level, spells }))
-      .sort((a, b) => compareSearchMatches(a.spells[0].name, b.spells[0].name, this.searchQuery()) || a.level - b.level);
+      .sort((a, b) => this.compareNames()(a.spells[0].name, b.spells[0].name) || a.level - b.level);
   });
 
   constructor() {
@@ -496,7 +482,7 @@ export class SpellsPageComponent {
         });
         return;
       }
-      const target = spells.find(spell => `spell-${spell.editorId ?? this.helpers.sourceId(spell.name + '-' + (spell.source ?? ''))}` === targetId);
+      const target = spells.find(spell => this.spellAnchorId(spell) === targetId);
       if (target) {
         const identity = spellIdentity(target);
         const copies = spells.filter(spell => spellIdentity(spell) === identity);
@@ -506,27 +492,13 @@ export class SpellsPageComponent {
         const currentView = untracked(this.spellView);
         const destination = copies.find(spell => spell.listType === currentView) ?? prepared ?? target;
         this.spellView.set((destination.listType ?? 'KNOWN') as 'PREPARED' | 'KNOWN' | 'SPELLBOOK');
-        destinationId = `spell-${destination.editorId ?? this.helpers.sourceId(destination.name + '-' + (destination.source ?? ''))}`;
-        this.searchQuery.set('');
+        destinationId = this.spellAnchorId(destination);
+        this.clearFilters();
         this.spellCastingSourceFilter.set('ALL');
-        this.spellLevelFilters.set([]);
-        this.spellCastingTimes.set([]);
-        this.spellSchools.set([]);
-        this.spellPublications.set([]);
-        this.spellEffects.set({});
         this.spellRitualFilter.set('ALL');
         this.expandedItems.set(new Set([this.spellExpansionId(destination)]));
       }
-      if (typeof document === 'undefined') return;
-      setTimeout(() => {
-        const el = document.getElementById(destinationId);
-        if (el) {
-          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          this.highlightedId.set(destinationId);
-          setTimeout(() => this.highlightedId.set(null), 1600);
-        }
-        this.store.setFeatureScrollTarget(null);
-      }, 0);
+      this.highlight.reveal(targetId, destinationId);
     });
 
     // Clear spell slot overrides when character data updates (e.g., after rest)
@@ -536,25 +508,34 @@ export class SpellsPageComponent {
     });
   }
 
-  private spellKey(spell: any): string {
-    return spell.itemGrant ? spell.editorId : spellIdentity(spell);
+  spellAnchorId(spell: SpellEntryFull): string {
+    return 'spell-' + (spell.editorId ?? this.helpers.sourceId(spell.name + '-' + (spell.source ?? '')));
   }
 
-  spellExpansionId(spell: any): string { return 'spell-' + this.spellKey(spell); }
-
-  getSpellListTypes(spell: any): string[] {
-    if (spell.itemGrant) return ['PREPARED'];
-    const allSpells = this.characterData()?.spells ?? [];
-    const key = this.spellKey(spell);
-    const matching = allSpells.filter((s) => this.spellKey(s) === key);
-    return matching.map((s) => s.listType).filter(Boolean) as string[];
+  private spellKey(spell: SpellEntryFull): string {
+    return spell.itemGrant && spell.editorId ? spell.editorId : spellIdentity(spell);
   }
 
-  hasSpellListType(spell: any, listType: string): boolean {
-    return this.getSpellListTypes(spell).includes(listType);
+  spellExpansionId(spell: SpellEntryFull): string { return 'spell-' + this.spellKey(spell); }
+
+  // List membership is queried by several controls per card. Group copies once per sheet.
+  private readonly copiesByIdentity = computed(() => {
+    const groups = new Map<string, SpellEntryFull[]>();
+    for (const spell of this.characterData()?.spells ?? []) {
+      const key = this.spellKey(spell);
+      const group = groups.get(key);
+      if (group) group.push(spell);
+      else groups.set(key, [spell]);
+    }
+    return groups;
+  });
+
+  hasSpellListType(spell: SpellEntryFull, listType: string): boolean {
+    if (spell.itemGrant) return listType === 'PREPARED';
+    return this.copiesByIdentity().get(this.spellKey(spell))?.some(copy => copy.listType === listType) ?? false;
   }
 
-  async togglePreparedSpell(spell: any, event: Event) {
+  async togglePreparedSpell(spell: SpellEntryFull, event: Event) {
     event.stopPropagation();
 
     const key = this.spellKey(spell);
@@ -586,26 +567,16 @@ export class SpellsPageComponent {
     }
   }
 
-  availableListTypes = computed(() => {
-    const useSpellbook = this.character()?.featureSources?.some((fs) => fs.useSpellbook) ?? false;
-    const types: Array<'KNOWN' | 'SPELLBOOK' | 'PREPARED'> = ['KNOWN'];
-    if (useSpellbook) {
-      types.push('SPELLBOOK');
-    }
-    types.push('PREPARED');
-    return types;
-  });
-
-  listTypesForSpell(spell: any): Array<'KNOWN' | 'SPELLBOOK' | 'PREPARED'> {
+  listTypesForSpell(spell: SpellEntryFull): Array<'KNOWN' | 'SPELLBOOK' | 'PREPARED'> {
     const source = this.character()?.featureSources?.find(source => source.name === spell.castingSourceName);
     return source?.useSpellbook || this.hasSpellListType(spell, 'SPELLBOOK') ? ['KNOWN', 'SPELLBOOK', 'PREPARED'] : ['KNOWN', 'PREPARED'];
   }
 
-  isPreparationLocked(spell: any): boolean {
-    return !!spell.itemGrant || preparationLocked(spell, this.characterData()?.spells ?? []);
+  isPreparationLocked(spell: SpellEntryFull): boolean {
+    return !!spell.itemGrant || preparationLocked(spell, this.copiesByIdentity().get(this.spellKey(spell)) ?? []);
   }
 
-  requiresConcentration(spell: any): boolean {
+  requiresConcentration(spell: SpellEntryFull): boolean {
     return spell.entity?.duration?.some((duration: { concentration?: boolean }) => duration.concentration) ?? false;
   }
 
@@ -626,10 +597,6 @@ export class SpellsPageComponent {
 
   private spellSlotUsedOverrides = signal<Record<string, number>>({});
 
-  spellSlotIndexes(total: number) {
-    return Array.from({ length: total }, (_, i) => i);
-  }
-
   spellSlotKey(source: string, level: number) {
     return `${source}::${level}`;
   }
@@ -638,12 +605,6 @@ export class SpellsPageComponent {
     const key = this.spellSlotKey(source, slot.level);
     const overrides = this.spellSlotUsedOverrides();
     return overrides[key] ?? slot.used ?? 0;
-  }
-
-  spellSlotProgress(source: string, slot: { level: number; total: number; used: number }) {
-    const total = slot.total ?? 0;
-    if (total <= 0) return 0;
-    return (this.spellSlotUsed(source, slot) / total) * 100;
   }
 
   private persistSpellSlotUsed(source: string, level: number, used: number) {
@@ -677,31 +638,6 @@ export class SpellsPageComponent {
     this.persistSpellSlotUsed(source,slot.level,value);
   }
 
-  toggleSpellSlot(source: string, slot: { level: number; total: number; used: number }, index: number) {
-    const currentUsed = this.spellSlotUsed(source, slot);
-    const isCurrentlyUsed = index < currentUsed;
-    const newUsed = isCurrentlyUsed ? index : index + 1;
-    const key = this.spellSlotKey(source, slot.level);
-
-    this.spellSlotUsedOverrides.update((prev) => ({
-      ...prev,
-      [key]: newUsed,
-    }));
-    this.persistSpellSlotUsed(source, slot.level, newUsed);
-  }
-
-  addOneSpellSlot(source: string, slot: { level: number; total: number; used: number }) {
-    const currentUsed = this.spellSlotUsed(source, slot);
-    const newUsed = Math.min(currentUsed + 1, slot.total);
-    const key = this.spellSlotKey(source, slot.level);
-
-    this.spellSlotUsedOverrides.update((prev) => ({
-      ...prev,
-      [key]: newUsed,
-    }));
-    this.persistSpellSlotUsed(source, slot.level, newUsed);
-  }
-
   toggleExpanded(id: string) {
     this.expandedItems.set(this.isExpanded(id) ? new Set() : new Set([id]));
   }
@@ -716,22 +652,7 @@ export class SpellsPageComponent {
     else use.used = used;
   }
 
-  updateSpellNotes(spell: any, event: FeatureNotes[]): void {
+  updateSpellNotes(spell: SpellEntryFull, event: FeatureNotes[]): void {
     spell.notes = event;
-  }
-
-  hasUses(spell: any): boolean {
-    return spell.uses !== undefined && spell.uses.length > 0;
-  }
-
-  determineIconForSpell(spell: any): string {
-    if (this.isPreparationLocked(spell)) {
-      return '🔒';
-    }
-    if (this.hasSpellListType(spell, 'PREPARED')) {
-      return '-';
-    } else {
-      return '+'
-    }
   }
 }

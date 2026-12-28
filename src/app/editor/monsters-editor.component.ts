@@ -9,7 +9,7 @@ import { EditorListHeaderComponent } from './editor-list-header.component';
 import { DescriptionDialogComponent } from './description-dialog.component';
 import { CombatBookmarkComponent } from './combat-bookmark.component';
 import { UiIconComponent } from '../ui-icon.component';
-import { ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, DoCheck, OnDestroy, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ExportedCharacter, Monster } from '../models/character.model';
@@ -35,7 +35,7 @@ import { HorizontalRowDirective } from '../sheet/horizontal-row.directive';
   templateUrl: './monsters-editor.component.html', changeDetection: ChangeDetectionStrategy.Eager,
  styleUrls: ['./editor.css', './editor-feature-fields.css', './editor-filters.css'],
 })
-export class MonstersEditorComponent implements OnInit, OnDestroy, DoCheck {
+export class MonstersEditorComponent implements OnDestroy, DoCheck {
   catalogHp(record: ContentRecord): number | string {
     if (record.referenceDefinition?.kind === 'object') { const hp = record.referenceDefinition.hp; return typeof hp === 'number' ? hp : 'Special'; }
     const hp = monsterDefinition(record).hp;
@@ -60,7 +60,7 @@ export class MonstersEditorComponent implements OnInit, OnDestroy, DoCheck {
   setType(type: CompanionType) {
     if (type === this.selectedType) return;
     this.selectedType = type; this.search = ''; this.listSearch = ''; this.catalogOpen = false; this.pendingRemoval = undefined;
-    this.membership.clear(); this.catalog.resetSearch(); void this.refreshContent();
+    this.membership.clear(); this.catalog.invalidate();
   }
   catalogOpen = false;
   listSearch = '';
@@ -71,15 +71,20 @@ export class MonstersEditorComponent implements OnInit, OnDestroy, DoCheck {
   setMaxHp(monster: Companion, value: number | null) { setCompanionMaximumHitPoints(monster, value); this.change(); }
 
   constructor() {
-    this.books.watchFilters(() => this.searchChanged(), { skipInitial: true });
+    this.books.watchFilters(() => {
+      if (this.catalogOpen) this.searchChanged();
+      else this.catalog.invalidate();
+    }, { skipInitial: true });
   }
   get monsters(): Companion[] { return this.selectedType === 'object' ? this.sheet().objects ?? [] : this.sheet().monsters ?? []; }
   get filteredMonsters() { return rankSearchResults(this.monsters.filter(monster => (monster.name ?? '').toLowerCase().includes(this.listSearch.trim().toLowerCase())), this.listSearch, monster => monster.name ?? ''); }
-  ngOnInit() { void this.refreshContent(); }
   ngOnDestroy() { this.catalog.dispose(); }
   change() { this.combatIndex.clear(); this.view.markForCheck(); this.edited.emit(); }
   toggle(monster: Companion) { this.expanded.has(monster) ? this.expanded.delete(monster) : this.expanded.add(monster); }
-  openCatalog() { this.catalogAdded = 0; this.catalogOpen = true; }
+  openCatalog() {
+    this.catalogAdded = 0; this.catalogOpen = true;
+    return this.catalog.ensureLoaded(() => this.refreshContent());
+  }
   private query(): CatalogQuery {
     const books = this.books.selected();
     return { kinds: [this.selectedType], search: this.search, includes: record => this.books.allowsRecord(record, books) };

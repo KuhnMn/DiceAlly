@@ -53,7 +53,7 @@ import { defaultWalkingSpeed, primaryWalkingSpeed } from '../models/character-sp
 import { TutorialProgressComponent } from '../tutorial/tutorial-progress.component';
 import { TutorialService } from '../tutorial/tutorial.service';
 import { tutorialSteps } from '../tutorial/tutorial-content';
-import { EDITOR_PAGES } from './editor-pages';
+import { EDITOR_PAGES, EDITOR_ROW_BATCH } from './editor-pages';
 import { applyAbilityBonuses } from '../models/ability-score-bonuses';
 
 @Component({
@@ -134,6 +134,31 @@ export class LocalEditorComponent implements OnInit {
     }, { injector: this.injector });
   }
   page = 0;
+  readonly pageLoading = signal(false);
+  private pageFrame?: number;
+
+  private cancelPageLoad() {
+    if (this.pageFrame !== undefined) cancelAnimationFrame(this.pageFrame);
+    this.pageFrame = undefined;
+    this.pageLoading.set(false);
+  }
+
+  private showPage(page: number) {
+    this.cancelPageLoad();
+    this.page = page;
+    const total = this.register().flatMap(group => group.rows).find(row => row.index === page)?.total;
+    if (typeof total !== 'number' || total <= EDITOR_ROW_BATCH) return;
+
+    // Paint the destination and its status before Angular constructs the heavier controls.
+    this.pageLoading.set(true);
+    this.pageFrame = requestAnimationFrame(() => {
+      this.pageFrame = requestAnimationFrame(() => {
+        this.pageFrame = undefined;
+        this.pageLoading.set(false);
+      });
+    });
+  }
+
   sheet = emptyBasicCharacter();
   version = 0;
   // Navigation info is transient, so reloading the editor won't reopen the wizard.
@@ -154,12 +179,17 @@ export class LocalEditorComponent implements OnInit {
     this.undoDraft = before;
     this.message.set(this.wizardAppliedMessage);
   }
-  protected savedState = canonicalDocument(this.sheet);
+  protected readonly savedState = signal(canonicalDocument(this.sheet));
+  // Cache only the display. Navigation and unload guards always inspect the live draft.
+  protected readonly draftDirty = computed(() => {
+    this.draftRevision();
+    return this.unsaved;
+  });
 
   get character() { return this.sheet.character!; }
   setPage(page: number) {
     if (this.busy() || page < 0 || page >= this.pages.length) return;
-    this.page = page;
+    if (page !== this.page) this.showPage(page);
     this.view.markForCheck();
     if (!this.undoDraft) this.message.set('');
     this.error.set('');
@@ -168,9 +198,10 @@ export class LocalEditorComponent implements OnInit {
     this.character.abilityScores ??= {};
     for (const ability of DEFENSE_ABILITIES) this.character.abilityScores[ability.key] ??= 10;
   }
-  get unsaved() { return canonicalDocument(this.sheet) !== this.savedState; }
+  get unsaved() { return canonicalDocument(this.sheet) !== this.savedState(); }
 
   constructor() {
+    this.destroyRef.onDestroy(() => this.cancelPageLoad());
     if (this.tutorial) {
       effect(() => {
         const step = tutorialSteps[this.tutorial!.step()];
@@ -245,7 +276,7 @@ export class LocalEditorComponent implements OnInit {
     if (!this.canLeave()) return;
     this.sheet = emptyBasicCharacter(); this.version = 0;
     this.view.markForCheck();
-    this.savedState = canonicalDocument(this.sheet);
+    this.savedState.set(canonicalDocument(this.sheet));
     this.resetInputs();
   }
 
@@ -259,7 +290,7 @@ export class LocalEditorComponent implements OnInit {
     this.normalizeAbilities();
     this.version = entry.version;
     this.view.markForCheck();
-    this.savedState = canonicalDocument(this.sheet);
+    this.savedState.set(canonicalDocument(this.sheet));
     this.resetInputs();
     this.message.set('Character loaded.');
   }
@@ -267,6 +298,7 @@ export class LocalEditorComponent implements OnInit {
   private resetInputs() {
     this.undoDraft = undefined; this.liveWizard.invalidate();
     this.draftRevision.update(n => n + 1);
+    this.cancelPageLoad();
     this.page = 0;
     this.sections.reset();
     this.proficiencies.trainedOnly = false;
@@ -315,7 +347,7 @@ export class LocalEditorComponent implements OnInit {
       else this.version = key ? await this.sharing.save(key, snapshot, this.version) : await this.library.save(snapshot, this.version);
       this.view.markForCheck();
       this.undoDraft = undefined;
-      this.savedState = canonicalDocument(snapshot);
+      this.savedState.set(canonicalDocument(snapshot));
       this.message.set(this.tutorial ? 'Practice progress saved.' : key ? 'Shared character saved.' : 'Character saved on this device.');
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : String(error));
@@ -330,7 +362,11 @@ export class LocalEditorComponent implements OnInit {
         });
       }
     }
-    finally { this.busy.set(false); }
+    finally {
+      // Saving can normalize draft values even when validation or persistence fails.
+      this.draftRevision.update(n => n + 1);
+      this.busy.set(false);
+    }
   }
 
   async moveTutorial(step: number | null) {

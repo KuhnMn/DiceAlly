@@ -119,9 +119,12 @@ describe('Shared creator/viewer library', () => {
   it('imports legacy saves once and retains deletion intent instead of resurrecting backups', async () => {
     const legacy = TestBed.inject(CharacterStorageService);
     const sheet = emptyBasicCharacter(); sheet.character!.name = 'Legacy';
-    expect(legacy.saveCharacter(sheet).success).toBe(true);
-    const library = TestBed.inject(CharacterLibraryService);
     const id = sheet.character!.characterUuid!;
+    localStorage.setItem('ally_character_metadata', JSON.stringify({
+      [id]: { characterId: id, name: 'Legacy', level: 1, lastModified: 1 },
+    }));
+    localStorage.setItem('ally_character_' + id, JSON.stringify(sheet));
+    const library = TestBed.inject(CharacterLibraryService);
     expect((await library.get(id))!.sheet).toEqual(sheet);
     await library.delete(id, 1);
     expect(await library.get(id)).toBeUndefined();

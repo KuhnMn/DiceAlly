@@ -1,11 +1,12 @@
 import type { FeatureEntryFull } from '../models/character.model';
-import { compareSearchMatches } from '../search-ranking';
+import { searchComparator } from '../search-ranking';
 import type { CharacterHelpersService } from './character-helpers.service';
 
 /** Keep the Creator and sheet in sync without reordering saved character data. */
 export function sortFeatures(features: readonly FeatureEntryFull[], search: string, helpers: CharacterHelpersService) {
+  const compare = searchComparator(search);
   return [...features].sort((a, b) =>
-    compareSearchMatches(a.name, b.name, search)
+    compare(a.name, b.name)
     || helpers.featureTypeOrder(a) - helpers.featureTypeOrder(b)
     || helpers.featureLevel(a) - helpers.featureLevel(b)
     || a.name.localeCompare(b.name));
@@ -24,8 +25,9 @@ export function groupFeatures(sorted: readonly FeatureEntryFull[], search: strin
     entries.push(feature);
     groups.set(label, entries);
   }
+  const compare = searchComparator(search);
   return [...groups].map(([label, features]) => ({ label, features }))
-    .sort((a, b) => compareSearchMatches(a.features[0].name, b.features[0].name, search)
+    .sort((a, b) => compare(a.features[0].name, b.features[0].name)
       || helpers.featureTypeOrder(a.features[0]) - helpers.featureTypeOrder(b.features[0])
       || a.label.localeCompare(b.label, undefined, { numeric: true }));
 }

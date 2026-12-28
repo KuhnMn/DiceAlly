@@ -1,5 +1,6 @@
 import { ContentRecord, JsonObject, object } from '../content/content.model';
-import { SPELL_SCHOOLS } from '../models/spell-metadata';
+import { sizeName } from '../size-names';
+import { spellSchoolLabel } from '../models/spell-metadata';
 import { featureCategoryLabel, featureFilterValues } from '../editor/feature-selection';
 import { facilityOrderLabel } from '../models/bastion';
 import { matchesSourceBooks } from '../content/source-book-selection';
@@ -41,9 +42,6 @@ export const KIND_LABELS: Record<string, string> = {
   itemType: 'Item Type', itemProperty: 'Item Property', itemMastery: 'Weapon Mastery', itemEntry: 'Item Reference',
 };
 export function kindLabel(kind: string): string { return KIND_LABELS[kind] ?? kind.charAt(0).toUpperCase() + kind.slice(1); }
-export function schoolLabel(value: string): string { return SPELL_SCHOOLS.find(school => school.value === value)?.label ?? value; }
-const SIZE_LABELS: Record<string, string> = { T: 'Tiny', S: 'Small', M: 'Medium', L: 'Large', H: 'Huge', G: 'Gargantuan', V: 'Varies' };
-
 /** Facets use the canonical payloads; historical imported records retain their source-shaped fallback. */
 export function recordFacets(record: ContentRecord): Filters {
   const data: JsonObject = { ...record.data, ...record.referenceDefinition };
@@ -107,18 +105,35 @@ export function facetLabel(facet: Facet, value: string): string {
   if (facet === 'facilityType') return value === 'basic' ? 'Basic' : 'Special';
   if (facet === 'facilityLevel') return value === 'unspecified' ? 'No Level Listed' : `Level ${value}`;
   if (facet === 'kind') return kindLabel(value);
-  if (facet === 'school') return schoolLabel(value);
+  if (facet === 'school') return spellSchoolLabel(value);
   if (facet === 'category' || facet === 'featureType') return featureCategoryLabel(value);
-  if (facet === 'size') return SIZE_LABELS[value] ?? value;
+  if (facet === 'size') return sizeName(value);
   if (facet === 'level') return value === '0' ? 'Cantrip' : `Level ${value}`;
   if (facet === 'casting') return value.charAt(0).toUpperCase() + value.slice(1);
   return value;
 }
-export function matchesFilters(record: ContentRecord, filters: Filters): boolean {
-  const values = recordFacets(record);
-  return (Object.entries(filters) as [Facet, string[]][]).every(([facet, selected]) =>
-    facet === 'source' ? matchesSourceBooks(record.publication || 'Unknown', selected)
-      : !selected.length || selected.some(value => values[facet]?.includes(value)));
+/** Prepare once per search. Source-only browsing never needs full record facets. */
+export function categorySearch(filters: Filters) {
+  const { source = [], ...rest } = filters;
+  const active = (Object.entries(rest) as [Facet, string[]][]).filter(([, values]) => values.length);
+  const cache = new WeakMap<ContentRecord, Filters>();
+  function facets(record: ContentRecord) {
+    const cached = cache.get(record);
+    if (cached) return cached;
+    const values = recordFacets(record);
+    cache.set(record, values);
+    return values;
+  }
+  function matches(record: ContentRecord) {
+    if (!matchesSourceBooks(record.publication || 'Unknown', source)) return false;
+    if (!active.length) return true;
+    const values = facets(record);
+    return active.every(([facet, selected]) => selected.some(value => values[facet]?.includes(value)));
+  }
+  function byLevel(a: ContentRecord, b: ContentRecord) {
+    return Number(facets(a).level?.[0] ?? -1) - Number(facets(b).level?.[0] ?? -1);
+  }
+  return { matches, byLevel };
 }
 export function summary(record: ContentRecord): string {
   const values = recordFacets(record);

@@ -1,3 +1,4 @@
+import { ActiveViewDirective } from '../active-view.directive';
 import { BastionsPageComponent } from './bastions-page.component';
 import { SHEET_PAGES, isSheetPageVisible, sheetPageForAnchor } from '../models/sheet-pages';
 import { SheetLayoutService, SHEET_BREAKPOINTS, sheetColumnCapacity } from './sheet-layout.service';
@@ -21,7 +22,7 @@ import { ThemePickerComponent } from '../theme-picker.component';
 import { ScrollableTabsDirective } from '../scrollable-tabs.directive';
 import { AppDialogService } from '../services/app-dialog.service';
 import { observeResizeAfterFrame } from '../resize-observer';
-import { Component, inject, signal, ElementRef, viewChild, OnDestroy, computed, effect, HostListener, untracked, afterNextRender, afterRenderEffect, DestroyRef, NgZone, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, signal, ElementRef, viewChild, OnDestroy, computed, effect, untracked, afterNextRender, afterRenderEffect, DestroyRef, NgZone, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule, Router } from '@angular/router';
 import { CharacterLibraryService } from '../characters/character-library.service';
@@ -38,9 +39,10 @@ import { NotesPageComponent } from './notes-page.component';
 
 @Component({
   selector: 'app-character-sheet',
-  host: { class: 'block w-full min-w-0 max-w-full', '[attr.data-sheet-mode]': 'layout.mode()', '[class.short-tablet]': 'layout.shortTablet()', '[style.--sheet-status-scroll.px]': 'phoneStatusScroll()' },
+  host: { '(window:beforeunload)': 'beforeUnload($event)', class: 'block w-full min-w-0 max-w-full', '[attr.data-sheet-mode]': 'layout.mode()', '[class.short-tablet]': 'layout.shortTablet()', '[style.--sheet-status-scroll.px]': 'phoneStatusScroll()' },
   imports: [TutorialProgressComponent, BastionsPageComponent, ScrollToTopComponent, MobileCharacterHeaderComponent, MobileCombatPageComponent, MobileCharacterInfoPageComponent, MobileSheetStatusComponent, MobileSheetActionsComponent, SwipePagesDirective, CharacterUpdateNoticeComponent, SharedCharacterBannerComponent, UiIconComponent,
     ThemePickerComponent, SheetHealthBarComponent,
+    ActiveViewDirective,
     ScrollableTabsDirective,
     CommonModule,
     RouterModule,
@@ -190,23 +192,54 @@ import { NotesPageComponent } from './notes-page.component';
         <div #tabContent tabindex="-1" role="region" aria-label="Current character sheet tab" appSwipePages [swipeNavigation]="pageNavigation" [swipeMaxWidth]="breakpoints.desktop" [swipePrevious]="currentPage() !== pages()[0].id" [swipeNext]="currentPage() !== pages()[pages().length - 1].id" (pageSwipe)="swipePage($event)" class="sheet-tab-content min-w-0">
           <app-scroll-to-top [target]="tabContent" [navigation]="pageNavigation" [page]="currentPage()"
             [returningInset]="layout.mode() === 'phone' ? phoneStatusScroll() : 0" />
-          @if (visitedPages().has(1)) {
-            <div [class.hidden]="currentPage() !== 1">
-              @if (compactOverviewVisited()) {
-                <div [class.hidden]="overviewDesktop()"><app-mobile-character-info-page [wideLayout]="layout.wideTablet() && layout.contentColumns() >= 2" [characterData]="characterData()" (navigateToFeatures)="navigateToFeatures($event)" (inspirationChanged)="onInspirationChanged($event)" (characterRested)="onCharacterRested($event)" /></div>
-              }
-              @if (desktopOverviewVisited()) {
-                <div [class.hidden]="!overviewDesktop()"><app-character-info-page [characterData]="characterData()" (navigateToFeatures)="navigateToFeatures($event)" (inspirationChanged)="onInspirationChanged($event)" (characterRested)="onCharacterRested($event)" /></div>
-              }
+          @let showCompactOverview = currentPage() === 1 && !overviewDesktop();
+          <div [class.hidden]="!showCompactOverview">
+            <app-mobile-character-info-page *appActiveView="showCompactOverview" [wideLayout]="layout.wideTablet() && layout.contentColumns() >= 2" [characterData]="characterData()" (navigateToFeatures)="navigateToFeatures($event)" (inspirationChanged)="onInspirationChanged($event)" (characterRested)="onCharacterRested($event)" />
+          </div>
+          @let showDesktopOverview = currentPage() === 1 && overviewDesktop();
+          <div [class.hidden]="!showDesktopOverview">
+            <app-character-info-page *appActiveView="showDesktopOverview" [characterData]="characterData()" (navigateToFeatures)="navigateToFeatures($event)" (inspirationChanged)="onInspirationChanged($event)" (characterRested)="onCharacterRested($event)" />
+          </div>
+          @if (isPageVisible(7)) {
+            @let showCombat = currentPage() === 7;
+            <div [class.hidden]="!showCombat">
+              <app-mobile-combat-page *appActiveView="showCombat" [characterData]="characterData()" (navigateToFeatures)="navigateToFeatures($event)" />
             </div>
           }
-          @if (visitedPages().has(7) && isPageVisible(7)) { <div [class.hidden]="currentPage() !== 7"><app-mobile-combat-page [characterData]="characterData()" (navigateToFeatures)="navigateToFeatures($event)" /></div> }
-          @if (visitedPages().has(2)) { <div [class.hidden]="currentPage() !== 2"><app-features-page [characterData]="characterData()" /></div> }
-          @if (visitedPages().has(3) && isPageVisible(3)) { <div [class.hidden]="currentPage() !== 3"><app-spells-page [characterData]="characterData()" (navigateToSource)="navigateToFeatures($event)" /></div> }
-          @if (visitedPages().has(4) && isPageVisible(4)) { <div [class.hidden]="currentPage() !== 4"><app-equipment-page (navigateToSource)="navigateToFeatures($event)" [characterData]="characterData()" /></div> }
-          @if (visitedPages().has(5) && isPageVisible(5)) { <div [class.hidden]="currentPage() !== 5"><app-monsters-page [characterData]="characterData()" /></div> }
-          @if (visitedPages().has(8) && isPageVisible(8)) { <div [class.hidden]="currentPage() !== 8"><app-bastions-page [characterData]="characterData()" /></div> }
-          @if (visitedPages().has(6) && isPageVisible(6)) { <div [class.hidden]="currentPage() !== 6"><app-notes-page [characterData]="characterData()" /></div> }
+          @let showFeatures = currentPage() === 2;
+          <div [class.hidden]="!showFeatures">
+            <app-features-page *appActiveView="showFeatures" [characterData]="characterData()" />
+          </div>
+          @if (isPageVisible(3)) {
+            @let showSpells = currentPage() === 3;
+            <div [class.hidden]="!showSpells">
+              <app-spells-page *appActiveView="showSpells" [characterData]="characterData()" (navigateToSource)="navigateToFeatures($event)" />
+            </div>
+          }
+          @if (isPageVisible(4)) {
+            @let showEquipment = currentPage() === 4;
+            <div [class.hidden]="!showEquipment">
+              <app-equipment-page *appActiveView="showEquipment" (navigateToSource)="navigateToFeatures($event)" [characterData]="characterData()" />
+            </div>
+          }
+          @if (isPageVisible(5)) {
+            @let showCompanions = currentPage() === 5;
+            <div [class.hidden]="!showCompanions">
+              <app-monsters-page *appActiveView="showCompanions" [characterData]="characterData()" />
+            </div>
+          }
+          @if (isPageVisible(8)) {
+            @let showBastions = currentPage() === 8;
+            <div [class.hidden]="!showBastions">
+              <app-bastions-page *appActiveView="showBastions" [characterData]="characterData()" />
+            </div>
+          }
+          @if (isPageVisible(6)) {
+            @let showNotes = currentPage() === 6;
+            <div [class.hidden]="!showNotes">
+              <app-notes-page *appActiveView="showNotes" [characterData]="characterData()" />
+            </div>
+          }
         </div>
       } @else {
         <p>
@@ -223,8 +256,6 @@ export class CharacterSheetComponent implements OnDestroy {
   readonly breakpoints = SHEET_BREAKPOINTS;
   readonly compact = this.layout.compact;
   readonly overviewDesktop = signal(false);
-  readonly compactOverviewVisited = signal(false);
-  readonly desktopOverviewVisited = signal(false);
   private readonly element = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly content = viewChild<ElementRef<HTMLElement>>('tabContent');
   private readonly chrome = viewChild<ElementRef<HTMLElement>>('sheetChrome');
@@ -234,7 +265,6 @@ export class CharacterSheetComponent implements OnDestroy {
     // Keep an overview's modal and its Angular view alive until the user closes it.
     if (desktop !== this.overviewDesktop() && this.element.nativeElement.querySelector('dialog[open], [aria-modal="true"]')) return;
     this.overviewDesktop.set(desktop);
-    (desktop ? this.desktopOverviewVisited : this.compactOverviewVisited).set(true);
   }
   private readonly dialogs = inject(AppDialogService);
   protected store = inject(CharacterStore);
@@ -292,7 +322,6 @@ export class CharacterSheetComponent implements OnDestroy {
     const target = this.pages()[index + direction];
     if (target) this.switchPage(target.id);
   }
-  readonly visitedPages = signal(new Set([1]));
   private readonly tabs = viewChild<ElementRef<HTMLElement>>('pageNavigation');
   private readonly tabsOrigin = viewChild<ElementRef<HTMLElement>>('tabsOrigin');
   private readonly identity = viewChild<ElementRef<HTMLElement>>('sheetIdentity');
@@ -358,7 +387,6 @@ export class CharacterSheetComponent implements OnDestroy {
       }
       cancelAnimationFrame(this.scrollFrame);
     }
-    this.visitedPages.update(pages => new Set([...pages, page]));
     this.currentPage.set(page);
     if (restoreScroll && typeof window !== 'undefined') {
       this.scrollFrame = requestAnimationFrame(() => {
@@ -373,8 +401,8 @@ export class CharacterSheetComponent implements OnDestroy {
       });
     }
   }
-  @HostListener('window:beforeunload', ['$event']) beforeUnload(event: BeforeUnloadEvent) {
-    if (this.hasUnsavedChanges()) { event.preventDefault(); event.returnValue = ''; }
+  beforeUnload(event: BeforeUnloadEvent) {
+    if (this.hasUnsavedChanges()) event.preventDefault();
   }
   ngOnDestroy() {
     this.store.noteDraft.set(null);

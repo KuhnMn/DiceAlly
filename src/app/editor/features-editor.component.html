@@ -65,7 +65,7 @@
   </div>
   </div>
   @if (catalogOpen) {
-    <app-catalog-dialog title="Add Features" subtitle="Browse the library or create a custom feature." (closed)="catalogOpen = false">
+    <app-catalog-dialog [loading]="loading()" title="Add Features" subtitle="Browse the library or create a custom feature." (closed)="catalogOpen = false">
       <app-source-book-filter />
   <nav appHorizontalRow class="flex flex-wrap gap-2 mb-4" aria-label="Catalog feature types">
     @for (type of types; track type.value) {
@@ -90,7 +90,6 @@
       <app-feature-filters [kind]="selectedType" [categories]="catalogOptions().categories" [selectedCategories]="catalogCategories" (selectedCategoriesChange)="catalogCategories = $event; searchChanged()" [classes]="catalogOptions().classes" [levels]="catalogOptions().levels" [selectedClasses]="catalogClasses" (selectedClassesChange)="catalogClasses = $event; searchChanged()" [selectedLevels]="catalogLevels" (selectedLevelsChange)="catalogLevels = $event; searchChanged()" />
       </app-list-controls>
       @if (message()) { <p role="status" class="text-sm text-on-surface-variant">{{ message() }} <a routerLink="/content" class="text-primary underline">Content imports</a></p> }
-      @if (loading()) { <p role="status" [class.sr-only]="results().length > 0" class="text-xs text-on-surface-variant">Searching…</p> }
       <div class="overflow-hidden rounded-lg bg-surface-container">@for (record of results(); track record.key) {
         <app-catalog-result-row [name]="record.name" [selected]="isSelected(record)" [alreadyAdded]="hasExisting(record)" [disabled]="!targetSource || loading()" (addRequested)="add(record)">
           <ng-container catalog-metadata>

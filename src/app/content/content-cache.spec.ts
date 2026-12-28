@@ -92,6 +92,15 @@ describe('IndexedDB content cache', () => {
     const browse = await cache.searchCategory(imported.id, ['class', 'item'], '', 0, 2, allowed);
     expect(browse.records.map(record => record.key)).toEqual([row(0).key, row(1).key]);
   });
+  it('stops visiting records when a newer search supersedes the cursor', async () => {
+    const cache = new IndexedDbContentCache(), imported = revision('cancel-search');
+    await cache.stage(imported);
+    await cache.put(imported.id, [row(1), row(2), { ...row(3), kind: 'item' }]);
+    let visited = 0;
+    await cache.searchCategory(imported.id, ['class', 'item'], '', 0, 30,
+      () => { visited++; return true; }, undefined, () => visited === 0);
+    expect(visited).toBe(1);
+  });
   function lockManager(): LockManager {
     const held = new Set<string>();
     return { request: async (name: string, _options: LockOptions, callback: (lock: Lock | null) => Promise<unknown>) => {
