@@ -5,7 +5,7 @@ import { higherLevelEntries } from '../entries/entry-compatibility';
 import { spellDefinition, spellRecordClasses } from '../content/spell-adapter';
 import { EditorCombatIndex } from './editor-combat-index';
 import { searchComparator } from '../search-ranking';
-import { EDITOR_ROW_BATCH } from './editor-pages';
+import { progressiveRowLimit } from './progressive-rows';
 import { EditorEntryRowComponent } from './editor-entry-row.component';
 import { CatalogResultRowComponent } from './catalog-result-row.component';
 import { SpellFilterSectionComponent } from '../spell-filter-section.component';
@@ -18,7 +18,7 @@ import { DescriptionDialogComponent } from './description-dialog.component';
 import { CombatBookmarkComponent } from './combat-bookmark.component';
 import { UiIconComponent } from '../ui-icon.component';
 import { newEditorId, targetSourceName } from './editor-identity';
-import { afterRenderEffect, viewChild, ChangeDetectorRef, Component, DoCheck, OnDestroy, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
+import { viewChild, ChangeDetectorRef, Component, DoCheck, OnDestroy, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -117,17 +117,10 @@ export class SpellsEditorComponent implements OnDestroy, DoCheck {
     return this.catalog.ensureLoaded(() => this.refreshContent());
   }
 
-  readonly rowLimit = signal(EDITOR_ROW_BATCH);
   private readonly moreRows = viewChild('moreRows');
+  readonly rowLimit = progressiveRowLimit(this.moreRows);
 
   constructor() {
-    // Limit DOM construction, never the underlying search, counts or editing operations.
-    afterRenderEffect(onCleanup => {
-      if (!this.moreRows()) return;
-      const limit = this.rowLimit();
-      const frame = requestAnimationFrame(() => this.rowLimit.set(limit + EDITOR_ROW_BATCH));
-      onCleanup(() => cancelAnimationFrame(frame));
-    });
     this.sourceBooks.watchFilters(() => {
       if (this.catalogOpen) void this.refreshContent();
       else this.catalog.invalidate();

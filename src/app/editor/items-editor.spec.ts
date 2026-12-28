@@ -1,3 +1,6 @@
+import { deferred } from '../deferred.testing';
+import { EDITOR_ROW_BATCH } from './editor-pages';
+import { ItemCatalogState } from './item-catalog-state';
 import { ItemSpellChoiceComponent } from './item-spell-choice.component';
 import 'fake-indexeddb/auto';
 import { TestBed } from '@angular/core/testing';
@@ -26,9 +29,113 @@ const record: ContentRecord = { key: 'item-test', kind: 'item', name: 'Magic Swo
 describe('Items creator', () => {
   afterEach(() => vi.restoreAllMocks());
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), ItemCatalogState] });
     TestBed.inject(SourceBookFilterService).setSelection([]);
   });
+  it('renders inventory in batches while searching and editing the complete list', () => {
+    const frames = new Map<number, FrameRequestCallback>();
+    let id = 0;
+    vi.spyOn(window, 'requestAnimationFrame').mockImplementation(callback => {
+      frames.set(++id, callback);
+      return id;
+    });
+    vi.spyOn(window, 'cancelAnimationFrame').mockImplementation(frame => { frames.delete(frame); });
+    const fixture = TestBed.createComponent(ItemsEditorComponent);
+    const sheet = emptyBasicCharacter();
+    sheet.inventory = Array.from({ length: EDITOR_ROW_BATCH + 2 }, (_, index) => ({
+      name: 'Item ' + index, editorId: 'item-' + index,
+    }));
+    fixture.componentRef.setInput('sheet', sheet);
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const rows = () => root.querySelectorAll('app-editor-entry-row');
+    expect(rows()).toHaveLength(EDITOR_ROW_BATCH);
+    expect(root.querySelector('.list-count')!.textContent).toContain(String(sheet.inventory.length));
+    expect(root.querySelector('[role=status]')!.textContent).toContain('Loading items');
+    const search = root.querySelector<HTMLInputElement>('input[name="selected-item-search"]')!;
+    search.value = sheet.inventory.at(-1)!.name;
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0].textContent).toContain(search.value);
+    expect(root.querySelector('[role=status]')).toBeNull();
+    rows()[0].querySelector<HTMLButtonElement>('[aria-label^="Remove "]')!.click();
+    fixture.detectChanges();
+    expect(sheet.inventory).toHaveLength(EDITOR_ROW_BATCH + 1);
+    expect(rows()).toHaveLength(0);
+    search.value = '';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    for (const callback of [...frames.values()]) callback(performance.now());
+    fixture.detectChanges();
+    expect(rows()).toHaveLength(sheet.inventory.length);
+    expect(root.querySelector('[role=status]')).toBeNull();
+  });
+
+  it('loads types only for custom edits and shares pending and completed catalog reads until filters change', async () => {
+    const fixture = TestBed.createComponent(ItemsEditorComponent);
+    const editor = fixture.componentInstance;
+    const sheet = emptyBasicCharacter();
+    const custom = { name: 'Kit', isDummy: true, editorId: 'kit' };
+    sheet.inventory = [custom, { name: 'Sword', editorId: 'sword' }];
+    const state = editor.library;
+    const source = vi.spyOn(state.cache, 'savedSource').mockResolvedValue(DEFAULT_CONTENT_SOURCE);
+    vi.spyOn(state.cache, 'active').mockResolvedValue(revision);
+    const type = { ...record, kind: 'itemType', name: 'Gear', data: { abbreviation: 'G' } };
+    const types = deferred<ContentRecord[]>();
+    const lookup = vi.spyOn(state.cache, 'category').mockImplementation((_id, kind) =>
+      kind === 'itemType' ? types.promise : Promise.resolve([]));
+    const page = deferred<{ records: ContentRecord[]; total: number }>();
+    const search = vi.spyOn(state.cache, 'searchCategory').mockReturnValue(page.promise);
+    const refresh = vi.spyOn(state, 'refresh');
+    fixture.componentRef.setInput('sheet', sheet);
+    await fixture.whenStable();
+    const click = (selector: string) => {
+      fixture.nativeElement.querySelector(selector).click();
+      fixture.detectChanges();
+    };
+    click('[aria-label="Edit Sword"]');
+    expect(source).not.toHaveBeenCalled();
+    click('[aria-label="Edit Kit"]');
+    await vi.waitFor(() => expect(lookup).toHaveBeenCalledWith(revision.id, 'itemType', 0));
+    expect(search).not.toHaveBeenCalled();
+    const open = () => {
+      click('.list-heading > button[aria-haspopup="dialog"]');
+      return fixture.debugElement.query(By.directive(ItemCatalogComponent)).componentInstance as ItemCatalogComponent;
+    };
+    const close = () => click('app-catalog-dialog button.catalog-close');
+    const first = open();
+    expect(first.catalog.loading()).toBe(true);
+    first.customName = 'Unfinished';
+    state.search = 'Magic';
+    close();
+    const second = open();
+    expect(second.customName).toBe('');
+    expect(second.catalog.loading()).toBe(true);
+    types.resolve([type]);
+    page.resolve({ records: [record], total: 1 });
+    await refresh.mock.results[0].value;
+    fixture.detectChanges();
+    expect(second.catalog.results()).toEqual([record]);
+    expect(editor.library.filteredTypes()).toEqual([type]);
+    expect(lookup.mock.calls.filter(call => call[1] === 'itemType')).toHaveLength(1);
+    close();
+    const third = open();
+    expect(third.library.search).toBe('Magic');
+    expect(third.catalog.results()).toEqual([record]);
+    expect(refresh).toHaveBeenCalledOnce();
+    expect(search).toHaveBeenCalledOnce();
+    close();
+    TestBed.inject(SourceBookFilterService).setSelection(['PHB']);
+    await fixture.whenStable();
+    expect(search).toHaveBeenCalledOnce();
+    expect(state.catalog.results()).toEqual([]);
+    open();
+    await refresh.mock.results[1].value;
+    expect(search).toHaveBeenCalledTimes(2);
+    expect(search.mock.calls[1][5]!(record)).toBe(false);
+  });
+
   it('edits the optional reminder only for On Dawn and displays the item default', async () => {
     const fixture = TestBed.createComponent(ItemsEditorComponent);
     const sheet = emptyBasicCharacter();
@@ -135,20 +242,20 @@ describe('Items creator', () => {
     await catalogFixture.whenStable(); await editorFixture.whenStable();
     const catalog = catalogFixture.componentInstance, editor = editorFixture.componentInstance;
     // IndexedDB work is not tracked by fixture stability; finish metadata loading before replacing test choices.
-    await Promise.all([catalog.refreshContent(), editor.ngOnInit()]);
+    await catalog.refreshContent();
     const types: ContentRecord[] = ['PHB', 'XPHB'].map(publication => ({
       key: publication, kind: 'itemType', name: 'Gear', publication, file: 'test.json',
       data: { abbreviation: 'G' }, links: [],
     }));
-    catalog.itemTypes = types; editor.itemTypes = types;
+    catalog.library.types.set(types); editor.library.types.set(types);
     catalog.customName = 'Kit'; catalog.customType = 'PHB'; catalog.addCustom();
     const item = sheet.inventory![0];
     editor.change();
     catalog.customType = 'PHB';
     books.setSelection(['XPHB']);
     await catalogFixture.whenStable();
-    expect(catalog.filteredItemTypes.map(type => type.publication)).toEqual(['XPHB']);
-    expect(editor.filteredItemTypes.map(type => type.publication)).toEqual(['XPHB']);
+    expect(catalog.library.filteredTypes().map(type => type.publication)).toEqual(['XPHB']);
+    expect(editor.library.filteredTypes().map(type => type.publication)).toEqual(['XPHB']);
     expect(catalog.customType).toBe('');
     expect(item.entity!.item.type).toBe('G|PHB');
     expect(editor.hasType(item)).toBe(false);
@@ -157,8 +264,8 @@ describe('Items creator', () => {
     editor.setType(item, 'G|PHB');
     expect(item.entity!.item.type).toBe('G|XPHB');
     books.setSelection([]);
-    expect(editor.filteredItemTypes).toHaveLength(2);
-    expect(catalog.filteredItemTypes).toHaveLength(2);
+    expect(editor.library.filteredTypes()).toHaveLength(2);
+    expect(catalog.library.filteredTypes()).toHaveLength(2);
   });
   it('embeds resolved properties in viewer format without retaining mutable catalog objects', async () => {
     const property: ContentRecord = { key: 'property-test', kind: 'itemProperty', name: 'Special', publication: 'TEST', file: 'test.json',
@@ -178,19 +285,18 @@ describe('Items creator', () => {
     const sheet = emptyBasicCharacter();
     fixture.componentRef.setInput('sheet', sheet); await fixture.whenStable();
     const editor = fixture.componentInstance;
-    await editor.ngOnInit();
     const catalogFixture = TestBed.createComponent(ItemCatalogComponent);
     catalogFixture.componentRef.setInput('sheet', sheet); await catalogFixture.whenStable();
     const catalog = catalogFixture.componentInstance;
     await catalog.refreshContent();
-    catalog.itemTypes = [{ key: 'gear-type', kind: 'itemType', name: 'Adventuring Gear', publication: 'TEST',
-      file: 'test.json', data: { abbreviation: 'G', source: 'TEST' }, links: [] }];
+    catalog.library.types.set([{ key: 'gear-type', kind: 'itemType', name: 'Adventuring Gear', publication: 'TEST',
+      file: 'test.json', data: { abbreviation: 'G', source: 'TEST' }, links: [] }]);
     catalog.customType = 'gear-type'; catalog.customValue = 250;
     catalog.customName = 'Travel Supplies'; catalog.customDescription = 'A useful kit.\n\nIncludes rope.'; catalog.addCustom();
     const item = sheet.inventory![0];
     expect(item.entity).toMatchObject({ itemType: 'Adventuring Gear', item: { type: 'G|TEST', value: 250 } });
     expect(catalog.customType).toBe(''); expect(catalog.customValue).toBeNull();
-    editor.itemTypes = catalog.itemTypes;
+    editor.library.types.set(catalog.library.types());
     editor.expanded.add(item); editor.change(); await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('input[type="number"]')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('select')).not.toBeNull();
@@ -207,7 +313,7 @@ describe('Items creator', () => {
     expect(item.entity!.itemType).toBeUndefined();
     editor.setType(item, 'G|TEST');
     expect(item.entity).toMatchObject({ itemType: 'Adventuring Gear', item: { type: 'G|TEST', value: 500 } });
-    editor.itemTypes = []; editor.change(); await fixture.whenStable();
+    editor.library.types.set([]); editor.change(); await fixture.whenStable();
     expect(fixture.nativeElement.querySelector('select').textContent).toContain('Adventuring Gear (saved type)');
     expect(editor.description(item)).toBe('A useful kit.\n\nIncludes rope.');
     expect(item.entity!.item.entries).toEqual([{ text: 'A useful kit.' }, { text: 'Includes rope.' }]);

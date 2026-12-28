@@ -1,3 +1,4 @@
+import { ItemCatalogState } from '../editor/item-catalog-state';
 import { SheetHighlight } from './sheet-highlight';
 import { ItemContainerControlsComponent } from '../editor/item-container-controls.component';
 import { InventoryNode, inventoryTree, isContainer, removeInventoryLayoutItem } from '../models/inventory-layout';
@@ -25,6 +26,7 @@ import { CharacterStore } from '../stores/character.store';
 
 @Component({
   selector: 'app-equipment-page',
+  providers: [ItemCatalogState],
   imports: [ItemContainerControlsComponent, ListControlsComponent, SheetListLayoutComponent, ItemRuleTagComponent, SheetDetailDialogComponent, HorizontalRowDirective, EquipmentDetailsComponent, ItemCatalogComponent, UiIconComponent, CommonModule, FormsModule, FeatureUsesComponent, FeatureNotesComponent],
   styles: [`
     /* Theme colors are plain CSS utilities, not Tailwind responsive utilities. */

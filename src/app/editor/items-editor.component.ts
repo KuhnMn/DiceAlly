@@ -11,7 +11,7 @@ import { EditorEntryRowComponent } from './editor-entry-row.component';
 import { ListControlsComponent } from '../list-controls.component';
 import { DescriptionDialogComponent } from './description-dialog.component';
 import { CombatBookmarkComponent } from './combat-bookmark.component';
-import { ChangeDetectorRef, Component, DoCheck, OnInit, OnDestroy, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, DoCheck, viewChild, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ExportedCharacter, InventoryItem, Entry } from '../models/character.model';
 import { EntryAnnotationsComponent } from './entry-annotations.component';
@@ -19,41 +19,26 @@ import { RemoveEntryDialogComponent } from './remove-entry-dialog.component';
 import { UiIconComponent } from '../ui-icon.component';
 import { ItemCatalogComponent } from './item-catalog.component';
 import { setCustomItemDescription } from './item-selection';
-import { IndexedDbContentCache } from '../content/content-cache';
-import { activeContentRevision } from './active-content-revision';
+import { progressiveRowLimit } from './progressive-rows';
+import { ItemCatalogState } from './item-catalog-state';
 import { ContentRecord } from '../content/content.model';
-import { SourceBookFilterService } from './source-book-filter.service';
 
 @Component({
-  providers: [EditorCombatIndex],
+  providers: [EditorCombatIndex, ItemCatalogState],
   selector: 'app-editor-items',
   imports: [ItemSpellChoiceComponent, EditorListHeaderComponent, ItemContainerControlsComponent, EquipmentDetailsComponent, EditorEntryRowComponent, ListControlsComponent, DescriptionDialogComponent, CombatBookmarkComponent, FormsModule, EntryAnnotationsComponent, RemoveEntryDialogComponent, UiIconComponent, ItemCatalogComponent],
   templateUrl: './items-editor.component.html', changeDetection: ChangeDetectionStrategy.Eager,
  styleUrls: ['./editor.css', './editor-feature-fields.css', './editor-annotations.css'],
 })
-export class ItemsEditorComponent implements DoCheck, OnInit, OnDestroy {
-  itemTypes: ContentRecord[] = [];
-  readonly books = inject(SourceBookFilterService);
-  get filteredItemTypes() { return this.itemTypes.filter(type => this.books.allowsRecord(type)); }
-  typesMessage = '';
+export class ItemsEditorComponent implements DoCheck {
+  readonly library = inject(ItemCatalogState);
+  private readonly moreRows = viewChild('moreRows');
+  readonly rowLimit = progressiveRowLimit(this.moreRows);
   readonly invalidValues = new Set<InventoryItem>();
-  private disposed = false;
-  async ngOnInit() {
-    try {
-      const cache = new IndexedDbContentCache();
-      const revision = await activeContentRevision(cache);
-      const types = revision ? await cache.category(revision.id, 'itemType', 0) : [];
-      if (this.disposed) return;
-      this.itemTypes = types.sort((a, b) => a.name.localeCompare(b.name) || a.publication.localeCompare(b.publication));
-      if (!types.length) this.typesMessage = 'Import an item library to choose from its item types.';
-    } catch { if (!this.disposed) this.typesMessage = 'Item types could not be loaded. Existing types are preserved.'; }
-    if (!this.disposed) this.view.markForCheck();
-  }
-  ngOnDestroy() { this.disposed = true; }
   typeValue(type: ContentRecord) { return itemTypeUid(type); }
-  hasType(item: InventoryItem) { return this.filteredItemTypes.some(type => this.typeValue(type) === item.entity?.item.type); }
+  hasType(item: InventoryItem) { return this.library.filteredTypes().some(type => this.typeValue(type) === item.entity?.item.type); }
   setType(item: InventoryItem, value: string) {
-    const type = this.filteredItemTypes.find(type => this.typeValue(type) === value);
+    const type = this.library.filteredTypes().find(type => this.typeValue(type) === value);
     if (!item.isDummy || (value && !type)) return;
     item.entity ??= { item: { name: item.name, source: item.source || 'Custom' } };
     if (type) { item.entity.item.type = this.typeValue(type); item.entity.itemType = type.name; }
@@ -82,9 +67,17 @@ export class ItemsEditorComponent implements DoCheck, OnInit, OnDestroy {
   pendingRemoval?: InventoryItem;
   isContainer(item: InventoryItem) { return isContainer(this.sheet(), item); }
   get items() { return this.sheet().inventory ?? []; }
-  get filteredItems() { return rankSearchResults(this.items.filter(item => item.name.toLowerCase().includes(this.listSearch.trim().toLowerCase())), this.listSearch, item => item.name); }
+  get filteredItems() {
+    const search = this.listSearch.trim().toLowerCase();
+    if (!search) return this.items;
+    return rankSearchResults(this.items.filter(item => item.name.toLowerCase().includes(search)), search, item => item.name);
+  }
   change() { this.combatIndex.clear(); this.view.markForCheck(); this.edited.emit(); }
-  toggle(item: InventoryItem) { this.expanded.has(item) ? this.expanded.delete(item) : this.expanded.add(item); }
+  toggle(item: InventoryItem) {
+    if (this.expanded.delete(item)) return;
+    this.expanded.add(item);
+    if (item.isDummy) void this.library.ensureTypes();
+  }
   openCatalog() { this.catalogOpen = true; }
   entries(item: InventoryItem): Entry[] { return equipmentDescriptionEntries(item.entity); }
   descriptionEntries(item: InventoryItem): Entry[] {

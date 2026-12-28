@@ -9,16 +9,14 @@ import { ListControlsComponent } from '../list-controls.component';
 import { CatalogResultRowComponent } from './catalog-result-row.component';
 import { DescriptionDialogComponent } from './description-dialog.component';
 import { UiIconComponent } from '../ui-icon.component';
-import { ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, effect, inject, input, output, signal, untracked, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, effect, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { DisplayItem, Entry, ExportedCharacter, InventoryItem } from '../models/character.model';
 import { ContentRecord } from '../content/content.model';
-import { IndexedDbContentCache } from '../content/content-cache';
-import { CatalogQuery, EditorCatalog } from './editor-catalog';
+import { ItemCatalogState } from './item-catalog-state';
 import { CatalogDialogComponent } from './catalog-dialog.component';
 import { SourceBookFilterComponent } from './source-book-filter.component';
-import { SourceBookFilterService } from './source-book-filter.service';
 import { EntryRendererComponent } from '../entries/entry-renderer.component';
 import { createInventoryEntry, createItemSnapshot, setCustomItemDescription } from './item-selection';
 import { newEditorId } from './editor-identity';
@@ -39,19 +37,14 @@ export class ItemCatalogComponent implements OnInit, OnDestroy, DoCheck {
   ngDoCheck() { this.membership.clear(); }
   readonly edited = output<void>();
   readonly closed = output<void>();
-  private readonly cache = new IndexedDbContentCache();
-  readonly catalog = new EditorCatalog(this.cache);
+  readonly library = inject(ItemCatalogState);
+  readonly catalog = this.library.catalog;
   readonly preview = signal<{ record: ContentRecord; entity?: DisplayItem } | null>(null);
-  readonly books = inject(SourceBookFilterService);
   private readonly view = inject(ChangeDetectorRef);
-  search = '';
   customName = '';
   customDescription = '';
   customValue: number | null = null;
   customType = '';
-  itemTypes: ContentRecord[] = [];
-  private itemProperties = new Map<string, ContentRecord>();
-  get filteredItemTypes() { return this.itemTypes.filter(type => this.books.allowsRecord(type)); }
   get customValueValid() {
     return this.customValue == null || (Number.isSafeInteger(this.customValue) && this.customValue >= 0);
   }
@@ -72,43 +65,24 @@ export class ItemCatalogComponent implements OnInit, OnDestroy, DoCheck {
 
   private disposed = false;
   constructor() {
-    let initial = true;
     effect(() => {
-      this.books.selected(); this.books.hideReprinted(); this.books.hideReskinned();
-      if (this.customType && !this.filteredItemTypes.some(type => type.key === this.customType)) this.customType = '';
-      if (initial) { initial = false; return; }
-      untracked(() => this.searchChanged());
+      const types = this.library.filteredTypes();
+      if (this.customType && !types.some(type => type.key === this.customType)) this.customType = '';
     });
   }
-  ngOnInit() { void this.refreshContent(); }
-  ngOnDestroy() { this.disposed = true; this.catalog.dispose(); }
-  private query(): CatalogQuery {
-    const selection = this.books.selected();
-    return { kinds: ['item'], search: this.search, includes: record => this.books.allowsRecord(record, selection) };
-  }
+  ngOnInit() { void this.library.openDialog(); }
+  ngOnDestroy() { this.disposed = true; this.library.closeDialog(); }
   refreshContent() {
-    this.itemTypes = []; this.customType = '';
-    this.itemProperties.clear();
-    return this.catalog.refresh('Import game data to browse items. You can still add a custom item.', () => this.query(),
-      async (revision, isCurrent) => {
-        const [types, properties] = await Promise.all([
-          this.cache.category(revision.id, 'itemType', 0), this.cache.category(revision.id, 'itemProperty', 0),
-        ]);
-        if (!isCurrent()) return;
-        this.itemTypes = types.sort((a, b) => a.name.localeCompare(b.name) || a.publication.localeCompare(b.publication));
-        this.itemProperties = new Map(properties.map(property => [property.key, property]));
-        this.view.markForCheck();
-      });
+    this.customType = '';
+    return this.library.refresh();
   }
-  searchChanged() { this.catalog.scheduleSearch(() => this.query()); }
-  nextPage(direction: number) { void this.catalog.nextPage(direction, this.query()); }
   async openPreview(record: ContentRecord) {
     const revision = this.catalog.revision();
     if (!revision) return;
     const request = { record };
     this.preview.set(request);
     try {
-      const entity = await createItemSnapshot(this.cache, record, revision);
+      const entity = await createItemSnapshot(this.library.cache, record, revision);
       if (!this.disposed && this.preview() === request && this.catalog.revision() === revision) {
         this.preview.set({ record, entity });
       }
@@ -121,10 +95,10 @@ export class ItemCatalogComponent implements OnInit, OnDestroy, DoCheck {
   }
   catalogEntries(record: ContentRecord): Entry[] {
     const item = itemSourceData(record);
-    const type = this.itemTypes.find(type => record.links.some(link => link.role === 'item-type' && link.target === type.key));
+    const type = this.library.types().find(type => record.links.some(link => link.role === 'item-type' && link.target === type.key));
     const typeEntries = type ? itemRuleEntries(type, item) as Entry[] : [];
     const properties = record.links.filter(link => link.role === 'item-property').flatMap(link => {
-      const definition = this.itemProperties.get(link.target);
+      const definition = this.library.properties.get(link.target);
       if (!definition) return [];
       const entries = itemRuleEntries(definition, item) as Entry[];
       return entries.length ? [{ type: 'entries' as const, name: definition.name, entries }] : [];
@@ -154,7 +128,7 @@ export class ItemCatalogComponent implements OnInit, OnDestroy, DoCheck {
     if (!revision || this.adding || this.pendingSpellItem) return;
     this.adding = true; this.error = '';
     try {
-      const item = await createInventoryEntry(this.cache, record, revision);
+      const item = await createInventoryEntry(this.library.cache, record, revision);
       if (this.disposed || this.sheet() !== sheet) return;
       if (item.entity?.item.spellScrollLevel != null && !item.entity.attachedSpells?.length) {
         this.pendingSpellItem = item;
@@ -166,7 +140,7 @@ export class ItemCatalogComponent implements OnInit, OnDestroy, DoCheck {
   }
   addCustom() {
     const name = this.customName.trim(); if (!name || this.adding || !this.customValueValid) return;
-    const type = this.filteredItemTypes.find(type => type.key === this.customType);
+    const type = this.library.filteredTypes().find(type => type.key === this.customType);
     if (this.customType && !type) return;
     const item: InventoryItem = { editorId: newEditorId(), name, source: 'Custom', isDummy: true, uses: [], notes: [] };
     setCustomItemDescription(item, this.customDescription);
