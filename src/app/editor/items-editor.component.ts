@@ -11,7 +11,7 @@ import { EditorEntryRowComponent } from './editor-entry-row.component';
 import { ListControlsComponent } from '../list-controls.component';
 import { DescriptionDialogComponent } from './description-dialog.component';
 import { CombatBookmarkComponent } from './combat-bookmark.component';
-import { ChangeDetectorRef, Component, DoCheck, viewChild, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, DoCheck, ElementRef, viewChild, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ExportedCharacter, InventoryItem, Entry } from '../models/character.model';
 import { EntryAnnotationsComponent } from './entry-annotations.component';
@@ -32,7 +32,7 @@ import { ContentRecord } from '../content/content.model';
 })
 export class ItemsEditorComponent implements DoCheck {
   readonly library = inject(ItemCatalogState);
-  private readonly moreRows = viewChild('moreRows');
+  private readonly moreRows = viewChild<ElementRef<HTMLElement>>('moreRows');
   readonly rowLimit = progressiveRowLimit(this.moreRows);
   readonly invalidValues = new Set<InventoryItem>();
   typeValue(type: ContentRecord) { return itemTypeUid(type); }

@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
+import { EDITOR_ROW_BATCH } from './editor-pages';
 import { SpellsEditorComponent } from './spells-editor.component';
 import { EntryAnnotationsComponent } from './entry-annotations.component';
 import { emptyBasicCharacter, validateBasicInfo } from './basic-info';
@@ -40,6 +41,70 @@ describe('Spell creator and playing sheet', () => {
   beforeEach(() => {
     localStorage.setItem('ally-creator-source-books', '[]');
     TestBed.configureTestingModule({ providers: [provideRouter([])] });
+  });
+
+  it('grows near the viewport and restarts at one batch after filters or search change', () => {
+    let intersect: () => void = () => { throw new Error('Missing scroll observer'); };
+    vi.stubGlobal('IntersectionObserver', class {
+      constructor(private readonly callback: (entries: { isIntersecting: boolean }[]) => void) {}
+      observe() { intersect = () => this.callback([{ isIntersecting: true }]); }
+      disconnect() {}
+    });
+    const fixture = TestBed.createComponent(SpellsEditorComponent);
+    try {
+      const sheet = emptyBasicCharacter();
+      sheet.spells = Array.from({ length: EDITOR_ROW_BATCH * 3 }, (_, i) => ({
+        name: 'Spell ' + String(i).padStart(3, '0'), editorId: 'entry-' + i, listType: 'KNOWN',
+      }));
+      fixture.componentRef.setInput('sheet', sheet);
+      fixture.detectChanges();
+      const root = fixture.nativeElement as HTMLElement;
+      const rows = () => root.querySelectorAll('#added-spells app-editor-entry-row');
+      expect(rows()).toHaveLength(EDITOR_ROW_BATCH);
+      intersect(); fixture.detectChanges();
+      expect(rows()).toHaveLength(EDITOR_ROW_BATCH * 2);
+      const level = root.querySelectorAll<HTMLButtonElement>('[aria-label="Spell levels"] button')[2];
+      level.click(); fixture.detectChanges();
+      expect(rows()).toHaveLength(0);
+      level.click(); fixture.detectChanges();
+      expect(rows()).toHaveLength(EDITOR_ROW_BATCH);
+      expect(root.querySelector('#added-spells .list-count')!.textContent).toContain(String(sheet.spells.length));
+      intersect(); fixture.detectChanges();
+      const search = root.querySelector<HTMLInputElement>('[name="selected-spell-search"]')!;
+      search.value = sheet.spells.at(-1)!.name;
+      search.dispatchEvent(new Event('input')); fixture.detectChanges();
+      expect(rows()).toHaveLength(1);
+      expect(rows()[0].textContent).toContain(search.value);
+      search.value = '';
+      search.dispatchEvent(new Event('input')); fixture.detectChanges();
+      expect(rows()).toHaveLength(EDITOR_ROW_BATCH);
+    } finally {
+      fixture.destroy();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('applies catalog filter clicks immediately and cancels pending typed searches', async () => {
+    const fixture = TestBed.createComponent(SpellsEditorComponent);
+    fixture.componentRef.setInput('sheet', emptyBasicCharacter());
+    await fixture.whenStable();
+    const editor = fixture.componentInstance;
+    editor.revision.set({ id: 'testing' } as ImportRevision);
+    const lookup = vi.spyOn(IndexedDbContentCache.prototype, 'searchCategory').mockResolvedValue({ records: [], total: 0 });
+    try {
+      editor.filter.search = 'Light';
+      editor.searchChanged();
+      expect(lookup).not.toHaveBeenCalled();
+      editor.offset = editor.pageSize;
+      editor.filter.levels = [0];
+      const result = editor.filterChanged();
+      expect(lookup).toHaveBeenCalledOnce();
+      expect(lookup.mock.calls[0].slice(2, 4)).toEqual(['Light', 0]);
+      await result;
+      expect(editor.loading()).toBe(false);
+    } finally {
+      lookup.mockRestore();
+    }
   });
 
   it('shows complete spell rules in the creator without play controls or annotations', () => {
@@ -192,6 +257,8 @@ describe('Spell creator and playing sheet', () => {
     expect(catalogRow.querySelector('[title="Bard"]')).not.toBeNull();
     await editor.addMatching(); fixture.detectChanges();
     expect(sheet.spells?.map(spell => spell.name)).toEqual(['Bard only']);
+    expect(root.querySelector('app-editor-entry-row')).toBeNull();
+    add.querySelector<HTMLButtonElement>('button.catalog-close')!.click(); fixture.detectChanges();
     const managedRow = root.querySelector('app-editor-entry-row')!;
     assertTags(managedRow);
     expect(managedRow.querySelector('[title="Bard"]')).toBeNull();
@@ -292,7 +359,7 @@ describe('Spell creator and playing sheet', () => {
     books.setSelection(['TEST']);
     await fixture.whenStable();
     await editor.refreshContent();
-    editor.openCatalog(); editor.catalogOpen = false; editor.openCatalog();
+    editor.openCatalog(); editor.catalogOpen.set(false); editor.openCatalog();
     expect(editor.filter).toEqual(selected);
     expect(editor.total()).toBe(1);
     editor.clearCatalogFilters();

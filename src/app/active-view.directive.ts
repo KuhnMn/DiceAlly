@@ -1,13 +1,13 @@
 import { Directive, EmbeddedViewRef, inject, Input, TemplateRef, ViewContainerRef } from '@angular/core';
 
-/** Create a page on first visit. Keep its DOM and local state, but pause checks while hidden. */
-@Directive({ selector: '[appActiveSheetPage]' })
-export class ActiveSheetPageDirective {
+/** Create the view on first use and keep its DOM and local state while checks are paused. */
+@Directive({ selector: '[appActiveView]' })
+export class ActiveViewDirective {
   private readonly template = inject(TemplateRef<unknown>);
   private readonly container = inject(ViewContainerRef);
   private view?: EmbeddedViewRef<unknown>;
 
-  @Input({ required: true }) set appActiveSheetPage(active: boolean) {
+  @Input({ required: true }) set appActiveView(active: boolean) {
     if (!active) {
       this.view?.detach();
     } else if (this.view) {

@@ -1,4 +1,4 @@
-import { ActiveSheetPageDirective } from './active-sheet-page.directive';
+import { ActiveViewDirective } from '../active-view.directive';
 import { BastionsPageComponent } from './bastions-page.component';
 import { SHEET_PAGES, isSheetPageVisible, sheetPageForAnchor } from '../models/sheet-pages';
 import { SheetLayoutService, SHEET_BREAKPOINTS, sheetColumnCapacity } from './sheet-layout.service';
@@ -42,7 +42,7 @@ import { NotesPageComponent } from './notes-page.component';
   host: { '(window:beforeunload)': 'beforeUnload($event)', class: 'block w-full min-w-0 max-w-full', '[attr.data-sheet-mode]': 'layout.mode()', '[class.short-tablet]': 'layout.shortTablet()', '[style.--sheet-status-scroll.px]': 'phoneStatusScroll()' },
   imports: [TutorialProgressComponent, BastionsPageComponent, ScrollToTopComponent, MobileCharacterHeaderComponent, MobileCombatPageComponent, MobileCharacterInfoPageComponent, MobileSheetStatusComponent, MobileSheetActionsComponent, SwipePagesDirective, CharacterUpdateNoticeComponent, SharedCharacterBannerComponent, UiIconComponent,
     ThemePickerComponent, SheetHealthBarComponent,
-    ActiveSheetPageDirective,
+    ActiveViewDirective,
     ScrollableTabsDirective,
     CommonModule,
     RouterModule,
@@ -194,50 +194,50 @@ import { NotesPageComponent } from './notes-page.component';
             [returningInset]="layout.mode() === 'phone' ? phoneStatusScroll() : 0" />
           @let showCompactOverview = currentPage() === 1 && !overviewDesktop();
           <div [class.hidden]="!showCompactOverview">
-            <app-mobile-character-info-page *appActiveSheetPage="showCompactOverview" [wideLayout]="layout.wideTablet() && layout.contentColumns() >= 2" [characterData]="characterData()" (navigateToFeatures)="navigateToFeatures($event)" (inspirationChanged)="onInspirationChanged($event)" (characterRested)="onCharacterRested($event)" />
+            <app-mobile-character-info-page *appActiveView="showCompactOverview" [wideLayout]="layout.wideTablet() && layout.contentColumns() >= 2" [characterData]="characterData()" (navigateToFeatures)="navigateToFeatures($event)" (inspirationChanged)="onInspirationChanged($event)" (characterRested)="onCharacterRested($event)" />
           </div>
           @let showDesktopOverview = currentPage() === 1 && overviewDesktop();
           <div [class.hidden]="!showDesktopOverview">
-            <app-character-info-page *appActiveSheetPage="showDesktopOverview" [characterData]="characterData()" (navigateToFeatures)="navigateToFeatures($event)" (inspirationChanged)="onInspirationChanged($event)" (characterRested)="onCharacterRested($event)" />
+            <app-character-info-page *appActiveView="showDesktopOverview" [characterData]="characterData()" (navigateToFeatures)="navigateToFeatures($event)" (inspirationChanged)="onInspirationChanged($event)" (characterRested)="onCharacterRested($event)" />
           </div>
           @if (isPageVisible(7)) {
             @let showCombat = currentPage() === 7;
             <div [class.hidden]="!showCombat">
-              <app-mobile-combat-page *appActiveSheetPage="showCombat" [characterData]="characterData()" (navigateToFeatures)="navigateToFeatures($event)" />
+              <app-mobile-combat-page *appActiveView="showCombat" [characterData]="characterData()" (navigateToFeatures)="navigateToFeatures($event)" />
             </div>
           }
           @let showFeatures = currentPage() === 2;
           <div [class.hidden]="!showFeatures">
-            <app-features-page *appActiveSheetPage="showFeatures" [characterData]="characterData()" />
+            <app-features-page *appActiveView="showFeatures" [characterData]="characterData()" />
           </div>
           @if (isPageVisible(3)) {
             @let showSpells = currentPage() === 3;
             <div [class.hidden]="!showSpells">
-              <app-spells-page *appActiveSheetPage="showSpells" [characterData]="characterData()" (navigateToSource)="navigateToFeatures($event)" />
+              <app-spells-page *appActiveView="showSpells" [characterData]="characterData()" (navigateToSource)="navigateToFeatures($event)" />
             </div>
           }
           @if (isPageVisible(4)) {
             @let showEquipment = currentPage() === 4;
             <div [class.hidden]="!showEquipment">
-              <app-equipment-page *appActiveSheetPage="showEquipment" (navigateToSource)="navigateToFeatures($event)" [characterData]="characterData()" />
+              <app-equipment-page *appActiveView="showEquipment" (navigateToSource)="navigateToFeatures($event)" [characterData]="characterData()" />
             </div>
           }
           @if (isPageVisible(5)) {
             @let showCompanions = currentPage() === 5;
             <div [class.hidden]="!showCompanions">
-              <app-monsters-page *appActiveSheetPage="showCompanions" [characterData]="characterData()" />
+              <app-monsters-page *appActiveView="showCompanions" [characterData]="characterData()" />
             </div>
           }
           @if (isPageVisible(8)) {
             @let showBastions = currentPage() === 8;
             <div [class.hidden]="!showBastions">
-              <app-bastions-page *appActiveSheetPage="showBastions" [characterData]="characterData()" />
+              <app-bastions-page *appActiveView="showBastions" [characterData]="characterData()" />
             </div>
           }
           @if (isPageVisible(6)) {
             @let showNotes = currentPage() === 6;
             <div [class.hidden]="!showNotes">
-              <app-notes-page *appActiveSheetPage="showNotes" [characterData]="characterData()" />
+              <app-notes-page *appActiveView="showNotes" [characterData]="characterData()" />
             </div>
           }
         </div>

@@ -71,6 +71,7 @@ describe('Character overview', () => {
     const fixture = TestBed.createComponent(CreatorOverviewComponent);
     fixture.componentRef.setInput('sheet', sheet);
     fixture.componentRef.setInput('current', 0);
+    fixture.componentRef.setInput('groups', creatorPages(sheet, TestBed.inject(CharacterHelpersService)));
     fixture.componentRef.setInput('initial', 'Values');
     await fixture.whenStable();
     const text = fixture.nativeElement.textContent;

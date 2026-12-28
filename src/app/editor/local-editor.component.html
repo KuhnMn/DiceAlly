@@ -43,7 +43,7 @@
   <app-character-update-notice [characterId]="character.characterUuid" [characterName]="character.name || 'Unnamed Character'" [dirty]="dirty" [loadedVersion]="version" [busy]="busy()" (refresh)="refreshCharacter()" />
   }
   @if (overview; as initial) {
-    <app-creator-overview (edited)="changed()" [sheet]="sheet" [saved]="savedState()" [current]="page" [initial]="initial" [canEdit]="!editingBlocked() && !busy()"
+    <app-creator-overview [groups]="register()" (edited)="changed()" [sheet]="sheet" [saved]="savedState()" [current]="page" [initial]="initial" [canEdit]="!editingBlocked() && !busy()"
       (closed)="overview = null" (go)="jumpTo($event)" (wizard)="overview = null; wizardOpen = true" />
   }
   @if (wizardOpen) {
@@ -136,7 +136,7 @@
           <app-editor-species [sheet]="sheet" (edited)="changed()" />
           <app-editor-features [sheet]="sheet" (edited)="changed()" (openSources)="setPage(pages.indexOf('Sources & Spell Slots'))" />
         } @else if (pages[page] === 'Spells') {
-          <app-editor-spells [sheet]="sheet" (edited)="changed()" (openSources)="setPage(pages.indexOf('Sources & Spell Slots'))" />
+          <app-editor-spells [covered]="!!overview || wizardOpen" [sheet]="sheet" (edited)="changed()" (openSources)="setPage(pages.indexOf('Sources & Spell Slots'))" />
         }
         @if (pages[page] === 'Companions') {
           <app-editor-monsters [sheet]="sheet" (edited)="changed()" />

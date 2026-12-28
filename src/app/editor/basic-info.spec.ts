@@ -3,6 +3,7 @@ import { vi } from 'vitest';
 import { deferred } from '../deferred.testing';
 import { CharacterLibraryService } from '../characters/character-library.service';
 import { EDITOR_ROW_BATCH } from './editor-pages';
+import { SpellsEditorComponent } from './spells-editor.component';
 import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { LocalEditorComponent } from './local-editor.component';
@@ -57,6 +58,37 @@ describe('Basic Info editor', () => {
     const unload = new Event('beforeunload', { cancelable: true }) as BeforeUnloadEvent;
     editor.beforeUnload(unload);
     expect(unload.defaultPrevented).toBe(true);
+  });
+
+  it('keeps the filtered spell list mounted without checking its rows behind either dialog', async () => {
+    const fixture = TestBed.createComponent(LocalEditorComponent);
+    const editor = fixture.componentInstance;
+    editor.sheet.spells = ['Light', 'Shield'].map(name => ({ name, editorId: name, listType: 'KNOWN' }));
+    editor.changed();
+    editor.setPage(editor.pages.indexOf('Spells'));
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const search = root.querySelector<HTMLInputElement>('[name="selected-spell-search"]')!;
+    search.value = 'Light';
+    search.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    const spells = fixture.debugElement.query(By.directive(SpellsEditorComponent)).componentInstance as SpellsEditorComponent;
+    const rows = vi.spyOn(spells, 'preparedEntry');
+    const row = root.querySelector('#added-spells app-editor-entry-row');
+    expect(row?.textContent).toContain('Light');
+    for (const selector of ['button[title^="Character overview"]', '#basic-info .list-heading > button']) {
+      rows.mockClear();
+      root.querySelector<HTMLButtonElement>(selector)!.click();
+      await fixture.whenStable();
+      expect(root.querySelector('app-catalog-dialog')).not.toBeNull();
+      expect(rows).not.toHaveBeenCalled();
+      expect(root.querySelector('#added-spells app-editor-entry-row')).toBe(row);
+      root.querySelector<HTMLButtonElement>('button.catalog-close')!.click();
+      await fixture.whenStable();
+      expect(rows).toHaveBeenCalled();
+      expect(search.value).toBe('Light');
+      expect(root.querySelectorAll('#added-spells app-editor-entry-row')).toHaveLength(1);
+    }
   });
 
   it('paints the destination first, cancels stale navigation and progressively renders saved spells', async () => {

@@ -48,10 +48,10 @@ describe('Creator catalog dialogs', () => {
       expect(dialog.querySelector('header [role="status"]')?.textContent).toContain('Loading catalog');
       dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       fixture.detectChanges();
-      expect(editor.catalogOpen).toBe(false);
+      expect(editor.catalogOpen()).toBe(false);
       editor.openCatalog();
       expect(lookup).toHaveBeenCalledOnce();
-      editor.catalogOpen = false;
+      editor.catalogOpen.set(false);
       editor.sourceBooks.setSelection(['PHB']);
       await fixture.whenStable();
       source.resolve(undefined); await pending;
@@ -79,7 +79,7 @@ describe('Creator catalog dialogs', () => {
     await fixture.whenStable();
     const dialog = root.querySelector<HTMLElement>('[role="dialog"]')!;
     expect(dialog.textContent).toContain('Available spells');
-    expect(editor.catalogOpen).toBe(false);
+    expect(editor.catalogOpen()).toBe(false);
     dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await fixture.whenStable();
     expect(root.querySelector('[role="dialog"]')).toBeNull();
