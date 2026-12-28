@@ -361,7 +361,7 @@ describe('Spell creator and playing sheet', () => {
     sheet.character!.featureSources = [{ name: 'Wizard', isSpellcastingSource: true, useSpellbook: true }, { name: 'Bard', isSpellcastingSource: true }];
     fixture.componentRef.setInput('sheet', sheet); await fixture.whenStable();
     const editor = fixture.componentInstance;
-    await editor.refreshContent();
+    await editor.openCatalog();
     editor.filter = { search: '', classes: ['Wizard'], levels: [0, 1, 2, 3] };
     editor.filter.publications = ['TEST'];
     const books = TestBed.inject(SourceBookFilterService);
@@ -374,7 +374,8 @@ describe('Spell creator and playing sheet', () => {
     expect(sheet.spells!.every(spell => spell.listType === 'KNOWN' && spell.castingSourceName === 'Wizard' && spell.entity!.level <= 3)).toBe(true);
     expect(sheet.spells![0].entity?.classes).toEqual([{ name: 'Wizard', source: 'TEST' }]);
     expect(sheet.spells![0].contentReference?.commit).toBe('b'.repeat(40));
-    books.setSelection(['OTHER']); await editor.addMatching(); expect(sheet.spells).toHaveLength(40);
+    books.setSelection(['OTHER']); await fixture.whenStable(); await editor.searchContent();
+    await editor.addMatching(); expect(sheet.spells).toHaveLength(40);
     editor.filter.publications = ['OTHER']; await editor.addMatching(); expect(sheet.spells).toHaveLength(41);
     editor.selectedSource = 'Bard'; await editor.addMatching(); expect(sheet.spells).toHaveLength(42);
     const before = structuredClone(sheet.spells);

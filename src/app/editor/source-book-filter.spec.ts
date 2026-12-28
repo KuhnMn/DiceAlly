@@ -62,6 +62,7 @@ describe('Shared creator Source Books filter', () => {
     for (const fixture of [features, spells]) {
       fixture.componentRef.setInput('sheet', emptyBasicCharacter());
       vi.spyOn(fixture.componentInstance, 'refreshContent').mockResolvedValue(undefined);
+      fixture.componentInstance.openCatalog();
     }
     await features.whenStable();
     for (const fixture of [features, spells]) {

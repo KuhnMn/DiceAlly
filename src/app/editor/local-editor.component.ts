@@ -179,7 +179,12 @@ export class LocalEditorComponent implements OnInit {
     this.undoDraft = before;
     this.message.set(this.wizardAppliedMessage);
   }
-  protected savedState = canonicalDocument(this.sheet);
+  protected readonly savedState = signal(canonicalDocument(this.sheet));
+  // Cache only the display. Navigation and unload guards always inspect the live draft.
+  protected readonly draftDirty = computed(() => {
+    this.draftRevision();
+    return this.unsaved;
+  });
 
   get character() { return this.sheet.character!; }
   setPage(page: number) {
@@ -193,7 +198,7 @@ export class LocalEditorComponent implements OnInit {
     this.character.abilityScores ??= {};
     for (const ability of DEFENSE_ABILITIES) this.character.abilityScores[ability.key] ??= 10;
   }
-  get unsaved() { return canonicalDocument(this.sheet) !== this.savedState; }
+  get unsaved() { return canonicalDocument(this.sheet) !== this.savedState(); }
 
   constructor() {
     this.destroyRef.onDestroy(() => this.cancelPageLoad());
@@ -271,7 +276,7 @@ export class LocalEditorComponent implements OnInit {
     if (!this.canLeave()) return;
     this.sheet = emptyBasicCharacter(); this.version = 0;
     this.view.markForCheck();
-    this.savedState = canonicalDocument(this.sheet);
+    this.savedState.set(canonicalDocument(this.sheet));
     this.resetInputs();
   }
 
@@ -285,7 +290,7 @@ export class LocalEditorComponent implements OnInit {
     this.normalizeAbilities();
     this.version = entry.version;
     this.view.markForCheck();
-    this.savedState = canonicalDocument(this.sheet);
+    this.savedState.set(canonicalDocument(this.sheet));
     this.resetInputs();
     this.message.set('Character loaded.');
   }
@@ -342,7 +347,7 @@ export class LocalEditorComponent implements OnInit {
       else this.version = key ? await this.sharing.save(key, snapshot, this.version) : await this.library.save(snapshot, this.version);
       this.view.markForCheck();
       this.undoDraft = undefined;
-      this.savedState = canonicalDocument(snapshot);
+      this.savedState.set(canonicalDocument(snapshot));
       this.message.set(this.tutorial ? 'Practice progress saved.' : key ? 'Shared character saved.' : 'Character saved on this device.');
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : String(error));
@@ -357,7 +362,11 @@ export class LocalEditorComponent implements OnInit {
         });
       }
     }
-    finally { this.busy.set(false); }
+    finally {
+      // Saving can normalize draft values even when validation or persistence fails.
+      this.draftRevision.update(n => n + 1);
+      this.busy.set(false);
+    }
   }
 
   async moveTutorial(step: number | null) {

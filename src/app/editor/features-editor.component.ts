@@ -22,7 +22,7 @@ import { DescriptionDialogComponent } from './description-dialog.component';
 import { CombatBookmarkComponent } from './combat-bookmark.component';
 import { UiIconComponent } from '../ui-icon.component';
 import { newEditorId, targetSourceName } from './editor-identity';
-import { ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, DoCheck, OnDestroy, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { IndexedDbContentCache } from '../content/content-cache';
@@ -44,7 +44,7 @@ import { FEATURE_TYPES, FeatureType, classFeatureKey, createFeatureEntry, featur
   templateUrl: './features-editor.component.html', changeDetection: ChangeDetectionStrategy.Eager,
  styleUrls: ['./editor.css', './editor-feature-fields.css', './editor-filters.css'],
 })
-export class FeaturesEditorComponent implements OnInit, OnDestroy, DoCheck {
+export class FeaturesEditorComponent implements OnDestroy, DoCheck {
   readonly bonusSourceId = featureBonusSourceId;
   private readonly helpers = inject(CharacterHelpersService);
   private readonly combatIndex = inject(EditorCombatIndex);
@@ -101,7 +101,10 @@ export class FeaturesEditorComponent implements OnInit, OnDestroy, DoCheck {
   pendingRemoval?: FeatureEntryFull;
 
   constructor() {
-    this.sourceBooks.watchFilters(() => { void this.refreshContent(); }, { skipInitial: true });
+    this.sourceBooks.watchFilters(() => {
+      if (this.catalogOpen) void this.refreshContent();
+      else this.catalog.invalidate();
+    }, { skipInitial: true });
   }
 
   get sources() { return (this.sheet().character?.featureSources ?? []).filter(source => source.isGeneralFeatureSource && source.name?.trim()); }
@@ -128,9 +131,9 @@ export class FeaturesEditorComponent implements OnInit, OnDestroy, DoCheck {
   openCatalog() {
     if (this.sourceFilter !== 'ALL') this.selectedSource = this.sourceFilter;
     this.catalogAdded = 0; this.catalogOpen = true;
+    return this.catalog.ensureLoaded(() => this.refreshContent());
   }
   toggle(feature: FeatureEntryFull) { this.expanded.has(feature) ? this.expanded.delete(feature) : this.expanded.add(feature); }
-  async ngOnInit() { await this.refreshContent(); }
   ngOnDestroy() { this.catalog.dispose(); }
   private refreshTask?: Promise<void>;
   refreshContent() {
@@ -149,7 +152,7 @@ export class FeaturesEditorComponent implements OnInit, OnDestroy, DoCheck {
           }
           if (kind !== 'CLASS_FEATURE') featureRecordCategories(record).forEach(type => categories.add(type));
           return false;
-        });
+        }, undefined, isCurrent);
         if (isCurrent()) {
           this.catalogOptions.set({ classes: [...classes].sort(), levels: [...levels].sort((a, b) => a - b), categories: [...categories].sort() });
           this.catalogClasses = this.catalogClasses.filter(name => classes.has(name)); this.catalogLevels = this.catalogLevels.filter(level => levels.has(level));
@@ -163,15 +166,19 @@ export class FeaturesEditorComponent implements OnInit, OnDestroy, DoCheck {
     this.catalogClasses = []; this.catalogLevels = []; this.catalogCategories = [];
     this.displayedClasses = []; this.displayedLevels = []; this.displayedCategories = [];
     this.search = '';
-    this.catalog.resetSearch();
+    this.catalog.invalidate();
     this.view.markForCheck();
-    void this.refreshContent();
+    if (this.catalogOpen) void this.refreshContent();
   }
   searchChanged() { this.catalog.scheduleSearch(() => this.catalogQuery()); }
   clearCatalogFilters() {
     this.search = ''; this.catalogClasses = []; this.catalogLevels = []; this.catalogCategories = []; this.searchChanged();
   }
-  async searchContent() { await this.refreshTask; return this.catalog.search(this.catalogQuery()); }
+  async searchContent() {
+    if (!this.catalog.revision() && !this.catalog.loading()) return this.refreshContent();
+    await this.refreshTask;
+    return this.catalog.search(this.catalogQuery());
+  }
   nextPage(direction: number) { void this.catalog.nextPage(direction, this.catalogQuery()); }
   private catalogQuery(): CatalogQuery {
     const books = this.sourceBooks.selected();

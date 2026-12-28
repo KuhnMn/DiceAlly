@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, OnInit, OnDestroy, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectorRef, Component, OnDestroy, inject, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { IndexedDbContentCache } from '../content/content-cache';
@@ -34,7 +34,7 @@ import { newEditorId } from './editor-identity';
   changeDetection: ChangeDetectionStrategy.Eager,
   host: { class: 'block min-w-0' },
 })
-export class BastionsEditorComponent implements OnInit, OnDestroy {
+export class BastionsEditorComponent implements OnDestroy {
   readonly sheet = input.required<ExportedCharacter>();
   readonly edited = output<void>();
   private readonly cache = new IndexedDbContentCache();
@@ -63,19 +63,24 @@ export class BastionsEditorComponent implements OnInit, OnDestroy {
   pendingRemoval?: FacilityEntry;
 
   constructor() {
-    this.sourceBooks.watchFilters(() => { void this.refreshContent(); }, { skipInitial: true });
+    this.sourceBooks.watchFilters(() => {
+      if (this.catalogOpen) void this.refreshContent();
+      else this.catalog.invalidate();
+    }, { skipInitial: true });
   }
   get facilities() { return this.sheet().bastion?.facilities ?? []; }
   get selected() {
     return this.facilities.filter(entry => entry.name.toLowerCase().includes(this.listSearch.trim().toLowerCase()) && matchesFacilityFilters(entry.entity, this.listFilters))
       .sort((a, b) => compareSearchMatches(a.name, b.name, this.listSearch));
   }
-  ngOnInit() { void this.refreshContent(); }
   ngOnDestroy() { this.catalog.dispose(); }
   change() { this.view.markForCheck(); this.edited.emit(); }
   setPlan(value: string) { (this.sheet().bastion ??= {}).planUrl = value.trim(); this.change(); }
   toggle(entry: FacilityEntry) { this.expanded.has(entry) ? this.expanded.delete(entry) : this.expanded.add(entry); }
-  openCatalog() { this.catalogAdded = 0; this.catalogOpen = true; }
+  openCatalog() {
+    this.catalogAdded = 0; this.catalogOpen = true;
+    return this.catalog.ensureLoaded(() => this.refreshContent());
+  }
   refreshContent() {
     const books = this.sourceBooks.selected();
     return this.catalog.refresh('Import content to browse facilities. Your existing facilities and notes remain editable.', () => this.catalogQuery(), async (revision, isCurrent) => {
@@ -84,7 +89,7 @@ export class BastionsEditorComponent implements OnInit, OnDestroy {
         const level = record.referenceDefinition?.kind === 'facility' ? record.referenceDefinition.level : record.data['level'];
         if (this.sourceBooks.allowsRecord(record, books) && typeof level === 'number') levels.add(level);
         return false;
-      });
+      }, undefined, isCurrent);
       if (isCurrent()) { this.catalogLevels = [...levels].sort((a, b) => a - b); if (this.level && !levels.has(Number(this.level))) this.level = ''; }
     });
   }

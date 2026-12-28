@@ -2,6 +2,9 @@ import 'fake-indexeddb/auto';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
+import { deferred } from '../deferred.testing';
+import { BastionsEditorComponent } from './bastions-editor.component';
+import { MonstersEditorComponent } from './monsters-editor.component';
 import { CatalogDialogComponent } from './catalog-dialog.component';
 import { FeaturesEditorComponent } from './features-editor.component';
 import { SpellsEditorComponent } from './spells-editor.component';
@@ -12,6 +15,56 @@ import { ADAPTER_VERSION, DEFAULT_CONTENT_SOURCE, ImportRevision, sourceIdentity
 
 describe('Creator catalog dialogs', () => {
   beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([])] }));
+
+  it('waits for the add dialog even when changing feature and companion types', async () => {
+    const lookup = vi.spyOn(IndexedDbContentCache.prototype, 'savedSource');
+    const features = TestBed.createComponent(FeaturesEditorComponent);
+    const companions = TestBed.createComponent(MonstersEditorComponent);
+    const facilities = TestBed.createComponent(BastionsEditorComponent);
+    for (const fixture of [features, companions, facilities]) {
+      fixture.componentRef.setInput('sheet', emptyBasicCharacter());
+    }
+    await features.whenStable();
+    features.componentInstance.setType('FEAT');
+    companions.componentInstance.setType('object');
+    expect(lookup).not.toHaveBeenCalled();
+    lookup.mockRestore();
+  });
+
+  it('shows loading immediately, shares a pending spell lookup and reloads after closed filter changes', async () => {
+    const source = deferred<undefined>();
+    const savedSource = vi.spyOn(IndexedDbContentCache.prototype, 'savedSource').mockReturnValue(source.promise);
+    const revisions = vi.spyOn(IndexedDbContentCache.prototype, 'revisions').mockResolvedValue([]);
+    try {
+      const fixture = TestBed.createComponent(SpellsEditorComponent);
+      fixture.componentRef.setInput('sheet', emptyBasicCharacter());
+      const editor = fixture.componentInstance;
+      const lookup = vi.spyOn(editor, 'refreshContent');
+      await fixture.whenStable();
+      expect(lookup).not.toHaveBeenCalled();
+      const pending = editor.openCatalog();
+      fixture.changeDetectorRef.markForCheck(); fixture.detectChanges();
+      const dialog = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
+      expect(dialog.querySelector('header [role="status"]')?.textContent).toContain('Loading catalog');
+      dialog.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      fixture.detectChanges();
+      expect(editor.catalogOpen).toBe(false);
+      editor.openCatalog();
+      expect(lookup).toHaveBeenCalledOnce();
+      editor.catalogOpen = false;
+      editor.sourceBooks.setSelection(['PHB']);
+      await fixture.whenStable();
+      source.resolve(undefined); await pending;
+      expect(editor.message()).toBe('');
+      expect(lookup).toHaveBeenCalledOnce();
+      await editor.openCatalog();
+      expect(lookup).toHaveBeenCalledTimes(2);
+      expect(editor.loading()).toBe(false);
+      expect(editor.message()).toContain('Import content');
+    } finally {
+      savedSource.mockRestore(); revisions.mockRestore();
+    }
+  });
 
   it('keeps the spell search and draft intact when closing configuration help', async () => {
     const fixture = TestBed.createComponent(SpellsEditorComponent);
@@ -75,14 +128,17 @@ describe('Creator catalog dialogs', () => {
     const fixture = TestBed.createComponent(SpellsEditorComponent);
     fixture.componentRef.setInput('sheet', emptyBasicCharacter()); await fixture.whenStable();
     const editor = fixture.componentInstance;
-    await editor.refreshContent();
+    const load = vi.spyOn(editor, 'refreshContent');
     editor.filter = { search: 'shield', classes: ['Wizard', 'Artificer'], levels: [0, 1, 9] };
     const trigger = fixture.nativeElement.querySelector('.list-heading > button[aria-haspopup="dialog"]') as HTMLButtonElement;
     trigger.click(); await fixture.whenStable();
+    await load.mock.results[0].value;
+    expect(editor.total()).toBe(3);
     expect(fixture.nativeElement.querySelector('[role="dialog"]')?.getAttribute('aria-label')).toBe('Add Spells');
     const close = Array.from(fixture.nativeElement.querySelectorAll('[role="dialog"] button'))
       .find(button => (button as HTMLElement).textContent?.trim() === 'Close') as HTMLButtonElement;
     close.click(); await fixture.whenStable(); trigger.click(); await fixture.whenStable();
+    expect(load).toHaveBeenCalledOnce();
     expect(editor.filter).toEqual({ search: 'shield', classes: ['Wizard', 'Artificer'], levels: [0, 1, 9] });
   });
 

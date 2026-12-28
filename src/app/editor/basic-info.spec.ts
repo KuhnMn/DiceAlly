@@ -1,5 +1,7 @@
 import 'fake-indexeddb/auto';
 import { vi } from 'vitest';
+import { deferred } from '../deferred.testing';
+import { CharacterLibraryService } from '../characters/character-library.service';
 import { EDITOR_ROW_BATCH } from './editor-pages';
 import { DeferBlockBehavior, DeferBlockState, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -16,6 +18,46 @@ import { ClassWizardComponent } from './class-wizard.component';
 
 describe('Basic Info editor', () => {
   beforeEach(async () => { await TestBed.configureTestingModule({ imports: [LocalEditorComponent], providers: [provideRouter([])] }).compileComponents(); });
+
+  it('checks edits once for display and protects live changes during and after saving', async () => {
+    const fixture = TestBed.createComponent(LocalEditorComponent);
+    const editor = fixture.componentInstance;
+    const checks = vi.spyOn(editor, 'unsaved', 'get');
+    await fixture.whenStable();
+    const root = fixture.nativeElement as HTMLElement;
+    const status = () => root.querySelector('#basic-info footer p')!.textContent;
+    const rename = (name: string) => {
+      const field = root.querySelector<HTMLInputElement>('input[name="name"]')!;
+      field.value = name;
+      field.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+    checks.mockClear();
+    editor.setPage(editor.pages.indexOf('Notes')); fixture.detectChanges();
+    editor.setPage(0); fixture.detectChanges(); await fixture.whenStable();
+    expect(checks).not.toHaveBeenCalled();
+
+    rename('Aster');
+    expect(status()).toContain('Unsaved changes');
+    fixture.detectChanges();
+    expect(checks).toHaveBeenCalledOnce();
+    const write = deferred<number>();
+    vi.spyOn(TestBed.inject(CharacterLibraryService), 'save').mockReturnValueOnce(write.promise);
+    const saving = editor.save();
+    editor.character.name = 'Nova'; editor.changed();
+    write.resolve(1);
+    await saving; fixture.detectChanges();
+    expect(editor.error()).toBe('');
+    expect(status()).toContain('Unsaved changes');
+    rename('Aster');
+    expect(status()).toContain('Saved on this device');
+
+    // Even an unannounced in-place edit must be caught before leaving.
+    editor.character.name = 'Nova';
+    const unload = new Event('beforeunload', { cancelable: true }) as BeforeUnloadEvent;
+    editor.beforeUnload(unload);
+    expect(unload.defaultPrevented).toBe(true);
+  });
 
   it('paints the destination first, cancels stale navigation and progressively renders saved spells', async () => {
     const fixture = TestBed.createComponent(LocalEditorComponent);

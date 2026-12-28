@@ -18,7 +18,7 @@ import { DescriptionDialogComponent } from './description-dialog.component';
 import { CombatBookmarkComponent } from './combat-bookmark.component';
 import { UiIconComponent } from '../ui-icon.component';
 import { newEditorId, targetSourceName } from './editor-identity';
-import { afterRenderEffect, viewChild, ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
+import { afterRenderEffect, viewChild, ChangeDetectorRef, Component, DoCheck, OnDestroy, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -47,7 +47,7 @@ import { spellCastingStats } from './spell-source-stats';
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrls: ['./editor.css', './editor-feature-fields.css', './editor-spell-filters.css'],
 })
-export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
+export class SpellsEditorComponent implements OnDestroy, DoCheck {
   readonly higherLevelEntries = higherLevelEntries;
   readonly definition = spellDefinition;
   private readonly combatIndex = inject(EditorCombatIndex);
@@ -112,7 +112,10 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
   catalogAdded = 0;
   pendingRemoval?: SpellEntryFull;
 
-  openCatalog() { this.catalogAdded = 0; this.catalogOpen = true; }
+  openCatalog() {
+    this.catalogAdded = 0; this.catalogOpen = true;
+    return this.catalog.ensureLoaded(() => this.refreshContent());
+  }
 
   readonly rowLimit = signal(EDITOR_ROW_BATCH);
   private readonly moreRows = viewChild('moreRows');
@@ -125,7 +128,10 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
       const frame = requestAnimationFrame(() => this.rowLimit.set(limit + EDITOR_ROW_BATCH));
       onCleanup(() => cancelAnimationFrame(frame));
     });
-    this.sourceBooks.watchFilters(() => { void this.refreshContent(); }, { skipInitial: true });
+    this.sourceBooks.watchFilters(() => {
+      if (this.catalogOpen) void this.refreshContent();
+      else this.catalog.invalidate();
+    }, { skipInitial: true });
   }
 
   get sources() { return (this.sheet().character?.featureSources ?? []).filter(source => source.isSpellcastingSource && source.name?.trim()); }
@@ -326,7 +332,6 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
         school: '', time: [], range: {}, components: {}, duration: [], entries: this.customDescription ? [{ text: this.customDescription }] : [] } };
     (this.sheet().spells ??= []).push(spell); this.catalogAdded++; this.customName = ''; this.customDescription = ''; this.change();
   }
-  async ngOnInit() { await this.refreshContent(); }
   ngOnDestroy() {
     this.destroyed = true;
     this.catalog.dispose();
@@ -364,7 +369,11 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
     );
   }
   filterChanged() { this.catalog.scheduleSearch(() => this.catalogQuery()); }
-  async searchContent() { await this.refreshTask; return this.catalog.search(this.catalogQuery()); }
+  async searchContent() {
+    if (!this.catalog.revision() && !this.catalog.loading()) return this.refreshContent();
+    await this.refreshTask;
+    return this.catalog.search(this.catalogQuery());
+  }
   nextPage(direction: number) { void this.catalog.nextPage(direction, this.catalogQuery()); }
   private catalogQuery(): CatalogQuery {
     const books = this.sourceBooks.selected();
