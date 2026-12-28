@@ -59,9 +59,10 @@
     }
   </div>
   <div class="rounded-lg bg-surface-container">
-    @for (spell of shownRows; track spell.editorId ?? $index) {
+    @for (spell of shownRows.slice(0, rowLimit()); track spell.editorId ?? $index) {
       @let prepared = preparedEntry(spell);
       @let tracked = prepared ?? spell;
+      @let inBook = hasList(spell, 'SPELLBOOK');
       @let removal = removalHint(spell);
       <app-editor-entry-row [sheet]="sheet()" [resource]="spell" [name]="spell.name" [expanded]="expanded.has(spell)" (detailsRequested)="toggle(spell)" (removeRequested)="remove(spell)"
         [showRemove]="spell.listType !== 'PREPARED'" [removalDisabled]="!!removal" [removalTitle]="removal"
@@ -77,14 +78,14 @@
         <ng-container entry-actions>
           @if (usesSpellbook(spell)) {
             <button type="button" class="inline-flex w-8 shrink-0 items-center justify-center gap-0.5 rounded-full border border-outline-variant text-base"
-              [class.bg-purple-container]="hasList(spell, 'SPELLBOOK')" [class.text-on-purple-container]="hasList(spell, 'SPELLBOOK')" [attr.aria-pressed]="hasList(spell, 'SPELLBOOK')"
-              [attr.aria-label]="(hasList(spell, 'SPELLBOOK') ? 'Remove ' : 'Add ') + spell.name + (hasList(spell, 'SPELLBOOK') ? ' from Spellbook' : ' to Spellbook')"
-              [title]="hasList(spell, 'SPELLBOOK') ? 'Remove from Spellbook' : 'Add to Spellbook'" (click)="toggleMembership(spell, 'SPELLBOOK')"><app-ui-icon name="book" /><app-ui-icon [name]="hasList(spell, 'SPELLBOOK') ? 'close' : 'plus'" class="text-[10px]" /></button>
+              [class.bg-purple-container]="inBook" [class.text-on-purple-container]="inBook" [attr.aria-pressed]="inBook"
+              [attr.aria-label]="(inBook ? 'Remove ' : 'Add ') + spell.name + (inBook ? ' from Spellbook' : ' to Spellbook')"
+              [title]="inBook ? 'Remove from Spellbook' : 'Add to Spellbook'" (click)="toggleMembership(spell, 'SPELLBOOK')"><app-ui-icon name="book" /><app-ui-icon [name]="inBook ? 'close' : 'plus'" class="text-[10px]" /></button>
           }
           <button type="button" class="inline-flex w-8 shrink-0 items-center justify-center gap-0.5 rounded-full border border-outline-variant text-base"
-            [class.bg-blue-container]="hasList(spell, 'PREPARED')" [class.text-on-blue-container]="hasList(spell, 'PREPARED')" [attr.aria-pressed]="hasList(spell, 'PREPARED')"
-            [attr.aria-label]="(hasList(spell, 'PREPARED') ? 'Unprepare ' : 'Prepare ') + spell.name" [title]="hasList(spell, 'PREPARED') ? 'Unprepare spell' : 'Prepare spell'"
-            (click)="toggleMembership(spell, 'PREPARED')"><app-ui-icon name="clipboard-check" /><app-ui-icon [name]="hasList(spell, 'PREPARED') ? 'close' : 'plus'" class="text-[10px]" /></button>
+            [class.bg-blue-container]="!!prepared" [class.text-on-blue-container]="!!prepared" [attr.aria-pressed]="!!prepared"
+            [attr.aria-label]="(!!prepared ? 'Unprepare ' : 'Prepare ') + spell.name" [title]="!!prepared ? 'Unprepare spell' : 'Prepare spell'"
+            (click)="toggleMembership(spell, 'PREPARED')"><app-ui-icon name="clipboard-check" /><app-ui-icon [name]="!!prepared ? 'close' : 'plus'" class="text-[10px]" /></button>
         </ng-container>
         @if (expanded.has(spell)) {
           <div class="space-y-3">
@@ -114,6 +115,12 @@
         }
       </app-editor-entry-row>
     } @empty { <p class="text-sm text-on-surface-variant py-2">{{ managedSpells.length ? 'No spells match this search, source and filters.' : 'Use Add to Spell List to choose your first spell.' }}</p> }
+    @if (shownRows.length > rowLimit()) {
+      <p #moreRows role="status" class="flex items-center justify-center gap-2 p-3 text-sm text-on-surface-variant">
+        <app-ui-icon name="loader" class="text-primary motion-safe:animate-spin" aria-hidden="true" />
+        Loading spells… <span aria-hidden="true">{{ rowLimit() }} / {{ shownRows.length }}</span>
+      </p>
+    }
   </div>
   </div>
   @if (catalogOpen) {

@@ -4,7 +4,8 @@ import { ResourceLinksEditorComponent } from './resource-links-editor.component'
 import { higherLevelEntries } from '../entries/entry-compatibility';
 import { spellDefinition, spellRecordClasses } from '../content/spell-adapter';
 import { EditorCombatIndex } from './editor-combat-index';
-import { compareSearchMatches } from '../search-ranking';
+import { searchComparator } from '../search-ranking';
+import { EDITOR_ROW_BATCH } from './editor-pages';
 import { EditorEntryRowComponent } from './editor-entry-row.component';
 import { CatalogResultRowComponent } from './catalog-result-row.component';
 import { SpellFilterSectionComponent } from '../spell-filter-section.component';
@@ -17,7 +18,7 @@ import { DescriptionDialogComponent } from './description-dialog.component';
 import { CombatBookmarkComponent } from './combat-bookmark.component';
 import { UiIconComponent } from '../ui-icon.component';
 import { newEditorId, targetSourceName } from './editor-identity';
-import { ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
+import { afterRenderEffect, viewChild, ChangeDetectorRef, Component, DoCheck, OnDestroy, OnInit, inject, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
@@ -113,7 +114,17 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
 
   openCatalog() { this.catalogAdded = 0; this.catalogOpen = true; }
 
+  readonly rowLimit = signal(EDITOR_ROW_BATCH);
+  private readonly moreRows = viewChild('moreRows');
+
   constructor() {
+    // Limit DOM construction, never the underlying search, counts or editing operations.
+    afterRenderEffect(onCleanup => {
+      if (!this.moreRows()) return;
+      const limit = this.rowLimit();
+      const frame = requestAnimationFrame(() => this.rowLimit.set(limit + EDITOR_ROW_BATCH));
+      onCleanup(() => cancelAnimationFrame(frame));
+    });
     this.sourceBooks.watchFilters(() => { void this.refreshContent(); }, { skipInitial: true });
   }
 
@@ -187,7 +198,10 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
     this.displayedTraits = { ritual: null, concentration: null };
   }
   get selected() {
-    return this.managedSpells.filter(spell => (this.sourceFilter === 'ALL' || (spell.castingSourceName ?? '') === this.sourceFilter)
+    const query = this.listSearch.trim().toLowerCase();
+    const compare = searchComparator(query);
+    return this.managedSpells.filter(spell => (!query || spell.name.toLowerCase().includes(query))
+      && (this.sourceFilter === 'ALL' || (spell.castingSourceName ?? '') === this.sourceFilter)
       && this.preparationOptions.every(({ list }) =>
         this.displayedPreparation[list] === null || this.displayedPreparation[list] === this.hasList(spell, list))
       && (!this.displayedLevels.length || this.displayedLevels.includes(spell.entity?.level ?? 0))
@@ -195,9 +209,8 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
       && matchesSpellTraits(spell.entity, this.displayedTraits)
       && matchesSpellSchool(spell.entity?.school, this.displayedSchools)
       && matchesSourceBooks(spellPublication(spell), this.displayedPublications)
-      && matchesSpellEffects(spell.entity, this.displayedEffects)
-      && spell.name.toLowerCase().includes(this.listSearch.trim().toLowerCase()))
-      .sort((a, b) => compareSearchMatches(a.name, b.name, this.listSearch)
+      && matchesSpellEffects(spell.entity, this.displayedEffects))
+      .sort((a, b) => compare(a.name, b.name)
         || (a.entity?.level ?? 0) - (b.entity?.level ?? 0) || a.name.localeCompare(b.name));
   }
   label(list: string) { return spellListLabel(list as SpellList); }
@@ -336,7 +349,7 @@ export class SpellsEditorComponent implements OnInit, OnDestroy, DoCheck {
           if (record.kind === 'spell') levels.add(spellDefinition(record).level);
           SPELL_SCHOOLS.filter(school => matchesSpellSchool(spellDefinition(record).school, [school.value])).forEach(school => schools.add(school.value));
           return false;
-        });
+        }, undefined, isCurrent);
         if (isCurrent()) {
           // Keep active choices visible and reversible even when the current book scope
           // has no matching spells. Refreshing content must not change user filters.

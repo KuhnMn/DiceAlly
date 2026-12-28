@@ -34,12 +34,13 @@
     </div>
   </header>
   @if (tutorial) { <app-tutorial-progress class="mb-3 block" [busy]="busy() || tutorialMoving()" (move)="moveTutorial($event)" /> }
+  @let dirty = unsaved;
   @if (sharedCharacter; as shared) {
-    <app-shared-character-banner class="mb-3 block" [character]="shared" [dirty]="unsaved" [loadedVersion]="version"
+    <app-shared-character-banner class="mb-3 block" [character]="shared" [dirty]="dirty" [loadedVersion]="version"
       [busy]="busy()" [accessRevoked]="sharedRole() === null" [editAccessRemoved]="sharedRole() === 'view'"
       (accessChanged)="updateSharedAccess($event)" (refresh)="refreshCharacter()" />
   } @else {
-  <app-character-update-notice [characterId]="character.characterUuid" [characterName]="character.name || 'Unnamed Character'" [dirty]="unsaved" [loadedVersion]="version" [busy]="busy()" (refresh)="refreshCharacter()" />
+  <app-character-update-notice [characterId]="character.characterUuid" [characterName]="character.name || 'Unnamed Character'" [dirty]="dirty" [loadedVersion]="version" [busy]="busy()" (refresh)="refreshCharacter()" />
   }
   @if (overview; as initial) {
     <app-creator-overview (edited)="changed()" [sheet]="sheet" [saved]="savedState" [current]="page" [initial]="initial" [canEdit]="!editingBlocked() && !busy()"
@@ -104,59 +105,66 @@
   @if (error()) { <p role="alert" class="mb-4 rounded-lg border-2 border-error bg-error-container text-on-error-container p-3">{{ error() }}</p> }
 
   <form #tabContent class="scroll-mt-24" id="basic-info" tabindex="-1" [attr.aria-label]="pages[page]" appSwipePages [swipePrevious]="page > 0 && !busy()" [swipeNext]="page < pages.length - 1 && !busy()" (pageSwipe)="setPage(page + $event)" (ngSubmit)="save()">
-    <fieldset [disabled]="busy() || editingBlocked()" [attr.inert]="editingBlocked() ? '' : null" class="min-w-0 space-y-4">
-      <ng-template #sectionControls>
-        @if (sectionPages[page]; as area) {
-          <div class="flex justify-end gap-3 text-xs font-semibold text-primary">
-            <button type="button" class="min-h-10" (click)="sections.setAll(area, true)">Expand all</button>
-            <button type="button" class="min-h-10" (click)="sections.setAll(area, false)">Collapse all</button>
-          </div>
+    @if (pageLoading()) {
+      <div role="status" class="editor-card flex min-h-36 items-center justify-center gap-3 text-sm font-semibold text-on-surface-variant">
+        <app-ui-icon name="loader" class="text-xl text-primary motion-safe:animate-spin" aria-hidden="true" />
+        Loading {{ pages[page] }}…
+      </div>
+    } @else {
+      <fieldset [disabled]="busy() || editingBlocked()" [attr.inert]="editingBlocked() ? '' : null" class="min-w-0 space-y-4">
+        <ng-template #sectionControls>
+          @if (sectionPages[page]; as area) {
+            <div class="flex justify-end gap-3 text-xs font-semibold text-primary">
+              <button type="button" class="min-h-10" (click)="sections.setAll(area, true)">Expand all</button>
+              <button type="button" class="min-h-10" (click)="sections.setAll(area, false)">Collapse all</button>
+            </div>
+          }
+        </ng-template>
+        @if (sectionPages[page] === 'basic' || sectionPages[page] === 'proficiencies') {
+          <div class="!mb-1"><ng-container *ngTemplateOutlet="sectionControls" /></div>
         }
-      </ng-template>
-      @if (sectionPages[page] === 'basic' || sectionPages[page] === 'proficiencies') {
-        <div class="!mb-1"><ng-container *ngTemplateOutlet="sectionControls" /></div>
-      }
-      @if (pages[page] === 'Basic Info') {
-        <ng-template #scores><app-editor-ability-scores [model]="abilities" /></ng-template>
-        <app-editor-basic-info [model]="basicInfo" [scores]="scores" />
-      } @else if (pages[page] === 'Proficiencies & More') {
-        <app-editor-proficiencies [model]="proficiencies" />
-      } @else if (pages[page] === 'Sources & Spell Slots') {
-        <app-other-proficiencies [sheet]="sheet" panel="sources" (edited)="changed()">
-          @if ((character.featureSources?.length ?? 0) > 1) { <ng-container *ngTemplateOutlet="sectionControls" /> }
-        </app-other-proficiencies>
-      } @else if (pages[page] === 'Species & Features') {
-        <app-editor-species [sheet]="sheet" (edited)="changed()" />
-        <app-editor-features [sheet]="sheet" (edited)="changed()" (openSources)="setPage(pages.indexOf('Sources & Spell Slots'))" />
-      } @else if (pages[page] === 'Spells') {
-        <app-editor-spells [sheet]="sheet" (edited)="changed()" (openSources)="setPage(pages.indexOf('Sources & Spell Slots'))" />
-      }
-      @if (pages[page] === 'Companions') {
-        <app-editor-monsters [sheet]="sheet" (edited)="changed()" />
-      }
-      @if (pages[page] === 'Items') {
-        <app-editor-items [sheet]="sheet" (edited)="changed()" />
-      }
-      @if (pages[page] === 'Combat') {
-        <app-editor-combat [sheet]="sheet" (edited)="changed()" />
-      }
-      @if (pages[page] === 'Notes') {
-        <app-editor-notes [sheet]="sheet" (edited)="changed()" />
-      }
-      @if (pages[page] === 'Bastions') {
-        <app-editor-bastions [sheet]="sheet" (edited)="changed()" />
-      }
-      @if (pages[page] === 'Sheet Settings') {
-        <app-editor-sheet-settings [sheet]="sheet" (edited)="changed()" />
-      }
-      <footer class="flex flex-wrap items-center justify-between gap-3 pt-2 pb-4">
-        <p class="text-sm text-on-surface-variant">{{ unsaved ? 'Unsaved changes' : version ? 'Saved on this device' : pages[page] }}</p>
-        <div class="flex flex-wrap gap-2 items-center">
-          @if (page > 0) { <button type="button" class="secondary-button" (click)="setPage(page - 1)"><app-ui-icon name="left" /> Previous</button> }
-          @if (page < pages.length - 1) { <button type="button" class="secondary-button" (click)="setPage(page + 1)">Next <app-ui-icon name="right" /></button> }
-        <button type="submit" [disabled]="busy()" class="action-button">{{ refreshingDescriptions() ? 'Refreshing…' : busy() ? 'Saving…' : 'Save Character' }}</button>
-        </div>
-      </footer>
-    </fieldset>
+        @if (pages[page] === 'Basic Info') {
+          <ng-template #scores><app-editor-ability-scores [model]="abilities" /></ng-template>
+          <app-editor-basic-info [model]="basicInfo" [scores]="scores" />
+        } @else if (pages[page] === 'Proficiencies & More') {
+          <app-editor-proficiencies [model]="proficiencies" />
+        } @else if (pages[page] === 'Sources & Spell Slots') {
+          <app-other-proficiencies [sheet]="sheet" panel="sources" (edited)="changed()">
+            @if ((character.featureSources?.length ?? 0) > 1) { <ng-container *ngTemplateOutlet="sectionControls" /> }
+          </app-other-proficiencies>
+        } @else if (pages[page] === 'Species & Features') {
+          <app-editor-species [sheet]="sheet" (edited)="changed()" />
+          <app-editor-features [sheet]="sheet" (edited)="changed()" (openSources)="setPage(pages.indexOf('Sources & Spell Slots'))" />
+        } @else if (pages[page] === 'Spells') {
+          <app-editor-spells [sheet]="sheet" (edited)="changed()" (openSources)="setPage(pages.indexOf('Sources & Spell Slots'))" />
+        }
+        @if (pages[page] === 'Companions') {
+          <app-editor-monsters [sheet]="sheet" (edited)="changed()" />
+        }
+        @if (pages[page] === 'Items') {
+          <app-editor-items [sheet]="sheet" (edited)="changed()" />
+        }
+        @if (pages[page] === 'Combat') {
+          <app-editor-combat [sheet]="sheet" (edited)="changed()" />
+        }
+        @if (pages[page] === 'Notes') {
+          <app-editor-notes [sheet]="sheet" (edited)="changed()" />
+        }
+        @if (pages[page] === 'Bastions') {
+          <app-editor-bastions [sheet]="sheet" (edited)="changed()" />
+        }
+        @if (pages[page] === 'Sheet Settings') {
+          <app-editor-sheet-settings [sheet]="sheet" (edited)="changed()" />
+        }
+        <footer class="flex flex-wrap items-center justify-between gap-3 pt-2 pb-4">
+          <p class="text-sm text-on-surface-variant">{{ dirty ? 'Unsaved changes' : version ? 'Saved on this device' : pages[page] }}</p>
+          <div class="flex flex-wrap gap-2 items-center">
+            @if (page > 0) { <button type="button" class="secondary-button" (click)="setPage(page - 1)"><app-ui-icon name="left" /> Previous</button> }
+            @if (page < pages.length - 1) { <button type="button" class="secondary-button" (click)="setPage(page + 1)">Next <app-ui-icon name="right" /></button> }
+          <button type="submit" [disabled]="busy()" class="action-button">{{ refreshingDescriptions() ? 'Refreshing…' : busy() ? 'Saving…' : 'Save Character' }}</button>
+          </div>
+        </footer>
+      </fieldset>
+    }
   </form>
 </main>

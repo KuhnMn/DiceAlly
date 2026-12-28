@@ -71,6 +71,7 @@ export class EditorCatalog {
     try {
       const page = await this.cache.searchCategory(
         revision.id, query.kinds, query.search, this.offset, this.pageSize, query.includes, query.order,
+        () => version === this.searchVersion,
       );
       if (version !== this.searchVersion) return;
       this.results.set(page.records);
