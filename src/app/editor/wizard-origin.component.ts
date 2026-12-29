@@ -143,20 +143,26 @@ export class WizardOriginComponent {
     if (wizardReleased(sheet, path, current)) {
       return { icon: 'sparkles', title: 'Ready for Wizard', detail: disabled + reset + 'Apply the wizard to use its next suggestion. Further edits stay protected.', action: 'Cancel handover' };
     }
-    const managed = entry && wizardDecision(entry, current, kept) === 'Matches wizard';
     if (entry?.locked) return { icon: 'lock', title: 'Locked', detail: 'Keep this entry and its contents during wizard updates.', action: 'Allow Wizard Update' };
-    if (edits.length) {
+    const managed = entry && wizardDecision(entry, current, kept) === 'Matches wizard';
+    if (kept || edits.length) {
       const fields = edits.map(key => ({notes:'Notes',uses:'Uses',resourceLinks:'Resource links'})[key]);
-      return {icon:'edit-sparkles', title:'Modified', canLock: !!managed,
-        detail:disabled + fields.join(', ') + ' managed separately. ' + (managed
+      const separate = fields.length ? fields.join(', ') + ' managed separately. ' : '';
+      if (kept) {
+        return { icon: 'shield', title: 'Protected',
+          detail: disabled + 'The wizard kept this value on its last run. It stays protected until you allow an update. ' + separate + reset,
+          action: edits.length ? 'Reset entire entry on next apply' : 'Allow Wizard update' };
+      }
+      return { icon: 'edit-sparkles', title: 'Modified', canLock: !!managed,
+        detail: disabled + separate + (managed
           ? 'The wizard can still remove the whole entry, including custom values. '
-          : 'Your parent edit protects this entry. ') + reset, action:'Reset entire entry on next apply'};
+          : 'The entry also differs from the wizard version. ') + reset, action: 'Reset entire entry on next apply' };
     }
     if (managed && path[1] !== 'level') return { icon: 'wand', title: 'Class Wizard', detail: 'Applying the wizard can update this value.', action: 'Keep Current Value' };
     if (managed) return { icon: 'wand', title: 'Class Wizard', detail: disabled + 'Applying the wizard can update or remove this entry.' };
-    if (entry || kept) {
-      return { icon: 'edit-sparkles', title: kept ? 'Protected' : 'Modified',
-        detail: disabled + 'Your edit takes priority over the wizard. Allow its next suggestion for this value only.',
+    if (entry) {
+      return { icon: 'edit-sparkles', title: 'Modified',
+        detail: disabled + 'This value differs from the last wizard version. Allow its next suggestion for this value only.',
         action: 'Allow Wizard update' };
     }
 

@@ -11,6 +11,9 @@ import { emptyBasicCharacter } from './basic-info';
 import { contentReference } from './editor-content-helpers';
 import { LocalEditorComponent } from './local-editor.component';
 import { refreshCharacterDescriptions } from './refresh-character-content';
+import { wizardComparison } from './creator-overview';
+import { createWizardBaseline } from './wizard-bookkeeping';
+import { mergeWizardPrefill, readWizardValue, toggleWizardRelease } from './wizard-prefill';
 
 function record(kind: string, name: string, data: JsonObject = {}): ContentRecord {
   const fields = { name, source: 'TEST', ...data };
@@ -58,6 +61,43 @@ function fixtureData() {
 }
 
 describe('Refresh saved character descriptions', () => {
+  it('keeps wizard ownership, manual edits and pending handovers distinct across refreshes', async () => {
+    const { sheet, revision, records } = fixtureData();
+    const cache = { get: async (_revision: string, key: string) => records.find(record => record.key === key) };
+    sheet.features!.forEach((feature, i) => { feature.editorId = String(i); });
+    delete sheet.features![0].notes;
+    delete sheet.features![0].uses;
+    const paths = [['features', '0'], ['features', '1'], ['features', '2'], ['species'], ['spells', 'KNOWN'], ['spells', 'PREPARED']];
+    const proposals = paths.map(path => ({
+      path, scope: path[0], label: path.join(' '), value: structuredClone(readWizardValue(sheet, path)),
+    }));
+    const baseline = proposals.map(createWizardBaseline);
+    sheet.creatorWizard = { revisionId: 'old', classes: [], answers: {}, options: {}, baseline, protectedPaths: [paths[2]] };
+    sheet.features![1].name = 'Custom feat name';
+    baseline[3].locked = true;
+    const originalNotes = sheet.spells![0].notes;
+    sheet.spells![0].notes = [{ notes: ['Personal reminder'] }];
+    toggleWizardRelease(sheet, paths[5]);
+    const statuses = (value: ExportedCharacter) => wizardComparison(value).map(entry => entry.status);
+    const expected = ['Matches wizard', 'Changed', 'Kept existing', 'Locked', 'Changed', 'Ready for Wizard'];
+    expect(statuses(sheet)).toEqual(expected);
+
+    const { sheet: refreshed } = await refreshCharacterDescriptions(sheet, cache, revision);
+    expect(refreshed.features![0].featureEntity?.entries).toEqual(['Updated class feature']);
+    expect(refreshed.features![1].name).toBe('Custom feat name');
+    expect(statuses(refreshed)).toEqual(expected);
+    expect(statuses(sheet)).toEqual(expected);
+
+    const applied = mergeWizardPrefill(refreshed, refreshed.creatorWizard!, proposals);
+    expect(new Set(applied.sheet.creatorWizard!.protectedPaths)).toEqual(new Set([paths[1], paths[2]]));
+    expect(applied.sheet.features![1].name).toBe('Custom feat name');
+
+    toggleWizardRelease(refreshed, paths[3]);
+    refreshed.spells![0].notes = originalNotes;
+    refreshed.spells![1].name = 'Edited after handover';
+    expect(statuses(refreshed)).toEqual(['Matches wizard', 'Changed', 'Kept existing', 'Matches wizard', 'Matches wizard', 'Changed']);
+  });
+
   it('loads all stored definition families from IndexedDB while preserving character and session state', async () => {
     const { revision, sheet, records } = fixtureData();
     const cache = new IndexedDbContentCache();

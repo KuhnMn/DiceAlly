@@ -13,6 +13,8 @@ import { spellSnapshot } from './spell-selection';
 import { prepareCharacterReferenceDescriptions } from '../content/character-reference-descriptions';
 import { createObjectEntry } from './object-selection';
 import { applyAbilityBonuses } from '../models/ability-score-bonuses';
+import { wizardFingerprint } from './wizard-fingerprint';
+import { hasChildren } from './wizard-ownership';
 
 export interface DescriptionRefreshResult {
   sheet: ExportedCharacter;
@@ -22,11 +24,36 @@ export interface DescriptionRefreshResult {
 
 type LinkedEntry = { name?: string; source?: string; contentReference?: ContentReference };
 
+function wizardRefreshTracker(history: ExportedCharacter['creatorWizard']) {
+  const baselines = new Map(history?.baseline.map(entry => [JSON.stringify(entry.path), entry]));
+  return (path: string[], before: LinkedEntry | undefined, after: LinkedEntry) => {
+    if (!history || !before) return;
+    const key = JSON.stringify(path);
+    const baseline = baselines.get(key);
+    const releases = history.releasedValues;
+    // Only advance comparisons that still matched before this library update.
+    // Notes, trackers and links retain their independent history.
+    if (baseline) {
+      const field = baseline.editFingerprint ? 'editFingerprint' : 'fingerprint';
+      const definitionOnly = hasChildren(path);
+      if (baseline[field] === wizardFingerprint(before, definitionOnly)) {
+        baseline[field] = wizardFingerprint(after, definitionOnly);
+      }
+    }
+    if (baseline?.editFingerprint || releases?.[key]) {
+      const previous = wizardFingerprint(before);
+      if (baseline?.fingerprint === previous) baseline.fingerprint = wizardFingerprint(after);
+      if (releases?.[key] === previous) releases[key] = wizardFingerprint(after);
+    }
+  };
+}
+
 /** Refresh detached definitions only. Character choices, annotations and play state remain authored state. */
 export async function refreshCharacterDescriptions(
   sheet: ExportedCharacter, cache: BasicActionCache, revision: ImportRevision,
 ): Promise<DescriptionRefreshResult> {
   const result: DescriptionRefreshResult = { sheet: structuredClone(sheet), refreshed: 0, skipped: [] };
+  const refreshWizard = wizardRefreshTracker(result.sheet.creatorWizard);
   const records = new Map<string, Promise<ContentRecord | undefined>>();
   const get = (key: string) => {
     let record = records.get(key);
@@ -62,13 +89,14 @@ export async function refreshCharacterDescriptions(
     result.refreshed++;
   };
 
-  for (const spell of result.sheet.spells ?? []) {
+  for (const [index, spell] of (result.sheet.spells ?? []).entries()) {
     const record = await find(spell, ['spell']);
     if (!record) continue;
     spell.entity = spellSnapshot(record);
     updated(spell, record);
+    if (spell.editorId) refreshWizard(['spells', spell.editorId], sheet.spells?.[index], spell);
   }
-  for (const feature of result.sheet.features ?? []) {
+  for (const [index, feature] of (result.sheet.features ?? []).entries()) {
     const entity = feature.featureEntity;
     const kinds = feature.contentReference ? ['classFeature', 'subclassFeature', 'feat', 'optionalfeature']
       : feature.featEntity || feature.featureType === 'FEAT' ? ['feat']
@@ -87,6 +115,7 @@ export async function refreshCharacterDescriptions(
     feature.featEntity = fresh.featEntity;
     feature.optionalFeatureEntity = fresh.optionalFeatureEntity;
     updated(feature, record);
+    if (feature.editorId) refreshWizard(['features', feature.editorId], sheet.features?.[index], feature);
   }
   for (const item of result.sheet.inventory ?? []) {
     if (item.isDummy) { result.skipped.push({ name: item.name, reason: 'Custom entry' }); continue; }
@@ -114,12 +143,20 @@ export async function refreshCharacterDescriptions(
   const species = result.sheet.species;
   if (species) {
     const record = await find(species, ['species']);
-    if (record) { species.entity = speciesSnapshot(record); updated(species, record); }
+    if (record) {
+      species.entity = speciesSnapshot(record);
+      updated(species, record);
+      refreshWizard(['species'], sheet.species, species);
+    }
   }
   const background = result.sheet.background;
   if (background) {
     const record = await find(background, ['background']);
-    if (record) { background.entity = characterOptionSourceData(record); updated(background, record); }
+    if (record) {
+      background.entity = characterOptionSourceData(record);
+      updated(background, record);
+      refreshWizard(['background'], sheet.background, background);
+    }
   }
   for (const object of result.sheet.objects ?? []) {
     const record = await find(object, ['object']);
@@ -134,8 +171,6 @@ export async function refreshCharacterDescriptions(
     updated(facility, record);
   }
   result.refreshed += await prepareCharacterReferenceDescriptions(result.sheet, cache, revision, true);
-  // Authored wizard baselines, manual fields and combat overrides remain untouched;
-  // only the explicitly enabled ability projection is recalculated below.
   // Exercise the same bounded serializer used by the editor before committing the replacement draft.
   applyAbilityBonuses(result.sheet);
   canonicalDocument(result.sheet);
