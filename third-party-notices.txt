@@ -1,4 +1,4 @@
-DiceAlly 2.41.1 — Third-party notices
+DiceAlly 2.41.2 — Third-party notices
 
 ------------------------------------------------------------------------
 
