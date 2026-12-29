@@ -1,1 +1,0 @@
-import{D as dr}from"./chunk-D8zOm3FM.js";import"./chunk-DKTbniXc.js";import"./main-J5KHSPHJ.js";import"./chunk-DdzuvL3v.js";import"./chunk-C6j3EH2j.js";import"./chunk-DaxMHfBw.js";import"./chunk-DUEXC36y.js";export{dr as CompendiumDetailsComponent};
