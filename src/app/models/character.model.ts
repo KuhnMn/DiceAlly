@@ -949,6 +949,8 @@ export interface ExportedCharacter {
     extraHpPerLevel?: number;
     hpMode?: Exclude<WizardHpMode, 'custom'>;
     featChoices?: { id: string; label: string; featureId?: string; manual?: boolean; custom?: boolean }[];
+    /** Existing features used for a grant without giving the wizard ownership. */
+    linkedFeatureIds?: string[];
     resourceImports?: Record<string, { enabled: boolean; kind?: 'counter' | 'note'; name?: string; reminderId?: string; recovery?: string }>;
     baseline: { children?: WizardChildren; origins?: WizardOrigin[]; locked?: true; path: string[]; fingerprint: string; editFingerprint?: string; manualSkill?: true; fieldFingerprints?: Record<string, string>; scope: string; label: string }[];
     protectedPaths: string[][];

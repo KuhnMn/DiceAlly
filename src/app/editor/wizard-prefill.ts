@@ -7,6 +7,9 @@ import { emptyBasicCharacter } from './basic-info';
 
 export type WizardState = NonNullable<ExportedCharacter['creatorWizard']>;
 export type WizardClass = WizardState['classes'][number];
+export function linkedWizardFeature(history: WizardState | undefined, id: string) {
+  return !!id && !!(history?.linkedFeatureIds?.includes(id) || history?.featChoices?.some(choice => choice.featureId === id));
+}
 export interface PrefillValue { origins?: WizardOrigin[]; repeatableFeat?: boolean; path: string[]; value: unknown; scope: string; label: string; origin?: string; combinedResourceId?: string; }
 export type PrefillKeepReason = 'existing' | 'edited' | 'protected' | 'matching' | 'linked';
 export interface PrefillChange { path: string[]; label: string; action: 'Fill' | 'Update' | 'Remove' | 'Keep'; keepReason?: PrefillKeepReason; removedCustomData?: ChildField[]; }
@@ -85,6 +88,10 @@ export function forgetEmptyWizardValues(sheet: ExportedCharacter) {
   const present = (path: string[]) => !emptyWizardValue(path, readWizardValue(sheet, path));
   history.baseline = history.baseline.filter(entry => present(entry.path));
   history.protectedPaths = history.protectedPaths.filter(present);
+  if (history.linkedFeatureIds) {
+    history.linkedFeatureIds = history.linkedFeatureIds.filter(id => present(['features', id]));
+    if (!history.linkedFeatureIds.length) delete history.linkedFeatureIds;
+  }
   if (history.releasedValues) {
     for (const key of Object.keys(history.releasedValues)) {
       let path: unknown;
@@ -197,6 +204,7 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
   const previous = Object.fromEntries((sheet.creatorWizard?.baseline ?? []).map(entry => [JSON.stringify(entry.path), entry]));
   const baseline = structuredClone(previous);
   const protectedKeys = new Set((sheet.creatorWizard?.protectedPaths ?? []).map(path => JSON.stringify(path)));
+  const linkedFeatures = new Set(state.options['features'] === false ? sheet.creatorWizard?.linkedFeatureIds : []);
   const changes: PrefillChange[] = [];
   const matchNotices: string[] = [];
   const defaults = emptyBasicCharacter();
@@ -233,7 +241,11 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
         || sheet.spells?.some(spell => spell.castingSourceName === source.name) || sheet.character?.spellSlots?.[source.name]?.length || sheet.resources?.some(resource => resource.sourceId === path[1]));
     if (current !== undefined && (stillLinked || !removable)) {
       const keepReason: PrefillKeepReason = stillLinked ? 'linked' : status === 'Changed' ? 'edited' : 'protected';
-      delete baseline[key]; protectedKeys.delete(key); changes.push({ path, label: entry.label, action: 'Keep', keepReason });
+      if (status !== 'Locked') {
+        delete baseline[key];
+        protectedKeys.delete(key);
+      }
+      changes.push({ path, label: entry.label, action: 'Keep', keepReason });
     } else {
       const removedCustomData = featureEdits(entry, current);
       if (current !== undefined) changes.push({ path, label: entry.label, action: 'Remove',
@@ -262,7 +274,9 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
       || previous[key] && !protectedKeys.has(key) && applyResourceSettings(entry, current, previous[key].fieldFingerprints);
     const overrideManualEdits = released || sectionOverride;
     const matches = collisions(sheet, entry);
-    const replacement = sectionOverride && current === undefined && matches.length === 1 ? matches[0] : undefined;
+    const match = current === undefined && matches.length === 1 ? matches[0] : undefined;
+    const matchLocked = match?.editorId && baseline[JSON.stringify([entry.path[0], match.editorId])]?.locked;
+    const replacement = sectionOverride && !matchLocked ? match : undefined;
     if (replacement) current = replacement;
     const old = previous[key];
     const status = wizardDecision(old, current, protectedKeys.has(key), released);
@@ -277,6 +291,8 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
     if (status === 'Locked' || (!overrideManualEdits && !manualSkill && (status === 'Kept existing' || manuallyChanged))
       || matches.length > (replacement ? 1 : 0)) {
       if (entry.path[0] === 'features' && matches.length && !current) {
+        // A unique manual match keeps its own ID, annotations and combat links.
+        if (match?.editorId && !matchLocked) linkedFeatures.add(match.editorId);
         const source = (matches[0] as FeatureEntryFull).featureSourceName;
         matchNotices.push(matches.length === 1
           ? 'Using existing ' + entry.label + (source ? ' from ' + source : '') + '.'
@@ -288,6 +304,7 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
       if (old?.children) nextBaseline.children = old.children;
       if (status !== 'Locked') protectedKeys.add(key);
       changes.push({ path: entry.path, label: entry.label, action: 'Keep', keepReason });
+      if (entry.path[0] === 'features' && !current) continue;
     } else {
       if (restoreSkill) protectedKeys.add(key);
       else protectedKeys.delete(key);
@@ -344,6 +361,8 @@ export function mergeWizardPrefill(original: ExportedCharacter, state: WizardSta
   for (const key of protectedKeys) if (!baseline[key]) protectedKeys.delete(key);
   delete nextState.options['resourceReminders'];
   delete nextState.releasedValues;
+  if (linkedFeatures.size) nextState.linkedFeatureIds = [...linkedFeatures];
+  else delete nextState.linkedFeatureIds;
   sheet.creatorWizard = { ...nextState, ...(Object.keys(releases).length ? { releasedValues: releases } : {}), baseline: Object.values(baseline),
     protectedPaths: [...protectedKeys].map(key => JSON.parse(key) as string[]) };
   return { sheet, changes, matches: matchNotices };

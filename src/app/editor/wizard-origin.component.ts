@@ -5,7 +5,7 @@ import { ConnectedPosition, OverlayModule } from '@angular/cdk/overlay';
 import { LiveHint, WizardLivePreview } from './wizard-live-preview';
 import { ChildPosition, childStatus, locateChild, toggleChild, wizardDecision } from './wizard-ownership';
 import { featureEdits } from './wizard-bookkeeping';
-import { clearProficiency, emptyWizardValue, readWizardValue, toggleWizardRelease, wizardReleased } from './wizard-prefill';
+import { clearProficiency, emptyWizardValue, linkedWizardFeature, readWizardValue, toggleWizardRelease, wizardReleased } from './wizard-prefill';
 
 let nextOrigin = 0;
 
@@ -149,7 +149,7 @@ export class WizardOriginComponent {
       const fields = edits.map(key => ({notes:'Notes',uses:'Uses',resourceLinks:'Resource links'})[key]);
       const separate = fields.length ? fields.join(', ') + ' managed separately. ' : '';
       if (kept) {
-        return { icon: 'shield', title: 'Protected',
+        return { icon: 'edit-sparkles', title: 'Protected',
           detail: disabled + 'The wizard kept this value on its last run. It stays protected until you allow an update. ' + separate + reset,
           action: edits.length ? 'Reset entire entry on next apply' : 'Allow Wizard update' };
       }
@@ -166,6 +166,10 @@ export class WizardOriginComponent {
         action: 'Allow Wizard update' };
     }
 
+    if (path[0] === 'features' && linkedWizardFeature(history, path[1])) {
+      return { icon: 'edit-sparkles', title: 'Linked to wizard',
+        detail: 'The wizard uses your existing feature. You manage its contents.' };
+    }
     const canLink = this.isProficiency() || ['character', 'dice', 'slots', 'species', 'speeds'].includes(path[0]);
     return { icon: 'edit', title: 'Manual', visible: true,
       detail: 'This value has no wizard link.',

@@ -1,4 +1,7 @@
 import { createWizardBaseline } from './wizard-bookkeeping';
+import { mergeWizardPrefill, WizardState } from './wizard-prefill';
+import { WizardOriginComponent } from './wizard-origin.component';
+import { wizardComparison } from './creator-overview';
 import { canonicalClassRecord, isClassKind } from '../content/class-adapter';
 import 'fake-indexeddb/auto';
 import { TestBed } from '@angular/core/testing';
@@ -47,6 +50,46 @@ async function catalog() {
 
 describe('Feature editor', () => {
   beforeEach(() => TestBed.configureTestingModule({ imports: [FeaturesEditorComponent], providers: [provideRouter([])] }));
+
+  it('keeps the pencil for personal features and shows sparkles only during a wizard link', () => {
+    const state: WizardState = { revisionId: 'test', classes: [], answers: {}, options: {}, baseline: [], protectedPaths: [] };
+    const grant = { path: ['features', 'gift'], scope: 'features', label: 'Gift',
+      value: { editorId: 'gift', name: 'Gift', source: 'TEST', featureSourceName: 'First' } };
+    const fixture = TestBed.createComponent(WizardOriginComponent);
+    const icon = (sheet: ReturnType<typeof featureSheet>) => {
+      fixture.componentRef.setInput('sheet', sheet);
+      fixture.componentRef.setInput('path', ['features', sheet.features![0].editorId]);
+      fixture.componentRef.setInput('label', 'Gift');
+      fixture.detectChanges();
+      return fixture.componentInstance.status().icon;
+    };
+    const apply = (sheet: ReturnType<typeof featureSheet>, grants = [grant]) =>
+      mergeWizardPrefill(sheet, sheet.creatorWizard ?? state, grants).sheet;
+    const manual = featureSheet();
+    manual.features = [{ ...grant.value, editorId: 'mine' }];
+    expect(icon(manual)).toBe('edit');
+    const linked = apply(manual);
+    expect(linked.features).toEqual(manual.features);
+    expect(icon(linked)).toBe('edit-sparkles');
+    expect(wizardComparison(linked).map(row => row.path)).toEqual([['features', 'mine']]);
+    expect(icon(apply(linked, []))).toBe('edit');
+    manual.creatorWizard = { ...state, featChoices: [{ id: 'choice', label: 'Origin', featureId: 'mine' }] };
+    expect(icon(manual)).toBe('edit-sparkles');
+
+    const generated = apply(featureSheet());
+    expect(icon(generated)).toBe('wand');
+    generated.features![0].name = 'My gift';
+    expect(icon(generated)).toBe('edit-sparkles');
+    const kept = apply(generated);
+    expect(icon(kept)).toBe('edit-sparkles');
+    const detached = apply(kept, []);
+    expect(detached.features![0].name).toBe('My gift');
+    expect(icon(detached)).toBe('edit');
+    generated.creatorWizard!.baseline[0].locked = true;
+    expect(icon(apply(generated))).toBe('lock');
+    expect(icon(apply(generated, []))).toBe('lock');
+    expect(apply(apply(featureSheet()), []).features).toEqual([]);
+  });
 
   it('updates the feature badge on annotation edits and allows an explicit reset', async () => {
     const sheet = featureSheet();

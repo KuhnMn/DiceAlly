@@ -5,7 +5,7 @@ import { EDITOR_PAGES, EditorPage } from './editor-pages';
 import { uniqueSpellCount } from './spell-selection';
 import { wizardFollowUps } from './wizard-guidance';
 import { wizardStatus } from './wizard-bookkeeping';
-import { emptyWizardValue, readWizardValue, wizardReleased } from './wizard-prefill';
+import { emptyWizardValue, linkedWizardFeature, readWizardValue, wizardReleased } from './wizard-prefill';
 
 export interface CreatorTarget { wizard?: boolean; page: EditorPage; section?: string; field?: 'name' | 'maxHp'; }
 
@@ -128,9 +128,18 @@ function wizardPage([kind, field]: string[]): EditorPage {
 export function wizardComparison(sheet: ExportedCharacter) {
   const history = sheet.creatorWizard;
   const protectedKeys = new Set(history?.protectedPaths?.map(path => JSON.stringify(path)));
-  return (history?.baseline ?? []).filter(entry => !emptyWizardValue(entry.path, readWizardValue(sheet, entry.path))).map(entry => {
+  const rows = (history?.baseline ?? []).filter(entry => !emptyWizardValue(entry.path, readWizardValue(sheet, entry.path))).map(entry => {
     const current = readWizardValue(sheet, entry.path);
     const status = wizardReleased(sheet, entry.path, current) ? 'Ready for Wizard' : wizardStatus(entry, current, protectedKeys.has(JSON.stringify(entry.path)));
     return { label: entry.label, page: wizardPage(entry.path), status, path: entry.path };
   });
+  if (history?.linkedFeatureIds?.length || history?.featChoices?.length) {
+    const tracked = new Set(rows.filter(row => row.path[0] === 'features').map(row => row.path[1]));
+    for (const feature of sheet.features ?? []) {
+      const id = feature.editorId;
+      if (!id || tracked.has(id) || !linkedWizardFeature(history, id)) continue;
+      rows.push({ label: feature.name, page: 'Species & Features', status: 'Kept existing', path: ['features', id] });
+    }
+  }
+  return rows;
 }

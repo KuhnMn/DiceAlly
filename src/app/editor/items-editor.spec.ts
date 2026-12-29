@@ -232,6 +232,10 @@ describe('Items creator', () => {
     expect(editor.entries(item)).toEqual([]);
   });
   it('filters type choices by source, clears excluded draft choices, and preserves saved types', async () => {
+    // This test supplies its own types. Ignore libraries installed by other IndexedDB tests.
+    const cache = TestBed.inject(ItemCatalogState).cache;
+    vi.spyOn(cache, 'savedSource').mockResolvedValue(DEFAULT_CONTENT_SOURCE);
+    vi.spyOn(cache, 'active').mockResolvedValue(undefined);
     const books = TestBed.inject(SourceBookFilterService);
     books.setSelection([]);
     const sheet = emptyBasicCharacter();
