@@ -13,9 +13,9 @@ Database. Game content is imported by the user and cached locally.
 Use Node.js 24.15 or later in the 24.x line and npm 11 (the package manager is pinned in package.json).
 The Firebase database rules emulator also requires Java 25 or newer.
 
-Angular 22.3 uses TypeScript 6.0 and Vitest 5. The dependency overrides keep
-Firestore's gRPC dependency and Firebase CLI's glob dependencies in archiver-utils
-and exegesis on patched releases. Recheck upstream constraints before removing them.
+Angular 22.3 uses TypeScript 6.0 and Vitest 5. The Firebase CLI override keeps
+`glob` on a patched 15.x release for the CLI, archiver-utils and exegesis.
+Recheck their upstream constraints and run `npm audit` before removing it.
 
 1. Install dependencies with `npm ci`.
 2. Copy `.env.example` to `.env` and fill in the Firebase web app settings.

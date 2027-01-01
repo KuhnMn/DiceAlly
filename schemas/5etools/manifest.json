@@ -1,7 +1,7 @@
 {
   "repository": "git+https://github.com/TheGiddyLimit/5etools-utils.git",
-  "commit": "37cda1159466a1beccca3e46504f9f573ae2b9a2",
-  "packageVersion": "0.17.46",
+  "commit": "2dd3bc10179f59c596cd3516ae99828ed4f24097",
+  "packageVersion": "0.17.48",
   "license": "MIT",
   "profiles": {
     "site": {
@@ -18,8 +18,8 @@
         "sha256": "18e40e53ee604211ca79b6d8b6dd209ee26fe899742ae1b1dc15c8a8de0abb3e"
       },
       "bestiary/bestiary.json": {
-        "version": "1.21.69",
-        "sha256": "81bc4919e4316a22833f47a47f1b4ef9e581f25bd3162ebd1b23275bac4f8883"
+        "version": "1.21.70",
+        "sha256": "0728c61080b2ff0f8cff35975d516bc4f3e77480eaeb5050f8e36bb931b110fc"
       },
       "bestiary/index.json": {
         "version": "1.0.0",
@@ -179,7 +179,7 @@
       },
       "vehicles.json": {
         "version": "1.10.2",
-        "sha256": "7b1ecdfee6929d2203c194c23fcc96cc4a619ef1375aea59fa10cad3ce41b5cb"
+        "sha256": "8e944f8da2bed112a63bcf0be9315251b4091f8f10306c6e442835f26fe7d150"
       }
     },
     "brew": {
@@ -200,8 +200,8 @@
         "sha256": "2d9d18728404b90877e1f7a417da38856cff06a811100596b21d764bfe883e0a"
       },
       "bestiary/bestiary.json": {
-        "version": "1.21.69",
-        "sha256": "cb621566eb5dab4f035edeadf0caa9f273ea959135e8953e5acdc5e31d2ed9bc"
+        "version": "1.21.70",
+        "sha256": "5c2d8d128212f425af855a4fdbe3a3254d63b831085ee74c159bcb637d34d6be"
       },
       "bestiary/fluff-bestiary.json": {
         "version": "2.0.0",
@@ -384,19 +384,19 @@
         "sha256": "f69442d5262eb5efab733ea99d0a7bad0e9b33ed06f2c6191cb5e3aa880c20bd"
       },
       "homebrew.json": {
-        "version": "1.15.1",
-        "sha256": "9300e936581417605bf923af63bb2462098f6a26db03b45abd67a8fd50872a23"
+        "version": "1.15.2",
+        "sha256": "f5af21f0d2db85bf13eaaf67697aa18e805ab90e165a366abdf833c7099c48d8"
       },
       "homecrafts.json": {
         "version": "1.0.0",
         "sha256": "dddfe5e75f7aadd8160f90ff6b489d5bf60b679c5a40cda4717de53a44738b2b"
       },
       "external/plutonium-scenes/shared.json": {
-        "version": "1.3.0",
-        "sha256": "034a309fc8623a905a3033df6c29a14a466cf5f455979a3d8c9c1ebb310f3538",
+        "version": "1.3.1",
+        "sha256": "67dc3712f36630c92abbd294503654543d06b4b4029312eb4e4c5f4834c4762a",
         "uri": "https://raw.githubusercontent.com/TheGiddyLimit/plutonium-scenes/main/test/schema/shared.json",
-        "origin": "https://raw.githubusercontent.com/TheGiddyLimit/plutonium-scenes/286b9101629cb3617b965416680415f745028da9/test/schema/shared.json",
-        "commit": "286b9101629cb3617b965416680415f745028da9"
+        "origin": "https://raw.githubusercontent.com/TheGiddyLimit/plutonium-scenes/52c8c8538b721044a7445ac8eee7414800cea7fc/test/schema/shared.json",
+        "commit": "52c8c8538b721044a7445ac8eee7414800cea7fc"
       },
       "items-base.json": {
         "version": "1.7.0",
@@ -548,7 +548,7 @@
       },
       "vehicles.json": {
         "version": "1.10.2",
-        "sha256": "9b7c3ba4f2b7df75c4d5fa5269ba9e0457c4e541f521d6ac0a28af2a3e794650"
+        "sha256": "2c896af434b17cc7cb2b5010dd8889d43e3b8d196cfa52ec2953cd1e021b43c5"
       }
     },
     "ua": {
@@ -569,8 +569,8 @@
         "sha256": "c09cea5b9a4e1fc911bf8b3b556a6e2b7da91664ba810e29d2b8411ff202916d"
       },
       "bestiary/bestiary.json": {
-        "version": "1.21.69",
-        "sha256": "f22b7c55644dc01ac94eba15d758eeefa558a6e5af16371849d7161fe751736e"
+        "version": "1.21.70",
+        "sha256": "020bca7f3d8dcac0ecdf7197b2893d7a8164c572a45b59a7cd77adf38c6cdb60"
       },
       "bestiary/fluff-bestiary.json": {
         "version": "2.0.0",
@@ -753,8 +753,8 @@
         "sha256": "f69442d5262eb5efab733ea99d0a7bad0e9b33ed06f2c6191cb5e3aa880c20bd"
       },
       "homebrew.json": {
-        "version": "1.15.1",
-        "sha256": "9300e936581417605bf923af63bb2462098f6a26db03b45abd67a8fd50872a23"
+        "version": "1.15.2",
+        "sha256": "f5af21f0d2db85bf13eaaf67697aa18e805ab90e165a366abdf833c7099c48d8"
       },
       "homecrafts.json": {
         "version": "1.0.0",
@@ -910,7 +910,7 @@
       },
       "vehicles.json": {
         "version": "1.10.2",
-        "sha256": "55f86c6ec1d4f65ed2e30703acbc994e1a7978a9eab42a4ffac1b1b4665ba0be"
+        "sha256": "17e5008f04e7d279d63a6b9915e5f31a958ba4e0633007bf0f227075b6bbc02b"
       }
     }
   }

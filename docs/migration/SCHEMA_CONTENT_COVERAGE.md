@@ -10,18 +10,24 @@ Manual browser acceptance for the agreed migration scope was confirmed by the us
 
 ## Source boundary
 
-Full site/brew validation runs before core definitions enter staging and before
+Full site, brew and UA validation runs before core definitions enter staging and before
 homebrew files are accepted or replayed. Index discovery validates its own contract.
 Invalid input is rejected without coercing values, stripping fields, or supplying
 defaults. The existing active revision survives a failed import.
 
-The schema snapshot contains 44 site files and 91 brew files. The latter includes
-one externally referenced Plutonium schema, independently pinned in the manifest.
+The schema snapshot contains 44 site files, 91 brew files and 90 UA files. The brew
+profile includes the independently pinned Plutonium scene schema 1.3.1.
 `schemas/5etools/manifest.json` records exact checksums. Generated source declarations
 preserve recursive references, unions, requiredness, and schema-permitted open maps.
 Runtime validators enforce constraints TypeScript cannot express.
 
-The current snapshot uses `5etools-utils` 0.17.46, commit
+The current snapshot uses `5etools-utils` 0.17.48, commit
+`2dd3bc10179f59c596cd3516ae99828ed4f24097`. Monster definitions, including
+those embedded in vehicles, accept a nonempty list of unique item references in
+`seeAlsoItem`. Homebrew and prerelease metadata can declare `_meta.ai: true`.
+The scene schema accepts empty map arrays for sources without wall data.
+
+The earlier snapshot used `5etools-utils` 0.17.46, commit
 `37cda1159466a1beccca3e46504f9f573ae2b9a2`. It includes upstream support
 for integer `cr.xpMythic` in structured monster challenge ratings.
 

@@ -1,10 +1,10 @@
 {
-  "schemaCommit": "69490c8ef4c3dc83f4714bfec3a187e70cd25a7b",
+  "schemaCommit": "2dd3bc10179f59c596cd3516ae99828ed4f24097",
   "families": {
     "site": {
       "class": {
         "file": "class/class.json",
-        "sourceVersion": "2.13.2",
+        "sourceVersion": "2.13.5",
         "variants": [
           {
             "schemaPath": "class/class.json#/$defs/class/anyOf/0",
@@ -22,8 +22,11 @@
               "edition",
               "isReprinted",
               "reprintedAs",
+              "reskinOf",
+              "includeSubclassesFrom",
               "classGroup",
               "isSidekick",
+              "isHero",
               "hd",
               "proficiency",
               "classTableGroups",
@@ -51,6 +54,7 @@
               "page",
               "fluff",
               "additionalSpells",
+              "_versions",
               "hasFluff",
               "hasFluffImages",
               "srd",
@@ -74,8 +78,11 @@
               "edition",
               "isReprinted",
               "reprintedAs",
+              "reskinOf",
+              "includeSubclassesFrom",
               "classGroup",
               "isSidekick",
+              "isHero",
               "hd",
               "proficiency",
               "classTableGroups",
@@ -103,6 +110,7 @@
               "page",
               "fluff",
               "additionalSpells",
+              "_versions",
               "hasFluff",
               "hasFluffImages",
               "srd",
@@ -119,7 +127,7 @@
       },
       "subclass": {
         "file": "class/class.json",
-        "sourceVersion": "2.13.2",
+        "sourceVersion": "2.13.5",
         "variants": [
           {
             "schemaPath": "class/class.json#/$defs/subclass/anyOf/0",
@@ -159,6 +167,7 @@
               "otherSources",
               "referenceSources",
               "additionalSpells",
+              "_versions",
               "hasFluff",
               "hasFluffImages",
               "fluff",
@@ -202,6 +211,7 @@
               "otherSources",
               "referenceSources",
               "additionalSpells",
+              "_versions",
               "hasFluff",
               "hasFluffImages",
               "fluff",
@@ -219,7 +229,7 @@
       },
       "classFeature": {
         "file": "class/class.json",
-        "sourceVersion": "2.13.2",
+        "sourceVersion": "2.13.5",
         "variants": [
           {
             "schemaPath": "class/class.json#/$defs/classFeature",
@@ -258,7 +268,7 @@
       },
       "subclassFeature": {
         "file": "class/class.json",
-        "sourceVersion": "2.13.2",
+        "sourceVersion": "2.13.5",
         "variants": [
           {
             "schemaPath": "class/class.json#/$defs/subclassFeature/anyOf/0",
@@ -332,7 +342,7 @@
       },
       "spell": {
         "file": "spells/spells.json",
-        "sourceVersion": "1.9.28",
+        "sourceVersion": "1.9.29",
         "variants": [
           {
             "schemaPath": "spells/spells.json#/$defs/spell/anyOf/0",
@@ -2052,7 +2062,7 @@
       },
       "monster": {
         "file": "bestiary/bestiary.json",
-        "sourceVersion": "1.21.63",
+        "sourceVersion": "1.21.70",
         "variants": [
           {
             "schemaPath": "bestiary/bestiary.json#/$defs/creature/anyOf/0",
@@ -2071,6 +2081,7 @@
               "size",
               "sizeNote",
               "type",
+              "typeNote",
               "source",
               "sourceSub",
               "otherSources",
@@ -2116,6 +2127,7 @@
               "legendaryGroup",
               "legendaryActions",
               "legendaryActionsLair",
+              "legendaryActionsLairCondition",
               "legendaryHeader",
               "legendary",
               "mythicHeader",
@@ -2159,6 +2171,7 @@
               "summonedBySpellLevel",
               "summonedByClass",
               "summonedScaleByPlayerLevel",
+              "seeAlsoItem",
               "_isCopy",
               "_versions",
               "hasFluff",
@@ -2184,6 +2197,7 @@
               "size",
               "sizeNote",
               "type",
+              "typeNote",
               "source",
               "sourceSub",
               "otherSources",
@@ -2229,6 +2243,7 @@
               "legendaryGroup",
               "legendaryActions",
               "legendaryActionsLair",
+              "legendaryActionsLairCondition",
               "legendaryHeader",
               "legendary",
               "mythicHeader",
@@ -2272,6 +2287,7 @@
               "summonedBySpellLevel",
               "summonedByClass",
               "summonedScaleByPlayerLevel",
+              "seeAlsoItem",
               "_isCopy",
               "_versions",
               "hasFluff",
@@ -2599,6 +2615,66 @@
               "rowStyles",
               "rows",
               "footnotes",
+              "_copy"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "validation": "implemented",
+        "canonicalConsumerMigration": "pending"
+      },
+      "reward": {
+        "file": "rewards.json",
+        "sourceVersion": "1.4.0",
+        "variants": [
+          {
+            "schemaPath": "rewards.json#/$defs/reward/anyOf/0",
+            "required": [
+              "name",
+              "source",
+              "type",
+              "entries"
+            ],
+            "fields": [
+              "name",
+              "source",
+              "otherSources",
+              "referenceSources",
+              "page",
+              "legacy",
+              "reprintedAs",
+              "type",
+              "abilityEntry",
+              "rarity",
+              "additionalSpells",
+              "entries",
+              "seeAlsoFacility",
+              "hasFluff",
+              "hasFluffImages"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "rewards.json#/$defs/reward/anyOf/1",
+            "required": [
+              "_copy"
+            ],
+            "fields": [
+              "name",
+              "source",
+              "otherSources",
+              "referenceSources",
+              "page",
+              "legacy",
+              "reprintedAs",
+              "type",
+              "abilityEntry",
+              "rarity",
+              "additionalSpells",
+              "entries",
+              "seeAlsoFacility",
+              "hasFluff",
+              "hasFluffImages",
               "_copy"
             ],
             "additionalProperties": false
@@ -3257,6 +3333,7 @@
               "size",
               "sizeNote",
               "type",
+              "typeNote",
               "source",
               "sourceSub",
               "otherSources",
@@ -3302,6 +3379,7 @@
               "legendaryGroup",
               "legendaryActions",
               "legendaryActionsLair",
+              "legendaryActionsLairCondition",
               "legendaryHeader",
               "legendary",
               "mythicHeader",
@@ -3345,6 +3423,7 @@
               "summonedBySpellLevel",
               "summonedByClass",
               "summonedScaleByPlayerLevel",
+              "seeAlsoItem",
               "_isCopy",
               "_versions",
               "hasFluff",
@@ -3372,6 +3451,7 @@
               "size",
               "sizeNote",
               "type",
+              "typeNote",
               "source",
               "sourceSub",
               "otherSources",
@@ -3417,6 +3497,7 @@
               "legendaryGroup",
               "legendaryActions",
               "legendaryActionsLair",
+              "legendaryActionsLairCondition",
               "legendaryHeader",
               "legendary",
               "mythicHeader",
@@ -3460,6 +3541,7 @@
               "summonedBySpellLevel",
               "summonedByClass",
               "summonedScaleByPlayerLevel",
+              "seeAlsoItem",
               "_isCopy",
               "_versions",
               "hasFluff",
@@ -3589,7 +3671,7 @@
     "brew": {
       "class": {
         "file": "class/class.json",
-        "sourceVersion": "2.13.2",
+        "sourceVersion": "2.13.5",
         "variants": [
           {
             "schemaPath": "class/class.json#/$defs/class/anyOf/0",
@@ -3607,8 +3689,11 @@
               "edition",
               "isReprinted",
               "reprintedAs",
+              "reskinOf",
+              "includeSubclassesFrom",
               "classGroup",
               "isSidekick",
+              "isHero",
               "hd",
               "proficiency",
               "classTableGroups",
@@ -3636,6 +3721,7 @@
               "page",
               "fluff",
               "additionalSpells",
+              "_versions",
               "hasFluff",
               "hasFluffImages",
               "classSpells",
@@ -3662,8 +3748,11 @@
               "edition",
               "isReprinted",
               "reprintedAs",
+              "reskinOf",
+              "includeSubclassesFrom",
               "classGroup",
               "isSidekick",
+              "isHero",
               "hd",
               "proficiency",
               "classTableGroups",
@@ -3691,6 +3780,7 @@
               "page",
               "fluff",
               "additionalSpells",
+              "_versions",
               "hasFluff",
               "hasFluffImages",
               "classSpells",
@@ -3710,7 +3800,7 @@
       },
       "subclass": {
         "file": "class/class.json",
-        "sourceVersion": "2.13.2",
+        "sourceVersion": "2.13.5",
         "variants": [
           {
             "schemaPath": "class/class.json#/$defs/subclass/anyOf/0",
@@ -3750,6 +3840,7 @@
               "otherSources",
               "referenceSources",
               "additionalSpells",
+              "_versions",
               "hasFluff",
               "hasFluffImages",
               "fluff",
@@ -3796,6 +3887,7 @@
               "otherSources",
               "referenceSources",
               "additionalSpells",
+              "_versions",
               "hasFluff",
               "hasFluffImages",
               "fluff",
@@ -3816,7 +3908,7 @@
       },
       "classFeature": {
         "file": "class/class.json",
-        "sourceVersion": "2.13.2",
+        "sourceVersion": "2.13.5",
         "variants": [
           {
             "schemaPath": "class/class.json#/$defs/classFeature",
@@ -3869,7 +3961,7 @@
       },
       "subclassFeature": {
         "file": "class/class.json",
-        "sourceVersion": "2.13.2",
+        "sourceVersion": "2.13.5",
         "variants": [
           {
             "schemaPath": "class/class.json#/$defs/subclassFeature/anyOf/0",
@@ -3971,7 +4063,7 @@
       },
       "spell": {
         "file": "spells/spells.json",
-        "sourceVersion": "1.9.28",
+        "sourceVersion": "1.9.29",
         "variants": [
           {
             "schemaPath": "spells/spells.json#/$defs/spell/anyOf/0",
@@ -5873,7 +5965,7 @@
       },
       "monster": {
         "file": "bestiary/bestiary.json",
-        "sourceVersion": "1.21.63",
+        "sourceVersion": "1.21.70",
         "variants": [
           {
             "schemaPath": "bestiary/bestiary.json#/$defs/creature/anyOf/0",
@@ -5892,6 +5984,7 @@
               "size",
               "sizeNote",
               "type",
+              "typeNote",
               "source",
               "sourceSub",
               "otherSources",
@@ -5937,6 +6030,7 @@
               "legendaryGroup",
               "legendaryActions",
               "legendaryActionsLair",
+              "legendaryActionsLairCondition",
               "legendaryHeader",
               "legendary",
               "mythicHeader",
@@ -5980,6 +6074,7 @@
               "summonedBySpellLevel",
               "summonedByClass",
               "summonedScaleByPlayerLevel",
+              "seeAlsoItem",
               "_isCopy",
               "_versions",
               "hasFluff",
@@ -6012,6 +6107,7 @@
               "size",
               "sizeNote",
               "type",
+              "typeNote",
               "source",
               "sourceSub",
               "otherSources",
@@ -6057,6 +6153,7 @@
               "legendaryGroup",
               "legendaryActions",
               "legendaryActionsLair",
+              "legendaryActionsLairCondition",
               "legendaryHeader",
               "legendary",
               "mythicHeader",
@@ -6100,6 +6197,7 @@
               "summonedBySpellLevel",
               "summonedByClass",
               "summonedScaleByPlayerLevel",
+              "seeAlsoItem",
               "_isCopy",
               "_versions",
               "hasFluff",
@@ -6445,6 +6543,80 @@
               "footnotes",
               "intro",
               "outro",
+              "_copy"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "validation": "implemented",
+        "canonicalConsumerMigration": "pending"
+      },
+      "reward": {
+        "file": "rewards.json",
+        "sourceVersion": "1.4.0",
+        "variants": [
+          {
+            "schemaPath": "rewards.json#/$defs/reward/anyOf/0",
+            "required": [
+              "name",
+              "source",
+              "type",
+              "entries"
+            ],
+            "fields": [
+              "name",
+              "source",
+              "otherSources",
+              "referenceSources",
+              "page",
+              "legacy",
+              "reprintedAs",
+              "type",
+              "abilityEntry",
+              "rarity",
+              "additionalSpells",
+              "entries",
+              "seeAlsoFacility",
+              "hasFluff",
+              "hasFluffImages",
+              "foundrySystem",
+              "foundryActivities",
+              "foundryFlags",
+              "foundryEffects",
+              "foundryImg",
+              "foundryAdvice",
+              "_foundryMerge"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "rewards.json#/$defs/reward/anyOf/1",
+            "required": [
+              "_copy"
+            ],
+            "fields": [
+              "name",
+              "source",
+              "otherSources",
+              "referenceSources",
+              "page",
+              "legacy",
+              "reprintedAs",
+              "type",
+              "abilityEntry",
+              "rarity",
+              "additionalSpells",
+              "entries",
+              "seeAlsoFacility",
+              "hasFluff",
+              "hasFluffImages",
+              "foundrySystem",
+              "foundryActivities",
+              "foundryFlags",
+              "foundryEffects",
+              "foundryImg",
+              "foundryAdvice",
+              "_foundryMerge",
               "_copy"
             ],
             "additionalProperties": false
@@ -7190,6 +7362,7 @@
               "size",
               "sizeNote",
               "type",
+              "typeNote",
               "source",
               "sourceSub",
               "otherSources",
@@ -7235,6 +7408,7 @@
               "legendaryGroup",
               "legendaryActions",
               "legendaryActionsLair",
+              "legendaryActionsLairCondition",
               "legendaryHeader",
               "legendary",
               "mythicHeader",
@@ -7278,6 +7452,7 @@
               "summonedBySpellLevel",
               "summonedByClass",
               "summonedScaleByPlayerLevel",
+              "seeAlsoItem",
               "_isCopy",
               "_versions",
               "hasFluff",
@@ -7312,6 +7487,7 @@
               "size",
               "sizeNote",
               "type",
+              "typeNote",
               "source",
               "sourceSub",
               "otherSources",
@@ -7357,6 +7533,7 @@
               "legendaryGroup",
               "legendaryActions",
               "legendaryActionsLair",
+              "legendaryActionsLairCondition",
               "legendaryHeader",
               "legendary",
               "mythicHeader",
@@ -7400,6 +7577,7 @@
               "summonedBySpellLevel",
               "summonedByClass",
               "summonedScaleByPlayerLevel",
+              "seeAlsoItem",
               "_isCopy",
               "_versions",
               "hasFluff",
@@ -7521,6 +7699,3554 @@
               "fluff",
               "foundryImg",
               "foundryAdvice",
+              "tokenUrl",
+              "tokenHref",
+              "tokenHref3d",
+              "foundryTokenSubjectHref",
+              "foundryTokenSubjectScale",
+              "capCrew",
+              "capPassenger",
+              "capCargo",
+              "dimensions",
+              "vehicleType",
+              "terrain",
+              "_copy"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "validation": "implemented",
+        "canonicalConsumerMigration": "typed-reference-storage-implemented"
+      }
+    },
+    "ua": {
+      "class": {
+        "file": "class/class.json",
+        "sourceVersion": "2.13.5",
+        "variants": [
+          {
+            "schemaPath": "class/class.json#/$defs/class/anyOf/0",
+            "required": [
+              "name",
+              "source",
+              "classFeatures"
+            ],
+            "fields": [
+              "name",
+              "alias",
+              "source",
+              "otherSources",
+              "referenceSources",
+              "edition",
+              "isReprinted",
+              "reprintedAs",
+              "reskinOf",
+              "includeSubclassesFrom",
+              "classGroup",
+              "isSidekick",
+              "isHero",
+              "hd",
+              "proficiency",
+              "classTableGroups",
+              "startingProficiencies",
+              "startingEquipment",
+              "requirements",
+              "primaryAbility",
+              "multiclassing",
+              "casterProgression",
+              "spellcastingAbility",
+              "cantripProgression",
+              "preparedSpells",
+              "preparedSpellsProgression",
+              "preparedSpellsChange",
+              "spellsKnownProgression",
+              "spellsKnownProgressionFixed",
+              "spellsKnownProgressionFixedAllowLowerLevel",
+              "spellsKnownProgressionFixedByLevel",
+              "optionalfeatureProgression",
+              "featProgression",
+              "itemMasteries",
+              "itemMasteriesProgression",
+              "classFeatures",
+              "subclassTitle",
+              "page",
+              "fluff",
+              "additionalSpells",
+              "_versions",
+              "hasFluff",
+              "hasFluffImages",
+              "classSpells"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "class/class.json#/$defs/class/anyOf/1",
+            "required": [
+              "_copy"
+            ],
+            "fields": [
+              "name",
+              "alias",
+              "source",
+              "otherSources",
+              "referenceSources",
+              "edition",
+              "isReprinted",
+              "reprintedAs",
+              "reskinOf",
+              "includeSubclassesFrom",
+              "classGroup",
+              "isSidekick",
+              "isHero",
+              "hd",
+              "proficiency",
+              "classTableGroups",
+              "startingProficiencies",
+              "startingEquipment",
+              "requirements",
+              "primaryAbility",
+              "multiclassing",
+              "casterProgression",
+              "spellcastingAbility",
+              "cantripProgression",
+              "preparedSpells",
+              "preparedSpellsProgression",
+              "preparedSpellsChange",
+              "spellsKnownProgression",
+              "spellsKnownProgressionFixed",
+              "spellsKnownProgressionFixedAllowLowerLevel",
+              "spellsKnownProgressionFixedByLevel",
+              "optionalfeatureProgression",
+              "featProgression",
+              "itemMasteries",
+              "itemMasteriesProgression",
+              "classFeatures",
+              "subclassTitle",
+              "page",
+              "fluff",
+              "additionalSpells",
+              "_versions",
+              "hasFluff",
+              "hasFluffImages",
+              "classSpells",
+              "_copy"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "validation": "implemented",
+        "canonicalConsumerMigration": "class-family-mechanics-implemented"
+      },
+      "subclass": {
+        "file": "class/class.json",
+        "sourceVersion": "2.13.5",
+        "variants": [
+          {
+            "schemaPath": "class/class.json#/$defs/subclass/anyOf/0",
+            "required": [
+              "name",
+              "shortName",
+              "source",
+              "className",
+              "classSource",
+              "subclassFeatures"
+            ],
+            "fields": [
+              "name",
+              "shortName",
+              "alias",
+              "source",
+              "className",
+              "classSource",
+              "edition",
+              "isReprinted",
+              "reprintedAs",
+              "page",
+              "casterProgression",
+              "spellcastingAbility",
+              "cantripProgression",
+              "preparedSpells",
+              "preparedSpellsProgression",
+              "preparedSpellsChange",
+              "spellsKnownProgression",
+              "spellsKnownProgressionFixed",
+              "spellsKnownProgressionFixedAllowLowerLevel",
+              "spellsKnownProgressionFixedByLevel",
+              "optionalfeatureProgression",
+              "featProgression",
+              "subclassFeatures",
+              "subclassTableGroups",
+              "otherSources",
+              "referenceSources",
+              "additionalSpells",
+              "_versions",
+              "hasFluff",
+              "hasFluffImages",
+              "fluff",
+              "subclassSpells",
+              "subSubclassSpells"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "class/class.json#/$defs/subclass/anyOf/1",
+            "required": [
+              "_copy"
+            ],
+            "fields": [
+              "name",
+              "shortName",
+              "alias",
+              "source",
+              "className",
+              "classSource",
+              "edition",
+              "isReprinted",
+              "reprintedAs",
+              "page",
+              "casterProgression",
+              "spellcastingAbility",
+              "cantripProgression",
+              "preparedSpells",
+              "preparedSpellsProgression",
+              "preparedSpellsChange",
+              "spellsKnownProgression",
+              "spellsKnownProgressionFixed",
+              "spellsKnownProgressionFixedAllowLowerLevel",
+              "spellsKnownProgressionFixedByLevel",
+              "optionalfeatureProgression",
+              "featProgression",
+              "subclassFeatures",
+              "subclassTableGroups",
+              "otherSources",
+              "referenceSources",
+              "additionalSpells",
+              "_versions",
+              "hasFluff",
+              "hasFluffImages",
+              "fluff",
+              "subclassSpells",
+              "subSubclassSpells",
+              "_copy"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "validation": "implemented",
+        "canonicalConsumerMigration": "class-family-mechanics-implemented"
+      },
+      "classFeature": {
+        "file": "class/class.json",
+        "sourceVersion": "2.13.5",
+        "variants": [
+          {
+            "schemaPath": "class/class.json#/$defs/classFeature",
+            "required": [
+              "name",
+              "source",
+              "className",
+              "classSource",
+              "level",
+              "entries"
+            ],
+            "fields": [
+              "name",
+              "source",
+              "className",
+              "classSource",
+              "level",
+              "header",
+              "page",
+              "type",
+              "entries",
+              "isClassFeatureVariant",
+              "otherSources",
+              "referenceSources",
+              "consumes"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "validation": "implemented",
+        "canonicalConsumerMigration": "class-family-mechanics-implemented"
+      },
+      "subclassFeature": {
+        "file": "class/class.json",
+        "sourceVersion": "2.13.5",
+        "variants": [
+          {
+            "schemaPath": "class/class.json#/$defs/subclassFeature/anyOf/0",
+            "required": [
+              "name",
+              "source",
+              "className",
+              "classSource",
+              "subclassShortName",
+              "subclassSource",
+              "level",
+              "entries"
+            ],
+            "fields": [
+              "name",
+              "source",
+              "className",
+              "classSource",
+              "subclassShortName",
+              "subclassSource",
+              "level",
+              "header",
+              "page",
+              "type",
+              "entries",
+              "isClassFeatureVariant",
+              "isGainAtNextFeatureLevel",
+              "otherSources",
+              "referenceSources",
+              "consumes"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "class/class.json#/$defs/subclassFeature/anyOf/1",
+            "required": [
+              "_copy"
+            ],
+            "fields": [
+              "name",
+              "source",
+              "className",
+              "classSource",
+              "subclassShortName",
+              "subclassSource",
+              "level",
+              "header",
+              "page",
+              "type",
+              "entries",
+              "isClassFeatureVariant",
+              "isGainAtNextFeatureLevel",
+              "otherSources",
+              "referenceSources",
+              "consumes",
+              "_copy"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "validation": "implemented",
+        "canonicalConsumerMigration": "class-family-mechanics-implemented"
+      },
+      "spell": {
+        "file": "spells/spells.json",
+        "sourceVersion": "1.9.29",
+        "variants": [
+          {
+            "schemaPath": "spells/spells.json#/$defs/spell/anyOf/0",
+            "required": [
+              "name",
+              "level",
+              "school",
+              "time",
+              "range",
+              "duration",
+              "entries",
+              "source"
+            ],
+            "fields": [
+              "name",
+              "alias",
+              "level",
+              "school",
+              "subschools",
+              "meta",
+              "time",
+              "range",
+              "components",
+              "duration",
+              "entries",
+              "entriesHigherLevel",
+              "source",
+              "page",
+              "additionalSources",
+              "otherSources",
+              "referenceSources",
+              "reprintedAs",
+              "damageInflict",
+              "damageResist",
+              "damageImmune",
+              "damageVulnerable",
+              "conditionInflict",
+              "conditionImmune",
+              "savingThrow",
+              "abilityCheck",
+              "spellAttack",
+              "areaTags",
+              "miscTags",
+              "affectsCreatureType",
+              "legacy",
+              "scalingLevelDice",
+              "hasFluff",
+              "hasFluffImages",
+              "groups",
+              "classes",
+              "races",
+              "backgrounds",
+              "optionalfeatures",
+              "feats",
+              "fluff"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "spells/spells.json#/$defs/spell/anyOf/1",
+            "required": [
+              "_copy"
+            ],
+            "fields": [
+              "name",
+              "alias",
+              "level",
+              "school",
+              "subschools",
+              "meta",
+              "time",
+              "range",
+              "components",
+              "duration",
+              "entries",
+              "entriesHigherLevel",
+              "source",
+              "page",
+              "additionalSources",
+              "otherSources",
+              "referenceSources",
+              "reprintedAs",
+              "damageInflict",
+              "damageResist",
+              "damageImmune",
+              "damageVulnerable",
+              "conditionInflict",
+              "conditionImmune",
+              "savingThrow",
+              "abilityCheck",
+              "spellAttack",
+              "areaTags",
+              "miscTags",
+              "affectsCreatureType",
+              "legacy",
+              "scalingLevelDice",
+              "hasFluff",
+              "hasFluffImages",
+              "groups",
+              "classes",
+              "races",
+              "backgrounds",
+              "optionalfeatures",
+              "feats",
+              "fluff",
+              "_copy"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "validation": "implemented",
+        "canonicalConsumerMigration": "existing-spell-consumers-implemented"
+      },
+      "feat": {
+        "file": "feats.json",
+        "sourceVersion": "1.7.15",
+        "variants": [
+          {
+            "schemaPath": "feats.json#/$defs/feat/anyOf/0",
+            "required": [
+              "name",
+              "source",
+              "entries"
+            ],
+            "fields": [
+              "name",
+              "alias",
+              "prerequisite",
+              "source",
+              "additionalSources",
+              "page",
+              "entries",
+              "ability",
+              "otherSources",
+              "referenceSources",
+              "reprintedAs",
+              "repeatable",
+              "repeatableNote",
+              "repeatableHidden",
+              "category",
+              "additionalSpells",
+              "languageProficiencies",
+              "skillProficiencies",
+              "weaponProficiencies",
+              "itemMasteries",
+              "itemMasteriesProgression",
+              "armorProficiencies",
+              "toolProficiencies",
+              "skillToolLanguageProficiencies",
+              "savingThrowProficiencies",
+              "optionalfeatureProgression",
+              "featProgression",
+              "expertise",
+              "resist",
+              "immune",
+              "vulnerable",
+              "conditionImmune",
+              "senses",
+              "bonusSenses",
+              "traitTags",
+              "hasFluff",
+              "hasFluffImages",
+              "_versions"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "feats.json#/$defs/feat/anyOf/1",
+            "required": [
+              "_copy"
+            ],
+            "fields": [
+              "name",
+              "alias",
+              "prerequisite",
+              "source",
+              "additionalSources",
+              "page",
+              "entries",
+              "ability",
+              "otherSources",
+              "referenceSources",
+              "reprintedAs",
+              "repeatable",
+              "repeatableNote",
+              "repeatableHidden",
+              "category",
+              "additionalSpells",
+              "languageProficiencies",
+              "skillProficiencies",
+              "weaponProficiencies",
+              "itemMasteries",
+              "itemMasteriesProgression",
+              "armorProficiencies",
+              "toolProficiencies",
+              "skillToolLanguageProficiencies",
+              "savingThrowProficiencies",
+              "optionalfeatureProgression",
+              "featProgression",
+              "expertise",
+              "resist",
+              "immune",
+              "vulnerable",
+              "conditionImmune",
+              "senses",
+              "bonusSenses",
+              "traitTags",
+              "hasFluff",
+              "hasFluffImages",
+              "_versions",
+              "_copy"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "validation": "implemented",
+        "canonicalConsumerMigration": "selection-and-proficiency-fields-implemented"
+      },
+      "optionalfeature": {
+        "file": "optionalfeatures.json",
+        "sourceVersion": "1.12.12",
+        "variants": [
+          {
+            "schemaPath": "optionalfeatures.json#/$defs/optionalfeature/anyOf/0",
+            "required": [
+              "name",
+              "entries",
+              "source",
+              "featureType"
+            ],
+            "fields": [
+              "name",
+              "prerequisite",
+              "entries",
+              "previousVersion",
+              "source",
+              "page",
+              "featureType",
+              "otherSources",
+              "referenceSources",
+              "legacy",
+              "reprintedAs",
+              "isClassFeatureVariant",
+              "additionalSpells",
+              "languageProficiencies",
+              "skillProficiencies",
+              "weaponProficiencies",
+              "itemMasteries",
+              "itemMasteriesProgression",
+              "armorProficiencies",
+              "toolProficiencies",
+              "skillToolLanguageProficiencies",
+              "consumes",
+              "senses",
+              "optionalfeatureProgression",
+              "featProgression",
+              "expertise",
+              "resist",
+              "immune",
+              "vulnerable",
+              "conditionImmune",
+              "hasFluff",
+              "hasFluffImages"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "optionalfeatures.json#/$defs/optionalfeature/anyOf/1",
+            "required": [
+              "_copy"
+            ],
+            "fields": [
+              "name",
+              "prerequisite",
+              "entries",
+              "previousVersion",
+              "source",
+              "page",
+              "featureType",
+              "otherSources",
+              "referenceSources",
+              "legacy",
+              "reprintedAs",
+              "isClassFeatureVariant",
+              "additionalSpells",
+              "languageProficiencies",
+              "skillProficiencies",
+              "weaponProficiencies",
+              "itemMasteries",
+              "itemMasteriesProgression",
+              "armorProficiencies",
+              "toolProficiencies",
+              "skillToolLanguageProficiencies",
+              "consumes",
+              "senses",
+              "optionalfeatureProgression",
+              "featProgression",
+              "expertise",
+              "resist",
+              "immune",
+              "vulnerable",
+              "conditionImmune",
+              "hasFluff",
+              "hasFluffImages",
+              "_copy"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "validation": "implemented",
+        "canonicalConsumerMigration": "selection-and-proficiency-fields-implemented"
+      },
+      "race": {
+        "file": "races.json",
+        "sourceVersion": "1.12.17",
+        "variants": [
+          {
+            "schemaPath": "races.json#/$defs/race/anyOf/0",
+            "required": [
+              "name",
+              "source"
+            ],
+            "fields": [
+              "name",
+              "alias",
+              "source",
+              "page",
+              "otherSources",
+              "referenceSources",
+              "additionalSources",
+              "reprintedAs",
+              "edition",
+              "ability",
+              "size",
+              "speed",
+              "abilityEntry",
+              "creatureTypesEntry",
+              "sizeEntry",
+              "speedEntry",
+              "entries",
+              "darkvision",
+              "blindsight",
+              "feats",
+              "traitTags",
+              "soundClip",
+              "languageProficiencies",
+              "skillProficiencies",
+              "toolProficiencies",
+              "skillToolLanguageProficiencies",
+              "expertise",
+              "weaponProficiencies",
+              "itemMasteries",
+              "itemMasteriesProgression",
+              "armorProficiencies",
+              "legacy",
+              "lineage",
+              "heightAndWeight",
+              "startingEquipment",
+              "additionalSpells",
+              "resist",
+              "immune",
+              "vulnerable",
+              "conditionImmune",
+              "creatureTypes",
+              "creatureTypeTags",
+              "age",
+              "hasFluff",
+              "hasFluffImages",
+              "_versions",
+              "fluff"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "races.json#/$defs/race/anyOf/1",
+            "required": [
+              "_copy"
+            ],
+            "fields": [
+              "name",
+              "alias",
+              "source",
+              "page",
+              "otherSources",
+              "referenceSources",
+              "additionalSources",
+              "reprintedAs",
+              "edition",
+              "ability",
+              "size",
+              "speed",
+              "abilityEntry",
+              "creatureTypesEntry",
+              "sizeEntry",
+              "speedEntry",
+              "entries",
+              "darkvision",
+              "blindsight",
+              "feats",
+              "traitTags",
+              "soundClip",
+              "languageProficiencies",
+              "skillProficiencies",
+              "toolProficiencies",
+              "skillToolLanguageProficiencies",
+              "expertise",
+              "weaponProficiencies",
+              "itemMasteries",
+              "itemMasteriesProgression",
+              "armorProficiencies",
+              "legacy",
+              "lineage",
+              "heightAndWeight",
+              "startingEquipment",
+              "additionalSpells",
+              "resist",
+              "immune",
+              "vulnerable",
+              "conditionImmune",
+              "creatureTypes",
+              "creatureTypeTags",
+              "age",
+              "hasFluff",
+              "hasFluffImages",
+              "_versions",
+              "fluff",
+              "_copy"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "validation": "implemented",
+        "canonicalConsumerMigration": "playable-species-mechanics-implemented"
+      },
+      "subrace": {
+        "file": "races.json",
+        "sourceVersion": "1.12.17",
+        "variants": [
+          {
+            "schemaPath": "races.json#/$defs/subrace/anyOf/0",
+            "required": [
+              "source",
+              "raceName",
+              "raceSource"
+            ],
+            "fields": [
+              "name",
+              "alias",
+              "source",
+              "page",
+              "otherSources",
+              "referenceSources",
+              "additionalSources",
+              "reprintedAs",
+              "edition",
+              "ability",
+              "size",
+              "speed",
+              "abilityEntry",
+              "creatureTypesEntry",
+              "sizeEntry",
+              "speedEntry",
+              "entries",
+              "darkvision",
+              "blindsight",
+              "feats",
+              "traitTags",
+              "soundClip",
+              "languageProficiencies",
+              "skillProficiencies",
+              "toolProficiencies",
+              "skillToolLanguageProficiencies",
+              "expertise",
+              "weaponProficiencies",
+              "itemMasteries",
+              "itemMasteriesProgression",
+              "armorProficiencies",
+              "legacy",
+              "lineage",
+              "heightAndWeight",
+              "startingEquipment",
+              "additionalSpells",
+              "resist",
+              "immune",
+              "vulnerable",
+              "conditionImmune",
+              "creatureTypes",
+              "creatureTypeTags",
+              "age",
+              "hasFluff",
+              "hasFluffImages",
+              "_versions",
+              "fluff",
+              "raceName",
+              "raceSource",
+              "overwrite"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "races.json#/$defs/subrace/anyOf/1",
+            "required": [
+              "_copy"
+            ],
+            "fields": [
+              "name",
+              "alias",
+              "source",
+              "page",
+              "otherSources",
+              "referenceSources",
+              "additionalSources",
+              "reprintedAs",
+              "edition",
+              "ability",
+              "size",
+              "speed",
+              "abilityEntry",
+              "creatureTypesEntry",
+              "sizeEntry",
+              "speedEntry",
+              "entries",
+              "darkvision",
+              "blindsight",
+              "feats",
+              "traitTags",
+              "soundClip",
+              "languageProficiencies",
+              "skillProficiencies",
+              "toolProficiencies",
+              "skillToolLanguageProficiencies",
+              "expertise",
+              "weaponProficiencies",
+              "itemMasteries",
+              "itemMasteriesProgression",
+              "armorProficiencies",
+              "legacy",
+              "lineage",
+              "heightAndWeight",
+              "startingEquipment",
+              "additionalSpells",
+              "resist",
+              "immune",
+              "vulnerable",
+              "conditionImmune",
+              "creatureTypes",
+              "creatureTypeTags",
+              "age",
+              "hasFluff",
+              "hasFluffImages",
+              "_versions",
+              "fluff",
+              "raceName",
+              "raceSource",
+              "overwrite",
+              "_copy"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "validation": "implemented",
+        "canonicalConsumerMigration": "playable-species-mechanics-implemented"
+      },
+      "background": {
+        "file": "backgrounds.json",
+        "sourceVersion": "1.3.15",
+        "variants": [
+          {
+            "schemaPath": "backgrounds.json#/$defs/background/anyOf/0",
+            "required": [
+              "name",
+              "source",
+              "entries"
+            ],
+            "fields": [
+              "name",
+              "source",
+              "page",
+              "reprintedAs",
+              "edition",
+              "prerequisite",
+              "skillProficiencies",
+              "toolProficiencies",
+              "languageProficiencies",
+              "skillToolLanguageProficiencies",
+              "weaponProficiencies",
+              "itemMasteries",
+              "itemMasteriesProgression",
+              "armorProficiencies",
+              "feats",
+              "entries",
+              "additionalSources",
+              "otherSources",
+              "referenceSources",
+              "startingEquipment",
+              "additionalSpells",
+              "ability",
+              "fromFeature",
+              "hasFluff",
+              "hasFluffImages",
+              "fluff"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "backgrounds.json#/$defs/background/anyOf/1",
+            "required": [
+              "_copy"
+            ],
+            "fields": [
+              "name",
+              "source",
+              "page",
+              "reprintedAs",
+              "edition",
+              "prerequisite",
+              "skillProficiencies",
+              "toolProficiencies",
+              "languageProficiencies",
+              "skillToolLanguageProficiencies",
+              "weaponProficiencies",
+              "itemMasteries",
+              "itemMasteriesProgression",
+              "armorProficiencies",
+              "feats",
+              "entries",
+              "additionalSources",
+              "otherSources",
+              "referenceSources",
+              "startingEquipment",
+              "additionalSpells",
+              "ability",
+              "fromFeature",
+              "hasFluff",
+              "hasFluffImages",
+              "fluff",
+              "_copy"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "validation": "implemented",
+        "canonicalConsumerMigration": "selection-and-proficiency-fields-implemented"
+      },
+      "baseitem": {
+        "file": "items-base.json",
+        "sourceVersion": "1.7.0",
+        "variants": [
+          {
+            "schemaPath": "items-base.json#/$defs/baseitem/anyOf/0",
+            "required": [
+              "name",
+              "type",
+              "rarity",
+              "source"
+            ],
+            "fields": [
+              "name",
+              "alias",
+              "group",
+              "edition",
+              "type",
+              "typeAlt",
+              "rarity",
+              "source",
+              "page",
+              "reprintedAs",
+              "ac",
+              "age",
+              "bonusAc",
+              "bonusWeapon",
+              "bonusWeaponAttack",
+              "bonusWeaponDamage",
+              "bonusWeaponCritDamage",
+              "bonusSpellAttack",
+              "bonusSpellDamage",
+              "bonusSpellSaveDc",
+              "bonusSavingThrow",
+              "bonusAbilityCheck",
+              "bonusProficiencyBonus",
+              "bonusSavingThrowConcentration",
+              "dmg1",
+              "dmg2",
+              "dmgType",
+              "entries",
+              "additionalEntries",
+              "property",
+              "range",
+              "reload",
+              "scfType",
+              "vulnerable",
+              "resist",
+              "immune",
+              "conditionImmune",
+              "stealth",
+              "strength",
+              "dexterityMax",
+              "armor",
+              "axe",
+              "sword",
+              "mace",
+              "spear",
+              "hammer",
+              "bow",
+              "crossbow",
+              "club",
+              "dagger",
+              "net",
+              "polearm",
+              "lance",
+              "rapier",
+              "whip",
+              "halberd",
+              "glaive",
+              "arrow",
+              "bolt",
+              "bulletFirearm",
+              "bulletSling",
+              "cellEnergy",
+              "needleBlowgun",
+              "weapon",
+              "firearm",
+              "staff",
+              "value",
+              "carryingCapacity",
+              "speed",
+              "charges",
+              "recharge",
+              "rechargeAmount",
+              "valueMult",
+              "valueRarity",
+              "weaponCategory",
+              "weight",
+              "weightMult",
+              "quantity",
+              "legacy",
+              "additionalSources",
+              "otherSources",
+              "referenceSources",
+              "ammoType",
+              "packContents",
+              "lootTables",
+              "miscTags",
+              "mastery",
+              "reach",
+              "light",
+              "hasFluff",
+              "hasFluffImages",
+              "customProperties"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "items-base.json#/$defs/baseitem/anyOf/1",
+            "required": [
+              "_copy"
+            ],
+            "fields": [
+              "name",
+              "alias",
+              "group",
+              "edition",
+              "type",
+              "typeAlt",
+              "rarity",
+              "source",
+              "page",
+              "reprintedAs",
+              "ac",
+              "age",
+              "bonusAc",
+              "bonusWeapon",
+              "bonusWeaponAttack",
+              "bonusWeaponDamage",
+              "bonusWeaponCritDamage",
+              "bonusSpellAttack",
+              "bonusSpellDamage",
+              "bonusSpellSaveDc",
+              "bonusSavingThrow",
+              "bonusAbilityCheck",
+              "bonusProficiencyBonus",
+              "bonusSavingThrowConcentration",
+              "dmg1",
+              "dmg2",
+              "dmgType",
+              "entries",
+              "additionalEntries",
+              "property",
+              "range",
+              "reload",
+              "scfType",
+              "vulnerable",
+              "resist",
+              "immune",
+              "conditionImmune",
+              "stealth",
+              "strength",
+              "dexterityMax",
+              "armor",
+              "axe",
+              "sword",
+              "mace",
+              "spear",
+              "hammer",
+              "bow",
+              "crossbow",
+              "club",
+              "dagger",
+              "net",
+              "polearm",
+              "lance",
+              "rapier",
+              "whip",
+              "halberd",
+              "glaive",
+              "arrow",
+              "bolt",
+              "bulletFirearm",
+              "bulletSling",
+              "cellEnergy",
+              "needleBlowgun",
+              "weapon",
+              "firearm",
+              "staff",
+              "value",
+              "carryingCapacity",
+              "speed",
+              "charges",
+              "recharge",
+              "rechargeAmount",
+              "valueMult",
+              "valueRarity",
+              "weaponCategory",
+              "weight",
+              "weightMult",
+              "quantity",
+              "legacy",
+              "additionalSources",
+              "otherSources",
+              "referenceSources",
+              "ammoType",
+              "packContents",
+              "lootTables",
+              "miscTags",
+              "mastery",
+              "reach",
+              "light",
+              "hasFluff",
+              "hasFluffImages",
+              "customProperties",
+              "_copy"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "validation": "implemented",
+        "canonicalConsumerMigration": "pending"
+      },
+      "item": {
+        "file": "items.json",
+        "sourceVersion": "1.14.30",
+        "variants": [
+          {
+            "schemaPath": "items.json#/$defs/_item",
+            "required": [
+              "name",
+              "rarity",
+              "source"
+            ],
+            "fields": [
+              "name",
+              "alias",
+              "group",
+              "type",
+              "typeAlt",
+              "rarity",
+              "source",
+              "page",
+              "additionalSources",
+              "reprintedAs",
+              "baseItem",
+              "ac",
+              "age",
+              "carryingCapacity",
+              "dmg1",
+              "dmg2",
+              "dmgType",
+              "entries",
+              "additionalEntries",
+              "property",
+              "range",
+              "reload",
+              "reqAttune",
+              "reqAttuneAlt",
+              "curse",
+              "vulnerable",
+              "resist",
+              "immune",
+              "conditionImmune",
+              "detail1",
+              "detail2",
+              "scfType",
+              "speed",
+              "stealth",
+              "strength",
+              "dexterityMax",
+              "firearm",
+              "staff",
+              "tier",
+              "value",
+              "valueMult",
+              "valueRarity",
+              "weaponCategory",
+              "weight",
+              "weightMult",
+              "weightNote",
+              "wondrous",
+              "tattoo",
+              "sentient",
+              "poison",
+              "poisonTypes",
+              "crew",
+              "crewMin",
+              "crewMax",
+              "capPassenger",
+              "capCargo",
+              "vehSpeed",
+              "vehAc",
+              "vehHp",
+              "vehDmgThresh",
+              "travelCost",
+              "shippingCost",
+              "charges",
+              "recharge",
+              "rechargeAmount",
+              "optionalfeatures",
+              "classFeatures",
+              "attachedSpells",
+              "ability",
+              "focus",
+              "lootTables",
+              "critThreshold",
+              "bonusAc",
+              "bonusWeapon",
+              "bonusWeaponAttack",
+              "bonusWeaponDamage",
+              "bonusWeaponCritDamage",
+              "bonusSpellAttack",
+              "bonusSpellDamage",
+              "bonusSpellSaveDc",
+              "bonusSavingThrow",
+              "bonusAbilityCheck",
+              "bonusProficiencyBonus",
+              "bonusSavingThrowConcentration",
+              "modifySpeed",
+              "otherSources",
+              "referenceSources",
+              "legacy",
+              "atomicPackContents",
+              "containerCapacity",
+              "ammoType",
+              "packContents",
+              "grantsProficiency",
+              "grantsLanguage",
+              "spellScrollLevel",
+              "seeAlsoDeck",
+              "seeAlsoVehicle",
+              "reqAttuneTags",
+              "reqAttuneAltTags",
+              "miscTags",
+              "mastery",
+              "reach",
+              "light",
+              "barDimensions",
+              "hasFluff",
+              "hasFluffImages",
+              "hasRefs",
+              "customProperties"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "items.json#/$defs/item/anyOf/1",
+            "required": [
+              "_copy"
+            ],
+            "fields": [
+              "name",
+              "alias",
+              "group",
+              "type",
+              "typeAlt",
+              "rarity",
+              "source",
+              "page",
+              "additionalSources",
+              "reprintedAs",
+              "baseItem",
+              "ac",
+              "age",
+              "carryingCapacity",
+              "dmg1",
+              "dmg2",
+              "dmgType",
+              "entries",
+              "additionalEntries",
+              "property",
+              "range",
+              "reload",
+              "reqAttune",
+              "reqAttuneAlt",
+              "curse",
+              "vulnerable",
+              "resist",
+              "immune",
+              "conditionImmune",
+              "detail1",
+              "detail2",
+              "scfType",
+              "speed",
+              "stealth",
+              "strength",
+              "dexterityMax",
+              "firearm",
+              "staff",
+              "tier",
+              "value",
+              "valueMult",
+              "valueRarity",
+              "weaponCategory",
+              "weight",
+              "weightMult",
+              "weightNote",
+              "wondrous",
+              "tattoo",
+              "sentient",
+              "poison",
+              "poisonTypes",
+              "crew",
+              "crewMin",
+              "crewMax",
+              "capPassenger",
+              "capCargo",
+              "vehSpeed",
+              "vehAc",
+              "vehHp",
+              "vehDmgThresh",
+              "travelCost",
+              "shippingCost",
+              "charges",
+              "recharge",
+              "rechargeAmount",
+              "optionalfeatures",
+              "classFeatures",
+              "attachedSpells",
+              "ability",
+              "focus",
+              "lootTables",
+              "critThreshold",
+              "bonusAc",
+              "bonusWeapon",
+              "bonusWeaponAttack",
+              "bonusWeaponDamage",
+              "bonusWeaponCritDamage",
+              "bonusSpellAttack",
+              "bonusSpellDamage",
+              "bonusSpellSaveDc",
+              "bonusSavingThrow",
+              "bonusAbilityCheck",
+              "bonusProficiencyBonus",
+              "bonusSavingThrowConcentration",
+              "modifySpeed",
+              "otherSources",
+              "referenceSources",
+              "legacy",
+              "atomicPackContents",
+              "containerCapacity",
+              "ammoType",
+              "packContents",
+              "grantsProficiency",
+              "grantsLanguage",
+              "spellScrollLevel",
+              "seeAlsoDeck",
+              "seeAlsoVehicle",
+              "reqAttuneTags",
+              "reqAttuneAltTags",
+              "miscTags",
+              "mastery",
+              "reach",
+              "light",
+              "barDimensions",
+              "hasFluff",
+              "hasFluffImages",
+              "hasRefs",
+              "customProperties",
+              "_copy"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "validation": "implemented",
+        "canonicalConsumerMigration": "materialized-equipment-fields-implemented"
+      },
+      "itemGroup": {
+        "file": "items.json",
+        "sourceVersion": "1.14.30",
+        "variants": [
+          {
+            "schemaPath": "items.json#/$defs/itemGroup/anyOf/0",
+            "required": [
+              "name",
+              "rarity",
+              "source",
+              "items"
+            ],
+            "fields": [
+              "name",
+              "alias",
+              "group",
+              "type",
+              "typeAlt",
+              "rarity",
+              "source",
+              "page",
+              "additionalSources",
+              "reprintedAs",
+              "baseItem",
+              "ac",
+              "age",
+              "carryingCapacity",
+              "dmg1",
+              "dmg2",
+              "dmgType",
+              "entries",
+              "additionalEntries",
+              "property",
+              "range",
+              "reload",
+              "reqAttune",
+              "reqAttuneAlt",
+              "curse",
+              "vulnerable",
+              "resist",
+              "immune",
+              "conditionImmune",
+              "detail1",
+              "detail2",
+              "scfType",
+              "speed",
+              "stealth",
+              "strength",
+              "dexterityMax",
+              "firearm",
+              "staff",
+              "tier",
+              "value",
+              "valueMult",
+              "valueRarity",
+              "weaponCategory",
+              "weight",
+              "weightMult",
+              "weightNote",
+              "wondrous",
+              "tattoo",
+              "sentient",
+              "poison",
+              "poisonTypes",
+              "crew",
+              "crewMin",
+              "crewMax",
+              "capPassenger",
+              "capCargo",
+              "vehSpeed",
+              "vehAc",
+              "vehHp",
+              "vehDmgThresh",
+              "travelCost",
+              "shippingCost",
+              "charges",
+              "recharge",
+              "rechargeAmount",
+              "optionalfeatures",
+              "classFeatures",
+              "attachedSpells",
+              "ability",
+              "focus",
+              "lootTables",
+              "critThreshold",
+              "bonusAc",
+              "bonusWeapon",
+              "bonusWeaponAttack",
+              "bonusWeaponDamage",
+              "bonusWeaponCritDamage",
+              "bonusSpellAttack",
+              "bonusSpellDamage",
+              "bonusSpellSaveDc",
+              "bonusSavingThrow",
+              "bonusAbilityCheck",
+              "bonusProficiencyBonus",
+              "bonusSavingThrowConcentration",
+              "modifySpeed",
+              "otherSources",
+              "referenceSources",
+              "legacy",
+              "atomicPackContents",
+              "containerCapacity",
+              "ammoType",
+              "packContents",
+              "grantsProficiency",
+              "grantsLanguage",
+              "spellScrollLevel",
+              "seeAlsoDeck",
+              "seeAlsoVehicle",
+              "reqAttuneTags",
+              "reqAttuneAltTags",
+              "miscTags",
+              "mastery",
+              "reach",
+              "light",
+              "barDimensions",
+              "hasFluff",
+              "hasFluffImages",
+              "hasRefs",
+              "customProperties",
+              "items",
+              "itemsHidden"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "items.json#/$defs/itemGroup/anyOf/1",
+            "required": [
+              "_copy"
+            ],
+            "fields": [
+              "name",
+              "alias",
+              "group",
+              "type",
+              "typeAlt",
+              "rarity",
+              "source",
+              "page",
+              "additionalSources",
+              "reprintedAs",
+              "baseItem",
+              "ac",
+              "age",
+              "carryingCapacity",
+              "dmg1",
+              "dmg2",
+              "dmgType",
+              "entries",
+              "additionalEntries",
+              "property",
+              "range",
+              "reload",
+              "reqAttune",
+              "reqAttuneAlt",
+              "curse",
+              "vulnerable",
+              "resist",
+              "immune",
+              "conditionImmune",
+              "detail1",
+              "detail2",
+              "scfType",
+              "speed",
+              "stealth",
+              "strength",
+              "dexterityMax",
+              "firearm",
+              "staff",
+              "tier",
+              "value",
+              "valueMult",
+              "valueRarity",
+              "weaponCategory",
+              "weight",
+              "weightMult",
+              "weightNote",
+              "wondrous",
+              "tattoo",
+              "sentient",
+              "poison",
+              "poisonTypes",
+              "crew",
+              "crewMin",
+              "crewMax",
+              "capPassenger",
+              "capCargo",
+              "vehSpeed",
+              "vehAc",
+              "vehHp",
+              "vehDmgThresh",
+              "travelCost",
+              "shippingCost",
+              "charges",
+              "recharge",
+              "rechargeAmount",
+              "optionalfeatures",
+              "classFeatures",
+              "attachedSpells",
+              "ability",
+              "focus",
+              "lootTables",
+              "critThreshold",
+              "bonusAc",
+              "bonusWeapon",
+              "bonusWeaponAttack",
+              "bonusWeaponDamage",
+              "bonusWeaponCritDamage",
+              "bonusSpellAttack",
+              "bonusSpellDamage",
+              "bonusSpellSaveDc",
+              "bonusSavingThrow",
+              "bonusAbilityCheck",
+              "bonusProficiencyBonus",
+              "bonusSavingThrowConcentration",
+              "modifySpeed",
+              "otherSources",
+              "referenceSources",
+              "legacy",
+              "atomicPackContents",
+              "containerCapacity",
+              "ammoType",
+              "packContents",
+              "grantsProficiency",
+              "grantsLanguage",
+              "spellScrollLevel",
+              "seeAlsoDeck",
+              "seeAlsoVehicle",
+              "reqAttuneTags",
+              "reqAttuneAltTags",
+              "miscTags",
+              "mastery",
+              "reach",
+              "light",
+              "barDimensions",
+              "hasFluff",
+              "hasFluffImages",
+              "hasRefs",
+              "customProperties",
+              "items",
+              "_copy"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "validation": "implemented",
+        "canonicalConsumerMigration": "pending"
+      },
+      "magicvariant": {
+        "file": "magicvariants.json",
+        "sourceVersion": "1.9.21",
+        "variants": [
+          {
+            "schemaPath": "magicvariants.json#/$defs/_magicvariantSite",
+            "required": [
+              "name",
+              "inherits",
+              "requires"
+            ],
+            "fields": [
+              "name",
+              "alias",
+              "group",
+              "edition",
+              "referenceSources",
+              "type",
+              "entries",
+              "requires",
+              "inherits",
+              "excludes",
+              "noDisplay",
+              "charges",
+              "attachedSpells",
+              "ammo",
+              "reqAttuneTags",
+              "reqAttuneAltTags",
+              "weaponCategory",
+              "hasFluff",
+              "hasFluffImages",
+              "customProperties"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "magicvariants.json#/$defs/_magicvariantSiteCopy",
+            "required": [
+              "_copy",
+              "source"
+            ],
+            "fields": [
+              "name",
+              "alias",
+              "group",
+              "edition",
+              "referenceSources",
+              "type",
+              "entries",
+              "requires",
+              "inherits",
+              "excludes",
+              "noDisplay",
+              "charges",
+              "attachedSpells",
+              "ammo",
+              "reqAttuneTags",
+              "reqAttuneAltTags",
+              "weaponCategory",
+              "hasFluff",
+              "hasFluffImages",
+              "customProperties",
+              "_copy",
+              "source"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "validation": "implemented",
+        "canonicalConsumerMigration": "pending"
+      },
+      "itemType": {
+        "file": "items-base.json",
+        "sourceVersion": "1.7.0",
+        "variants": [
+          {
+            "schemaPath": "items-base.json#/$defs/itemType/anyOf/0",
+            "required": [
+              "abbreviation",
+              "source",
+              "page"
+            ],
+            "fields": [
+              "abbreviation",
+              "source",
+              "page",
+              "reprintedAs",
+              "name",
+              "entries"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "items-base.json#/$defs/itemType/anyOf/1",
+            "required": [
+              "_copy"
+            ],
+            "fields": [
+              "abbreviation",
+              "source",
+              "page",
+              "reprintedAs",
+              "name",
+              "entries",
+              "_copy"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "items-base.json#/$defs/itemType/anyOf/2",
+            "required": [
+              "abbreviation",
+              "source",
+              "page"
+            ],
+            "fields": [
+              "abbreviation",
+              "source",
+              "page",
+              "reprintedAs",
+              "name",
+              "entriesTemplate"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "items-base.json#/$defs/itemType/anyOf/3",
+            "required": [
+              "_copy"
+            ],
+            "fields": [
+              "abbreviation",
+              "source",
+              "page",
+              "reprintedAs",
+              "name",
+              "entriesTemplate",
+              "_copy"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "validation": "implemented",
+        "canonicalConsumerMigration": "pending"
+      },
+      "itemProperty": {
+        "file": "items-base.json",
+        "sourceVersion": "1.7.0",
+        "variants": [
+          {
+            "schemaPath": "items-base.json#/$defs/itemPropertyLookup/anyOf/0",
+            "required": [
+              "abbreviation",
+              "source",
+              "page"
+            ],
+            "fields": [
+              "abbreviation",
+              "source",
+              "page",
+              "reprintedAs",
+              "name",
+              "template",
+              "entries"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "items-base.json#/$defs/itemPropertyLookup/anyOf/1",
+            "required": [
+              "_copy"
+            ],
+            "fields": [
+              "abbreviation",
+              "source",
+              "page",
+              "reprintedAs",
+              "name",
+              "template",
+              "entries",
+              "_copy"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "items-base.json#/$defs/itemPropertyLookup/anyOf/2",
+            "required": [
+              "abbreviation",
+              "source",
+              "page"
+            ],
+            "fields": [
+              "abbreviation",
+              "source",
+              "page",
+              "reprintedAs",
+              "name",
+              "template",
+              "entriesTemplate"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "items-base.json#/$defs/itemPropertyLookup/anyOf/3",
+            "required": [
+              "_copy"
+            ],
+            "fields": [
+              "abbreviation",
+              "source",
+              "page",
+              "reprintedAs",
+              "name",
+              "template",
+              "entriesTemplate",
+              "_copy"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "validation": "implemented",
+        "canonicalConsumerMigration": "pending"
+      },
+      "itemMastery": {
+        "file": "items-base.json",
+        "sourceVersion": "1.7.0",
+        "variants": [
+          {
+            "schemaPath": "items-base.json#/$defs/itemMastery/anyOf/0",
+            "required": [
+              "name",
+              "source",
+              "entries"
+            ],
+            "fields": [
+              "name",
+              "source",
+              "page",
+              "prerequisite",
+              "entries"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "items-base.json#/$defs/itemMastery/anyOf/1",
+            "required": [
+              "_copy"
+            ],
+            "fields": [
+              "name",
+              "source",
+              "page",
+              "prerequisite",
+              "entries",
+              "_copy"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "validation": "implemented",
+        "canonicalConsumerMigration": "pending"
+      },
+      "itemEntry": {
+        "file": "items-base.json",
+        "sourceVersion": "1.7.0",
+        "variants": [
+          {
+            "schemaPath": "items-base.json#/properties/itemEntry/items",
+            "required": [],
+            "fields": [
+              "name",
+              "source",
+              "entriesTemplate"
+            ],
+            "additionalProperties": true
+          }
+        ],
+        "validation": "implemented",
+        "canonicalConsumerMigration": "reusable-item-entry-expansion-implemented"
+      },
+      "monster": {
+        "file": "bestiary/bestiary.json",
+        "sourceVersion": "1.21.70",
+        "variants": [
+          {
+            "schemaPath": "bestiary/bestiary.json#/$defs/creature/anyOf/0",
+            "required": [
+              "name",
+              "source",
+              "size",
+              "type"
+            ],
+            "fields": [
+              "name",
+              "shortName",
+              "alias",
+              "group",
+              "level",
+              "size",
+              "sizeNote",
+              "type",
+              "typeNote",
+              "source",
+              "sourceSub",
+              "otherSources",
+              "referenceSources",
+              "reprintedAs",
+              "isReprinted",
+              "alignment",
+              "alignmentPrefix",
+              "ac",
+              "hp",
+              "speed",
+              "initiative",
+              "str",
+              "dex",
+              "con",
+              "int",
+              "wis",
+              "cha",
+              "save",
+              "skill",
+              "tool",
+              "gear",
+              "senses",
+              "passive",
+              "languages",
+              "pbNote",
+              "cr",
+              "vulnerable",
+              "resist",
+              "immune",
+              "conditionImmune",
+              "spellcasting",
+              "trait",
+              "actionNote",
+              "actionHeader",
+              "action",
+              "bonusNote",
+              "bonusHeader",
+              "bonus",
+              "reactionNote",
+              "reactionHeader",
+              "reaction",
+              "legendaryGroup",
+              "legendaryActions",
+              "legendaryActionsLair",
+              "legendaryActionsLairCondition",
+              "legendaryHeader",
+              "legendary",
+              "mythicHeader",
+              "mythic",
+              "variant",
+              "page",
+              "familiar",
+              "additionalSources",
+              "hasToken",
+              "tokenCredit",
+              "tokenCustom",
+              "foundryTokenScale",
+              "altArt",
+              "token",
+              "isNamedCreature",
+              "isNpc",
+              "environment",
+              "treasure",
+              "soundClip",
+              "dragonCastingColor",
+              "dragonAge",
+              "traitTags",
+              "actionTags",
+              "languageTags",
+              "senseTags",
+              "spellcastingTags",
+              "damageTags",
+              "damageTagsSpell",
+              "damageTagsLegendary",
+              "miscTags",
+              "attachedItems",
+              "conditionInflict",
+              "conditionInflictLegendary",
+              "conditionInflictSpell",
+              "savingThrowForced",
+              "savingThrowForcedLegendary",
+              "savingThrowForcedSpell",
+              "footer",
+              "legacy",
+              "summonedBySpell",
+              "summonedBySpellLevel",
+              "summonedByClass",
+              "summonedScaleByPlayerLevel",
+              "seeAlsoItem",
+              "_isCopy",
+              "_versions",
+              "hasFluff",
+              "hasFluffImages",
+              "tokenUrl",
+              "tokenHref",
+              "tokenHref3d",
+              "foundryTokenSubjectHref",
+              "foundryTokenSubjectScale"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "bestiary/bestiary.json#/$defs/creature/anyOf/1",
+            "required": [
+              "_copy"
+            ],
+            "fields": [
+              "name",
+              "shortName",
+              "alias",
+              "group",
+              "level",
+              "size",
+              "sizeNote",
+              "type",
+              "typeNote",
+              "source",
+              "sourceSub",
+              "otherSources",
+              "referenceSources",
+              "reprintedAs",
+              "isReprinted",
+              "alignment",
+              "alignmentPrefix",
+              "ac",
+              "hp",
+              "speed",
+              "initiative",
+              "str",
+              "dex",
+              "con",
+              "int",
+              "wis",
+              "cha",
+              "save",
+              "skill",
+              "tool",
+              "gear",
+              "senses",
+              "passive",
+              "languages",
+              "pbNote",
+              "cr",
+              "vulnerable",
+              "resist",
+              "immune",
+              "conditionImmune",
+              "spellcasting",
+              "trait",
+              "actionNote",
+              "actionHeader",
+              "action",
+              "bonusNote",
+              "bonusHeader",
+              "bonus",
+              "reactionNote",
+              "reactionHeader",
+              "reaction",
+              "legendaryGroup",
+              "legendaryActions",
+              "legendaryActionsLair",
+              "legendaryActionsLairCondition",
+              "legendaryHeader",
+              "legendary",
+              "mythicHeader",
+              "mythic",
+              "variant",
+              "page",
+              "familiar",
+              "additionalSources",
+              "hasToken",
+              "tokenCredit",
+              "tokenCustom",
+              "foundryTokenScale",
+              "altArt",
+              "token",
+              "isNamedCreature",
+              "isNpc",
+              "environment",
+              "treasure",
+              "soundClip",
+              "dragonCastingColor",
+              "dragonAge",
+              "traitTags",
+              "actionTags",
+              "languageTags",
+              "senseTags",
+              "spellcastingTags",
+              "damageTags",
+              "damageTagsSpell",
+              "damageTagsLegendary",
+              "miscTags",
+              "attachedItems",
+              "conditionInflict",
+              "conditionInflictLegendary",
+              "conditionInflictSpell",
+              "savingThrowForced",
+              "savingThrowForcedLegendary",
+              "savingThrowForcedSpell",
+              "footer",
+              "legacy",
+              "summonedBySpell",
+              "summonedBySpellLevel",
+              "summonedByClass",
+              "summonedScaleByPlayerLevel",
+              "seeAlsoItem",
+              "_isCopy",
+              "_versions",
+              "hasFluff",
+              "hasFluffImages",
+              "tokenUrl",
+              "tokenHref",
+              "tokenHref3d",
+              "foundryTokenSubjectHref",
+              "foundryTokenSubjectScale",
+              "_copy"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "validation": "implemented",
+        "canonicalConsumerMigration": "catalog-and-projected-stat-fields-implemented"
+      },
+      "monsterTemplate": {
+        "file": "bestiary/template.json",
+        "sourceVersion": "2.0.2",
+        "variants": [
+          {
+            "schemaPath": "bestiary/template.json#/$defs/monsterTemplate/anyOf/0",
+            "required": [
+              "name",
+              "source",
+              "apply"
+            ],
+            "fields": [
+              "name",
+              "alias",
+              "source",
+              "page",
+              "ref",
+              "crMin",
+              "crMax",
+              "prerequisite",
+              "apply"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "bestiary/template.json#/$defs/monsterTemplate/anyOf/1",
+            "required": [
+              "_copy"
+            ],
+            "fields": [
+              "name",
+              "alias",
+              "source",
+              "page",
+              "ref",
+              "crMin",
+              "crMax",
+              "prerequisite",
+              "apply",
+              "_copy"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "validation": "implemented",
+        "canonicalConsumerMigration": "pending"
+      },
+      "condition": {
+        "file": "conditionsdiseases.json",
+        "sourceVersion": "1.2.13",
+        "variants": [
+          {
+            "schemaPath": "conditionsdiseases.json#/$defs/_conditionDiseaseBase",
+            "required": [
+              "name",
+              "entries",
+              "source"
+            ],
+            "fields": [
+              "name",
+              "alias",
+              "entries",
+              "source",
+              "page",
+              "otherSources",
+              "referenceSources",
+              "reprintedAs",
+              "hasFluff",
+              "hasFluffImages"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "validation": "implemented",
+        "canonicalConsumerMigration": "typed-reference-storage-implemented"
+      },
+      "disease": {
+        "file": "conditionsdiseases.json",
+        "sourceVersion": "1.2.13",
+        "variants": [
+          {
+            "schemaPath": "conditionsdiseases.json#/$defs/disease",
+            "required": [
+              "name",
+              "entries",
+              "source"
+            ],
+            "fields": [
+              "name",
+              "alias",
+              "entries",
+              "source",
+              "page",
+              "otherSources",
+              "referenceSources",
+              "reprintedAs",
+              "hasFluff",
+              "hasFluffImages",
+              "type"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "validation": "implemented",
+        "canonicalConsumerMigration": "typed-reference-storage-implemented"
+      },
+      "status": {
+        "file": "conditionsdiseases.json",
+        "sourceVersion": "1.2.13",
+        "variants": [
+          {
+            "schemaPath": "conditionsdiseases.json#/$defs/_conditionDiseaseBase",
+            "required": [
+              "name",
+              "entries",
+              "source"
+            ],
+            "fields": [
+              "name",
+              "alias",
+              "entries",
+              "source",
+              "page",
+              "otherSources",
+              "referenceSources",
+              "reprintedAs",
+              "hasFluff",
+              "hasFluffImages"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "validation": "implemented",
+        "canonicalConsumerMigration": "typed-reference-storage-implemented"
+      },
+      "variantrule": {
+        "file": "variantrules.json",
+        "sourceVersion": "1.2.0",
+        "variants": [
+          {
+            "schemaPath": "variantrules.json#/$defs/variantrule/anyOf/0",
+            "required": [
+              "name",
+              "source",
+              "entries"
+            ],
+            "fields": [
+              "name",
+              "type",
+              "entries",
+              "source",
+              "page",
+              "ruleType",
+              "legacy",
+              "additionalSources",
+              "otherSources",
+              "referenceSources",
+              "reprintedAs"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "variantrules.json#/$defs/variantrule/anyOf/1",
+            "required": [
+              "_copy"
+            ],
+            "fields": [
+              "name",
+              "type",
+              "entries",
+              "source",
+              "page",
+              "ruleType",
+              "legacy",
+              "additionalSources",
+              "otherSources",
+              "referenceSources",
+              "reprintedAs",
+              "_copy"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "validation": "implemented",
+        "canonicalConsumerMigration": "typed-reference-storage-implemented"
+      },
+      "table": {
+        "file": "tables.json",
+        "sourceVersion": "1.2.0",
+        "variants": [
+          {
+            "schemaPath": "tables.json#/$defs/table/anyOf/0",
+            "required": [
+              "name",
+              "source",
+              "rows"
+            ],
+            "fields": [
+              "name",
+              "source",
+              "page",
+              "data",
+              "type",
+              "legacy",
+              "otherSources",
+              "referenceSources",
+              "chapter",
+              "caption",
+              "isStriped",
+              "isNameGenerator",
+              "style",
+              "colLabels",
+              "colLabelRows",
+              "colStyles",
+              "rowLabels",
+              "rowStyles",
+              "rows",
+              "footnotes"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "tables.json#/$defs/table/anyOf/1",
+            "required": [
+              "name",
+              "source",
+              "tables"
+            ],
+            "fields": [
+              "name",
+              "source",
+              "page",
+              "data",
+              "type",
+              "legacy",
+              "otherSources",
+              "referenceSources",
+              "chapter",
+              "caption",
+              "isStriped",
+              "isNameGenerator",
+              "style",
+              "colLabels",
+              "colLabelRows",
+              "colStyles",
+              "rowLabels",
+              "rowStyles",
+              "rows",
+              "footnotes",
+              "tables"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "tables.json#/$defs/table/anyOf/2",
+            "required": [
+              "_copy"
+            ],
+            "fields": [
+              "name",
+              "source",
+              "page",
+              "data",
+              "type",
+              "legacy",
+              "otherSources",
+              "referenceSources",
+              "chapter",
+              "caption",
+              "isStriped",
+              "isNameGenerator",
+              "style",
+              "colLabels",
+              "colLabelRows",
+              "colStyles",
+              "rowLabels",
+              "rowStyles",
+              "rows",
+              "footnotes",
+              "_copy"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "validation": "implemented",
+        "canonicalConsumerMigration": "pending"
+      },
+      "reward": {
+        "file": "rewards.json",
+        "sourceVersion": "1.4.0",
+        "variants": [
+          {
+            "schemaPath": "rewards.json#/$defs/reward/anyOf/0",
+            "required": [
+              "name",
+              "source",
+              "type",
+              "entries"
+            ],
+            "fields": [
+              "name",
+              "source",
+              "otherSources",
+              "referenceSources",
+              "page",
+              "legacy",
+              "reprintedAs",
+              "type",
+              "abilityEntry",
+              "rarity",
+              "additionalSpells",
+              "entries",
+              "seeAlsoFacility",
+              "hasFluff",
+              "hasFluffImages"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "rewards.json#/$defs/reward/anyOf/1",
+            "required": [
+              "_copy"
+            ],
+            "fields": [
+              "name",
+              "source",
+              "otherSources",
+              "referenceSources",
+              "page",
+              "legacy",
+              "reprintedAs",
+              "type",
+              "abilityEntry",
+              "rarity",
+              "additionalSpells",
+              "entries",
+              "seeAlsoFacility",
+              "hasFluff",
+              "hasFluffImages",
+              "_copy"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "validation": "implemented",
+        "canonicalConsumerMigration": "pending"
+      },
+      "action": {
+        "file": "actions.json",
+        "sourceVersion": "1.2.9",
+        "variants": [
+          {
+            "schemaPath": "actions.json#/$defs/action",
+            "required": [
+              "name",
+              "entries",
+              "source",
+              "page"
+            ],
+            "fields": [
+              "name",
+              "entries",
+              "source",
+              "page",
+              "reprintedAs",
+              "fromVariant",
+              "time",
+              "seeAlsoAction"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "validation": "implemented",
+        "canonicalConsumerMigration": "typed-reference-storage-implemented"
+      },
+      "facility": {
+        "file": "bastions.json",
+        "sourceVersion": "1.0.4",
+        "variants": [
+          {
+            "schemaPath": "bastions.json#/$defs/facility/anyOf/0",
+            "required": [
+              "name",
+              "entries",
+              "source",
+              "facilityType"
+            ],
+            "fields": [
+              "name",
+              "alias",
+              "source",
+              "otherSources",
+              "referenceSources",
+              "page",
+              "reprintedAs",
+              "facilityType",
+              "level",
+              "prerequisite",
+              "space",
+              "hirelings",
+              "orders",
+              "entries",
+              "hasFluff",
+              "hasFluffImages"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "bastions.json#/$defs/facility/anyOf/1",
+            "required": [
+              "_copy"
+            ],
+            "fields": [
+              "name",
+              "alias",
+              "source",
+              "otherSources",
+              "referenceSources",
+              "page",
+              "reprintedAs",
+              "facilityType",
+              "level",
+              "prerequisite",
+              "space",
+              "hirelings",
+              "orders",
+              "entries",
+              "hasFluff",
+              "hasFluffImages",
+              "_copy"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "validation": "implemented",
+        "canonicalConsumerMigration": "typed-reference-storage-implemented"
+      },
+      "object": {
+        "file": "objects.json",
+        "sourceVersion": "1.4.0",
+        "variants": [
+          {
+            "schemaPath": "objects.json#/$defs/object/anyOf/0",
+            "required": [
+              "name",
+              "source",
+              "size",
+              "objectType",
+              "hp"
+            ],
+            "fields": [
+              "name",
+              "source",
+              "page",
+              "reprintedAs",
+              "size",
+              "creatureType",
+              "objectType",
+              "str",
+              "dex",
+              "con",
+              "int",
+              "wis",
+              "cha",
+              "ac",
+              "hp",
+              "speed",
+              "senses",
+              "resist",
+              "conditionImmune",
+              "immune",
+              "vulnerable",
+              "entries",
+              "actionEntries",
+              "token",
+              "tokenCredit",
+              "tokenCustom",
+              "foundryTokenScale",
+              "altArt",
+              "isNpc",
+              "hasToken",
+              "hasFluff",
+              "hasFluffImages",
+              "tokenUrl",
+              "tokenHref",
+              "tokenHref3d",
+              "foundryTokenSubjectHref",
+              "foundryTokenSubjectScale"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "objects.json#/$defs/object/anyOf/1",
+            "required": [
+              "_copy"
+            ],
+            "fields": [
+              "name",
+              "source",
+              "page",
+              "reprintedAs",
+              "size",
+              "creatureType",
+              "objectType",
+              "str",
+              "dex",
+              "con",
+              "int",
+              "wis",
+              "cha",
+              "ac",
+              "hp",
+              "speed",
+              "senses",
+              "resist",
+              "conditionImmune",
+              "immune",
+              "vulnerable",
+              "entries",
+              "actionEntries",
+              "token",
+              "tokenCredit",
+              "tokenCustom",
+              "foundryTokenScale",
+              "altArt",
+              "isNpc",
+              "hasToken",
+              "hasFluff",
+              "hasFluffImages",
+              "tokenUrl",
+              "tokenHref",
+              "tokenHref3d",
+              "foundryTokenSubjectHref",
+              "foundryTokenSubjectScale",
+              "_copy"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "validation": "implemented",
+        "canonicalConsumerMigration": "typed-reference-storage-implemented"
+      },
+      "sense": {
+        "file": "senses.json",
+        "sourceVersion": "1.1.0",
+        "variants": [
+          {
+            "schemaPath": "senses.json#/$defs/sense/anyOf/0",
+            "required": [
+              "name",
+              "source",
+              "entries"
+            ],
+            "fields": [
+              "name",
+              "source",
+              "page",
+              "reprintedAs",
+              "entries"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "senses.json#/$defs/sense/anyOf/1",
+            "required": [
+              "_copy"
+            ],
+            "fields": [
+              "name",
+              "source",
+              "page",
+              "reprintedAs",
+              "entries",
+              "_copy"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "validation": "implemented",
+        "canonicalConsumerMigration": "typed-reference-storage-implemented"
+      },
+      "skill": {
+        "file": "skills.json",
+        "sourceVersion": "1.1.0",
+        "variants": [
+          {
+            "schemaPath": "skills.json#/$defs/skill/anyOf/0",
+            "required": [
+              "name",
+              "source",
+              "entries"
+            ],
+            "fields": [
+              "name",
+              "source",
+              "page",
+              "reprintedAs",
+              "ability",
+              "entries"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "skills.json#/$defs/skill/anyOf/1",
+            "required": [
+              "_copy"
+            ],
+            "fields": [
+              "name",
+              "source",
+              "page",
+              "reprintedAs",
+              "ability",
+              "entries",
+              "_copy"
+            ],
+            "additionalProperties": false
+          }
+        ],
+        "validation": "implemented",
+        "canonicalConsumerMigration": "typed-reference-storage-implemented"
+      },
+      "vehicle": {
+        "file": "vehicles.json",
+        "sourceVersion": "1.10.2",
+        "variants": [
+          {
+            "schemaPath": "vehicles.json#/$defs/vehicleShip/anyOf/0",
+            "required": [
+              "name",
+              "source"
+            ],
+            "fields": [
+              "name",
+              "source",
+              "page",
+              "otherSources",
+              "referenceSources",
+              "reprintedAs",
+              "legacy",
+              "vehicleType",
+              "terrain",
+              "size",
+              "dimensions",
+              "capCrew",
+              "capPassenger",
+              "capCargo",
+              "pace",
+              "str",
+              "dex",
+              "con",
+              "int",
+              "wis",
+              "cha",
+              "resist",
+              "conditionImmune",
+              "immune",
+              "vulnerable",
+              "actionThresholds",
+              "action",
+              "hull",
+              "control",
+              "movement",
+              "weapon",
+              "other",
+              "trait",
+              "token",
+              "tokenCredit",
+              "tokenCustom",
+              "hasToken",
+              "hasFluff",
+              "hasFluffImages",
+              "tokenUrl",
+              "tokenHref",
+              "tokenHref3d",
+              "foundryTokenSubjectHref",
+              "foundryTokenSubjectScale"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "vehicles.json#/$defs/vehicleShip/anyOf/1",
+            "required": [
+              "_copy"
+            ],
+            "fields": [
+              "name",
+              "source",
+              "page",
+              "otherSources",
+              "referenceSources",
+              "reprintedAs",
+              "legacy",
+              "vehicleType",
+              "terrain",
+              "size",
+              "dimensions",
+              "capCrew",
+              "capPassenger",
+              "capCargo",
+              "pace",
+              "str",
+              "dex",
+              "con",
+              "int",
+              "wis",
+              "cha",
+              "resist",
+              "conditionImmune",
+              "immune",
+              "vulnerable",
+              "actionThresholds",
+              "action",
+              "hull",
+              "control",
+              "movement",
+              "weapon",
+              "other",
+              "trait",
+              "token",
+              "tokenCredit",
+              "tokenCustom",
+              "hasToken",
+              "hasFluff",
+              "hasFluffImages",
+              "tokenUrl",
+              "tokenHref",
+              "tokenHref3d",
+              "foundryTokenSubjectHref",
+              "foundryTokenSubjectScale",
+              "_copy"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "vehicles.json#/$defs/vehicleSpelljammer/anyOf/0",
+            "required": [
+              "name",
+              "source"
+            ],
+            "fields": [
+              "name",
+              "source",
+              "page",
+              "otherSources",
+              "referenceSources",
+              "reprintedAs",
+              "legacy",
+              "vehicleType",
+              "terrain",
+              "dimensions",
+              "capCrew",
+              "capCrewNote",
+              "capCargo",
+              "pace",
+              "speed",
+              "hull",
+              "cost",
+              "weapon",
+              "token",
+              "tokenCredit",
+              "tokenCustom",
+              "hasToken",
+              "hasFluff",
+              "hasFluffImages",
+              "tokenUrl",
+              "tokenHref",
+              "tokenHref3d",
+              "foundryTokenSubjectHref",
+              "foundryTokenSubjectScale"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "vehicles.json#/$defs/vehicleSpelljammer/anyOf/1",
+            "required": [
+              "_copy"
+            ],
+            "fields": [
+              "name",
+              "source",
+              "page",
+              "otherSources",
+              "referenceSources",
+              "reprintedAs",
+              "legacy",
+              "vehicleType",
+              "terrain",
+              "dimensions",
+              "capCrew",
+              "capCrewNote",
+              "capCargo",
+              "pace",
+              "speed",
+              "hull",
+              "cost",
+              "weapon",
+              "token",
+              "tokenCredit",
+              "tokenCustom",
+              "hasToken",
+              "hasFluff",
+              "hasFluffImages",
+              "tokenUrl",
+              "tokenHref",
+              "tokenHref3d",
+              "foundryTokenSubjectHref",
+              "foundryTokenSubjectScale",
+              "_copy"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "vehicles.json#/$defs/vehicleElementalAirship/anyOf/0",
+            "required": [
+              "name",
+              "source"
+            ],
+            "fields": [
+              "name",
+              "source",
+              "page",
+              "otherSources",
+              "referenceSources",
+              "reprintedAs",
+              "legacy",
+              "vehicleType",
+              "terrain",
+              "capCrew",
+              "capCrewNote",
+              "capPassenger",
+              "capCargo",
+              "pace",
+              "speed",
+              "hull",
+              "cost",
+              "weapon",
+              "station",
+              "token",
+              "tokenCredit",
+              "tokenCustom",
+              "hasToken",
+              "hasFluff",
+              "hasFluffImages",
+              "tokenUrl",
+              "tokenHref",
+              "tokenHref3d",
+              "foundryTokenSubjectHref",
+              "foundryTokenSubjectScale"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "vehicles.json#/$defs/vehicleElementalAirship/anyOf/1",
+            "required": [
+              "_copy"
+            ],
+            "fields": [
+              "name",
+              "source",
+              "page",
+              "otherSources",
+              "referenceSources",
+              "reprintedAs",
+              "legacy",
+              "vehicleType",
+              "terrain",
+              "capCrew",
+              "capCrewNote",
+              "capPassenger",
+              "capCargo",
+              "pace",
+              "speed",
+              "hull",
+              "cost",
+              "weapon",
+              "station",
+              "token",
+              "tokenCredit",
+              "tokenCustom",
+              "hasToken",
+              "hasFluff",
+              "hasFluffImages",
+              "tokenUrl",
+              "tokenHref",
+              "tokenHref3d",
+              "foundryTokenSubjectHref",
+              "foundryTokenSubjectScale",
+              "_copy"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "vehicles.json#/$defs/vehicleInfernalWarMachine/anyOf/0",
+            "required": [
+              "name",
+              "source"
+            ],
+            "fields": [
+              "name",
+              "source",
+              "page",
+              "otherSources",
+              "referenceSources",
+              "reprintedAs",
+              "legacy",
+              "vehicleType",
+              "terrain",
+              "size",
+              "weight",
+              "capCreature",
+              "capCargo",
+              "speed",
+              "str",
+              "dex",
+              "con",
+              "int",
+              "wis",
+              "cha",
+              "hp",
+              "ac",
+              "resist",
+              "conditionImmune",
+              "immune",
+              "vulnerable",
+              "trait",
+              "actionStation",
+              "reaction",
+              "token",
+              "tokenCredit",
+              "tokenCustom",
+              "hasToken",
+              "hasFluff",
+              "hasFluffImages",
+              "tokenUrl",
+              "tokenHref",
+              "tokenHref3d",
+              "foundryTokenSubjectHref",
+              "foundryTokenSubjectScale"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "vehicles.json#/$defs/vehicleInfernalWarMachine/anyOf/1",
+            "required": [
+              "_copy"
+            ],
+            "fields": [
+              "name",
+              "source",
+              "page",
+              "otherSources",
+              "referenceSources",
+              "reprintedAs",
+              "legacy",
+              "vehicleType",
+              "terrain",
+              "size",
+              "weight",
+              "capCreature",
+              "capCargo",
+              "speed",
+              "str",
+              "dex",
+              "con",
+              "int",
+              "wis",
+              "cha",
+              "hp",
+              "ac",
+              "resist",
+              "conditionImmune",
+              "immune",
+              "vulnerable",
+              "trait",
+              "actionStation",
+              "reaction",
+              "token",
+              "tokenCredit",
+              "tokenCustom",
+              "hasToken",
+              "hasFluff",
+              "hasFluffImages",
+              "tokenUrl",
+              "tokenHref",
+              "tokenHref3d",
+              "foundryTokenSubjectHref",
+              "foundryTokenSubjectScale",
+              "_copy"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "vehicles.json#/$defs/vehicleCreature/anyOf/0",
+            "required": [
+              "name",
+              "source",
+              "size",
+              "type",
+              "vehicleType",
+              "terrain"
+            ],
+            "fields": [
+              "name",
+              "shortName",
+              "alias",
+              "group",
+              "level",
+              "size",
+              "sizeNote",
+              "type",
+              "typeNote",
+              "source",
+              "sourceSub",
+              "otherSources",
+              "referenceSources",
+              "reprintedAs",
+              "isReprinted",
+              "alignment",
+              "alignmentPrefix",
+              "ac",
+              "hp",
+              "speed",
+              "initiative",
+              "str",
+              "dex",
+              "con",
+              "int",
+              "wis",
+              "cha",
+              "save",
+              "skill",
+              "tool",
+              "gear",
+              "senses",
+              "passive",
+              "languages",
+              "pbNote",
+              "cr",
+              "vulnerable",
+              "resist",
+              "immune",
+              "conditionImmune",
+              "spellcasting",
+              "trait",
+              "actionNote",
+              "actionHeader",
+              "action",
+              "bonusNote",
+              "bonusHeader",
+              "bonus",
+              "reactionNote",
+              "reactionHeader",
+              "reaction",
+              "legendaryGroup",
+              "legendaryActions",
+              "legendaryActionsLair",
+              "legendaryActionsLairCondition",
+              "legendaryHeader",
+              "legendary",
+              "mythicHeader",
+              "mythic",
+              "variant",
+              "page",
+              "familiar",
+              "additionalSources",
+              "hasToken",
+              "tokenCredit",
+              "tokenCustom",
+              "foundryTokenScale",
+              "altArt",
+              "token",
+              "isNamedCreature",
+              "isNpc",
+              "environment",
+              "treasure",
+              "soundClip",
+              "dragonCastingColor",
+              "dragonAge",
+              "traitTags",
+              "actionTags",
+              "languageTags",
+              "senseTags",
+              "spellcastingTags",
+              "damageTags",
+              "damageTagsSpell",
+              "damageTagsLegendary",
+              "miscTags",
+              "attachedItems",
+              "conditionInflict",
+              "conditionInflictLegendary",
+              "conditionInflictSpell",
+              "savingThrowForced",
+              "savingThrowForcedLegendary",
+              "savingThrowForcedSpell",
+              "footer",
+              "legacy",
+              "summonedBySpell",
+              "summonedBySpellLevel",
+              "summonedByClass",
+              "summonedScaleByPlayerLevel",
+              "seeAlsoItem",
+              "_isCopy",
+              "_versions",
+              "hasFluff",
+              "hasFluffImages",
+              "tokenUrl",
+              "tokenHref",
+              "tokenHref3d",
+              "foundryTokenSubjectHref",
+              "foundryTokenSubjectScale",
+              "vehicleType",
+              "terrain"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "vehicles.json#/$defs/vehicleCreature/anyOf/1",
+            "required": [
+              "_copy"
+            ],
+            "fields": [
+              "name",
+              "shortName",
+              "alias",
+              "group",
+              "level",
+              "size",
+              "sizeNote",
+              "type",
+              "typeNote",
+              "source",
+              "sourceSub",
+              "otherSources",
+              "referenceSources",
+              "reprintedAs",
+              "isReprinted",
+              "alignment",
+              "alignmentPrefix",
+              "ac",
+              "hp",
+              "speed",
+              "initiative",
+              "str",
+              "dex",
+              "con",
+              "int",
+              "wis",
+              "cha",
+              "save",
+              "skill",
+              "tool",
+              "gear",
+              "senses",
+              "passive",
+              "languages",
+              "pbNote",
+              "cr",
+              "vulnerable",
+              "resist",
+              "immune",
+              "conditionImmune",
+              "spellcasting",
+              "trait",
+              "actionNote",
+              "actionHeader",
+              "action",
+              "bonusNote",
+              "bonusHeader",
+              "bonus",
+              "reactionNote",
+              "reactionHeader",
+              "reaction",
+              "legendaryGroup",
+              "legendaryActions",
+              "legendaryActionsLair",
+              "legendaryActionsLairCondition",
+              "legendaryHeader",
+              "legendary",
+              "mythicHeader",
+              "mythic",
+              "variant",
+              "page",
+              "familiar",
+              "additionalSources",
+              "hasToken",
+              "tokenCredit",
+              "tokenCustom",
+              "foundryTokenScale",
+              "altArt",
+              "token",
+              "isNamedCreature",
+              "isNpc",
+              "environment",
+              "treasure",
+              "soundClip",
+              "dragonCastingColor",
+              "dragonAge",
+              "traitTags",
+              "actionTags",
+              "languageTags",
+              "senseTags",
+              "spellcastingTags",
+              "damageTags",
+              "damageTagsSpell",
+              "damageTagsLegendary",
+              "miscTags",
+              "attachedItems",
+              "conditionInflict",
+              "conditionInflictLegendary",
+              "conditionInflictSpell",
+              "savingThrowForced",
+              "savingThrowForcedLegendary",
+              "savingThrowForcedSpell",
+              "footer",
+              "legacy",
+              "summonedBySpell",
+              "summonedBySpellLevel",
+              "summonedByClass",
+              "summonedScaleByPlayerLevel",
+              "seeAlsoItem",
+              "_isCopy",
+              "_versions",
+              "hasFluff",
+              "hasFluffImages",
+              "tokenUrl",
+              "tokenHref",
+              "tokenHref3d",
+              "foundryTokenSubjectHref",
+              "foundryTokenSubjectScale",
+              "vehicleType",
+              "terrain",
+              "_copy"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "vehicles.json#/$defs/vehicleObject/anyOf/0",
+            "required": [
+              "name",
+              "source",
+              "size",
+              "vehicleType",
+              "terrain"
+            ],
+            "fields": [
+              "name",
+              "source",
+              "page",
+              "reprintedAs",
+              "size",
+              "creatureType",
+              "objectType",
+              "str",
+              "dex",
+              "con",
+              "int",
+              "wis",
+              "cha",
+              "ac",
+              "hp",
+              "speed",
+              "senses",
+              "resist",
+              "conditionImmune",
+              "immune",
+              "vulnerable",
+              "entries",
+              "actionEntries",
+              "token",
+              "tokenCredit",
+              "tokenCustom",
+              "foundryTokenScale",
+              "altArt",
+              "isNpc",
+              "hasToken",
+              "hasFluff",
+              "hasFluffImages",
+              "tokenUrl",
+              "tokenHref",
+              "tokenHref3d",
+              "foundryTokenSubjectHref",
+              "foundryTokenSubjectScale",
+              "capCrew",
+              "capPassenger",
+              "capCargo",
+              "dimensions",
+              "vehicleType",
+              "terrain"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "schemaPath": "vehicles.json#/$defs/vehicleObject/anyOf/1",
+            "required": [
+              "_copy"
+            ],
+            "fields": [
+              "name",
+              "source",
+              "page",
+              "reprintedAs",
+              "size",
+              "creatureType",
+              "objectType",
+              "str",
+              "dex",
+              "con",
+              "int",
+              "wis",
+              "cha",
+              "ac",
+              "hp",
+              "speed",
+              "senses",
+              "resist",
+              "conditionImmune",
+              "immune",
+              "vulnerable",
+              "entries",
+              "actionEntries",
+              "token",
+              "tokenCredit",
+              "tokenCustom",
+              "foundryTokenScale",
+              "altArt",
+              "isNpc",
+              "hasToken",
+              "hasFluff",
+              "hasFluffImages",
               "tokenUrl",
               "tokenHref",
               "tokenHref3d",
@@ -7720,7 +11446,7 @@
       "disease": "src/app/content/disease.model.ts",
       "vehicle": "src/app/content/vehicle.model.ts"
     },
-    "validation": "exact pinned site/brew record schema selected by import provenance, before/after inheritance",
+    "validation": "pinned record schema selected by import provenance, before and after inheritance",
     "data": "source metadata retained without raw payload duplication; copy provenance stays in record.data"
   },
   "sharedContracts": {
@@ -7748,6 +11474,7 @@
     {
       "file": "src/app/background-details.component.ts",
       "imports": [
+        "./models/character.model",
         "./models/character.model"
       ],
       "fields": []
@@ -7781,7 +11508,21 @@
       "fields": []
     },
     {
+      "file": "src/app/characters/character-session.service.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
       "file": "src/app/characters/character-sharing.service.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/characters/independent-character.ts",
       "imports": [
         "../models/character.model"
       ],
@@ -7802,24 +11543,19 @@
       ],
       "fields": [
         {
-          "line": 36,
+          "line": 37,
           "expression": "data",
           "field": "name"
         },
         {
-          "line": 37,
+          "line": 38,
           "expression": "data",
           "field": "source"
         },
         {
-          "line": 37,
+          "line": 38,
           "expression": "data",
           "field": "source"
-        },
-        {
-          "line": 44,
-          "expression": "data",
-          "field": "<dynamic>"
         },
         {
           "line": 45,
@@ -7827,12 +11563,17 @@
           "field": "<dynamic>"
         },
         {
-          "line": 145,
+          "line": 46,
+          "expression": "data",
+          "field": "<dynamic>"
+        },
+        {
+          "line": 149,
           "expression": "data",
           "field": "name"
         },
         {
-          "line": 145,
+          "line": 149,
           "expression": "data",
           "field": "source"
         }
@@ -7849,6 +11590,311 @@
       "file": "src/app/characters/sync/character-cloud.ts",
       "imports": [
         "../../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/compendium/class-compendium.component.ts",
+      "imports": [
+        "../content/content.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/compendium/class-compendium.ts",
+      "imports": [
+        "../content/content.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/compendium/class-feature-labels.component.ts",
+      "imports": [
+        "../content/content.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/compendium/class-feature-labels.ts",
+      "imports": [
+        "../content/content.model"
+      ],
+      "fields": [
+        {
+          "line": 18,
+          "expression": "record.data",
+          "field": "isClassFeatureVariant"
+        },
+        {
+          "line": 19,
+          "expression": "record.data",
+          "field": "isGainAtNextFeatureLevel"
+        },
+        {
+          "line": 22,
+          "expression": "record.data",
+          "field": "entries"
+        }
+      ]
+    },
+    {
+      "file": "src/app/compendium/class-proficiencies.component.ts",
+      "imports": [
+        "../content/content.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/compendium/class-proficiencies.ts",
+      "imports": [
+        "../content/content.model",
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/compendium/class-resources.component.ts",
+      "imports": [
+        "../content/content.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/compendium/class-resources.ts",
+      "imports": [
+        "../content/content.model"
+      ],
+      "fields": [
+        {
+          "line": 58,
+          "expression": "owner.data",
+          "field": "<dynamic>"
+        }
+      ]
+    },
+    {
+      "file": "src/app/compendium/compendium-catalog.ts",
+      "imports": [
+        "../content/content.model"
+      ],
+      "fields": [
+        {
+          "line": 55,
+          "expression": "data",
+          "field": "type"
+        },
+        {
+          "line": 58,
+          "expression": "data",
+          "field": "prerequisite"
+        },
+        {
+          "line": 59,
+          "expression": "data",
+          "field": "className"
+        },
+        {
+          "line": 59,
+          "expression": "data",
+          "field": "level"
+        },
+        {
+          "line": 63,
+          "expression": "data",
+          "field": "facilityType"
+        },
+        {
+          "line": 63,
+          "expression": "data",
+          "field": "facilityType"
+        },
+        {
+          "line": 65,
+          "expression": "data",
+          "field": "level"
+        },
+        {
+          "line": 65,
+          "expression": "data",
+          "field": "level"
+        },
+        {
+          "line": 66,
+          "expression": "data",
+          "field": "orders"
+        },
+        {
+          "line": 69,
+          "expression": "data",
+          "field": "subclassShortName"
+        },
+        {
+          "line": 71,
+          "expression": "data",
+          "field": "category"
+        },
+        {
+          "line": 71,
+          "expression": "data",
+          "field": "featureType"
+        },
+        {
+          "line": 72,
+          "expression": "data",
+          "field": "prerequisite"
+        },
+        {
+          "line": 77,
+          "expression": "data",
+          "field": "level"
+        },
+        {
+          "line": 77,
+          "expression": "data",
+          "field": "school"
+        },
+        {
+          "line": 78,
+          "expression": "data",
+          "field": "classes"
+        },
+        {
+          "line": 79,
+          "expression": "data",
+          "field": "classes"
+        },
+        {
+          "line": 79,
+          "expression": "data",
+          "field": "classes"
+        },
+        {
+          "line": 84,
+          "expression": "data",
+          "field": "time"
+        },
+        {
+          "line": 86,
+          "expression": "data",
+          "field": "meta"
+        },
+        {
+          "line": 87,
+          "expression": "data",
+          "field": "duration"
+        },
+        {
+          "line": 92,
+          "expression": "data",
+          "field": "rarity"
+        },
+        {
+          "line": 92,
+          "expression": "data",
+          "field": "type"
+        },
+        {
+          "line": 93,
+          "expression": "data",
+          "field": "reqAttune"
+        },
+        {
+          "line": 97,
+          "expression": "data",
+          "field": "cr"
+        },
+        {
+          "line": 97,
+          "expression": "data",
+          "field": "type"
+        },
+        {
+          "line": 99,
+          "expression": "data",
+          "field": "size"
+        },
+        {
+          "line": 100,
+          "expression": "data",
+          "field": "size"
+        }
+      ]
+    },
+    {
+      "file": "src/app/compendium/compendium-details.component.ts",
+      "imports": [
+        "../content/content.model",
+        "../models/character.model"
+      ],
+      "fields": [
+        {
+          "line": 157,
+          "expression": "sourceRecord.data",
+          "field": "abilityEntry"
+        },
+        {
+          "line": 158,
+          "expression": "sourceRecord.data",
+          "field": "abilityEntry"
+        },
+        {
+          "line": 163,
+          "expression": "sourceRecord.data",
+          "field": "<dynamic>"
+        },
+        {
+          "line": 169,
+          "expression": "sourceRecord.data",
+          "field": "inherits"
+        }
+      ]
+    },
+    {
+      "file": "src/app/compendium/compendium-navigation.ts",
+      "imports": [
+        "../content/content.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/compendium/compendium-search.component.ts",
+      "imports": [
+        "../content/content.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/compendium/compendium.component.ts",
+      "imports": [
+        "../content/content.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/compendium/entry-history.ts",
+      "imports": [
+        "../content/content.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/compendium/related-entries-list.component.ts",
+      "imports": [
+        "../content/content.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/compendium/related-entries.ts",
+      "imports": [
+        "../content/content.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/content/ability-bonus-adapter.ts",
+      "imports": [
+        "./content.model"
       ],
       "fields": []
     },
@@ -7877,11 +11923,19 @@
       ],
       "fields": [
         {
-          "line": 8,
+          "line": 14,
           "expression": "record.data",
           "field": "attachedSpells"
         }
       ]
+    },
+    {
+      "file": "src/app/content/basic-action-descriptions.ts",
+      "imports": [
+        "./content.model",
+        "../models/character.model"
+      ],
+      "fields": []
     },
     {
       "file": "src/app/content/character-option-adapter.ts",
@@ -7890,76 +11944,84 @@
       ],
       "fields": [
         {
-          "line": 28,
+          "line": 26,
           "expression": "data",
           "field": "prerequisite"
         },
         {
           "line": 28,
           "expression": "data",
-          "field": "prerequisite"
+          "field": "id"
         },
         {
-          "line": 29,
+          "line": 40,
           "expression": "data",
           "field": "featureType"
         },
         {
-          "line": 29,
+          "line": 40,
           "expression": "data",
           "field": "featureType"
-        },
-        {
-          "line": 30,
-          "expression": "data",
-          "field": "category"
-        },
-        {
-          "line": 30,
-          "expression": "data",
-          "field": "category"
-        },
-        {
-          "line": 32,
-          "expression": "data",
-          "field": "<dynamic>"
-        },
-        {
-          "line": 33,
-          "expression": "data",
-          "field": "<dynamic>"
         },
         {
           "line": 41,
           "expression": "data",
-          "field": "<dynamic>"
+          "field": "category"
         },
         {
-          "line": 47,
-          "expression": "record.data",
-          "field": "name"
-        },
-        {
-          "line": 48,
-          "expression": "data",
-          "field": "prerequisite"
-        },
-        {
-          "line": 49,
+          "line": 41,
           "expression": "data",
           "field": "category"
         },
         {
-          "line": 50,
+          "line": 43,
           "expression": "data",
-          "field": "featureType"
+          "field": "<dynamic>"
+        },
+        {
+          "line": 44,
+          "expression": "data",
+          "field": "<dynamic>"
         },
         {
           "line": 52,
           "expression": "data",
           "field": "<dynamic>"
+        },
+        {
+          "line": 58,
+          "expression": "record.data",
+          "field": "name"
+        },
+        {
+          "line": 59,
+          "expression": "data",
+          "field": "prerequisite"
+        },
+        {
+          "line": 60,
+          "expression": "data",
+          "field": "category"
+        },
+        {
+          "line": 61,
+          "expression": "data",
+          "field": "featureType"
+        },
+        {
+          "line": 63,
+          "expression": "data",
+          "field": "<dynamic>"
         }
       ]
+    },
+    {
+      "file": "src/app/content/character-reference-descriptions.ts",
+      "imports": [
+        "./content.model",
+        "../models/character.model"
+      ],
+      "fields": []
     },
     {
       "file": "src/app/content/class-adapter.ts",
@@ -8105,18 +12167,52 @@
       ]
     },
     {
-      "file": "src/app/content/class-reference.ts",
+      "file": "src/app/content/class-compatibility.ts",
       "imports": [
         "./content.model"
       ],
       "fields": [
         {
-          "line": 15,
+          "line": 5,
+          "expression": "record.data",
+          "field": "edition"
+        },
+        {
+          "line": 5,
+          "expression": "record.data",
+          "field": "edition"
+        }
+      ]
+    },
+    {
+      "file": "src/app/content/class-reference.ts",
+      "imports": [
+        "./content.model",
+        "./content.model"
+      ],
+      "fields": [
+        {
+          "line": 32,
+          "expression": "data",
+          "field": "name"
+        },
+        {
+          "line": 32,
+          "expression": "data",
+          "field": "type"
+        },
+        {
+          "line": 32,
+          "expression": "data",
+          "field": "<dynamic>"
+        },
+        {
+          "line": 70,
           "expression": "data",
           "field": "subclassShortName"
         },
         {
-          "line": 15,
+          "line": 70,
           "expression": "data",
           "field": "subclassSource"
         }
@@ -8129,96 +12225,103 @@
       ],
       "fields": [
         {
-          "line": 29,
+          "line": 44,
           "expression": "data",
           "field": "entries"
         },
         {
-          "line": 29,
+          "line": 44,
           "expression": "data",
           "field": "entries"
         },
         {
-          "line": 29,
+          "line": 44,
           "expression": "data",
           "field": "entriesTemplate"
         },
         {
-          "line": 29,
+          "line": 44,
           "expression": "data",
           "field": "entriesTemplate"
         },
         {
-          "line": 31,
+          "line": 46,
           "expression": "data",
           "field": "name"
         },
         {
-          "line": 31,
+          "line": 46,
           "expression": "data",
           "field": "abbreviation"
         },
         {
-          "line": 31,
+          "line": 46,
           "expression": "data",
           "field": "raceName"
         },
         {
-          "line": 34,
+          "line": 49,
           "expression": "data",
           "field": "level"
         },
         {
-          "line": 34,
+          "line": 49,
           "expression": "data",
           "field": "level"
         },
         {
-          "line": 34,
+          "line": 49,
           "expression": "data",
           "field": "className"
         },
         {
-          "line": 38,
+          "line": 53,
           "expression": "data",
           "field": "source"
         },
         {
-          "line": 38,
+          "line": 53,
           "expression": "data",
           "field": "inherits"
         },
         {
-          "line": 58,
+          "line": 74,
           "expression": "data",
           "field": "raceName"
         },
         {
-          "line": 58,
+          "line": 74,
           "expression": "data",
           "field": "raceSource"
         },
         {
-          "line": 60,
+          "line": 76,
           "expression": "data",
           "field": "baseItem"
         },
         {
-          "line": 61,
+          "line": 77,
           "expression": "data",
           "field": "baseItem"
         },
         {
-          "line": 64,
+          "line": 80,
           "expression": "data",
           "field": "_copy_templates"
         },
         {
-          "line": 65,
+          "line": 81,
           "expression": "data",
           "field": "_copy_templates"
         }
       ]
+    },
+    {
+      "file": "src/app/content/content-browse-summary.ts",
+      "imports": [
+        "./content.model"
+      ],
+      "fields": []
     },
     {
       "file": "src/app/content/content-cache.ts",
@@ -8268,7 +12371,7 @@
       ],
       "fields": [
         {
-          "line": 41,
+          "line": 59,
           "expression": "record.data",
           "field": "_copy"
         }
@@ -8289,13 +12392,20 @@
       "fields": []
     },
     {
+      "file": "src/app/content/content-import.service.ts",
+      "imports": [
+        "./content.model"
+      ],
+      "fields": []
+    },
+    {
       "file": "src/app/content/content-importer.ts",
       "imports": [
         "./content.model"
       ],
       "fields": [
         {
-          "line": 72,
+          "line": 93,
           "expression": "record.data",
           "field": "_copy"
         }
@@ -8308,72 +12418,82 @@
       ],
       "fields": [
         {
-          "line": 32,
+          "line": 34,
           "expression": "record.data",
           "field": "baseItem"
         },
         {
-          "line": 33,
-          "expression": "record.data",
-          "field": "edition"
-        },
-        {
-          "line": 34,
+          "line": 35,
           "expression": "record.data",
           "field": "edition"
         },
         {
           "line": 36,
           "expression": "record.data",
+          "field": "edition"
+        },
+        {
+          "line": 45,
+          "expression": "record.data",
           "field": "name"
         },
         {
-          "line": 39,
+          "line": 48,
           "expression": "record.data",
           "field": "variantSource"
         },
         {
-          "line": 82,
+          "line": 91,
           "expression": "sub.data",
           "field": "raceName"
         },
         {
-          "line": 82,
+          "line": 91,
           "expression": "sub.data",
           "field": "name"
         },
         {
-          "line": 100,
+          "line": 109,
           "expression": "record.data",
           "field": "variantSource"
         },
         {
-          "line": 101,
+          "line": 110,
           "expression": "record.data",
           "field": "edition"
         },
         {
-          "line": 121,
+          "line": 130,
           "expression": "record.data",
           "field": "items"
         },
         {
-          "line": 121,
+          "line": 130,
           "expression": "record.data",
           "field": "items"
         },
         {
-          "line": 186,
+          "line": 200,
+          "expression": "record.data",
+          "field": "seeAlsoFacility"
+        },
+        {
+          "line": 200,
+          "expression": "record.data",
+          "field": "seeAlsoFacility"
+        },
+        {
+          "line": 213,
           "expression": "record.data",
           "field": "<dynamic>"
         },
         {
-          "line": 195,
+          "line": 222,
           "expression": "record.data",
           "field": "<dynamic>"
         },
         {
-          "line": 195,
+          "line": 222,
           "expression": "record.data",
           "field": "<dynamic>"
         }
@@ -8386,74 +12506,79 @@
       ],
       "fields": [
         {
-          "line": 17,
+          "line": 18,
           "expression": "data",
           "field": "name"
         },
         {
-          "line": 17,
+          "line": 18,
           "expression": "data",
           "field": "source"
         },
         {
-          "line": 143,
+          "line": 144,
           "expression": "variant.data",
           "field": "inherits"
         },
         {
-          "line": 146,
+          "line": 147,
           "expression": "base.data",
           "field": "name"
         },
         {
-          "line": 148,
+          "line": 149,
           "expression": "data",
           "field": "name"
-        },
-        {
-          "line": 150,
-          "expression": "data",
-          "field": "source"
         },
         {
           "line": 151,
           "expression": "data",
-          "field": "baseItem"
+          "field": "source"
         },
         {
           "line": 152,
           "expression": "data",
-          "field": "variantSource"
+          "field": "baseItem"
         },
         {
           "line": 153,
           "expression": "data",
+          "field": "variantSource"
+        },
+        {
+          "line": 154,
+          "expression": "data",
           "field": "page"
         },
         {
-          "line": 155,
-          "expression": "base.data",
-          "field": "dmgType"
-        },
-        {
-          "line": 155,
+          "line": 156,
           "expression": "base.data",
           "field": "dmgType"
         },
         {
           "line": 156,
-          "expression": "data",
-          "field": "entries"
+          "expression": "base.data",
+          "field": "dmgType"
         },
         {
-          "line": 156,
+          "line": 157,
           "expression": "base.data",
-          "field": "entries"
+          "field": "weapon"
+        },
+        {
+          "line": 157,
+          "expression": "base.data",
+          "field": "weaponCategory"
         },
         {
           "line": 158,
           "expression": "data",
-          "field": "<dynamic>"
+          "field": "entries"
+        },
+        {
+          "line": 158,
+          "expression": "base.data",
+          "field": "entries"
         },
         {
           "line": 160,
@@ -8461,54 +12586,49 @@
           "field": "<dynamic>"
         },
         {
-          "line": 160,
-          "expression": "base.data",
+          "line": 162,
+          "expression": "data",
           "field": "<dynamic>"
         },
         {
           "line": 162,
+          "expression": "base.data",
+          "field": "<dynamic>"
+        },
+        {
+          "line": 164,
           "expression": "data",
           "field": "conditionImmune"
         },
         {
-          "line": 162,
+          "line": 164,
           "expression": "base.data",
           "field": "conditionImmune"
         },
         {
-          "line": 165,
+          "line": 167,
           "expression": "data",
           "field": "<dynamic>"
         },
         {
-          "line": 165,
+          "line": 167,
           "expression": "data",
           "field": "<dynamic>"
         },
         {
-          "line": 170,
+          "line": 172,
           "expression": "base.data",
           "field": "<dynamic>"
         },
         {
-          "line": 171,
+          "line": 173,
           "expression": "data",
           "field": "<dynamic>"
         },
         {
-          "line": 171,
+          "line": 173,
           "expression": "base.data",
           "field": "<dynamic>"
-        },
-        {
-          "line": 186,
-          "expression": "data",
-          "field": "<dynamic>"
-        },
-        {
-          "line": 187,
-          "expression": "data",
-          "field": "name"
         },
         {
           "line": 188,
@@ -8516,19 +12636,24 @@
           "field": "<dynamic>"
         },
         {
-          "line": 191,
+          "line": 189,
           "expression": "data",
-          "field": "bardingType"
+          "field": "name"
         },
         {
-          "line": 191,
-          "expression": "base.data",
-          "field": "type"
+          "line": 190,
+          "expression": "data",
+          "field": "<dynamic>"
         },
         {
           "line": 193,
           "expression": "data",
-          "field": "<dynamic>"
+          "field": "bardingType"
+        },
+        {
+          "line": 193,
+          "expression": "base.data",
+          "field": "type"
         },
         {
           "line": 195,
@@ -8541,106 +12666,113 @@
           "field": "<dynamic>"
         },
         {
-          "line": 233,
+          "line": 199,
+          "expression": "data",
+          "field": "<dynamic>"
+        },
+        {
+          "line": 240,
           "expression": "record.data",
           "field": "raceName"
         },
         {
-          "line": 233,
+          "line": 240,
           "expression": "record.data",
           "field": "raceSource"
         },
         {
-          "line": 292,
-          "expression": "r.data",
-          "field": "abbreviation"
-        },
-        {
-          "line": 302,
+          "line": 298,
           "expression": "record.data",
           "field": "baseItem"
         },
         {
-          "line": 303,
+          "line": 299,
           "expression": "record.data",
           "field": "baseItem"
         },
         {
-          "line": 305,
+          "line": 301,
           "expression": "record.data",
           "field": "baseItem"
         },
         {
-          "line": 310,
+          "line": 306,
           "expression": "data",
           "field": "<dynamic>"
         },
         {
-          "line": 310,
+          "line": 306,
           "expression": "data",
           "field": "<dynamic>"
         },
         {
-          "line": 310,
+          "line": 306,
           "expression": "data",
           "field": "<dynamic>"
         },
         {
-          "line": 312,
+          "line": 308,
           "expression": "data",
           "field": "reqAttune"
         },
         {
-          "line": 312,
+          "line": 308,
           "expression": "data",
           "field": "reqAttune"
         },
         {
-          "line": 312,
+          "line": 308,
           "expression": "data",
           "field": "reqAttune"
         },
         {
-          "line": 312,
+          "line": 308,
           "expression": "data",
           "field": "reqAttune"
         },
         {
-          "line": 313,
+          "line": 309,
           "expression": "data",
           "field": "type"
         },
         {
-          "line": 313,
+          "line": 309,
           "expression": "data",
           "field": "type"
         },
         {
-          "line": 314,
+          "line": 310,
           "expression": "data",
           "field": "<dynamic>"
         },
         {
-          "line": 320,
+          "line": 316,
           "expression": "data",
           "field": "range"
         },
         {
-          "line": 320,
+          "line": 316,
           "expression": "data",
           "field": "type"
         },
         {
-          "line": 320,
+          "line": 316,
           "expression": "data",
           "field": "range"
         },
         {
-          "line": 323,
+          "line": 319,
           "expression": "data",
           "field": "entries"
         }
       ]
+    },
+    {
+      "file": "src/app/content/content-metadata-warnings.ts",
+      "imports": [
+        "./content.model"
+      ],
+      "fields": []
     },
     {
       "file": "src/app/content/content-schema.ts",
@@ -8656,6 +12788,34 @@
         "./content.model"
       ],
       "fields": []
+    },
+    {
+      "file": "src/app/content/content-visibility.ts",
+      "imports": [
+        "./content.model"
+      ],
+      "fields": [
+        {
+          "line": 14,
+          "expression": "record.data",
+          "field": "isReprinted"
+        },
+        {
+          "line": 14,
+          "expression": "record.data",
+          "field": "reprinted"
+        },
+        {
+          "line": 15,
+          "expression": "record.data",
+          "field": "reprintedAs"
+        },
+        {
+          "line": 24,
+          "expression": "record.data",
+          "field": "reskinOf"
+        }
+      ]
     },
     {
       "file": "src/app/content/content.worker.ts",
@@ -8725,6 +12885,59 @@
       ]
     },
     {
+      "file": "src/app/content/foundry-item-casts.ts",
+      "imports": [
+        "./content.model"
+      ],
+      "fields": [
+        {
+          "line": 112,
+          "expression": "item.data",
+          "field": "foundryActivities"
+        }
+      ]
+    },
+    {
+      "file": "src/app/content/foundry.ts",
+      "imports": [
+        "./content.model"
+      ],
+      "fields": [
+        {
+          "line": 38,
+          "expression": "record.data",
+          "field": "raceName"
+        },
+        {
+          "line": 45,
+          "expression": "record.data",
+          "field": "<dynamic>"
+        },
+        {
+          "line": 45,
+          "expression": "data",
+          "field": "<dynamic>"
+        },
+        {
+          "line": 46,
+          "expression": "record.data",
+          "field": "<dynamic>"
+        },
+        {
+          "line": 46,
+          "expression": "data",
+          "field": "<dynamic>"
+        }
+      ]
+    },
+    {
+      "file": "src/app/content/game-data-settings.ts",
+      "imports": [
+        "./content.model"
+      ],
+      "fields": []
+    },
+    {
       "file": "src/app/content/github-source.ts",
       "imports": [
         "./content.model"
@@ -8740,6 +12953,13 @@
     },
     {
       "file": "src/app/content/homebrew-package.ts",
+      "imports": [
+        "./content.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/content/homebrew-updates.ts",
       "imports": [
         "./content.model"
       ],
@@ -8772,6 +12992,13 @@
           "field": "name"
         }
       ]
+    },
+    {
+      "file": "src/app/content/item-charges.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
     },
     {
       "file": "src/app/content/item-entry-resolver.ts",
@@ -8810,19 +13037,32 @@
           "field": "note"
         },
         {
-          "line": 31,
+          "line": 33,
           "expression": "data",
           "field": "<dynamic>"
-        },
-        {
-          "line": 59,
-          "expression": "definition.data",
-          "field": "entriesTemplate"
         },
         {
           "line": 61,
           "expression": "definition.data",
           "field": "entriesTemplate"
+        },
+        {
+          "line": 63,
+          "expression": "definition.data",
+          "field": "entriesTemplate"
+        }
+      ]
+    },
+    {
+      "file": "src/app/content/item-metadata.ts",
+      "imports": [
+        "./content.model"
+      ],
+      "fields": [
+        {
+          "line": 17,
+          "expression": "record.data",
+          "field": "abbreviation"
         }
       ]
     },
@@ -8833,22 +13073,32 @@
       ],
       "fields": [
         {
-          "line": 19,
+          "line": 21,
           "expression": "definition.data",
           "field": "entries"
         },
         {
-          "line": 19,
+          "line": 21,
           "expression": "definition.data",
           "field": "entries"
         },
         {
-          "line": 20,
+          "line": 22,
+          "expression": "definition.data",
+          "field": "entriesTemplate"
+        },
+        {
+          "line": 29,
+          "expression": "definition.data",
+          "field": "entriesTemplate"
+        },
+        {
+          "line": 32,
           "expression": "definition.data",
           "field": "template"
         },
         {
-          "line": 21,
+          "line": 35,
           "expression": "definition.data",
           "field": "template"
         }
@@ -8861,12 +13111,12 @@
       ],
       "fields": [
         {
-          "line": 20,
+          "line": 28,
           "expression": "record.data",
           "field": "type"
         },
         {
-          "line": 25,
+          "line": 33,
           "expression": "record.data",
           "field": "abbreviation"
         }
@@ -8917,12 +13167,12 @@
       ],
       "fields": [
         {
-          "line": 24,
+          "line": 32,
           "expression": "record.data",
           "field": "<dynamic>"
         },
         {
-          "line": 25,
+          "line": 33,
           "expression": "record.data",
           "field": "<dynamic>"
         }
@@ -8937,73 +13187,80 @@
       "fields": []
     },
     {
+      "file": "src/app/content/source-publication-import.ts",
+      "imports": [
+        "./content.model"
+      ],
+      "fields": []
+    },
+    {
       "file": "src/app/content/species-adapter.ts",
       "imports": [
         "./content.model"
       ],
       "fields": [
         {
-          "line": 97,
+          "line": 73,
           "expression": "data",
           "field": "ability"
         },
         {
-          "line": 97,
+          "line": 73,
           "expression": "data",
           "field": "ability"
         },
         {
-          "line": 98,
+          "line": 74,
           "expression": "data",
           "field": "speed"
         },
         {
-          "line": 99,
+          "line": 75,
           "expression": "data",
           "field": "ability"
         },
         {
-          "line": 100,
+          "line": 76,
           "expression": "data",
           "field": "resist"
         },
         {
-          "line": 100,
+          "line": 76,
           "expression": "data",
           "field": "immune"
         },
         {
-          "line": 101,
+          "line": 77,
           "expression": "data",
           "field": "vulnerable"
         },
         {
-          "line": 101,
+          "line": 77,
           "expression": "data",
           "field": "conditionImmune"
         },
         {
-          "line": 102,
+          "line": 78,
           "expression": "data",
           "field": "size"
         },
         {
-          "line": 102,
+          "line": 78,
           "expression": "data",
           "field": "creatureTypes"
         },
         {
-          "line": 103,
+          "line": 79,
           "expression": "data",
           "field": "<dynamic>"
         },
         {
-          "line": 103,
+          "line": 79,
           "expression": "data",
           "field": "<dynamic>"
         },
         {
-          "line": 116,
+          "line": 92,
           "expression": "data",
           "field": "<dynamic>"
         }
@@ -9026,39 +13283,70 @@
         {
           "line": 23,
           "expression": "record.data",
-          "field": "<dynamic>"
+          "field": "classes"
         },
         {
           "line": 23,
           "expression": "record.data",
+          "field": "classes"
+        },
+        {
+          "line": 23,
+          "expression": "record.data",
+          "field": "id"
+        },
+        {
+          "line": 26,
+          "expression": "record.data",
           "field": "<dynamic>"
         },
         {
-          "line": 24,
+          "line": 33,
           "expression": "record.data",
           "field": "classes"
         },
         {
-          "line": 32,
+          "line": 40,
           "expression": "source.data",
           "field": "classes"
         },
         {
-          "line": 35,
+          "line": 43,
           "expression": "data",
           "field": "<dynamic>"
         },
         {
-          "line": 51,
+          "line": 59,
           "expression": "record.data",
           "field": "name"
         }
       ]
     },
     {
+      "file": "src/app/content/spell-effects.ts",
+      "imports": [
+        "./content.model"
+      ],
+      "fields": []
+    },
+    {
       "file": "src/app/content/spell-membership.ts",
       "imports": [
         "./content.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/editor/ability-bonus-editor.component.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/editor/ability-score-grid.component.ts",
+      "imports": [
+        "../models/character.model"
       ],
       "fields": []
     },
@@ -9099,12 +13387,62 @@
       "fields": []
     },
     {
+      "file": "src/app/editor/bastions-editor.component.ts",
+      "imports": [
+        "../content/content.model",
+        "../models/character.model"
+      ],
+      "fields": [
+        {
+          "line": 89,
+          "expression": "record.data",
+          "field": "level"
+        }
+      ]
+    },
+    {
       "file": "src/app/editor/class-wizard-preview.ts",
       "imports": [
         "../content/content.model",
         "../models/character.model"
       ],
-      "fields": []
+      "fields": [
+        {
+          "line": 365,
+          "expression": "record.data",
+          "field": "repeatable"
+        },
+        {
+          "line": 372,
+          "expression": "record.data",
+          "field": "repeatable"
+        },
+        {
+          "line": 373,
+          "expression": "record.data",
+          "field": "repeatable"
+        },
+        {
+          "line": 408,
+          "expression": "record.data",
+          "field": "feats"
+        },
+        {
+          "line": 458,
+          "expression": "record.data",
+          "field": "repeatable"
+        },
+        {
+          "line": 526,
+          "expression": "child.data",
+          "field": "repeatable"
+        },
+        {
+          "line": 709,
+          "expression": "record.data",
+          "field": "consumes"
+        }
+      ]
     },
     {
       "file": "src/app/editor/class-wizard.component.ts",
@@ -9151,6 +13489,35 @@
       "fields": []
     },
     {
+      "file": "src/app/editor/creator-changes.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/editor/creator-overview.component.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/editor/creator-overview.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/editor/description-dialog.component.ts",
+      "imports": [
+        "../content/content.model",
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
       "file": "src/app/editor/editor-catalog.ts",
       "imports": [
         "../content/content.model"
@@ -9167,6 +13534,7 @@
     {
       "file": "src/app/editor/editor-content-helpers.ts",
       "imports": [
+        "../models/character.model",
         "../content/content.model",
         "../models/character.model"
       ],
@@ -9209,6 +13577,20 @@
       "fields": []
     },
     {
+      "file": "src/app/editor/entry-annotations.component.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/editor/facility-selection.ts",
+      "imports": [
+        "../content/content.model"
+      ],
+      "fields": []
+    },
+    {
       "file": "src/app/editor/feature-selection.ts",
       "imports": [
         "../content/content.model",
@@ -9239,6 +13621,54 @@
       "fields": []
     },
     {
+      "file": "src/app/editor/foundry-links.ts",
+      "imports": [
+        "../content/content.model"
+      ],
+      "fields": [
+        {
+          "line": 17,
+          "expression": "record.data",
+          "field": "consumes"
+        }
+      ]
+    },
+    {
+      "file": "src/app/editor/foundry-values.ts",
+      "imports": [
+        "../content/content.model",
+        "../models/character.model"
+      ],
+      "fields": [
+        {
+          "line": 101,
+          "expression": "data",
+          "field": "traits"
+        }
+      ]
+    },
+    {
+      "file": "src/app/editor/item-attached-spells.ts",
+      "imports": [
+        "../content/content.model",
+        "../models/character.model"
+      ],
+      "fields": [
+        {
+          "line": 56,
+          "expression": "item.data",
+          "field": "charges"
+        }
+      ]
+    },
+    {
+      "file": "src/app/editor/item-catalog-state.ts",
+      "imports": [
+        "../content/content.model"
+      ],
+      "fields": []
+    },
+    {
       "file": "src/app/editor/item-catalog.component.ts",
       "imports": [
         "../models/character.model",
@@ -9247,7 +13677,38 @@
       "fields": []
     },
     {
+      "file": "src/app/editor/item-container-controls.component.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
       "file": "src/app/editor/item-selection.ts",
+      "imports": [
+        "../content/content.model",
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/editor/item-spell-casts.ts",
+      "imports": [
+        "../content/content.model",
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/editor/item-spell-choice.component.ts",
+      "imports": [
+        "../content/content.model",
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/editor/item-spell-choice.ts",
       "imports": [
         "../content/content.model",
         "../models/character.model"
@@ -9269,12 +13730,17 @@
       ],
       "fields": [
         {
-          "line": 90,
+          "line": 78,
+          "expression": "this.route.snapshot.data",
+          "field": "tutorial"
+        },
+        {
+          "line": 230,
           "expression": "data",
           "field": "editorCharacter"
         },
         {
-          "line": 90,
+          "line": 230,
           "expression": "data",
           "field": "editorCharacter"
         }
@@ -9297,10 +13763,74 @@
       "fields": []
     },
     {
+      "file": "src/app/editor/notes-editor.component.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/editor/object-selection.ts",
+      "imports": [
+        "../content/content.model"
+      ],
+      "fields": []
+    },
+    {
       "file": "src/app/editor/other-proficiencies.component.ts",
       "imports": [
         "../models/character.model",
         "../content/content.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/editor/refresh-character-content.ts",
+      "imports": [
+        "../content/content.model",
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/editor/resource-links-editor.component.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/editor/sheet-settings-editor.component.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/editor/source-ability-selection.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/editor/source-book-filter.service.ts",
+      "imports": [
+        "../content/content.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/editor/source-book-names.service.ts",
+      "imports": [
+        "../content/content.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/editor/source-resources-editor.component.ts",
+      "imports": [
+        "../models/character.model"
       ],
       "fields": []
     },
@@ -9315,6 +13845,13 @@
       "file": "src/app/editor/species-editor.component.ts",
       "imports": [
         "../content/content.model",
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/editor/spell-combat-prefill.ts",
+      "imports": [
         "../models/character.model"
       ],
       "fields": []
@@ -9335,12 +13872,182 @@
       "fields": []
     },
     {
+      "file": "src/app/editor/spell-source-stats.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
       "file": "src/app/editor/spells-editor.component.ts",
       "imports": [
         "../content/content.model",
         "../models/character.model"
       ],
       "fields": []
+    },
+    {
+      "file": "src/app/editor/wizard-ability-bonuses.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/editor/wizard-background-feats.ts",
+      "imports": [
+        "../content/content.model"
+      ],
+      "fields": [
+        {
+          "line": 14,
+          "expression": "background.data",
+          "field": "feats"
+        }
+      ]
+    },
+    {
+      "file": "src/app/editor/wizard-bookkeeping.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/editor/wizard-catalog.ts",
+      "imports": [
+        "../content/content.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/editor/wizard-class-removal.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/editor/wizard-compendium.component.ts",
+      "imports": [
+        "../content/content.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/editor/wizard-feats.ts",
+      "imports": [
+        "../content/content.model",
+        "../models/character.model"
+      ],
+      "fields": [
+        {
+          "line": 55,
+          "expression": "owner.data",
+          "field": "featProgression"
+        },
+        {
+          "line": 58,
+          "expression": "data",
+          "field": "progression"
+        },
+        {
+          "line": 58,
+          "expression": "data",
+          "field": "category"
+        },
+        {
+          "line": 58,
+          "expression": "data",
+          "field": "name"
+        },
+        {
+          "line": 93,
+          "expression": "r.data",
+          "field": "repeatable"
+        }
+      ]
+    },
+    {
+      "file": "src/app/editor/wizard-feature-grants.ts",
+      "imports": [
+        "../content/content.model"
+      ],
+      "fields": [
+        {
+          "line": 14,
+          "expression": "parent.record.data",
+          "field": "<dynamic>"
+        },
+        {
+          "line": 39,
+          "expression": "record.data",
+          "field": "<dynamic>"
+        },
+        {
+          "line": 46,
+          "expression": "record.data",
+          "field": "resist"
+        },
+        {
+          "line": 70,
+          "expression": "record.data",
+          "field": "<dynamic>"
+        }
+      ]
+    },
+    {
+      "file": "src/app/editor/wizard-guidance.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/editor/wizard-integrity.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/editor/wizard-live-preview.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/editor/wizard-origin.component.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/editor/wizard-origins.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/editor/wizard-ownership.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": [
+        {
+          "line": 163,
+          "expression": "data",
+          "field": "<dynamic>"
+        },
+        {
+          "line": 166,
+          "expression": "data",
+          "field": "<dynamic>"
+        }
+      ]
     },
     {
       "file": "src/app/editor/wizard-prefill.ts",
@@ -9350,11 +14057,93 @@
       "fields": []
     },
     {
-      "file": "src/app/editor/wizard-review.ts",
+      "file": "src/app/editor/wizard-proficiency-hints.ts",
+      "imports": [
+        "../content/content.model",
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/editor/wizard-resources.component.ts",
       "imports": [
         "../models/character.model"
       ],
       "fields": []
+    },
+    {
+      "file": "src/app/editor/wizard-resources.ts",
+      "imports": [
+        "../content/content.model",
+        "../models/character.model"
+      ],
+      "fields": [
+        {
+          "line": 66,
+          "expression": "record.data",
+          "field": "resources"
+        },
+        {
+          "line": 209,
+          "expression": "record.data",
+          "field": "consumes"
+        }
+      ]
+    },
+    {
+      "file": "src/app/editor/wizard-review.ts",
+      "imports": [
+        "../models/character.model",
+        "../content/content.model",
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/editor/wizard-seed.ts",
+      "imports": [
+        "../content/content.model",
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/editor/wizard-spell-lists.ts",
+      "imports": [
+        "../content/content.model"
+      ],
+      "fields": [
+        {
+          "line": 18,
+          "expression": "record.data",
+          "field": "groups"
+        },
+        {
+          "line": 18,
+          "expression": "record.data",
+          "field": "groups"
+        },
+        {
+          "line": 38,
+          "expression": "parent.data",
+          "field": "classSpells"
+        },
+        {
+          "line": 39,
+          "expression": "parent.data",
+          "field": "classSpells"
+        },
+        {
+          "line": 51,
+          "expression": "subclass.data",
+          "field": "subclassSpells"
+        },
+        {
+          "line": 52,
+          "expression": "subclass.data",
+          "field": "subclassSpells"
+        }
+      ]
     },
     {
       "file": "src/app/entries/entry-compatibility.ts",
@@ -9374,6 +14163,103 @@
       "file": "src/app/import/export-options-modal.component.ts",
       "imports": [
         "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/models/ability-score-bonuses.ts",
+      "imports": [
+        "./character.model"
+      ],
+      "fields": [
+        {
+          "line": 60,
+          "expression": "sheet.background.entity",
+          "field": "ability"
+        }
+      ]
+    },
+    {
+      "file": "src/app/models/bastion.ts",
+      "imports": [
+        "./character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/models/character-proficiencies.ts",
+      "imports": [
+        "./character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/models/character-references.ts",
+      "imports": [
+        "./character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/models/companions.ts",
+      "imports": [
+        "./character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/models/feature-source-abilities.ts",
+      "imports": [
+        "./character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/models/inventory-layout.ts",
+      "imports": [
+        "./character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/models/item-stat-bonuses.ts",
+      "imports": [
+        "./character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/models/sheet-pages.ts",
+      "imports": [
+        "./character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/models/source-resources.ts",
+      "imports": [
+        "./character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/models/spell-metadata.ts",
+      "imports": [
+        "./character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/models/uses-migration.ts",
+      "imports": [
+        "./character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/models/uses-total.ts",
+      "imports": [
+        "./character.model"
       ],
       "fields": []
     },
@@ -9404,7 +14290,18 @@
       "imports": [
         "../content/content.model"
       ],
-      "fields": []
+      "fields": [
+        {
+          "line": 113,
+          "expression": "record.data",
+          "field": "isClassFeatureVariant"
+        },
+        {
+          "line": 129,
+          "expression": "record.data",
+          "field": "isGainAtNextFeatureLevel"
+        }
+      ]
     },
     {
       "file": "src/app/rules/optional-progression.ts",
@@ -9493,6 +14390,13 @@
       "fields": []
     },
     {
+      "file": "src/app/services/dawn-recovery.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
       "file": "src/app/services/rest-report.ts",
       "imports": [
         "../models/character.model"
@@ -9501,6 +14405,27 @@
     },
     {
       "file": "src/app/services/rest.service.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/settings/supplement-link-sync.ts",
+      "imports": [
+        "../content/content.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/sheet/ability-bonus-summary.component.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/sheet/bastions-page.component.ts",
       "imports": [
         "../models/character.model"
       ],
@@ -9516,12 +14441,13 @@
     {
       "file": "src/app/sheet/character-info-page.component.ts",
       "imports": [
+        "../models/character.model",
         "../models/character.model"
       ],
       "fields": []
     },
     {
-      "file": "src/app/sheet/combat-source-review.component.ts",
+      "file": "src/app/sheet/combat-action.component.ts",
       "imports": [
         "../models/character.model"
       ],
@@ -9542,6 +14468,13 @@
       "fields": []
     },
     {
+      "file": "src/app/sheet/equipment-details.component.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
       "file": "src/app/sheet/equipment-page.component.ts",
       "imports": [
         "../models/character.model"
@@ -9549,7 +14482,21 @@
       "fields": []
     },
     {
+      "file": "src/app/sheet/equipment-presentation.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
       "file": "src/app/sheet/feature-notes.component.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/sheet/feature-order.ts",
       "imports": [
         "../models/character.model"
       ],
@@ -9577,7 +14524,48 @@
       "fields": []
     },
     {
+      "file": "src/app/sheet/item-casting-stats.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/sheet/item-effect-reminders.component.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/sheet/item-effect-reminders.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": [
+        {
+          "line": 43,
+          "expression": "entity",
+          "field": "<dynamic>"
+        }
+      ]
+    },
+    {
       "file": "src/app/sheet/item-rule-tag.component.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/sheet/item-spells.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/sheet/mobile-character-header.component.ts",
       "imports": [
         "../models/character.model"
       ],
@@ -9597,32 +14585,32 @@
       ],
       "fields": [
         {
-          "line": 17,
+          "line": 18,
           "expression": "data",
           "field": "text"
         },
         {
-          "line": 17,
+          "line": 18,
           "expression": "data",
           "field": "text"
         },
         {
-          "line": 19,
-          "expression": "data",
-          "field": "<dynamic>"
-        },
-        {
-          "line": 19,
+          "line": 20,
           "expression": "data",
           "field": "<dynamic>"
         },
         {
           "line": 20,
+          "expression": "data",
+          "field": "<dynamic>"
+        },
+        {
+          "line": 21,
           "expression": "data",
           "field": "preNote"
         },
         {
-          "line": 20,
+          "line": 21,
           "expression": "data",
           "field": "note"
         }
@@ -9650,9 +14638,45 @@
       "fields": []
     },
     {
+      "file": "src/app/sheet/prerequisite-details.component.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/sheet/prerequisite-presentation.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/sheet/resource-link-tags.component.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/sheet/resource-use.component.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
       "file": "src/app/sheet/rule-details.component.ts",
       "imports": [
         "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/sheet/sheet-detail-dialog.component.ts",
+      "imports": [
+        "../models/character.model",
+        "../content/content.model"
       ],
       "fields": []
     },
@@ -9671,7 +14695,42 @@
       "fields": []
     },
     {
+      "file": "src/app/sheet/sheet-speed-control.component.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/sheet/source-resources.component.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/sheet/species-details.component.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/sheet/spell-cast-control.component.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
       "file": "src/app/sheet/spell-details.component.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/sheet/spell-presentation.ts",
       "imports": [
         "../models/character.model"
       ],
@@ -9692,7 +14751,22 @@
       "fields": []
     },
     {
+      "file": "src/app/sheet/viewer-related-entries.service.ts",
+      "imports": [
+        "../content/content.model",
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
       "file": "src/app/stores/character.store.ts",
+      "imports": [
+        "../models/character.model"
+      ],
+      "fields": []
+    },
+    {
+      "file": "src/app/tutorial/tutorial.service.ts",
       "imports": [
         "../models/character.model"
       ],
@@ -9700,6 +14774,8 @@
     }
   ],
   "templateConsumers": [
+    "src/app/editor/bastions-editor.component.html",
+    "src/app/editor/item-catalog.component.html",
     "src/app/editor/items-editor.component.html",
     "src/app/editor/species-editor.component.html",
     "src/app/editor/spells-editor.component.html",

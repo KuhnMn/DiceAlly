@@ -1,6 +1,6 @@
 {
   "name": "ally-sheet-viewer",
-  "version": "2.41.3",
+  "version": "2.41.4-beta.1",
   "scripts": {
     "schemas:snapshot": "node scripts/snapshot-content-schemas.mjs",
     "schemas:generate": "node scripts/generate-content-schemas.mjs",
@@ -42,9 +42,9 @@
     ]
   },
   "private": true,
-  "packageManager": "npm@11.8.0",
+  "packageManager": "npm@11.21.3",
   "dependencies": {
-    "@angular/cdk": "^22.3.5",
+    "@angular/cdk": "^22.3.6",
     "@angular/common": "^22.3.4",
     "@angular/compiler": "^22.3.4",
     "@angular/core": "^22.3.4",
@@ -76,14 +76,8 @@
     "vitest": "^5.1.2"
   },
   "overrides": {
-    "@firebase/firestore": {
-      "@grpc/grpc-js": "^1.14.6"
-    },
-    "archiver-utils": {
-      "glob": "^14.0.9"
-    },
-    "exegesis": {
-      "glob": "^14.0.9"
+    "firebase-tools": {
+      "glob": "^15.0.21"
     }
   },
   "engines": {

@@ -13,13 +13,12 @@ Normal builds use only this snapshot. Imports never download schemas.
 
 The `ua` profile is the upstream prerelease/Unearthed Arcana profile. Its full
 dependency graph is pinned to the same package version and commit as site/brew.
-Its external scene schemas use the same reviewed dependency pin described below.
 
 The brew entry schema also references `plutonium-scenes/test/schema/shared.json`
 by TheGiddyLimit. That external dependency is stored under `brew/external` with
 its original reference URL, exact download URL/commit, and checksum in the
-manifest. It is attributed to https://github.com/TheGiddyLimit/plutonium-scenes;
-the MIT notice below describes the `5etools-utils` package.
+manifest. Both packages declare the MIT license.
+https://github.com/TheGiddyLimit/plutonium-scenes
 
 MIT License
 

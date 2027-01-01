@@ -6,7 +6,7 @@ import { kindSchemas, referenceSchemas, snapshotDirectory } from './content-sche
 
 const manifest = JSON.parse(await readFile(path.join(snapshotDirectory, 'manifest.json'), 'utf8'));
 const families = {};
-for (const profile of ['site', 'brew']) {
+for (const profile of Object.keys(manifest.profiles)) {
   const schemas = new Map(await Promise.all(Object.entries(manifest.profiles[profile]).map(async ([file, info]) =>
     [info.uri ?? file, JSON.parse(await readFile(path.join(snapshotDirectory, profile, file), 'utf8'))])));
   const variants = (file, pointer, ancestors = new Set()) => {
@@ -113,7 +113,7 @@ const inventory = { schemaCommit: manifest.commit, families,
       variantrule: 'src/app/content/variant-rule.model.ts', disease: 'src/app/content/disease.model.ts',
       vehicle: 'src/app/content/vehicle.model.ts',
     },
-    validation: 'exact pinned site/brew record schema selected by import provenance, before/after inheritance',
+    validation: 'pinned record schema selected by import provenance, before and after inheritance',
     data: 'source metadata retained without raw payload duplication; copy provenance stays in record.data',
   },
   sharedContracts: {

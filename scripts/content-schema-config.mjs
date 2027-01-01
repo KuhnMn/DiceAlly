@@ -31,10 +31,11 @@ export const referenceSchemas = Object.fromEntries([
 export const snapshotDirectory = 'schemas/5etools';
 export const generatedDirectory = 'src/app/content/generated';
 
-// brew/entry.json references these via a moving URL. Resolve only this reviewed
+// The Homebrew schema references these via a moving URL. Resolve only this reviewed
 // dependency to an exact revision during snapshot maintenance, never at runtime.
+const sceneCommit = '52c8c8538b721044a7445ac8eee7414800cea7fc';
 export const externalSchema = {
   prefix: 'https://raw.githubusercontent.com/TheGiddyLimit/plutonium-scenes/main/test/schema/',
-  pinnedPrefix: 'https://raw.githubusercontent.com/TheGiddyLimit/plutonium-scenes/286b9101629cb3617b965416680415f745028da9/test/schema/',
-  commit: '286b9101629cb3617b965416680415f745028da9',
+  pinnedPrefix: `https://raw.githubusercontent.com/TheGiddyLimit/plutonium-scenes/${sceneCommit}/test/schema/`,
+  commit: sceneCommit,
 };

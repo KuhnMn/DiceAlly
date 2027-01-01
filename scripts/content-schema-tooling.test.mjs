@@ -7,7 +7,7 @@ import ts from 'typescript';
 import standaloneCode from 'ajv/dist/standalone/index.js';
 import { createSchemaValidator, validationSchema, compatibleSourceSchema } from './content-schema-validator.mjs';
 import { generateSourceTypes } from './content-schema-types.mjs';
-import { schemaFiles } from './content-schema-config.mjs';
+import { externalSchema, schemaFiles } from './content-schema-config.mjs';
 import { compileImportMetadataPolicy } from './content-schema-policy.mjs';
 import * as site from '../src/app/content/generated/site-validators.mjs';
 import * as brew from '../src/app/content/generated/brew-validators.mjs';
@@ -21,6 +21,10 @@ test('all vendored schema bytes match their reviewed manifest', async () => {
   for (const [profile, files] of Object.entries(manifest.profiles)) for (const [file, info] of Object.entries(files)) {
     const bytes = await readFile(`schemas/5etools/${profile}/${file}`);
     assert.equal(createHash('sha256').update(bytes).digest('hex'), info.sha256, `${profile}/${file}`);
+    if (info.uri) {
+      assert.equal(info.commit, externalSchema.commit);
+      assert.equal(info.origin, info.uri.replace(externalSchema.prefix, externalSchema.pinnedPrefix));
+    }
   }
 });
 
@@ -80,6 +84,32 @@ test('synthetic pipeline fixtures satisfy each full source schema', () => {
     _meta: { sources: [{ json: 'XUATESTPlaytest' }] },
     spell: [{ name: 'Synthetic Playtest', source: 'XUATESTPlaytest' }],
   })), true);
+});
+
+test('monster item references must be nonempty and unique in each source profile', () => {
+  for (const validators of [site, brew, ua]) {
+    const validate = validators.bestiary_bestiary;
+    const doc = coreDocumentFixture('bestiary/bestiary.json');
+    const monster = doc.monster[0];
+    monster.seeAlsoItem = ['Example|TEST'];
+    assert.equal(validate(doc), true, JSON.stringify(validate.errors));
+    for (const invalid of [[], ['Example|TEST', 'Example|TEST'], [42]]) {
+      monster.seeAlsoItem = invalid;
+      assert.equal(validate(doc), false);
+    }
+  }
+});
+
+test('Homebrew and Prerelease accept the optional AI flag only when true', () => {
+  for (const [validators, source] of [[brew, 'TESTBREW'], [ua, 'XUATESTPlaytest']]) {
+    const doc = homebrewDocumentFixture({
+      _meta: { sources: [{ json: source }], ai: true },
+      spell: [{ name: 'Example', source }],
+    });
+    assert.equal(validators.homebrew(doc), true, JSON.stringify(validators.homebrew.errors));
+    doc._meta.ai = false;
+    assert.equal(validators.homebrew(doc), false);
+  }
 });
 
 test('standalone custom checks retain upstream decimal and date behavior', async () => {
